@@ -14,7 +14,6 @@ import com.hbm.packet.layout.MuzzleFlashLayout;
 /*import com.hbm.packet.toclient.MuzzleFlashPayload;
 *///?}
 import com.hbm.particle.casing.Casing;
-import com.hbm.particle.helper.CasingCreator;
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
 import com.hbm.sound.EntitySounds;
 import com.hbm.sound.ModSounds;
@@ -22,8 +21,12 @@ import com.hbm.sound.ModSounds;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 // The sounds and the case of the GL-54 at their ticks of the animation (server), as NTM's orchestras of the other guns.
 public final class Gl54Orchestra {
@@ -65,16 +68,20 @@ public final class Gl54Orchestra {
         Magazine<?> mag = NtmApi.receivers(ctx.config(), stack)[0].getMagazine(stack);
         Casing spent = mag.getCasing(stack, ctx.inventory());
         if (spent == null) return;
-        boolean aiming = GunBaseNTItem.getIsAiming(stack);
-        double[] at = c.eyeOffset(aiming);
-        double[] go = c.launch();
-        CasingCreator.composeEffect(entity.level(), entity, at[0], at[1], at[2], go[0], go[1], go[2], 0.003,
-                c.pitch() + (float) entity.getRandom().nextGaussian() * 2F, c.yaw() + (float) entity.getRandom().nextGaussian() * 2F,
+        double[] v = c.launch();
+        float pitch = entity.getXRot(), yaw = entity.getYRot();
+        // as NTM throws a gun's case (CasingCreator): with the shooter's own motion, a little aside each time
+        Vec3 go = new Vec3(v[2], v[1], v[0]).xRot(-pitch * Mth.DEG_TO_RAD).yRot(-yaw * Mth.DEG_TO_RAD).add(entity.getDeltaMovement());
+        var random = entity.getRandom();
+        double sag = entity instanceof Player p && p.getAbilities().flying ? 0.04 : 0;
+        go = go.add(random.nextGaussian() * 0.003, random.nextGaussian() * 0.003 - sag, random.nextGaussian() * 0.003);
+        // where it comes out only a client knows: it is where the gun is drawn there (Gl54CaseClient)
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, new Gl54CasePayload(entity.getId(), go, yaw, pitch,
+                c.pitch() + (float) random.nextGaussian() * 2F, c.yaw() + (float) random.nextGaussian() * 2F,
                 //? if >=26 {
-                spent.name(),
+                spent.name()));
                 //?} else {
-                /*spent.getName(),
+                /*spent.getName()));
                 *///?}
-                true, 60, 0.5, 20);
     }
 }

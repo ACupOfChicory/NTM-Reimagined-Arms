@@ -28,6 +28,7 @@ public abstract class MixinMuzzleFlash {
     @Inject(method = SUBMIT, at = @At("HEAD"),
             cancellable = true)
     private void gunfeel$underWater(SubmitNodeCollector collector, PoseStack pose, long time, int a, double b, int c, CallbackInfo ci) {
+        acup.gunfeel.Wiring.checks().flashDrawn(pose);
         if (!WaterFx.on()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;

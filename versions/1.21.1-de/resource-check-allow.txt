@@ -2,6 +2,10 @@
 # root's tools/ResourceCheck.java). A line: <namespace>:<path>, or jar:<path in the jar>, a tab, why. A line no class
 # names any more is an error, so this list cannot go stale.
 minecraft:shaders/include/projection.glsl	not a file on 1.21.1: smoke/client/SmokeRender puts a uniform mat4 ProjMat in its place
+minecraft:shaders/include/dynamictransforms.glsl	not a file on 1.21.1: smoke/client/SmokeLights has what stands in its place
+minecraft:shaders/include/sample_lightmap.glsl	not a file on 1.21.1: smoke/client/SmokeLights has what stands in its place
+minecraft:shaders/include/fog.glsl	not read from the game: smoke/client/SmokeLights puts in its own, by the names 26.2 has
+minecraft:shaders/include/light.glsl	not read from the game: smoke/client/SmokeLights puts in its own, by the names 26.2 has
 minecraft:armor.helmet	not a sound: the name of the attribute modifier vanilla gives the armour points of this place (BalanceKit)
 minecraft:armor.chestplate	not a sound: the name of the attribute modifier vanilla gives the armour points of this place (BalanceKit)
 minecraft:armor.leggings	not a sound: the name of the attribute modifier vanilla gives the armour points of this place (BalanceKit)

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Minecraft 26.2: this build is made for NTM NEXT 1.1.0 and tested with it, so update NTM
+  together with the mod. NTM 1.1.0 needs NeoForge 26.2.0.90 and CrankShaft 1.7.2 or newer,
+  and newer Sodium, Iris and Sophisticated mods if you have them: the README lists the
+  versions. With another NTM the mod warns, and what does not fit is turned off.
+- Laser and tau beams, Tesla arcs and the flare gun's glow in front of smoke are no longer
+  dimmed by the smoke behind them. Minecraft 26.2 and 1.21.1.
+- A gun whose ammo was chosen in the ammo wheel can be reloaded when empty after an NTM
+  update that adds or moves ammo: the game crashed if the kept choice had come to mean
+  something that is no ammo. A choice the gun does not take now counts as none.
 - A mob in a whole set of armour takes from NTM's turrets just what it takes without the
   mod: its armour used to stop some five sixths of a cannon shell. Bullets, beams,
   blasts, fire and artillery alike; players are hurt by the balance's tables as before.
@@ -9,6 +18,10 @@
 - The second trigger of the double barrels, the SPAS-12 and the Fliegerfaust now waits
   out the short delay after a sprint like the first one, and the Fliegerfaust's volley
   can no longer be fired while crawling. Minecraft 26.2 and 1.21.1.
+- The GL-54's spent case comes out of the gun's ejection port again, from the hip, aimed and
+  seen from the side; it used to appear behind the gun. Minecraft 26.2 and 1.21.1.
+- What pierces armour does so to a whole combat set again, as in NTM, where the balance leaves
+  a hit to it: the bullets of NTM's mobs and the blows of power armour and the drill.
 - Many guns needed one shot more to kill than the balance's tables say: three hits of a
   third of the health left a sliver of it by rounding. Now they kill with
   the table's number of shots, never with fewer. Flamethrowers are unchanged.
@@ -502,6 +515,11 @@
 - Fixed: Minecraft 26.2: smoke no longer lies over the tracers, the laser beam and the GL-54's
   fragments that are in front of it, and a bullet hole in a window no longer vanishes when there
   is smoke behind the window. What is inside the smoke or behind it is hidden as before.
+- New item for creative mode, next to NTM's ammo bags: the Universal Ammo Bag. While it
+  lies in the inventory, every gun has all the ammo it takes without end, the mod's own
+  rounds, the secret ones and full GL-54 magazines too: the ammo wheel shows them all, a
+  reload takes the chosen one and nothing is used up. Nothing has to be put into it. It has
+  no recipe. Minecraft 26.2 and 1.21.1.
 
 ## X2775
 

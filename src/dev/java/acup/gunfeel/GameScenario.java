@@ -26,6 +26,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 final class GameScenario {
     // before the first key of a part and after its end, in ticks; the longest part
     private static final int BEFORE = 6, AFTER = 11, LONGEST = 600;
+    // the aim key goes up after the last shot: with holdAim a key let go sooner drops the aim before the first one
+    private static final int LET_GO = 64;
 
     private enum Part {
         RELOAD, EMPTY, ONE, CUT, MID, INSPECT, INSPECT_CUT, JAM, BURST, AIMED, DRY, DRAW
@@ -33,6 +35,9 @@ final class GameScenario {
 
     private static final List<Item> guns = new ArrayList<>();
     private static List<Part> parts = List.of();
+    // the scenario "aimed": only that part of each gun
+    private static boolean onlyAimed;
+    private static final List<String> notAimed = new ArrayList<>();
     private static int gun = -1, part, tick, quiet, seen;
     private static boolean fired;
     // written by the server's thread, read by the client's: the part that goes on ("gun part"), or null
@@ -48,8 +53,9 @@ final class GameScenario {
     private GameScenario() {
     }
 
-    static void start(List<Item> list) {
+    static void start(List<Item> list, boolean aimed) {
         guns.addAll(list);
+        onlyAimed = aimed;
         ArmsFrame.traceBody = true;
         origin = System.nanoTime();
         Trace.client(() -> (System.nanoTime() - origin) / 50_000_000L, () -> (System.nanoTime() - origin) % 50_000_000L / 5e7);
@@ -98,7 +104,8 @@ final class GameScenario {
     // a part lasts at least so many ticks from its first key
     private static int least(Part p) {
         return switch (p) {
-            case BURST, AIMED -> 50;
+            case BURST -> 50;
+            case AIMED -> LET_GO + 12;
             case DRAW -> 40;
             default -> 12;
         };
@@ -139,7 +146,8 @@ final class GameScenario {
             case BURST, AIMED -> {
                 int from = now == Part.AIMED ? 14 : 0;
                 if (now == Part.AIMED && t == 0) press(p, stack, KeybindType.GUN_TERTIARY, true);
-                if (now == Part.AIMED && t == 2) press(p, stack, KeybindType.GUN_TERTIARY, false);
+                if (now == Part.AIMED && t == LET_GO) press(p, stack, KeybindType.GUN_TERTIARY, false);
+                if (now == Part.AIMED && t == from && !GunBaseNTItem.getIsAiming(stack)) notAimed.add(id());
                 boolean pull = t >= from && t < 60;
                 if (pull && state(stack) == GunState.IDLE) press(p, stack, KeybindType.GUN_PRIMARY, false);
                 press(p, stack, KeybindType.GUN_PRIMARY, pull);
@@ -174,6 +182,7 @@ final class GameScenario {
             all.remove(Part.AIMED);
             GunFeel.LOGGER.info("сценарий game: {} {} пропущено: does not aim", id(), Part.AIMED);
         }
+        if (onlyAimed) all.retainAll(List.of(Part.AIMED));
         parts = all;
     }
 
@@ -191,6 +200,7 @@ final class GameScenario {
         Part next = parts.get(part);
         ItemStack stack = p.getInventory().getItem(0);
         press(p, stack, KeybindType.GUN_PRIMARY, false);
+        press(p, stack, KeybindType.GUN_TERTIARY, false);
         GunBaseNTItem.setIsAiming(stack, false);
         var config = ((GunBaseNTItem) stack.getItem()).getConfig(stack, 0);
         GunBaseNTItem.setWear(stack, 0, next == Part.JAM ? config.getDurability(stack) : 0F);
@@ -248,7 +258,9 @@ final class GameScenario {
         slot = -1;
         Trace.recording = false;
         GunClock.use(null);
-        ClientSmoke.check(!guns.isEmpty() && seen >= guns.size() * 8, "сценарий game: пушек " + guns.size() + ", частей " + seen);
+        ClientSmoke.check(!guns.isEmpty() && seen >= guns.size() * (onlyAimed ? 1 : 8), "сценарий game: пушек " + guns.size() + ", частей " + seen);
+        // a part "aimed" played from the hip measures nothing
+        ClientSmoke.check(notAimed.isEmpty(), "сценарий game: не прицелились: " + notAimed);
         ClientSmoke.finish();
     }
 }

@@ -45,6 +45,7 @@ public final class GunFeelMod {
         }
         if (Feature.DUPLEX.on()) acup.gunfeel.ammo.Duplex.register(modBus);
         if (Feature.NUCLEAR_BMG50.on()) acup.gunfeel.ammo.NuclearBmg.register(modBus);
+        if (Feature.UNIVERSAL_BAG.on()) UniversalBag.register(modBus);
         // Mister Topaz's and the Fritz turret's flame falls as the hand flamer's
         if (Feature.FLAMER_ARC.on()) acup.gunfeel.ammo.FlamerGravity.register(modBus);
         // a flamethrower's napalm and balefire stick to what they hit and keep it burning (StickyFuel)
@@ -84,6 +85,7 @@ public final class GunFeelMod {
             HoleRender.register(modBus);
             RibbonPasses26.register(modBus);
             SmokeFront.register(modBus);
+            acup.gunfeel.smoke.client.SmokeLights.register(modBus);
             CasingInstances.register(modBus);
             ArmorInstances.register(modBus);
             ModelDebugRender.register(modBus);
@@ -235,6 +237,10 @@ public final class GunFeelMod {
                 acup.gunfeel.smoke.client.SmokeClientSetup.payloads(r);
                 acup.gunfeel.gas.GasSetup.payloads(r, true);
                 acup.gunfeel.gl54.frag.FragNet.payloads(r, true);
+                r.playToClient(acup.gunfeel.gl54.Gl54CasePayload.TYPE, acup.gunfeel.gl54.Gl54CasePayload.CODEC,
+                        (p, ctx) -> ctx.enqueueWork(() -> {
+                            if (Feature.GL54.on()) acup.gunfeel.gl54.Gl54CaseClient.receive(p);
+                        }));
                 r.playToClient(acup.gunfeel.ai.AiCellsPayload.TYPE, acup.gunfeel.ai.AiCellsPayload.CODEC,
                         (p, ctx) -> ctx.enqueueWork(() -> acup.gunfeel.ai.client.AiDebugClient.receive(p)));
                 r.playToClient(acup.gunfeel.ai.AiBotsPayload.TYPE, acup.gunfeel.ai.AiBotsPayload.CODEC,
@@ -249,6 +255,7 @@ public final class GunFeelMod {
                 r.playToClient(ServerSettingsPayload.TYPE, ServerSettingsPayload.CODEC);
                 r.playToClient(ProneStandPayload.TYPE, ProneStandPayload.CODEC);
                 acup.gunfeel.gl54.frag.FragNet.payloads(r, false);
+                r.playToClient(acup.gunfeel.gl54.Gl54CasePayload.TYPE, acup.gunfeel.gl54.Gl54CasePayload.CODEC);
                 r.playToClient(acup.gunfeel.gl54.PressLayoutsPayload.TYPE, acup.gunfeel.gl54.PressLayoutsPayload.CODEC);
                 r.playToClient(acup.gunfeel.water.WaterBlastPayload.TYPE, acup.gunfeel.water.WaterBlastPayload.CODEC);
                 r.playToClient(SuppressionBlastPayload.TYPE, SuppressionBlastPayload.CODEC);

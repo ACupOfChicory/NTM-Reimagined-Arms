@@ -80,4 +80,23 @@ class AmmoSelectTest {
             b.log.clear();
         }
     }
+
+    // the number comes from a client, which may send any
+    @Test
+    void aNumberTheGunDoesNotTakeChangesNothing() {
+        for (int id : new int[] {Integer.MIN_VALUE, -1, 0, 1, 2, 3, Integer.MAX_VALUE}) for (int kind = 0; kind < 4; kind++) {
+            Shelf p = new Shelf();
+            p.gun = p.mag = p.idle = true; // it takes no round of the list
+            p.configs = 1;
+            p.kind = kind;
+            p.reserve = 64;
+            p.rounds = 5;
+            p.capacity = 10;
+            p.current = ROUNDS[1];
+            AmmoLockBase.select(PLAYER, id, p);
+            for (Object l : p.log) assertEquals(false, String.valueOf(l).matches("(next|beltType|amount|reload) .*|unload|setType|count"), id + ": " + p.log);
+            assertEquals(5, p.rounds);
+            assertEquals(ROUNDS[1], p.current);
+        }
+    }
 }

@@ -31,10 +31,15 @@ import net.minecraft.world.level.GameType;
 //                                         tools/hand_check.py's "cut"; the jump's sway goes by the real clock on a
 //                                         thread of its own (JumpingSway), so two runs differ after a jump
 //                                         game: the keys pressed on the server, all in real time (GameScenario);
+//                                         aimed: of the same, only the part in the sights, for guns that aim;
+//                                         ports: two versions of the game held against each other: arms, the trigger held
+//                                         for three seconds at the hip and aimed, and the gun at a wall;
 //   -Dntmgunfeel.scenarioGuns=<id,...>    the guns (default: GUNS); "all": every NTM gun of the game
 //                                         and the mod's own;
 //                                         <id>#<n>: loaded with the n-th ammo its magazine takes (0 the first), one round;
 //                                         <id>#<n>*<k>: with k rounds, as many in it as its reload began too (a gun not empty)
+//   TRACE_FAULT=<key>=<value>             (environment) a setting slightly off, for trace_diff.py to find: the check of
+//                                         the comparison itself
 //   -Dntmgunfeel.scenarioSkin=wide        the player has a skin with wide arms (the run's own has narrow ones)
 //   -Dntmgunfeel.scenarioArmor=<set>[:off][:short] the armour stand (ArmLayers, PowerArmor): the player in a set
 //                                         (none; vanilla: dyed leather, a gold trim, a glint; hazmat; trench: NTM's
@@ -47,10 +52,12 @@ final class TraceScenario {
     static final String GUNS = "hbm:gun_uzi,hbm:gun_g3,hbm:gun_henry,hbm:gun_light_revolver,hbm:gun_spas12,hbm:gun_maresleg";
     private static final boolean WIDE = "wide".equals(System.getProperty("ntmgunfeel.scenarioSkin"));
     private static final String ARMOR = System.getProperty("ntmgunfeel.scenarioArmor");
+    private static final String FAULT = System.getenv("TRACE_FAULT");
     private static final String[] PARTS = ARMOR != null ? new String[] {"equip", "idle", "yawL", "yawR", "ads", "shot"}
             : "ends".equals(NAME) ? new String[] {"reload_cycle", "reload_end", "jammed"}
             : "work".equals(NAME) ? new String[] {"shot", "dry", "jammed", "aimshot", "aimdry"}
             : "hold".equals(NAME) ? new String[] {"idle", "walk", "run", "sneak", "jump", "flick", "ads", "adswalk", "adsflick", "runads", "shot", "burst", "double", "spray", "adsspray"}
+            : "ports".equals(NAME) ? new String[] {"equip", "idle", "turn", "ads", "shot", "burst", "reload", "inspect", "spray", "adsspray", "wall"}
             : new String[] {"equip", "idle", "turn", "ads", "shot", "burst", "reload", "inspect"};
     // the parts with the gun in the sights: not for a gun that does not aim (NTM gives it no key for it)
     private static final java.util.Set<String> AIMED = java.util.Set.of("ads", "adswalk", "adsflick", "runads", "adsspray", "aimshot", "aimdry");
@@ -58,7 +65,8 @@ final class TraceScenario {
     // hold: the strip the player walks along (its top at the height every scenario plays at), blocks along z
     private static final int STRIP = 90;
 
-    private static final boolean HOLD = "hold".equals(NAME);
+    private static final boolean HOLD = "hold".equals(NAME), WALLS = "ports".equals(NAME);
+    private static final boolean LIVE = "game".equals(NAME) || "aimed".equals(NAME);
 
     private static final List<Item> guns = new ArrayList<>();
     private static final List<Integer> ammo = new ArrayList<>(); // beside guns: which ammo it is loaded with, -1 = as given
@@ -66,6 +74,13 @@ final class TraceScenario {
     private static int gun, part, frame, wait, next = -1;
     private static long origin, last, frameNanos, layerNanos;
     private static boolean given, done;
+    // the part "wall": a wall half a block before the eyes, put up when its turn comes and taken away with the next gun;
+    // the gun has come to rest at it before the part begins
+    private static final net.minecraft.core.BlockPos WALL = new net.minecraft.core.BlockPos(8, 110, 9);
+    private static final int AT_WALL = 50;
+    private static boolean walled;
+    private static int atWall;
+    private static boolean wallLost;
 
     private TraceScenario() {
     }
@@ -76,14 +91,14 @@ final class TraceScenario {
 
     // the whole run's limit (ClientSmoke): a gun plays in about 20 s, all 80 or so in half an hour
     static long timeout() {
-        return 900_000_000_000L + ("game".equals(NAME) ? 100_000_000_000L : 60_000_000_000L) * guns.size();
+        return 900_000_000_000L + (LIVE ? 100_000_000_000L : 60_000_000_000L) * guns.size();
     }
 
     static void start() {
         String list = System.getProperty("ntmgunfeel.scenarioGuns", GUNS).trim();
         if (list.equals("all")) {
             BuiltInRegistries.ITEM.keySet().stream().filter(k -> k.getNamespace().equals("hbm") || k.getNamespace().equals("ntmgunfeel")).sorted()
-                    .map(k -> BuiltInRegistries.ITEM.getValue(k)).filter(i -> i instanceof GunBaseNTItem).forEach(i -> {
+                    .map(TraceScenario::item).filter(i -> i instanceof GunBaseNTItem).forEach(i -> {
                         guns.add(i);
                         ammo.add(-1);
                         rounds.add(0);
@@ -91,9 +106,9 @@ final class TraceScenario {
         } else {
             for (String id : list.split(",")) {
                 String[] named = id.trim().split("#");
-                var item = BuiltInRegistries.ITEM.get(Identifier.parse(named[0]));
-                if (item.isPresent() && item.get().value() instanceof GunBaseNTItem) {
-                    guns.add(item.get().value());
+                Item item = item(Identifier.parse(named[0]));
+                if (item instanceof GunBaseNTItem) {
+                    guns.add(item);
                     String[] load = named.length > 1 ? named[1].split("\\*") : new String[] {"-1"};
                     ammo.add(Integer.parseInt(load[0]));
                     rounds.add(load.length > 1 ? Integer.parseInt(load[1]) : 0);
@@ -101,16 +116,19 @@ final class TraceScenario {
             }
         }
         if (WIDE) wideArms();
-        if (NAME.equals("game")) {
-            GameScenario.start(guns);
+        //? if >=26 {
+        if (LIVE) {
+            GameScenario.start(guns, NAME.equals("aimed"));
             return;
         }
         if (NAME.equals("draws")) {
             DrawScenario.start(guns);
             return;
         }
+        //?}
         // in the run's own settings file: the values are applied again with each gun
         try {
+            if (FAULT != null && FAULT.contains("=")) Config.setInFile(FAULT.substring(0, FAULT.indexOf('=')), FAULT.substring(FAULT.indexOf('=') + 1));
             if (ARMOR != null && ARMOR.contains(":off")) Config.setInFile("armArmor", "false");
             if (ARMOR != null && ARMOR.contains(":short")) {
                 Config.setInFile("armLength", "0.5");
@@ -121,12 +139,54 @@ final class TraceScenario {
             ClientSmoke.check(false, "сценарий: не записать настройки " + e);
         }
         if (HOLD) ground();
+        noMobs();
         Trace.scenario = true;
         Trace.recording = false;
         FixedStep.start();
+        //? if >=26
+        ahead();
         gun = 0;
         wait = -2;
     }
+
+    //? if >=26 {
+    // 26.2 takes the camera ahead of RenderFrameEvent.Pre: a turn made in that event shows a frame late, and 1.21.1's does
+    // not. The scenario's frame runs where the mod's recoil has turned the view and the game has not taken it yet, by a
+    // camera of the stand's own in place of the game's.
+    private static final class Ahead extends net.minecraft.client.Camera {
+        @Override
+        public void update(net.minecraft.client.DeltaTracker time) {
+            frame();
+            super.update(time);
+        }
+    }
+
+    private static boolean ahead;
+
+    private static void ahead() {
+        try {
+            var renderer = Minecraft.getInstance().gameRenderer;
+            var camera = new Ahead();
+            for (var field : net.minecraft.client.Camera.class.getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(field.getModifiers())) continue;
+                field.setAccessible(true);
+                field.set(camera, field.get(renderer.mainCamera()));
+            }
+            var field = net.minecraft.client.renderer.GameRenderer.class.getDeclaredField("mainCamera");
+            field.setAccessible(true);
+            field.set(renderer, camera);
+            ahead = renderer.mainCamera() == camera;
+        } catch (ReflectiveOperationException e) {
+            DebugLog.LOGGER.error("scenario: the camera", e);
+        }
+        ClientSmoke.check(ahead, "сценарий: кадр сцены идёт до камеры");
+    }
+
+    /** The frame event's call (ClientSmoke): the scenes that play in it. */
+    static void event() {
+        if (!ahead) frame();
+    }
+    //?}
 
     // the skin is set on the player's entry in the server's list, which may come a few frames after the player
     static boolean ready() {
@@ -148,6 +208,22 @@ final class TraceScenario {
             ClientSmoke.check(false, "сценарий: рука " + e);
         }
         ClientSmoke.check(!Arms.slim(), "сценарий: рука широкая");
+    }
+
+    // no mob by the player, none to come: one pushes it off its place
+    private static void noMobs() {
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        server.submit(() -> {
+            //? if >=26 {
+            server.overworld().getGameRules().set(net.minecraft.world.level.gamerules.GameRules.SPAWN_MOBS, false, server);
+            //?} else {
+            /*server.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING).set(false, server);
+            *///?}
+            var mobs = new ArrayList<net.minecraft.world.entity.Entity>();
+            for (var e : server.overworld().getAllEntities()) if (e instanceof net.minecraft.world.entity.Mob) mobs.add(e);
+            mobs.forEach(net.minecraft.world.entity.Entity::discard);
+            GunFeel.LOGGER.info("scenario: {} mobs taken away", mobs.size());
+        }).join();
     }
 
     // hold: ground under the player, and nothing in its way
@@ -202,19 +278,60 @@ final class TraceScenario {
             p.setGameMode(GameType.CREATIVE);
             p.getAbilities().flying = !HOLD;
             p.onUpdateAbilities();
-            p.teleportTo(server.overworld(), 8.5, 110, 8.5, java.util.Set.of(), 0, 0, false);
+            place(server, p);
             ItemStack stack = StandNtm.bound(new ItemStack(item));
             GunBaseNTItem.setIsDrawn(stack, true);
             GunBaseNTItem.setIsEquipped(stack, true);
             GunBaseNTItem.setState(stack, 0, GunBaseNTItem.GunState.IDLE);
             GunBaseNTItem.setTimer(stack, 0, 0);
             if (ammo.get(gun) >= 0) load(stack, ammo.get(gun));
+            //? if >=26 {
             p.getInventory().setSelectedSlot(0);
+            //?} else {
+            /*p.getInventory().selected = 0;
+            *///?}
             p.setItemInHand(InteractionHand.MAIN_HAND, stack);
             if (ARMOR != null) wear(server, p, ARMOR.split(":")[0]);
+            if (WALLS) wall(server.overworld(), false);
             given = true;
         });
+        walled = false;
         wait = -1;
+    }
+
+    private static void place(net.minecraft.server.MinecraftServer server, ServerPlayer p) {
+        //? if >=26 {
+        p.teleportTo(server.overworld(), 8.5, 110, 8.5, java.util.Set.of(), 0, 0, false);
+        //?} else {
+        /*p.teleportTo(server.overworld(), 8.5, 110, 8.5, java.util.Set.of(), 0, 0);
+        *///?}
+    }
+
+    private static void wall(net.minecraft.server.level.ServerLevel level, boolean up) {
+        var state = (up ? net.minecraft.world.level.block.Blocks.STONE : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState();
+        for (int x = -2; x <= 2; x++) for (int y = -2; y <= 3; y++) level.setBlock(WALL.offset(x, y, 0), state, 2);
+    }
+
+    // the client has the wall
+    private static boolean wallSeen() {
+        var level = Minecraft.getInstance().level;
+        return level != null && level.getBlockState(WALL.offset(2, 3, 0)).is(net.minecraft.world.level.block.Blocks.STONE);
+    }
+
+    private static boolean readyAtWall(net.minecraft.client.player.LocalPlayer player) {
+        look(player, 0F, 0F);
+        aim(0F);
+        if (!walled) {
+            walled = true;
+            atWall = 0;
+            var server = Minecraft.getInstance().getSingleplayerServer();
+            wallLost = false;
+            server.execute(() -> {
+                place(server, server.getPlayerList().getPlayers().getFirst());
+                wall(server.overworld(), true);
+            });
+        }
+        return wallSeen() && ++atWall > AT_WALL;
     }
 
     // the gun loaded with the n-th ammo its magazine takes
@@ -229,11 +346,13 @@ final class TraceScenario {
     }
 
     static void frame() {
-        if (NAME.equals("game")) return; // it looks at the frames itself
+        //? if >=26 {
+        if (LIVE) return; // it looks at the frames itself
         if (NAME.equals("draws")) {
             DrawScenario.frame();
             return;
         }
+        //?}
         if (done) return;
         Minecraft mc = Minecraft.getInstance();
         var player = mc.player;
@@ -242,6 +361,7 @@ final class TraceScenario {
         if (HOLD && (next >= 0 || wait != 0)) keys(false, false, false, false);
         // a part starts on a tick's first frame, so its ticks fall on the same frames in every run
         if (next >= 0) {
+            if (PARTS[next].equals("wall") && !readyAtWall(player)) return;
             if (FixedStep.aligned()) {
                 int p = next;
                 next = -1;
@@ -257,7 +377,7 @@ final class TraceScenario {
         }
         if (wait != 0) {
             // setting up: nothing is written
-            if (wait < 0 && given && player.getMainHandItem().getItem() == guns.get(gun)) wait = SETTLE_FRAMES;
+            if (wait < 0 && given && player.getMainHandItem().getItem() == guns.get(gun) && !(WALLS && wallSeen())) wait = SETTLE_FRAMES;
             if (wait > 0 && --wait == 0) next = from(player, 0);
             return;
         }
@@ -347,6 +467,17 @@ final class TraceScenario {
                 aim(f < 20 ? f / 20F : f < 260 ? 1F : Math.max(0F, 1F - (f - 260) / 20F));
                 flick(player, f - 20);
             }
+            // at the wall: held, into the sights and out (a gun that aims), then the view turned away from it and back
+            case "wall" -> {
+                // moved off its place, or the wall gone: the part shows no gun at a wall, the run is no good
+                if (!wallLost && (!wallSeen() || Math.abs(player.getX() - 8.5) > 0.01 || Math.abs(player.getZ() - 8.5) > 0.01)) {
+                    wallLost = true;
+                    ClientSmoke.check(false, "сценарий: " + id() + ": игрок не у стены, " + player.position());
+                }
+                if (AimButton.aims((GunBaseNTItem) player.getMainHandItem().getItem(), player.getMainHandItem()))
+                    aim(f < 40 ? 0F : f < 60 ? (f - 40) / 20F : f < 90 ? 1F : Math.max(0F, 1F - (f - 90) / 20F));
+                look(player, 0F, 90F * (f < 130 ? 0F : f < 140 ? (f - 130) / 10F : f < 170 ? 1F : Math.max(0F, 1F - (f - 170) / 10F)));
+            }
             case "shot" -> { if (f == 0) sedna(player, GunAnimation.CYCLE, 0); }
             case "burst" -> {
                 int g = Math.max(10, gap(player));
@@ -387,7 +518,7 @@ final class TraceScenario {
             case "ads" -> f >= 70;
             case "walk", "sneak", "adswalk" -> f >= 200;
             case "run", "runads" -> f >= 300;
-            case "jump", "flick" -> f >= 240;
+            case "jump", "flick", "wall" -> f >= 240;
             case "adsflick" -> f >= 280;
             case "burst" -> f >= 2 * Math.max(10, gap(Minecraft.getInstance().player)) + 10 && settled();
             case "spray" -> f >= 300 && settled();
@@ -446,21 +577,38 @@ final class TraceScenario {
         for (int k = 0; k < 4; k++) {
             ItemStack stack = ItemStack.EMPTY;
             if (ids[k] != null) {
-                var item = BuiltInRegistries.ITEM.get(Identifier.parse(ids[k]));
-                if (item.isEmpty()) ClientSmoke.check(false, "сценарий: нет брони " + ids[k]);
-                else stack = new ItemStack(item.get().value());
+                Item item = item(Identifier.parse(ids[k]));
+                if (item == net.minecraft.world.item.Items.AIR) ClientSmoke.check(false, "сценарий: нет брони " + ids[k]);
+                else stack = new ItemStack(item);
             }
             if (set.equals("vanilla") && !stack.isEmpty()) {
+                //? if >=26 {
                 stack.set(net.minecraft.core.component.DataComponents.DYED_COLOR, new net.minecraft.world.item.component.DyedItemColor(0xB02E26));
                 stack.set(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
                 var reg = server.registryAccess();
                 stack.set(net.minecraft.core.component.DataComponents.TRIM, new net.minecraft.world.item.equipment.trim.ArmorTrim(
                         reg.lookupOrThrow(net.minecraft.core.registries.Registries.TRIM_MATERIAL).getOrThrow(net.minecraft.world.item.equipment.trim.TrimMaterials.GOLD),
                         reg.lookupOrThrow(net.minecraft.core.registries.Registries.TRIM_PATTERN).getOrThrow(net.minecraft.world.item.equipment.trim.TrimPatterns.SENTRY)));
+                //?} else {
+                /*stack.set(net.minecraft.core.component.DataComponents.DYED_COLOR, new net.minecraft.world.item.component.DyedItemColor(0xB02E26, true));
+                stack.set(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+                var reg = server.registryAccess();
+                stack.set(net.minecraft.core.component.DataComponents.TRIM, new net.minecraft.world.item.armortrim.ArmorTrim(
+                        reg.lookupOrThrow(net.minecraft.core.registries.Registries.TRIM_MATERIAL).getOrThrow(net.minecraft.world.item.armortrim.TrimMaterials.GOLD),
+                        reg.lookupOrThrow(net.minecraft.core.registries.Registries.TRIM_PATTERN).getOrThrow(net.minecraft.world.item.armortrim.TrimPatterns.SENTRY)));
+                *///?}
             }
             p.setItemSlot(slots[k], stack);
         }
         TestLog.c(-1, "armor", "set", set, "power", PowerArmor.worn(p), "armArmor", Config.armArmor);
+    }
+
+    private static Item item(Identifier id) {
+        //? if >=26 {
+        return BuiltInRegistries.ITEM.getValue(id);
+        //?} else {
+        /*return BuiltInRegistries.ITEM.get(id);
+        *///?}
     }
 
     private static void look(net.minecraft.client.player.LocalPlayer player, float pitch, float yaw) {

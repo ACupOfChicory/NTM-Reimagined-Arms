@@ -609,6 +609,7 @@ public final class SmokeRender {
             marchAndLay(e);
         } finally {
             postCopied = false;
+            SmokeLights.drop();
             // whatever happened, the frame must not leave with the alpha cleared in afterOpaque
             if (alphaCleared) {
                 alphaCleared = false;
@@ -781,6 +782,8 @@ public final class SmokeRender {
             }
             // the glass composite wrote the alpha back as 1
             alphaCleared = false;
+            // what the smoke behind NTM's lights took from them, by this frame's smoke info
+            if (mode == SmokePlan.ALPHA) SmokeLights.lay(e.getModelViewMatrix());
             SmokeStats.add(SmokeStats.COMPOSITE, System.nanoTime() - tc);
             mark(6);
             acup.gunfeel.RenderPort26.INSTANCE.rotate(params);
@@ -808,6 +811,13 @@ public final class SmokeRender {
         pass.bindTexture("Depth1", postDepthView, nearest);
     }
 
+    // for the lights drawn over the smoke (SmokeLights): what the composite read, and the clouds themselves
+    static void bindLaid(RenderPass pass) {
+        var linear = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+        pass.bindTexture("SmokeAtlas", SmokeAtlas.view(), linear);
+        bindSmoke(pass, linear, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+    }
+
     // this frame's depth with glass: the target's own, or the copy (standOld)
     private static GpuTextureView postDepthView;
 
@@ -827,6 +837,12 @@ public final class SmokeRender {
      */
     public static boolean waits() {
         return copied && alphaCleared && !VISIBLE.isEmpty() && SmokeAtlas.view() != null && wanted();
+    }
+
+    /** Before the frame's world is drawn: whether it may come to {@link #waits}. */
+    static boolean mayWait() {
+        return !SmokeAtlas.drawn().isEmpty() && SmokeAtlas.view() != null && wanted()
+                && !Minecraft.getInstance().gameRenderer.gameRenderState().useShaderTransparency();
     }
 
     /** the depth and the frame as they are now, copied where the smoke may be; only when it {@link #waits} */
@@ -957,6 +973,7 @@ public final class SmokeRender {
         NEAR_DEPTH.close();
         NO_LAYER.close();
         FRONT.close();
+        SmokeLights.release();
         // its handle stays: the next map makes the ring again
         if (params != acup.gunfeel.host.render.RenderPort.NONE) acup.gunfeel.RenderPort26.INSTANCE.free(params);
         if (timer != null) timer.close();

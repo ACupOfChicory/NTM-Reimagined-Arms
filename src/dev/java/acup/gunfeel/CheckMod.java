@@ -23,6 +23,7 @@ public final class CheckMod {
         WaterCheck.registerIfAsked();
         ExplosiveCheck.registerIfAsked();
         DoorSmokeCheck.registerIfAsked();
+        CraterCheck.registerIfAsked();
         acup.gunfeel.ai.AiCheck.registerIfAsked();
         acup.gunfeel.ai.bench.AiBench.registerIfAsked();
     }

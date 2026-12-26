@@ -32,8 +32,13 @@ public abstract class MixinAmmoLock {
     private void gunfeel$first(ItemStack stack, Container inventory, CallbackInfoReturnable<BulletConfig> cir) {
         AmmoLock.STACK.set(stack);
         MagazineSingleTypeBase self = (MagazineSingleTypeBase) (Object) this;
-        if (inventory != null && self.getAmount(stack, null) == 0)
+        if (inventory == null) return;
+        if (self.getAmount(stack, null) == 0) {
             cir.setReturnValue(AmmoLock.pick(self.acceptedBullets, self.getType(stack, null), stack, inventory));
+            return;
+        }
+        BulletConfig more = AmmoLock.topUp(self, stack, inventory);
+        if (more != null) cir.setReturnValue(more);
     }
 
     @Redirect(method = {"standardReload", "getFirstConfig"}, at = @At(value = "FIELD", opcode = 180 /* GETFIELD */,

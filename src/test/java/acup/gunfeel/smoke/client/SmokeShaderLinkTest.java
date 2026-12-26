@@ -20,6 +20,14 @@ class SmokeShaderLinkTest {
         }
     }
 
+    // a shader with this mod's includes in
+    private static String whole(String path) throws Exception {
+        Matcher m = IMPORT.matcher(resource(path));
+        StringBuilder out = new StringBuilder();
+        while (m.find()) m.appendReplacement(out, Matcher.quoteReplacement(m.group(1).equals("ntmgunfeel") ? resource("include/" + m.group(2)) : m.group()));
+        return m.appendTail(out).toString();
+    }
+
     private static float constant(String glsl, String name) {
         Matcher m = Pattern.compile("const float " + name + " = ([0-9.]+);").matcher(glsl);
         if (!m.find()) throw new AssertionError(name + " is not in the shader");
@@ -37,10 +45,10 @@ class SmokeShaderLinkTest {
         // the matrix, four vectors, the inverse matrix, the clouds, the groups
         assertEquals(64 + 4 * 16 + 64 + SmokeAtlas.SLOTS * 5 * 16 + SmokeAtlas.SLOTS * 2 * 16, SmokeRender.UBO_SIZE);
         // the noise's lattice repeats where the anchor steps
-        assertEquals(SmokeRender.ANCHOR * 0.9F, constant(resource("core/smoke_march.fsh"), "PERIOD"), 1e-3F);
+        assertEquals(SmokeRender.ANCHOR * 0.9F, constant(whole("core/smoke_march.fsh"), "PERIOD"), 1e-3F);
         // one octave, at the lattice's own scale (another's scale must be a whole number, so its jump is a whole
         // number of periods)
-        Matcher o = Pattern.compile("valueNoise\\(q( \\* ([0-9.]+))?").matcher(resource("core/smoke_march.fsh"));
+        Matcher o = Pattern.compile("valueNoise\\(q( \\* ([0-9.]+))?").matcher(whole("core/smoke_march.fsh"));
         int octaves = 0;
         while (o.find()) {
             octaves++;
@@ -51,7 +59,7 @@ class SmokeShaderLinkTest {
 
     @Test
     void theAtlasLayoutIsTheSame() throws Exception {
-        String fsh = resource("core/smoke_march.fsh");
+        String fsh = whole("core/smoke_march.fsh");
         assertEquals(SmokeAtlas.TILE_W, constant(fsh, "TILE"));
         assertEquals(SmokeAtlas.TILE_H, constant(fsh, "TILE"));
         assertEquals(SmokeGrid.SY, constant(fsh, "LAYERS"));
@@ -190,6 +198,10 @@ class SmokeShaderLinkTest {
             if (m.group(1).equals("ntmgunfeel")) declared(resource("include/" + m.group(2)), flags, samplers, blocks);
             else if (m.group(2).equals("projection.glsl")) blocks.add("Projection");
             else if (m.group(2).equals("globals.glsl")) blocks.add("Globals");
+            else if (m.group(2).equals("dynamictransforms.glsl")) blocks.add("DynamicTransforms");
+            else if (m.group(2).equals("fog.glsl")) blocks.add("Fog");
+            else if (m.group(2).equals("light.glsl")) blocks.add("Lighting");
+            else if (m.group(2).equals("sample_lightmap.glsl")) continue;
             else throw new AssertionError("the test does not know " + m.group());
         }
     }
@@ -202,7 +214,9 @@ class SmokeShaderLinkTest {
     @Test
     void everySmokePipelineDeclaresOnlyWhatItsLayoutHas() throws Exception {
         int checked = 0;
-        for (var f : SmokeRender.class.getDeclaredFields()) {
+        var fields = new java.util.ArrayList<>(java.util.List.of(SmokeRender.class.getDeclaredFields()));
+        fields.addAll(java.util.List.of(SmokeLights.class.getDeclaredFields()));
+        for (var f : fields) {
             if (f.getType() != com.mojang.blaze3d.pipeline.RenderPipeline.class || !java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
             f.setAccessible(true);
             var pipeline = (com.mojang.blaze3d.pipeline.RenderPipeline) f.get(null);
@@ -222,6 +236,6 @@ class SmokeShaderLinkTest {
             for (String b : blocks) org.junit.jupiter.api.Assertions.assertTrue(haveBlocks.contains(b), f.getName() + ": uniform block " + b + " is not in its layout");
             checked++;
         }
-        org.junit.jupiter.api.Assertions.assertTrue(checked >= 7, "pipelines checked: " + checked);
+        org.junit.jupiter.api.Assertions.assertTrue(checked >= 14, "pipelines checked: " + checked);
     }
 }

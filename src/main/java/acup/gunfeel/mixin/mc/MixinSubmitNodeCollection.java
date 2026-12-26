@@ -27,7 +27,7 @@ public abstract class MixinSubmitNodeCollection {
     @ModifyVariable(method = "submitCustomGeometry", at = @At("HEAD"), argsOnly = true)
     private SubmitNodeCollector.CustomGeometryRenderer gunfeel$mesh(SubmitNodeCollector.CustomGeometryRenderer renderer,
             PoseStack stack,RenderType type,SubmitNodeCollector.CustomGeometryRenderer original) {
-        return acup.gunfeel.NtmMeshHits.wrap(renderer,type);
+        return acup.gunfeel.smoke.client.SmokeLights.wrap(acup.gunfeel.NtmMeshHits.wrap(renderer,type),renderer,type);
     }
 
     @Inject(method = "submitModel", at = @At("HEAD"))
