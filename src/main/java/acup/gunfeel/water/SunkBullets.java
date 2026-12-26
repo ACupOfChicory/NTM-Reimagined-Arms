@@ -304,7 +304,7 @@ public final class SunkBullets {
     // the light streak behind a bullet in water, bright while it is fast, gone below a fifth of its speed
     //? if >=26 {
     private static void streaks(SubmitCustomGeometryEvent event, List<SunkRounds.Flying> flying, acup.gunfeel.Vec3d cam) {
-        event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), RenderTypes.debugQuads(), acup.gunfeel.RibbonPasses26.twice((p, vc) -> {
+        event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), acup.gunfeel.RibbonPasses26.layer(), acup.gunfeel.RibbonPasses26.twice((p, vc) -> {
             if (broken) return;
             try {
                 SunkRounds.streaks(RenderPort26.writer(p, vc), flying, cam);

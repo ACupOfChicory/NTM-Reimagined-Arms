@@ -8,6 +8,8 @@
   versions. With another NTM the mod warns, and what does not fit is turned off.
 - Laser and tau beams, Tesla arcs and the flare gun's glow in front of smoke are no longer
   dimmed by the smoke behind them. Minecraft 26.2 and 1.21.1.
+- Fixed: Minecraft 26.2: with an Iris shader pack the tracers, the laser beam and the GL-54's
+  fragments, and the streak of a bullet in water, were not drawn at all.
 - A gun whose ammo was chosen in the ammo wheel can be reloaded when empty after an NTM
   update that adds or moves ammo: the game crashed if the kept choice had come to mean
   something that is no ammo. A choice the gun does not take now counts as none.
