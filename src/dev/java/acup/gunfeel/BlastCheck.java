@@ -235,6 +235,41 @@ final class BlastCheck {
                 new GunBaseNTItem.LambdaContext(((GunBaseNTItem) stack.getItem()).getConfig(stack, 0), gunner, gunner.getInventory(), 0));
     }
 
+    private static final HurtTableCheck.Gun LASER = new HurtTableCheck.Gun("missile_launcher_laser.redstone", ModItems.GUN_MISSILE_LAUNCHER_LASER::get, () -> XFactoryRocket.laser);
+    private static final HurtTableCheck.Gun FATMAN = new HurtTableCheck.Gun("fatman.nuke_high", ModItems.GUN_FATMAN::get, () -> com.hbm.items.weapon.sedna.factory.XFactoryCatapult.nuke_high);
+    private static final HurtTableCheck.Gun FOLLY = new HurtTableCheck.Gun("folly.secret_folly_nuke", ModItems.GUN_FOLLY::get, () -> com.hbm.items.weapon.sedna.factory.XFactoryFolly.folly_nuke);
+
+    /** {@code g} is fired from seven blocks: the laser at the target's body, a shell at the floor a block before it (a Folly's flies through whoever is too near) */
+    private static void afar(HurtTableCheck.Gun g) {
+        var target = HurtTableCheck.target;
+        target.snapTo(target.getX(), target.getY(), target.getZ() + 5, 180F, 0F);
+        ItemStack stack = HurtTableCheck.loaded(g);
+        var gunner = HurtTableCheck.gunner;
+        gunner.setXRot((float) Math.toDegrees(g == LASER ? Math.atan2(gunner.getEyeHeight() - 1.1, 7) : Math.atan2(gunner.getEyeHeight(), 6)));
+        if (g == FOLLY) {
+            // it fires for a player who has aimed it for five seconds
+            GunBaseNTItem.setIsAiming(stack, true);
+            GunBaseNTItem.setLastAnim(stack, 0, com.hbm.render.anim.AnimationEnums.GunAnimation.SPINUP);
+            GunBaseNTItem.setAnimTimer(stack, 0, 100);
+        }
+        var round = g.round().get();
+        var inv = new net.minecraft.world.SimpleContainer(1);
+        if (round.ammoItem != null) inv.setItem(0, new ItemStack(round.ammoItem.get(), 64));
+        var gun = (GunBaseNTItem) stack.getItem();
+        gun.handleKeybind(gunner, inv, stack, com.hbm.handler.KeybindType.GUN_PRIMARY, true);
+        gun.handleKeybind(gunner, inv, stack, com.hbm.handler.KeybindType.GUN_PRIMARY, false);
+    }
+
+    /** a round whose blast NTM leaves to a wave or a beam: told by the gun and the round, of the player's, under the cap */
+    private static void rounds() {
+        for (var g : List.of(LASER, FATMAN, FOLLY)) for (String worn : List.of("bare", "t51", "hev")) {
+            String gun = g.name().substring(0, g.name().indexOf('.')), round = g.name().substring(gun.length() + 1);
+            goes(HurtTableCheck.kit(worn), g.name() + " at " + worn, gun, By.PLAYER, Double.NaN, 15, () -> afar(g));
+            steps.add(() -> check(g.name() + " at " + worn + ": its round", !LOSSES.isEmpty() && LOSSES.stream().allMatch(l -> l.what() != null && round.equals(l.what().ammo())),
+                    LOSSES.isEmpty() ? "" : String.valueOf(LOSSES.getFirst().what())));
+        }
+    }
+
     /** {@code part} of a shot of {@code round} by the table, on the DNS suit */
     private static double tauAtDns(String round, double part) {
         var n = HurtNumbers.get();
@@ -459,6 +494,7 @@ final class BlastCheck {
             goes(HurtTableCheck.kit(worn), "a charged Nuclear Creeper at " + worn, "entity_mob_nuclear_creeper", By.MOB, Double.NaN, 15, () -> creeper(true, true));
         }
         mobsBeside("arms");
+        rounds();
         goes(bare, "grenade_schrab", "grenade_schrab", By.PLAYER, once("grenade_schrab"), 30,
                 () -> grenade(EnumGrenadeShell.NUKE, EnumGrenadeFilling.SCHRAB, null, gunner));
 
@@ -484,6 +520,18 @@ final class BlastCheck {
             rest(25);
         }
         mobsBeside("ntm");
+        for (var g : List.of(FATMAN, FOLLY)) {
+            steps.add(() -> {
+                begin(bare);
+                afar(g);
+            });
+            rest(15);
+            steps.add(() -> {
+                check("ntm: " + g.name() + " hurts past the cap and nothing is told", LOSSES.isEmpty() && lost() > 17.05, "lost " + lost() + ", " + told());
+                tidy();
+            });
+            rest(25);
+        }
         steps.add(BlastCheck::noStronger);
         pauses(bare, "ntm: ", false);
     }
