@@ -48,8 +48,9 @@ final class HurtPartsCheck {
         OUT.add((ok ? "PASS\t" : "FAIL\t") + what + "\t" + got);
     }
 
-    private static void near(String what, double want, double got) {
-        check(what, got > 0 && Math.abs(want - got) <= 0.02 * want + 0.005, String.format(Locale.ROOT, "want %.3f, got %.3f", want, got));
+    private static void near(String what, double want, double got, String why) {
+        boolean ok = got > 0 && Math.abs(want - got) <= 0.02 * want + 0.005;
+        check(what, ok, String.format(Locale.ROOT, "want %.3f, got %.3f", want, got) + (ok ? "" : why));
     }
 
     /** how many failed; the lines go beside {@code table} */
@@ -101,6 +102,23 @@ final class HurtPartsCheck {
         gunner.setXRot((float) Math.toDegrees(Math.atan2(down, Math.sqrt(x * x + z * z))));
     }
 
+    // what the last shot left the barrel with, for a row that failed
+    private static String line = "";
+
+    /** where the bullets of a shot are and where they go, from the target; what the eyes' own line meets of its body */
+    private static String line() {
+        var gunner = HurtTableCheck.gunner;
+        var target = HurtTableCheck.target;
+        var eye = gunner.getEyePosition();
+        var out = new StringBuilder("; the eyes' line meets ").append(ModelHits.clip(target, eye, eye.add(gunner.getLookAngle().scale(4)), target.getBoundingBox())
+                .map(p -> p.subtract(target.position()).toString()).orElse("nothing")).append(", hp ").append(target.getHealth());
+        for (var e : HurtTableCheck.level.getEntities(gunner, gunner.getBoundingBox().inflate(6)))
+            if (e != target) out.append("; ").append(e.getType()).append(" at ").append(e.position().subtract(target.position())).append(" flies ").append(e.getDeltaMovement())
+                    .append(" and meets ").append(ModelHits.clip(target, e.position(), e.position().add(e.getDeltaMovement().normalize().scale(4)), target.getBoundingBox())
+                            .map(p -> p.subtract(target.position()).toString()).orElse("nothing"));
+        return out.toString();
+    }
+
     private static void shots(String kitName, HurtTableCheck.Gun gun) {
         var kit = HurtTableCheck.kit(kitName);
         for (Spot at : SPOTS) {
@@ -109,6 +127,7 @@ final class HurtPartsCheck {
                 begin(kit, true);
                 aim(at);
                 HurtTableCheck.shoot(gun);
+                line = line();
             });
             rest(4);
             steps.add(() -> {
@@ -117,7 +136,7 @@ final class HurtPartsCheck {
                     measure = got;
                     // a hit the cap has cut tells nothing of its part
                     check(name, got > 0 && got * HurtNumbers.get().part(HurtNumbers.Part.HEAD) < 17, String.format(Locale.ROOT, "%.3f", got));
-                } else near(name, measure * HurtNumbers.get().part(at.part()), got);
+                } else near(name, measure * HurtNumbers.get().part(at.part()), got, line);
             });
             rest(25);
         }
@@ -139,7 +158,7 @@ final class HurtPartsCheck {
             });
             rest(2);
             steps.add(() -> {
-                if (posed) near(name + ", with a pose", measure, lost());
+                if (posed) near(name + ", with a pose", measure, lost(), "");
                 else {
                     measure = lost();
                     check(name + ", without", measure > 0, String.format(Locale.ROOT, "%.3f%s", measure, measure > 16.9 ? " (the cap)" : ""));
