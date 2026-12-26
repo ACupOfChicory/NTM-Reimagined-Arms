@@ -107,6 +107,12 @@ public final class HurtTableCheck {
 
     private static void crashed(String file, Throwable t) {
         LINES.add("FAIL\tcrashed: " + t);
+        try {
+            // what the sets' part has told before it
+            SuitCheck.write(file);
+        } catch (java.io.IOException e) {
+            LINES.add("    the sets' lines are lost: " + e);
+        }
         for (StackTraceElement s : t.getStackTrace()) LINES.add("    at " + s);
         BulletCheck.finish(file, LINES, 1);
     }
