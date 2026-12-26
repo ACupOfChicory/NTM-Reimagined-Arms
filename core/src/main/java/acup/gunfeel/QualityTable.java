@@ -40,6 +40,13 @@ public final class QualityTable {
     /** share of the particles of a hit */
     public static final Row HIT_PARTICLES = key("particleScale", 0.15F, 0.25F,  0.5F,    1,      1);
     public static final Row CASINGS = key("casingMax",          16,     32,     64,     96,     96);
+    /** blocks; past 48 a casing is under a pixel */
+    public static final Row CASING_FAR = row("casingFar",       16,     24,     32,     48,     48);
+    /**
+     * share of the drops, foam and bubbles a bullet throws up in water. Its rings, water dust and sound tell where it
+     * struck, and a blast's column hides what is behind it: those are the same at every step
+     */
+    public static final Row SPLASH = row("splashBits",       0.25F,   0.4F,  0.65F,      1,      1);
     /** rounds lying in the water, and for how many seconds */
     public static final Row SUNK = key("waterBodyMax",          40,    100,    200,    400,    400);
     public static final Row SUNK_LIFE = key("waterBodyLife",     8,     12,     20,     30,     30);

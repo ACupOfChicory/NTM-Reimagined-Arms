@@ -4,7 +4,8 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Which of NTM's spent casings get their body drawn this frame (CasingCull): those in view within FAR blocks, at most
+ * Which of NTM's spent casings get their body drawn this frame (CasingCull): those in view within FAR blocks (nearer at
+ * the low quality steps), at most
  * `max` of them, the nearest (-1 no limit). Places are relative to the camera, as the casing's pose holds them (floats).
  * Where a casing lies and whether a place is in view is the game's (Staff). I a casing as NTM keeps it.
  */
@@ -23,6 +24,8 @@ public final class CasingLimits<I> {
     }
 
     private final Staff<I> w;
+    // FAR² at the quality step of the frame
+    private double far2 = FAR * FAR;
     private double limit2;
     private int left;
     private int drawn, alive;
@@ -37,6 +40,7 @@ public final class CasingLimits<I> {
      * of this frame is kept and every body is drawn)
      */
     public boolean begin(List<? extends I> instances, int max) {
+        far();
         int n = 0;
         if (d2.length < instances.size()) d2 = new double[instances.size() * 2];
         if (max >= 0 && instances.size() > max) {
@@ -44,7 +48,7 @@ public final class CasingLimits<I> {
                 if (!w.known(o)) return false;
                 float x = w.x(o), y = w.y(o), z = w.z(o);
                 double d = distance2(x, y, z);
-                if (d <= FAR * FAR && w.inView(x, y, z)) d2[n++] = d;
+                if (d <= far2 && w.inView(x, y, z)) d2[n++] = d;
             }
         }
         set(n, max, instances.size());
@@ -56,20 +60,26 @@ public final class CasingLimits<I> {
      * readable (Staff.known, x, y, z are not asked)
      */
     public void begin(float[] places, int size, int max) {
+        far();
         int n = 0;
         if (d2.length < size) d2 = new double[size * 2];
         if (max >= 0 && size > max) {
             for (int i = 0; i < size; i++) {
                 float x = places[i * 3], y = places[i * 3 + 1], z = places[i * 3 + 2];
                 double d = distance2(x, y, z);
-                if (d <= FAR * FAR && w.inView(x, y, z)) d2[n++] = d;
+                if (d <= far2 && w.inView(x, y, z)) d2[n++] = d;
             }
         }
         set(n, max, size);
     }
 
+    private void far() {
+        double far = QualityTable.CASING_FAR.now();
+        far2 = far * far;
+    }
+
     private void set(int n, int max, int size) {
-        limit2 = Math.min(FAR * FAR, nearest(d2, n, max));
+        limit2 = Math.min(far2, nearest(d2, n, max));
         left = max < 0 ? Integer.MAX_VALUE : max;
         alive = size;
         drawn = 0;

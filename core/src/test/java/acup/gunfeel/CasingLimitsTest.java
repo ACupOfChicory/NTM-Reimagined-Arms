@@ -1,6 +1,7 @@
 package acup.gunfeel;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -43,5 +44,21 @@ class CasingLimitsTest {
             some += b.drawn();
         }
         assertTrue(some > 1000);
+    }
+
+    // a casing's body is drawn farther off at a higher quality step, and the one at the feet at every step
+    @Test
+    void theStepsDistance() {
+        CasingLimits<float[]> w = limits();
+        for (Quality q : Quality.values()) QualitySteps.at(q, () -> {
+            float far = QualityTable.CASING_FAR.at(q);
+            for (int max : new int[] {-1, 10}) {
+                w.begin(new float[] {1, 0, 0}, 1, max);
+                assertTrue(w.body(1, 0, 0), q.id);
+                assertTrue(w.body(0, 0, far - 0.1F), q.id);
+                assertFalse(w.body(0, 0, far + 0.1F), q.id);
+            }
+        });
+        assertEquals((float) CasingLimits.FAR, QualityTable.CASING_FAR.at(Quality.HIGH));
     }
 }

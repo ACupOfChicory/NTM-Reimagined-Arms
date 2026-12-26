@@ -24,6 +24,11 @@ class QualityTableTest {
             "holeMax", 500F, "holeMaxMachines", 150F, "holeLife", 30F, "particleScale", 1F,
             "casingMax", 96F, "waterBodyMax", 400F, "waterBodyLife", 30F,
             "botPose", Float.POSITIVE_INFINITY, "wpSparks", 3F, "fragHoles", 24F));
+
+    static {
+        BEFORE.putAll(Map.of("casingFar", 48F, "splashBits", 1F));
+    }
+
     /** the only rows whose realism is more than high */
     static final Map<String, Float> REALISM = Map.of("holeMax", 2500F, "holeMaxMachines", 750F, "holeLife", 150F);
     /** the steps there were before minimal */
