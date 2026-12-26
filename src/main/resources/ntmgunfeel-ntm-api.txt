@@ -433,6 +433,7 @@ CORE field com/hbm/lib/ModDamageTypes RADIATION Lnet/minecraft/resources/Resourc
 CORE field com/hbm/lib/ModifiedDamageSource knockbackMultiplier D
 CORE method com/hbm/blockentity/machine/CargoElevatorBlockEntity extension ()D
 CORE method com/hbm/blockentity/machine/CargoElevatorBlockEntity height ()I
+CORE method com/hbm/blockentity/turret/TurretBaseNTBlockEntity getBlockPos ()Lnet/minecraft/core/BlockPos;
 CORE method com/hbm/blocks/generic/GenericDoorBlock withSkin (Lnet/minecraft/world/level/block/state/BlockState;I)Lnet/minecraft/world/level/block/state/BlockState;
 CORE method com/hbm/blocks/generic/RedBrickBlock isShaftSeal (Lnet/minecraft/world/level/block/state/BlockState;)Z
 CORE method com/hbm/blocks/generic/WoodBarrierBlock panel (Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;)Z
