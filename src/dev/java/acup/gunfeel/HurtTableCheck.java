@@ -58,8 +58,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 // What every kind of hurt takes off a player on a dedicated server (./gradlew runCheckHurts -PnoAssets): a tsv, a line a
 // hit, with the switch at arms, at ntm, and at arms with the one door open (balance.door). It names nothing of the door,
-// so the table's part runs on a tree without it (SuitCheck, after it, does not), and the two tables are compared line by
-// line: whatever leaves NTM's numbers or today's changed shows there. The player has 100 HP, so a hit over the cap shows whole.
+// so the table's part runs on a tree without it (SuitCheck and BlastCheck, after it, do not), and the two tables are compared
+// line by line: whatever leaves NTM's numbers or today's changed shows there. The player has 100 HP, so a hit over the cap shows whole.
 public final class HurtTableCheck {
     public static final String PROPERTY = "ntmgunfeel.checkHurts";
     private static final BlockPos O = new BlockPos(0, 120, 0);
@@ -82,10 +82,14 @@ public final class HurtTableCheck {
             StandSprint.start(started.getServer());
             int[] at = {0};
             try {
+                // the parts write their own files beside the table before it is written: on a clean build nothing has made the folder
+                Files.createDirectories(Path.of(file).toAbsolutePath().getParent());
                 setup();
                 plan();
                 SuitCheck.plan(STEPS);
                 TipCheck.plan(STEPS);
+                WearCheck.plan(STEPS, file);
+                BlastCheck.plan(STEPS);
             } catch (Throwable t) {
                 crashed(file, t);
             }
@@ -97,9 +101,7 @@ public final class HurtTableCheck {
                     }
                     StandSprint.stop(level.getServer());
                     keys(Map.of());
-                    // a clean copy has no such folder yet
-                    java.nio.file.Files.createDirectories(java.nio.file.Path.of(file).getParent());
-                    int fails = SuitCheck.write(file) + TipCheck.write(file);
+                    int fails = SuitCheck.write(file) + TipCheck.write(file) + BlastCheck.write(file);
                     BulletCheck.finish(file, LINES, fails == 0 ? 0 : 1);
                 } catch (Throwable t) {
                     crashed(file, t);
@@ -114,6 +116,7 @@ public final class HurtTableCheck {
             // what the sets' part has told before it
             SuitCheck.write(file);
             TipCheck.write(file);
+            BlastCheck.write(file);
         } catch (java.io.IOException e) {
             LINES.add("    the sets' lines are lost: " + e);
         }
@@ -386,7 +389,7 @@ public final class HurtTableCheck {
     }
 
     /** one period of NTM's fire: one tick of damage, whatever the age it starts at (nothing else ages the target) */
-    private static void burnOnce() {
+    static void burnOnce() {
         target.invulnerableTime = 0;
         for (int i = 0; i < 40; i++) {
             target.tickCount++;
@@ -455,14 +458,9 @@ public final class HurtTableCheck {
         rest(25);
     }
 
-    static void shoot(Gun g) {
-        shoot(g, stack -> {
-        });
-    }
-
-    /** {@code made}: what is done to the gun first */
+    /** one round of it in the gunner's hand, ready; {@code made}: what is done to the gun first */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    static void shoot(Gun g, java.util.function.Consumer<ItemStack> made) {
+    static ItemStack loaded(Gun g, java.util.function.Consumer<ItemStack> made) {
         BulletConfig round = g.round().get();
         ItemStack stack = new ItemStack(g.gun().get());
         made.accept(stack);
@@ -480,6 +478,23 @@ public final class HurtTableCheck {
         GunBaseNTItem.setIsEquipped(stack, true);
         if (BalanceAim.key(stack) != BalanceAim.Key.NONE) GunBaseNTItem.setIsAiming(stack, true);
         gunner.setItemSlot(EquipmentSlot.MAINHAND, stack);
+        return stack;
+    }
+
+    static ItemStack loaded(Gun g) {
+        return loaded(g, stack -> {
+        });
+    }
+
+    static void shoot(Gun g) {
+        shoot(g, stack -> {
+        });
+    }
+
+    static void shoot(Gun g, java.util.function.Consumer<ItemStack> made) {
+        BulletConfig round = g.round().get();
+        ItemStack stack = loaded(g, made);
+        GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
         var inv = new net.minecraft.world.SimpleContainer(1);
         if (round.ammoItem != null) inv.setItem(0, new ItemStack(round.ammoItem.get(), 64));
         gun.handleKeybind(gunner, inv, stack, KeybindType.GUN_PRIMARY, true);

@@ -1,6 +1,8 @@
 package acup.gunfeel;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.SplittableRandom;
@@ -85,5 +87,70 @@ class RicochetTest {
         for (String id : new String[] {null, "", "ntmgunfeel:bullet.hit.steel", "ntmgunfeel:bullet.hit.steel_thin", "ntmgunfeel:bullet.hit.metal",
                 "ntmgunfeel:bullet.hit.metalx", "ntmgunfeel:bullet.hit.metal_sheet", "ntmgunfeel:bullet.hit.meta", "ntmgunfeel:bullet.hit.stone", "minecraft:block.metal.hit", "ntmgunfeel:bullet.hit.ste"})
             assertEquals(oldSteel(id), Ricochet.steelSound(id), id);
+    }
+
+    /** a side of a block, or a model's face as flat as one, has no slope: its bounce is NTM's, untouched */
+    @Test
+    void flatFacesHaveNoSlope() {
+        for (int f = 0; f < 6; f++) {
+            assertNull(Slope.of(Ricochet.stepX(f) * 3, Ricochet.stepY(f) * 3, Ricochet.stepZ(f) * 3));
+            assertNull(Slope.of(Ricochet.stepX(f) + 1e-6, Ricochet.stepY(f) - 1e-6, Ricochet.stepZ(f) + 1e-6));
+            assertEquals(f, Ricochet.side(f, null, .3, -.9, .1, 90F));
+        }
+        assertNull(Slope.of(0, 0, 0));
+        assertNull(Slope.of(Double.NaN, 0, 1));
+    }
+
+    /** a slope of 60 degrees met level: its side is the top, along the flight, and NTM's bounce would leave the bullet as it was */
+    @Test
+    void steepSlopeMetHeadOnStops() {
+        double a = Math.toRadians(30);
+        Slope slope = Slope.of(-Math.sin(a), Math.cos(a), 0);
+        assertTrue(Ricochet.bounces(false, true, 0, 1, 0, 1, 0, 0, 5F));
+        int side = Ricochet.side(1, slope, 1, 0, 0, 5F);
+        assertEquals(4, side);
+        assertFalse(Ricochet.bounces(false, true, Ricochet.stepX(side), Ricochet.stepY(side), Ricochet.stepZ(side), 1, 0, 0, 5F));
+        // a round that bounces at any angle comes back off it
+        assertEquals(4, Ricochet.side(1, slope, 1, 0, 0, 90F));
+        assertFalse(slope.into(Ricochet.mirror(4, 0, 1), 0, 0));
+    }
+
+    /** a shallow slope grazed from above: NTM's bounce takes the bullet off it, so it stays */
+    @Test
+    void shallowSlopeGrazedBounces() {
+        double a = Math.toRadians(1);
+        Slope slope = Slope.of(-Math.sin(a), Math.cos(a), 0);
+        double v = Math.toRadians(4);
+        assertEquals(1, Ricochet.side(1, slope, Math.cos(v), -Math.sin(v), 0, 5F));
+        assertFalse(slope.into(Ricochet.mirror(1, 0, Math.cos(v)), Ricochet.mirror(1, 1, -Math.sin(v)), 0));
+    }
+
+    /** whatever the slope and the flight into it: the side changes only for a bounce that goes on into it, to one that faces the bullet */
+    @Test
+    void noBounceIntoTheSurface() {
+        java.util.Random r = new java.util.Random(7);
+        int changed = 0, kept = 0;
+        for (int i = 0; i < 300_000; i++) {
+            double nx = r.nextGaussian(), ny = r.nextGaussian(), nz = r.nextGaussian();
+            double vx = r.nextGaussian(), vy = r.nextGaussian(), vz = r.nextGaussian();
+            Slope slope = Slope.of(nx, ny, nz);
+            if (slope == null || !slope.into(vx, vy, vz)) continue;
+            double x = Math.abs(nx), y = Math.abs(ny), z = Math.abs(nz);
+            int face = x >= y && x >= z ? nx < 0 ? 4 : 5 : y >= z ? ny < 0 ? 0 : 1 : nz < 0 ? 2 : 3;
+            float angle = new float[] {5F, 15F, 25F, 45F, 90F}[r.nextInt(5)];
+            boolean ntm = Ricochet.bounces(false, true, Ricochet.stepX(face), Ricochet.stepY(face), Ricochet.stepZ(face), vx, vy, vz, angle);
+            boolean onInto = slope.into(Ricochet.mirror(face, 0, vx), Ricochet.mirror(face, 1, vy), Ricochet.mirror(face, 2, vz));
+            int side = Ricochet.side(face, slope, vx, vy, vz, angle);
+            if (!ntm || !onInto) {
+                assertEquals(face, side);
+                kept++;
+                continue;
+            }
+            changed++;
+            // the side looks against the flight, and so does the slope along that axis
+            assertTrue(Ricochet.stepX(side) * vx + Ricochet.stepY(side) * vy + Ricochet.stepZ(side) * vz < 0);
+            assertTrue(Ricochet.stepX(side) * slope.x() + Ricochet.stepY(side) * slope.y() + Ricochet.stepZ(side) * slope.z() > 0);
+        }
+        assertTrue(changed > 1_000 && kept > 50_000, changed + " changed, " + kept + " kept");
     }
 }

@@ -64,8 +64,29 @@ record HurtWhat(Of of, String name, @Nullable String ammo, boolean blast, boolea
         return new HurtWhat(Of.ONCE, item, null, true, false);
     }
 
+    /** NTM's hand grenade: its sleeve of fragments is a line of its own with High-Explosive in it */
+    static HurtWhat grenade(String filling, boolean sleeve) {
+        return once(sleeve && filling.equals("he") ? SLEEVE : "grenade_" + filling);
+    }
+
+    /** the sleeve's fragments, whatever the grenade is filled with */
+    static final String SLEEVE = "grenade_frag";
+
+    /** the NCRPA suit's rocket: the thing itself flies, its blast is the line's */
+    static final String SHOULDER_ROCKET = "ncrpa_rocket";
+
+    /** a fragment or a bomblet it has let out: a hit of its own, not a place in its blast */
+    HurtWhat piece() {
+        return name.equals(SHOULDER_ROCKET) ? this : new HurtWhat(of, name, ammo, false, mob);
+    }
+
     static HurtWhat mob(String type) {
         return new HurtWhat(Of.MOB, type, null, false, false);
+    }
+
+    /** a mob going off; what it lets out or throws is a {@link #piece} */
+    static HurtWhat mobBlast(String type) {
+        return new HurtWhat(Of.MOB, type, null, true, false);
     }
 
     /** fire, phosphorus, balefire, black */

@@ -158,11 +158,14 @@ public final class FlamerHits {
     }
 
     static void puddle(Entity fire, Owner o) {
-        if (o != null && fire instanceof FireLingeringEntity) PUDDLES.put(fire, o);
+        if (o == null || !(fire instanceof FireLingeringEntity)) return;
+        PUDDLES.put(fire, o);
+        acup.gunfeel.HurtDoor.puddle(fire, o.shooter());
     }
 
     /** NTM's lingering fire lights {@code living}: a pair's puddle burns it by the scheme, as long as NTM's sets it alight. */
     public static void puddleOn(FireLingeringEntity fire, LivingEntity living) {
+        acup.gunfeel.HurtDoor.inPuddle(living, fire);
         Owner o = PUDDLES.get(fire);
         if (o != null) stand(living, o.pair(), o.shooter(), fire.getFireType() == FireLingeringEntity.TYPE_BALEFIRE ? 100 : 60);
     }
@@ -172,7 +175,11 @@ public final class FlamerHits {
      * NTM's burning on it {@code hold} ticks more (a puddle, a lump on the ground: FireLumps; on the body: StickyFuel).
      */
     public static void stand(LivingEntity living, String pair, int shooter, int hold) {
-        if (pair == null || !(living.level() instanceof ServerLevel level) || acup.gunfeel.HurtDoor.burns(living)) return;
+        if (pair == null || !(living.level() instanceof ServerLevel level)) return;
+        if (acup.gunfeel.HurtDoor.burns(living)) {
+            acup.gunfeel.HurtDoor.inFlame(living, shooter);
+            return;
+        }
         if (shooter < 0) turretLit(living, hold, level);
         FlamerScheme.stand(living, pair, shooter, BalanceFinal.flamerStanding(living, pair, shooter), hold, level.getGameTime());
     }
@@ -213,6 +220,7 @@ public final class FlamerHits {
             if (props.phosphorus > most) props.phosphorus = most;
             if (props.balefire > most) props.balefire = most;
             if (props.blackFire > most) props.blackFire = most;
+            acup.gunfeel.HurtDoor.afterBurns(living, props);
             return;
         }
         if (!ours(living) || !(living.level() instanceof ServerLevel level)) return;

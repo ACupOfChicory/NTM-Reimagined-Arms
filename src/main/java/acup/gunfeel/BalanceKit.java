@@ -68,8 +68,9 @@ public final class BalanceKit extends BalanceKitBase {
         *///?}
     }
 
+    /** the heal over 12 s; with the door open it is NTM's out of a fight and the rule's in one (HealFight) */
     public static boolean superStimpakOn() {
-        return on("balance.superStimpak");
+        return on("balance.superStimpak") && !HurtDoorBase.on();
     }
 
     /** what is left to heal of each, and the ticks left */
@@ -108,7 +109,7 @@ public final class BalanceKit extends BalanceKitBase {
     // ---- a fight between people (HealRule): only with the balance's door open, NTM's healing is as it was without it
 
     // a class of its own: a version without the door may not have the numbers' file
-    private static final class Fights {
+    static final class Fights {
         static final HealRule RULE = new HealRule(HurtNumbers.get());
     }
 
@@ -124,29 +125,20 @@ public final class BalanceKit extends BalanceKitBase {
     public static float drink(LivingEntity who, float hp) {
         if (who.level().isClientSide()) return 0F;
         float now = HurtDoorBase.on() ? Fights.RULE.restored(who.getUUID(), who.level().getGameTime(), hp) : hp;
+        return heal(who, now);
+    }
+
+    /** {@code who} gets {@code hp} the rule has counted already; what it has got */
+    static float heal(LivingEntity who, float hp) {
+        if (!(hp > 0F)) return 0F;
         float before = who.getHealth();
-        if (now > 0F) who.heal(now);
+        var was = HealRule.source(HealRule.Source.COUNTED);
+        try {
+            who.heal(hp);
+        } finally {
+            HealRule.source(was);
+        }
         return Math.max(0F, who.getHealth() - before);
-    }
-
-    private static void lost(HurtDoorBase.Loss loss) {
-        if (!HealRule.fights(loss)) return;
-        var target = java.util.Objects.requireNonNull(EntityBody.entity(loss.target()));
-        Fights.RULE.struck(target.getUUID(), target.level().getGameTime());
-    }
-
-    private static void registerFights() {
-        HurtDoorBase.onLoss(BalanceKit::lost);
-        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent.class, e -> {
-            if (HurtDoorBase.on() && !e.isEndConquered()) Fights.RULE.forget(e.getEntity().getUUID());
-        });
-        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.ServerTickEvent.Post.class, e -> {
-            if (e.getServer().getTickCount() % 200 == 0 && HurtDoorBase.on()) Fights.RULE.sweep(e.getServer().overworld().getGameTime());
-        });
-        // another world in the same game starts its ticks anew
-        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> {
-            if (HurtDoorBase.on()) Fights.RULE.clear();
-        });
     }
 
     public static boolean insertsOn() {
@@ -291,7 +283,6 @@ public final class BalanceKit extends BalanceKitBase {
     }
 
     public static void register() {
-        registerFights();
         NeoForge.EVENT_BUS.addListener(ItemAttributeModifierEvent.class, BalanceKit::attributes);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent.class, BalanceKit::fbiJoins);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.ServerTickEvent.Post.class, e -> followSetting(e.getServer()));

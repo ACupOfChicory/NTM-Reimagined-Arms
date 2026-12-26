@@ -3,3 +3,10 @@
 # said for 1.21.1 (as is / Identifier / rewrite). Ported: remove the line. Its own 1.21.1 copy goes at the same
 # path under versions/1.21.1-de/src/main/java and is built whether the line is here or not.
 # Only this part edits this file (notes/ports/1.21.1-de-plan-2026-12-12.md).
+HealFight.java	NTM: DE has its own PlayerState, ArmorModHandler and medicines; the balance's door is shut there, no fight is ever told
+mixin/MixinHealSyringe.java	with HealFight; the balance's door is shut there
+mixin/MixinHealBlood.java	with HealFight; the balance's door is shut there
+mixin/mc/MixinHealFood.java	with HealFight; the balance's door is shut there
+mixin/mc/MixinHealPotion.java	with HealFight; the balance's door is shut there
+mixin/mc/MixinHealthCap.java	with HealFight; the balance's door is shut there
+HealthCap.java	with HealFight; the balance's door is shut there

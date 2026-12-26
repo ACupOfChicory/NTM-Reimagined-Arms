@@ -183,8 +183,8 @@ class HurtDoorRuleTest {
         near(33.7087, hp(shot("panzerschreck.rocket_heat", false), 37.5));
         near(11.2362, hp(shot("panzerschreck.rocket_heat", true), 12.5));
         near(33.7087, hp(shot("panzerschreck.rocket_heat", false), 37.5, Part.BODY, null));
-        near(12.253, hp(shot("gl54.airburst", true), 65));
-        near(12.253 / 2, hp(shot("gl54.airburst", false), 32.5));
+        near(12.253, hp(shot("gl54.airburst", true), 23));
+        near(12.253 / 2, hp(shot("gl54.airburst", false), 11.5));
         // the Tesla Cannon's bolt: a blast by its shape, weaker with the distance to its owner
         Told tesla = shot("tesla_cannon.capacitor", true);
         near(22.99, hp(tesla, 35));
@@ -194,6 +194,33 @@ class HurtDoorRuleTest {
         // the infrared one's bolt to the next target
         near(24.6199, hp(shot("tesla_cannon.capacitor_ir", false), 28));
         assertEquals(0, hp(shot("congolake.g40_he", false), 35), "its hit is in its blast");
+    }
+
+    /** however many of a grenade's fragments meet a person, together they are its line, and each burst for itself */
+    @Test
+    void aBurstTakesNoMoreThanItsLine() {
+        Told fragment = shot("gl54.airburst", false);
+        double[] sum = {0, 0};
+        Runnable burst = () -> {
+            for (int i = 0; i < 156; i++) sum[0] += hp(fragment, 1.25);
+        };
+        HurtBurst.of(burst);
+        near(12.253, sum[0]);
+        HurtBurst.of(burst);
+        near(12.253 * 2, sum[0]);
+        // few of them: only what they bring
+        HurtBurst.of(() -> {
+            for (int i = 0; i < 10; i++) sum[1] += hp(fragment, 1.25);
+        });
+        near(12.253 * 12.5 / 23, sum[1]);
+        // in armour the whole line in that armour, and no other gun's is held
+        worn.put(target, ntm("t51", true));
+        double whole = hp(fragment, 23);
+        sum[0] = 0;
+        HurtBurst.of(burst);
+        near(whole, sum[0]);
+        worn.clear();
+        HurtBurst.of(() -> near(4.79869 * 2, hp(shot("g3.r556_ap", false), 12.5)));
     }
 
     private boolean shocks(Object hurt, Strike strike) {
@@ -237,6 +264,24 @@ class HurtDoorRuleTest {
         near(ap.force().hp(), hp(world("minecraft:explosion"), ap.force().ntm(), Part.BODY, mine));
     }
 
+    /** the line of a thing with fragments is the blast and all of them together */
+    @Test
+    void aBlastAndItsFragments() {
+        Told told = world("minecraft:explosion");
+        double shrap = N.once("mine_shrap", null).force().hp();
+        Strike blast = new Strike(HurtWhat.once("mine_shrap"), true), shard = new Strike(HurtWhat.once("mine_shrap").piece(), true);
+        near(shrap / 3, hp(told, 7.5, Part.BODY, blast));
+        near(shrap * 2 / 3, hp(world("hbm:shrapnel"), 15, Part.BODY, shard));
+        double frag = N.once("grenade_frag", null).force().hp();
+        near(frag * 25 / 35, hp(told, 25, Part.BODY, new Strike(HurtWhat.grenade("he", true), true)));
+        near(frag * 10 / 35, hp(told, 10, Part.BODY, new Strike(HurtWhat.grenade("he", true).piece(), true)));
+        near(N.once("grenade_he", null).force().hp(), hp(told, 25, Part.BODY, new Strike(HurtWhat.grenade("he", false), true)));
+        near(N.once("grenade_wp", null).force().hp(), hp(told, 10, Part.BODY, new Strike(HurtWhat.grenade("wp", true), true)));
+        // half of its own damage is the same place in the blast for one with fragments and one without
+        double half = N.once("mine_shrap", null).blastShare(22.5 / 2);
+        near(shrap / 3 * half, hp(told, 3.75, Part.BODY, blast));
+    }
+
     @Test
     void aSyringeAndABurning() {
         near(12.4834, hp(blow("hbm:euthanized", "syringe_poison"), 30));
@@ -251,6 +296,14 @@ class HurtDoorRuleTest {
         near(3, hp(zombie, 3));
         worn.put(target, suit("iron", "_chestplate", "_leggings", true, false));
         assertTrue(hp(zombie, 3) < 3 && hp(zombie, 3) >= 0.6);
+        // the RAD Beast strikes from afar, with NTM's radiation: as a bullet, no blow of a hand
+        Strike beast = new Strike(HurtWhat.mob("entity_radiation_blaze"), true);
+        near(5.93, Math.round(hp(world("hbm:radiation"), 16, Part.BODY, beast) * 100) / 100.0);
+        worn.put(target, ntm("t51", true));
+        near(2.7, Math.round(hp(world("hbm:radiation"), 16, Part.BODY, beast) * 100) / 100.0);
+        // a mob that goes off is a blast to the armour, whatever type NTM gives it
+        double blast = hp(world("hbm:nuclear_blast"), 40, Part.BODY, new Strike(HurtWhat.mobBlast("entity_mob_nuclear_creeper"), true));
+        near(hp(new Told("minecraft:explosion", 0, true, null, false, null, null, false, "entity_mob_nuclear_creeper", null, null), 40), blast);
     }
 
     @Test
