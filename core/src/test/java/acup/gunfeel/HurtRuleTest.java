@@ -191,6 +191,10 @@ class HurtRuleTest {
         assertTrue(n.shot("x", "y", null).hp() > 0);
         assertTrue(n.turret("x", "y", null).hp() > 0);
         assertEquals("cmb_sword", nearestBlade(n, 34));
+        // a loaf of bread is a hand, without a word in the log
+        int before = n.missing().size();
+        assertEquals("hand", n.blade("bread", new Facts(null, 1, 0)).item());
+        assertEquals(before, n.missing().size());
         assertTrue(n.blade("x", null).force().hp() > 0);
         assertEquals(20, n.once("some_grenade", new Facts(null, 20, 0)).force().ntm());
         assertTrue(n.magic("some_potion", null).hp() > 0);
@@ -216,8 +220,8 @@ class HurtRuleTest {
 
     @Test
     void aBrokenLineIsLeftOut() {
-        HurtNumbers n = HurtNumbers.parse(List.of("# a table", "", "blade\ta_sword\t5\t6\t3\t1\t12\t0\t0", "blade\tbroken\tfive", "shot\tx", "set\ty\t1",
-                "once\tz\tNO_KIND\t1\t1\t1\t1\t1"), "the test");
+        HurtNumbers n = HurtNumbers.parse(List.of("# a table", "", "blade\ta_sword\t5\t6\t3\t1\t12\t0\t0\t1", "blade\tbroken\tfive", "shot\tx", "set\ty\t1",
+                "once\tz\tNO_KIND\t1\t1\t1\t1\t1\t1"), "the test");
         assertEquals(5, n.blade("broken", null).force().hp());
         assertEquals(17, n.capHp());
         assertEquals(20, n.capTicks());
@@ -242,6 +246,54 @@ class HurtRuleTest {
         assertNotNull(N.row("med", "syringe_metal_stimpak"));
         assertNotNull(N.row("turrethp", "chekhov"));
         assertNull(N.row("med", "no_such_thing"));
+    }
+
+    /** a line that takes health says for how much of NTM's damage, or the door cannot tell a weak hit from a whole one */
+    @Test
+    void everyHitStandsForADamage() throws IOException {
+        Set<String> seen = new HashSet<>();
+        for (String line : Files.readAllLines(Path.of("src/main/resources/ntmgunfeel-one-balance.tsv"))) {
+            String[] c = line.split("\t");
+            seen.add(c[0]);
+            switch (c[0]) {
+                case "blade" -> whole(N.blade(c[1], null).force(), line);
+                case "once" -> whole(N.once(c[1], null).force(), line);
+                case "magic" -> whole(N.magic(c[1], null), line);
+                case "shot", "turret" -> {
+                    Shot s = c[0].equals("shot") ? N.shot(c[1], c[2], null) : N.turret(c[1], c[2], null);
+                    for (Force f : new Force[] {s.hit(), s.blast()}) if (f != null) whole(f, line);
+                }
+                // the mod's own fires: HP a second, marked as such
+                case "burn" -> assertEquals("-", c[3], line);
+                default -> {
+                }
+            }
+        }
+        assertTrue(seen.containsAll(Set.of("blade", "once", "magic", "shot", "turret", "burn")), seen.toString());
+    }
+
+    private static void whole(Force f, String line) {
+        assertTrue(f.hp() > 0 && f.ntm() > 0 && f.labor() > 0 && f.pen() > 0, line);
+        assertEquals(1, f.share(f.ntm()), line);
+    }
+
+    @Test
+    void aBlowAndABlastBringTheirShare() {
+        assertEquals(1, N.blade("hand", null).share(1));
+        assertEquals(1, N.blade("hand", null).force().hp(), 0.05);
+        assertTrue(worn(N.blade("hand", null).force(), "t51") < 0.05);
+        assertEquals(0.5, N.blade("iron_sword", null).share(3));
+        assertEquals(1, N.blade("iron_spear", null).share(30), "a charge is a blow");
+        assertEquals(2, N.blade("mace", null).share(60), "from high up");
+        HurtNumbers.Once he = N.once("grenade_he", null), laser = N.once("grenade_laser", null);
+        assertEquals(1, he.blastShare(25));
+        // NTM's reaches 15 blocks and falls evenly, this one ends at 5
+        assertEquals(0.5, he.blastShare(25 * (1 - 2.5 / 15)), 1e-3);
+        assertEquals(0, he.blastShare(25 * (1 - 5.1 / 15)));
+        assertEquals(30D / 35, laser.blastShare(30), 1e-6);
+        // the game's poison of the second level: 1 every 12 ticks
+        Force poison = N.magic("poison", null);
+        assertEquals(poison.hp(), 20D / 12 * poison.hp() * poison.share(1), 1e-3);
     }
 
     @Test

@@ -34,11 +34,11 @@ public final class HurtNumbers {
     }
 
     /**
-     * How strong a hit is: {@code hp} off a bare body for {@code ntm} of NTM's damage (0: not known, the caller has to
-     * know the item's own), the labor it stands for (0: none, the world's own hurt) and how far above it it bites
+     * How strong a hit is: {@code hp} off a bare body for {@code ntm} of NTM's (or the game's) damage (0: a fire of the
+     * mod's own, which has none), the labor it stands for (0: none, the world's own hurt) and how far above it it bites
      */
     public record Force(double hp, double ntm, double labor, double pen, HurtKind kind) {
-        /** what part of the force a hit of {@code arrived} NTM damage brings; the whole of one whose damage is not known */
+        /** what part of the force a hit of {@code arrived} NTM damage brings; the whole of one that stands for no damage */
         public double share(double arrived) {
             return ntm > 0 ? Math.max(0, arrived) / ntm : 1;
         }
@@ -65,8 +65,7 @@ public final class HurtNumbers {
 
         /** the share of the blast where NTM's own brings {@code arrived}: NTM's fades to nothing at its edge, this one nearer */
         public double blastShare(double arrived) {
-            if (blast == null) return 0;
-            return Math.max(0, 1 - (1 - Math.min(1, blast.share(arrived))) / shrink);
+            return blast == null ? 0 : fallen(blast, arrived, shrink);
         }
 
         /** HP off a bare body, the whole press */
@@ -84,12 +83,32 @@ public final class HurtNumbers {
         }
     }
 
-    /** a blade or a fist: a blow, the ticks between two, whether it stuns and gives its owner health */
-    public record Blade(String item, Force force, double ticks, boolean stuns, boolean drinks) {
+    /**
+     * a blade, a fist, the bare hand: a blow, the ticks between two, whether it stuns and gives its owner health, how many
+     * full blows one can count for ({@code most}: a mace from high up two, the rest one)
+     */
+    public record Blade(String item, Force force, double ticks, boolean stuns, boolean drinks, double most) {
+        /** the share of a blow of {@code arrived} damage, before crits and charms: a weak swing brings less, a spear's charge no more */
+        public double share(double arrived) {
+            return Math.min(most, force.share(arrived));
+        }
     }
 
-    /** a grenade, a mine, a charge: the middle of its blast and where the blast ends, in blocks */
-    public record Once(String item, Force force, double radius) {
+    /**
+     * a grenade, a mine, a charge: the middle of its blast and where the blast ends, in blocks; {@code shrink}: how much of
+     * NTM's damage is lost by there (0: it does not fall with the distance)
+     */
+    public record Once(String item, Force force, double radius, double shrink) {
+        /** the share of the blast where NTM's own brings {@code arrived} */
+        public double blastShare(double arrived) {
+            return fallen(force, arrived, shrink);
+        }
+    }
+
+    // NTM's blast fades to nothing at its own edge, this one nearer: where NTM's has lost the share shrink
+    private static double fallen(Force f, double arrived, double shrink) {
+        double share = Math.min(1, f.share(arrived));
+        return shrink > 0 ? Math.max(0, 1 - (1 - share) / shrink) : share;
     }
 
     /** a mob: the labor its hits count for, how many times NTM's damage and health it has */
@@ -240,10 +259,11 @@ public final class HurtNumbers {
                     case "shot" -> shots.computeIfAbsent(c[1], x -> new HashMap<>()).put(c[2], shot(c));
                     case "turret" -> turrets.computeIfAbsent(c[1], x -> new HashMap<>()).put(c[2], shot(c));
                     case "blade" -> blades.put(c[1], new Blade(c[1], new Force(num(c, 2), num(c, 3), num(c, 4), num(c, 5), HurtKind.MELEE), num(c, 6),
-                            num(c, 7) != 0, num(c, 8) != 0));
-                    case "once" -> once.put(c[1], new Once(c[1], new Force(num(c, 3), num(c, 4), num(c, 5), num(c, 6), HurtKind.valueOf(c[2])), num(c, 7)));
+                            num(c, 7) != 0, num(c, 8) != 0, num(c, 9)));
+                    case "once" -> once.put(c[1], new Once(c[1], new Force(num(c, 3), num(c, 4), num(c, 5), num(c, 6), HurtKind.valueOf(c[2])),
+                            num(c, 7), num(c, 8)));
                     case "magic" -> magic.put(c[1], new Force(num(c, 2), num(c, 3), num(c, 4), num(c, 5), HurtKind.ALL));
-                    case "burn" -> burns.put(c[1], new Force(num(c, 2), 0, num(c, 3), num(c, 4), HurtKind.FIRE));
+                    case "burn" -> burns.put(c[1], new Force(num(c, 2), 0, num(c, 4), num(c, 5), HurtKind.FIRE));
                     case "mob" -> mobs.put(c[1], new Mob(num(c, 2), num(c, 3), num(c, 4)));
                     case "module" -> modules.put(c[1], new Module(num(c, 2), num(c, 3), num(c, 4), num(c, 5)));
                     case "set" -> armor.add(c);
@@ -373,13 +393,19 @@ public final class HurtNumbers {
         return f == null ? null : new Force(f.hp() * hp, f.ntm() * ntm, f.labor(), f.pen(), f.kind());
     }
 
-    /** a blade, an axe, a fist, by its item's name */
+    // blows that are no item's plain swing: their damage says nothing about a sword with as much
+    private static final Set<String> NO_SWING = Set.of("fist", "fist_light", "ballistic_gauntlet", "bayonet", "hangman_smack", "ullapool_caber");
+
+    /** a blade, an axe, a fist, by its item's name; "hand": the bare one, and any item that hits no harder */
     public Blade blade(String item, Facts facts) {
         Blade b = blades.get(item);
         if (b != null) return b;
-        b = nearest(blades.values(), facts == null ? 0 : facts.damage(), x -> x.force().ntm(), x -> x.force().labor(), Blade::item);
+        if (facts != null && facts.damage() > 0 && facts.damage() <= 1 && blades.containsKey("hand")) return blades.get("hand");
+        List<Blade> swung = new ArrayList<>(blades.values());
+        swung.removeIf(x -> NO_SWING.contains(x.item()) || x.item().endsWith("_spear"));
+        b = nearest(swung, facts == null ? 0 : facts.damage(), x -> x.force().ntm(), x -> x.force().labor(), Blade::item);
         missed("blade", item, b.item());
-        return new Blade(item, known(b.force(), facts), b.ticks(), b.stuns(), b.drinks());
+        return new Blade(item, known(b.force(), facts), b.ticks(), b.stuns(), b.drinks(), b.most());
     }
 
     /** a grenade by its filling's name (grenade_he), a mine, a charge */
@@ -388,7 +414,7 @@ public final class HurtNumbers {
         if (o != null) return o;
         o = nearest(once.values(), facts == null ? 0 : facts.damage(), x -> x.force().ntm(), x -> x.force().labor(), Once::item);
         missed("thrown thing", item, o.item());
-        return new Once(item, known(o.force(), facts), o.radius());
+        return new Once(item, known(o.force(), facts), o.radius(), o.shrink());
     }
 
     /** a potion, a syringe, an arrow, by its name; poison and wither: HP a second */

@@ -439,119 +439,117 @@ turrethp	howard	349.557
 turrethp	tauon	315.666
 turrethp	maxwell	439.528
 
-# blade	item	hp	ntm (0: the item says)	labor	pen	ticks	stuns	drinks
-blade	wooden_sword	3.30205	4	2.28111	1.4	12	0	0
-blade	stone_sword	3.30205	5	2.28111	1.4	12	0	0
-blade	redstone_sword	3.30205	5	2.28111	1.4	12	0	0
-blade	copper_sword	3.76752	5	2.36307	1.4	12	0	0
-blade	iron_sword	4.35062	6	2.76838	1.4	12	0	0
-blade	golden_sword	3.84854	4	2.68788	1.4	12	0	0
-blade	diamond_sword	4.97546	7	3.4822	1.4	12	0	0
-blade	big_sword	4.97546	7	3.4822	1.4	12	0	0
-blade	netherite_sword	8.06026	8	7.94328	1.4	12	0	0
-blade	trident	10.7502	9	6.49802	1.4	18	0	0
-blade	mace	30.9606	6	14.8227	2.8	32	1	0
-blade	steel_sword	5.47674	6	4.10315	1.4	12	1	0
-blade	titanium_sword	4.64515	6.5	2.84862	1.4	12	0	0
-blade	reer_graar	4.64515	6.5	2.84862	1.4	12	0	0
-blade	cobalt_sword	6.47206	12	4.63795	1.4	12	0	0
-blade	cobalt_decorated_sword	8.00658	15	7.22467	1.4	12	0	0
-blade	crowbar	5.03616	6	4.2567	1.4	12	0	0
-blade	weapon_pipe_lead	5.03616	7	4.2567	1.4	12	0	0
-blade	stopsign	5.03616	0	4.2567	1.4	12	0	0
-blade	sopsign	5.03616	0	4.2567	1.4	12	0	0
-blade	chernobylsign	5.03616	0	4.2567	1.4	12	0	0
-blade	wrench	5.03616	0	4.2567	1.4	12	0	0
-blade	memespoon	5.03616	6	4.2567	1.4	12	0	0
-blade	bottle_opener	5.03616	4.5	4.2567	1.4	12	0	0
-blade	ullapool_caber	22.5848	6	5.01575	1.4	20	0	0
-blade	desh_sword	15.5884	12.5	24.5279	1.4	12	1	0
-blade	elec_sword	16.7237	12.5	27.6601	1.54	12	1	0
-blade	chainsaw	29.2666	25	27.6601	0.84	20	0	0
-blade	smashing_hammer	29.7996	12	14.8227	2.24	28	1	0
-blade	starmetal_sword	23.4475	25	49.287	1.54	12	1	0
-blade	cmb_sword	22.4645	35	74.9043	1.4	12	1	1
-blade	schrabidium_sword	25.5703	75	75.4612	1.4	12	0	1
-blade	dnt_sword	30.9191	12	104.408	1.68	12	0	0
-blade	bismuth_axe	42.1564	25	51.6156	1.82	20	1	1
-blade	volcanic_axe	42.1564	25	51.6156	1.82	20	1	1
-blade	schrabidium_hammer	78.0497	1e+09	117.741	3.5	40	1	0
-blade	shimmer_sledge	97.5621	30	117.741	2.52	30	0	0
-blade	shimmer_axe	97.5621	30	117.741	2.52	30	0	0
-blade	bayonet	16.277	0	16.1503	1.4	20	0	0
-blade	fist	45.1541	0	63.0957	1.4	20	0	0
-blade	ballistic_gauntlet	32.7542	0	48.1181	1.26	20	0	0
-blade	wooden_axe	9.5363	7	3.4822	1.82	20	0	0
-blade	wooden_spear	5.87439	0	3.08789	1.4	16	0	0
-blade	stone_axe	9.5363	9	3.4822	1.82	20	0	0
-blade	stone_spear	5.87439	0	3.08789	1.4	16	0	0
-blade	copper_axe	9.5363	9	3.4822	1.82	20	0	0
-blade	copper_spear	5.87439	0	3.08789	1.4	16	0	0
-blade	iron_axe	9.5363	9	3.4822	1.82	20	0	0
-blade	iron_spear	5.87439	0	3.08789	1.4	16	0	0
-blade	golden_axe	9.5363	7	3.4822	1.82	20	0	0
-blade	golden_spear	5.87439	0	3.08789	1.4	16	0	0
-blade	diamond_axe	9.5363	9	3.4822	1.82	20	0	0
-blade	diamond_spear	5.87439	0	3.08789	1.4	16	0	0
-blade	netherite_axe	9.5363	10	3.4822	1.82	20	0	0
-blade	netherite_spear	5.87439	0	3.08789	1.4	16	0	0
-blade	meteorite_sword	25.6305	9	57.3876	1.68	12	0	0
-blade	meteorite_sword_seared	27.681	10	57.3876	1.68	12	0	0
-blade	meteorite_sword_reforged	29.7314	12.5	57.3876	1.68	12	0	0
-blade	meteorite_sword_hardened	31.7819	15	57.3876	1.68	12	0	0
-blade	meteorite_sword_alloyed	33.8323	17.5	57.3876	1.68	12	0	0
-blade	meteorite_sword_machined	35.8827	20	57.3876	1.68	12	0	0
-blade	meteorite_sword_treated	37.9332	22.5	57.3876	1.68	12	0	0
-blade	meteorite_sword_etched	39.9836	25	57.3876	1.68	12	0	0
-blade	meteorite_sword_bred	42.0341	30	57.3876	1.68	12	0	0
-blade	meteorite_sword_irradiated	44.0845	35	57.3876	1.68	12	0	0
-blade	meteorite_sword_fused	46.135	50	57.3876	1.68	12	0	0
-blade	meteorite_sword_baleful	48.1854	75	57.3876	1.68	12	0	0
+# blade	item	hp	ntm: a full swing without charms	labor	pen	ticks	stuns	drinks	most: how many times ntm a blow may count for
+blade	wooden_sword	3.30205	4	2.28111	1.4	12	0	0	1
+blade	stone_sword	3.30205	5	2.28111	1.4	12	0	0	1
+blade	redstone_sword	3.30205	6	2.28111	1.4	12	0	0	1
+blade	copper_sword	3.76752	5	2.36307	1.4	12	0	0	1
+blade	iron_sword	4.35062	6	2.76838	1.4	12	0	0	1
+blade	golden_sword	3.84854	4	2.68788	1.4	12	0	0	1
+blade	diamond_sword	4.97546	7	3.4822	1.4	12	0	0	1
+blade	big_sword	4.97546	8	3.4822	1.4	12	0	0	1
+blade	netherite_sword	8.06026	8	7.94328	1.4	12	0	0	1
+blade	trident	10.7502	9	6.49802	1.4	18	0	0	1
+blade	mace	30.9606	6	14.8227	2.8	32	1	0	2
+blade	steel_sword	5.47674	7	4.10315	1.4	12	1	0	1
+blade	titanium_sword	4.64515	7.5	2.84862	1.4	12	0	0	1
+blade	reer_graar	4.64515	7.5	2.84862	1.4	12	0	0	1
+blade	cobalt_sword	6.47206	13	4.63795	1.4	12	0	0	1
+blade	cobalt_decorated_sword	8.00658	16	7.22467	1.4	12	0	0	1
+blade	crowbar	5.03616	7	4.2567	1.4	12	0	0	1
+blade	weapon_pipe_lead	5.03616	8	4.2567	1.4	12	0	0	1
+blade	stopsign	5.03616	10	4.2567	1.4	12	0	0	1
+blade	sopsign	5.03616	10	4.2567	1.4	12	0	0	1
+blade	chernobylsign	5.03616	10	4.2567	1.4	12	0	0	1
+blade	wrench	5.03616	7	4.2567	1.4	12	0	0	1
+blade	memespoon	5.03616	7	4.2567	1.4	12	0	0	1
+blade	bottle_opener	5.03616	5.5	4.2567	1.4	12	0	0	1
+blade	ullapool_caber	22.5848	113	5.01575	1.4	20	0	0	1
+blade	desh_sword	15.5884	13.5	24.5279	1.4	12	1	0	1
+blade	elec_sword	16.7237	13.5	27.6601	1.54	12	1	0	1
+blade	chainsaw	29.2666	26	27.6601	0.84	20	0	0	1
+blade	smashing_hammer	29.7996	13	14.8227	2.24	28	1	0	1
+blade	starmetal_sword	23.4475	26	49.287	1.54	12	1	0	1
+blade	cmb_sword	22.4645	36	74.9043	1.4	12	1	1	1
+blade	schrabidium_sword	25.5703	76	75.4612	1.4	12	0	1	1
+blade	dnt_sword	30.9191	13	104.408	1.68	12	0	0	1
+blade	bismuth_axe	42.1564	26	51.6156	1.82	20	1	1	1
+blade	volcanic_axe	42.1564	26	51.6156	1.82	20	1	1	1
+blade	schrabidium_hammer	78.0497	1e+09	117.741	3.5	40	1	0	1
+blade	shimmer_sledge	97.5621	31	117.741	2.52	30	0	0	1
+blade	shimmer_axe	97.5621	31	117.741	2.52	30	0	0	1
+blade	bayonet	16.277	15	16.1503	1.4	20	0	0	1
+blade	hangman_smack	16.277	10	16.1503	1.4	20	0	0	1
+blade	fist	45.1541	35	63.0957	1.4	20	0	0	1
+blade	ballistic_gauntlet	32.7542	16	48.1181	1.26	20	0	0	1
+blade	hand	0.999166	1	1	1.4	5	0	0	1
+blade	wooden_axe	9.5363	7	3.4822	1.82	20	0	0	1
+blade	stone_axe	9.5363	9	3.4822	1.82	20	0	0	1
+blade	copper_axe	9.5363	9	3.4822	1.82	20	0	0	1
+blade	iron_axe	9.5363	9	3.4822	1.82	20	0	0	1
+blade	golden_axe	9.5363	7	3.4822	1.82	20	0	0	1
+blade	diamond_axe	9.5363	9	3.4822	1.82	20	0	0	1
+blade	netherite_axe	9.5363	10	3.4822	1.82	20	0	0	1
+blade	wooden_spear	5.87439	1	3.08789	1.4	16	0	0	1
+blade	stone_spear	5.87439	2	3.08789	1.4	16	0	0	1
+blade	copper_spear	5.87439	2	3.08789	1.4	16	0	0	1
+blade	iron_spear	5.87439	3	3.08789	1.4	16	0	0	1
+blade	golden_spear	5.87439	1	3.08789	1.4	16	0	0	1
+blade	diamond_spear	5.87439	4	3.08789	1.4	16	0	0	1
+blade	netherite_spear	5.87439	5	3.08789	1.4	16	0	0	1
+blade	meteorite_sword	25.6305	10	57.3876	1.68	12	0	0	1
+blade	meteorite_sword_seared	27.681	11	57.3876	1.68	12	0	0	1
+blade	meteorite_sword_reforged	29.7314	13.5	57.3876	1.68	12	0	0	1
+blade	meteorite_sword_hardened	31.7819	16	57.3876	1.68	12	0	0	1
+blade	meteorite_sword_alloyed	33.8323	18.5	57.3876	1.68	12	0	0	1
+blade	meteorite_sword_machined	35.8827	21	57.3876	1.68	12	0	0	1
+blade	meteorite_sword_treated	37.9332	23.5	57.3876	1.68	12	0	0	1
+blade	meteorite_sword_etched	39.9836	26	57.3876	1.68	12	0	0	1
+blade	meteorite_sword_bred	42.0341	31	57.3876	1.68	12	0	0	1
+blade	meteorite_sword_irradiated	44.0845	36	57.3876	1.68	12	0	0	1
+blade	meteorite_sword_fused	46.135	51	57.3876	1.68	12	0	0	1
+blade	meteorite_sword_baleful	48.1854	76	57.3876	1.68	12	0	0	1
+blade	fist_light	15.804	15	63.0957	1.4	7	0	0	1
 
-# once	item	kind	hp in the middle	ntm (0: not known)	labor	pen	radius
-once	grenade_powder	BLAST	10.3296	10	6.8	1	3.5
-once	grenade_he	BLAST	15.4943	25	6.8	1	5
-once	grenade_frag	BLAST	18.0767	0	6.8	0.7	6
-once	grenade_demo	BLAST	25.4846	10	40	1	4
-once	grenade_inc	BLAST	14.6358	10	15.5	0.8	3
-once	grenade_wp	BLAST	24.1305	10	29	0.8	3.5
-once	grenade_cluster	BLAST	47.3285	15	40	0.8	7
-once	grenade_emp	SHOCK	11.701	15	45	1	5
-once	grenade_laser	BEAM	45.2459	5	58	2	15
-once	grenade_plasma	BEAM	64.5558	50	68	1.6	5
-once	grenade_nuclear	BLAST	93.1731	100	73	1.6	9
-once	grenade_schrab	BLAST	174.757	0	122	2	15
-once	mine_ap	BLAST	12.3273	10	4.6	1	3
-once	mine_shrap	BLAST	18.3859	7.5	7	0.7	4
-once	mine_he	BLAST	54.6098	35	40	1.6	4
-once	mine_fat	BLAST	116.593	100	76	1.6	10
-once	charge_dynamite	BLAST	15.2257	0	3.3	1	5
-once	charge_c4	BLAST	82.4134	0	42	1.2	8
-once	ncrpa_rocket	BLAST	35.104	0	90	1.4	4
-once	grenade_nuclear_demo	BLAST	93.1731	50	73	1.6	9
-once	grenade_cluster_heavy	BLAST	47.3285	15	40	0.8	7
-once	charge_semtex	BLAST	82.4134	0	42	1.2	8
-once	charge_miner	BLAST	15.2257	0	3.3	1	5
-once	back_tesla	SHOCK	7.38757	0	28	1	5
-once	stick_dynamite	BLAST	8	0	3	1	4
-once	stick_tnt	BLAST	8	0	3	1	4
-once	stick_semtex	BLAST	8	0	3	1	4
-once	stick_c4	BLAST	8	0	3	1	4
+# once	item	kind	hp in the middle	ntm in the middle	labor	pen	radius	the share of ntm lost at that radius (0: it does not fall)
+once	grenade_powder	BLAST	10.3296	10	6.8	1	3.5	0.35
+once	grenade_he	BLAST	15.4943	25	6.8	1	5	0.333333
+once	grenade_frag	BLAST	18.0767	35	6.8	0.7	6	0.4
+once	grenade_demo	BLAST	25.4846	10	40	1	4	0.4
+once	grenade_inc	BLAST	14.6358	10	15.5	0.8	3	0.5
+once	grenade_wp	BLAST	24.1305	10	29	0.8	3.5	0.583333
+once	grenade_cluster	BLAST	47.3285	60	40	0.8	7	0.466667
+once	grenade_emp	SHOCK	11.701	15	45	1	5	0.833333
+once	grenade_laser	BEAM	45.2459	35	58	2	15	0
+once	grenade_plasma	BEAM	64.5558	50	68	1.6	5	0.5
+once	grenade_nuclear	BLAST	93.1731	100	73	1.6	9	0.3
+once	grenade_schrab	BLAST	174.757	250	122	2	15	0.375
+once	mine_ap	BLAST	12.3273	10	4.6	1	3	0.5
+once	mine_shrap	BLAST	18.3859	22.5	7	0.7	4	0.666667
+once	mine_he	BLAST	54.6098	35	40	1.6	4	0.5
+once	mine_fat	BLAST	116.593	100	76	1.6	10	0.333333
+once	charge_dynamite	BLAST	15.2257	57	3.3	1	5	0.742188
+once	charge_c4	BLAST	82.4134	211	42	1.2	8	0.364444
+once	ncrpa_rocket	BLAST	35.104	25	90	1.4	4	0.4
+once	grenade_nuclear_demo	BLAST	93.1731	50	73	1.6	9	0.3
+once	grenade_cluster_heavy	BLAST	47.3285	75	40	0.8	7	0.466667
+once	back_tesla	SHOCK	3.69378	5	28	1	5	0
+once	stick_dynamite	BLAST	8	15	3	1	4	0.4
 
-# magic	id	hp	ntm (0: not known)	labor	pen
-magic	syringe_poison	12.4834	0	4.7	1
-magic	syringe_taint	31.8353	0	104	1
-magic	harming	14.4007	0	12	1
-magic	poison	1.44007	0	12	1
-magic	wither	1.94163	0	20	1
-magic	bow	12.7798	0	8	1
-magic	crossbow	13.2003	0	6	1.3
+# magic	id	hp (poison, wither: a second)	ntm (poison, wither: a second of the second level; taint: its whole minute)	labor	pen
+magic	syringe_poison	12.4834	30	4.7	1
+magic	syringe_taint	31.8353	30	104	1
+magic	harming	14.4007	12	12	1
+magic	poison	1.44007	1.66667	12	1
+magic	wither	1.94163	1	20	1
+magic	bow	12.7798	19	8	1
+magic	crossbow	13.2003	9	6	1.3
 
-# burn	fire	hp a second	labor	pen
-burn	fire	1.2	15	0.8
-burn	phosphorus	1.6	45	1
-burn	balefire	2.4	91	1.5
-burn	black	4	200	2
+# burn	fire	hp a second	ntm: none, the fire is the mod's own	labor	pen
+burn	fire	1.2	-	15	0.8
+burn	phosphorus	1.6	-	45	1
+burn	balefire	2.4	-	91	1.5
+burn	black	4	-	200	2
 
 # mob	id	labor	damage	health
 mob	default	3	1	1
