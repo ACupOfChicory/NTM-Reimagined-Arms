@@ -1961,7 +1961,7 @@ public final class BalanceCheck {
         float dmg = gl54 ? acup.gunfeel.gl54.Gl54Grenade.BASE_DAMAGE : roundDamage(x.b());
         com.hbm.entity.projectile.BulletBaseMK4Entity round;
         if (r < 0F) {
-            double dist = 15, drop = c.velocity > 0 ? c.gravity * Math.pow(dist / c.velocity, 2) / 2 : 0;
+            double dist = 15, drop = drop3(c, dist);
             Vec3 from = new Vec3(t.x, t.y + 1.2, t.z - dist), d = new Vec3(t.x, t.y + 1.0 + drop, t.z).subtract(from).normalize();
             round = new com.hbm.entity.projectile.BulletBaseMK4Entity(level, L.shooter, c, dmg, -c.spread, from.x, from.y, from.z, d.x, d.y, d.z);
         } else if (gl54) {
@@ -3205,6 +3205,12 @@ public final class BalanceCheck {
         ModelHits.put(level, L.target, 0F, boxes);
     }
 
+    /** a round's fall over {@code dist} blocks, in blocks: half a tick's more where NTM takes it off before the move, less where after */
+    private static double drop3(BulletConfig c, double dist) {
+        double ticks = c.velocity > 0 ? dist / c.velocity : 0;
+        return c.gravity * c.velocity * ticks * (ticks + 2 * BulletMotion.ntm().fallsBefore() - 1) / 2;
+    }
+
     /** one blast of {@code b} at {@code r} blocks to the target's side ({@code r} &lt; 0: a launcher's round on it) */
     private static void boom3(Blast3 b, float r) {
         Vec3 t = spot3();
@@ -3220,7 +3226,7 @@ public final class BalanceCheck {
         float dmg = roundDamage(b);
         com.hbm.entity.projectile.BulletBaseMK4Entity round;
         if (r < 0F) {
-            double dist = 15, drop = c.velocity > 0 ? c.gravity * Math.pow(dist / c.velocity, 2) / 2 : 0;
+            double dist = 15, drop = drop3(c, dist);
             Vec3 from = new Vec3(t.x, t.y + 1.2, t.z - dist), d = new Vec3(t.x, t.y + 1.0 + drop, t.z).subtract(from).normalize();
             round = new com.hbm.entity.projectile.BulletBaseMK4Entity(level, L.shooter, c, dmg, -c.spread, from.x, from.y, from.z, d.x, d.y, d.z);
         } else round = new com.hbm.entity.projectile.BulletBaseMK4Entity(level, L.shooter, c, dmg, -c.spread, t.x + r, t.y + 1.2, t.z, 0, -1, 0);
@@ -3275,6 +3281,7 @@ public final class BalanceCheck {
             });
         }
         parallel(cases);
+        STEPS.add(BalanceCheck::trenchBlocks);
         STEPS.add(BalanceCheck::writeTsv3);
         planExplRules();
     }
@@ -3295,7 +3302,13 @@ public final class BalanceCheck {
             sum += l;
             if (trench && l <= 0F) blocked++;
         }
-        float mean = L.blastCell.isEmpty() ? 0F : sum / L.blastCell.size();
+        // the model's is a blast that came to the armour; how many Trenchmaster stopped before it is judged over all (trenchBlocks)
+        int counted = L.blastCell.size() - blocked;
+        float mean = counted == 0 ? 0F : sum / counted;
+        if (trench) {
+            TRENCH[0] += blocked;
+            TRENCH[1] += L.blastCell.size();
+        }
         int game = BalanceBlasts.hits(mean);
         String name = set.isEmpty() ? "без брони" : set;
         BalanceArmor.SetOf def = set.isEmpty() ? null : BalanceArmor.SETS.get(set);
@@ -3321,6 +3334,19 @@ public final class BalanceCheck {
         String line = what + ", урон " + (mean >= model ? "+" : "−") + Math.round(off * 100) + " %";
         if (off > 0.15F) check(false, line + " (больше 15 %)");
         else line("#\t" + line);
+    }
+
+    /** Trenchmaster's blasts: those it stopped, all */
+    private static final int[] TRENCH = new int[2];
+
+    /**
+     * Trenchmaster stops one hit in three before the armour. NTM up to 1.0.3 deals its blasts past that check and it stops
+     * none of them; since 1.0.4 a blast is a hurt like any other. The bounds: four deviations of a third of some 190.
+     */
+    private static void trenchBlocks() {
+        float share = TRENCH[1] == 0 ? 0F : (float) TRENCH[0] / TRENCH[1];
+        check(TRENCH[1] > 0 && (TRENCH[0] == 0 || share > 0.2F && share < 0.47F), "взрывы по Trenchmaster: погашено " + TRENCH[0] + " из " + TRENCH[1]
+                + " (ждали треть, до NTM 1.0.4 ни одного)");
     }
 
     private static void writeTsv3() {
@@ -4055,19 +4081,26 @@ public final class BalanceCheck {
         });
     }
 
-    private static java.lang.reflect.Method activeBonus2, applyEffects2;
+    private static java.lang.reflect.Method activeBonus, applyEffects;
 
-    /** what NTM's tick gives a player in the full set (the effects), as in 1g */
-    private static void suitTick(net.minecraft.server.level.ServerPlayer p) {
+    /** what NTM's tick gives a player in the full set (the effects), as in 1g; false: NTM sees no full set */
+    private static boolean suitTick(net.minecraft.server.level.ServerPlayer p) {
         try {
-            if (activeBonus2 == null) {
-                activeBonus2 = com.hbm.items.armor.ArmorSuitEffects.class.getDeclaredMethod("activeBonus", net.minecraft.server.level.ServerPlayer.class);
-                applyEffects2 = com.hbm.items.armor.ArmorSuitEffects.class.getDeclaredMethod("applyEffects", net.minecraft.server.level.ServerPlayer.class, com.hbm.items.armor.ArmorFullSetBonus.class);
-                activeBonus2.setAccessible(true);
-                applyEffects2.setAccessible(true);
+            if (activeBonus == null) {
+                // NTM 1.1.0 asks it of any player
+                //? if >=26 {
+                Class<?> asked = net.minecraft.world.entity.player.Player.class;
+                //?} else {
+                /*Class<?> asked = net.minecraft.server.level.ServerPlayer.class;
+                *///?}
+                activeBonus = com.hbm.items.armor.ArmorSuitEffects.class.getDeclaredMethod("activeBonus", asked);
+                applyEffects = com.hbm.items.armor.ArmorSuitEffects.class.getDeclaredMethod("applyEffects", net.minecraft.server.level.ServerPlayer.class, com.hbm.items.armor.ArmorFullSetBonus.class);
+                activeBonus.setAccessible(true);
+                applyEffects.setAccessible(true);
             }
-            Object bonus = activeBonus2.invoke(null, p);
-            if (bonus != null) applyEffects2.invoke(null, p, bonus);
+            Object bonus = activeBonus.invoke(null, p);
+            if (bonus != null) applyEffects.invoke(null, p, bonus);
+            return bonus != null;
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
@@ -4262,35 +4295,22 @@ public final class BalanceCheck {
         STEPS.add(() -> keys("abilities.mobilityCap", "true", "abilities.strengthCap", "2", "abilities.bismuth", "true"));
     }
 
-    private static java.lang.reflect.Method activeBonus, applyEffects;
-
     private static void abilities(Ab a, boolean on) {
-        try {
-            if (activeBonus == null) {
-                activeBonus = com.hbm.items.armor.ArmorSuitEffects.class.getDeclaredMethod("activeBonus", net.minecraft.server.level.ServerPlayer.class);
-                applyEffects = com.hbm.items.armor.ArmorSuitEffects.class.getDeclaredMethod("applyEffects", net.minecraft.server.level.ServerPlayer.class, com.hbm.items.armor.ArmorFullSetBonus.class);
-                activeBonus.setAccessible(true);
-                applyEffects.setAccessible(true);
-            }
-            L.target.removeAllEffects();
-            dress(L.target, a.set(), true);
-            // what NTM's tick does for a player in a full set
-            Object bonus = activeBonus.invoke(null, L.target);
-            if (bonus != null) applyEffects.invoke(null, L.target, bonus);
-            com.hbm.items.armor.ArmorDash.tick(L.target, 0F, 0F);
-            java.util.TreeMap<String, Integer> got = new java.util.TreeMap<>();
-            for (var e : L.target.getActiveEffects()) got.put(BuiltInRegistries.MOB_EFFECT.getKey(e.getEffect().value()).getPath(), e.getAmplifier() + 1);
-            StringBuilder s = new StringBuilder();
-            got.forEach((k, v) -> s.append(s.isEmpty() ? "" : ", ").append(k).append(' ').append(v));
-            int dashes = NtmApi.player(L.target).dashCount;
-            String want = on ? a.balance() : a.ntm();
-            int wantDashes = on ? a.dashes() : a.dashesNtm();
-            check(s.toString().equals(want) && dashes == wantDashes && (bonus != null || a.ntm().isEmpty()),
-                    "1г: " + (on ? "баланс" : "NTM") + " " + a.set() + ": " + (s.isEmpty() ? "нет эффектов" : s) + (dashes > 0 ? ", рывков " + dashes : "")
-                            + (s.toString().equals(want) ? "" : " (ждали " + want + ")") + (dashes == wantDashes ? "" : " (рывков ждали " + wantDashes + ")"));
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
+        L.target.removeAllEffects();
+        dress(L.target, a.set(), true);
+        // what NTM's tick does for a player in a full set
+        boolean full = suitTick(L.target);
+        com.hbm.items.armor.ArmorDash.tick(L.target, 0F, 0F);
+        java.util.TreeMap<String, Integer> got = new java.util.TreeMap<>();
+        for (var e : L.target.getActiveEffects()) got.put(BuiltInRegistries.MOB_EFFECT.getKey(e.getEffect().value()).getPath(), e.getAmplifier() + 1);
+        StringBuilder s = new StringBuilder();
+        got.forEach((k, v) -> s.append(s.isEmpty() ? "" : ", ").append(k).append(' ').append(v));
+        int dashes = NtmApi.player(L.target).dashCount;
+        String want = on ? a.balance() : a.ntm();
+        int wantDashes = on ? a.dashes() : a.dashesNtm();
+        check(s.toString().equals(want) && dashes == wantDashes && (full || a.ntm().isEmpty()),
+                "1г: " + (on ? "баланс" : "NTM") + " " + a.set() + ": " + (s.isEmpty() ? "нет эффектов" : s) + (dashes > 0 ? ", рывков " + dashes : "")
+                        + (s.toString().equals(want) ? "" : " (ждали " + want + ")") + (dashes == wantDashes ? "" : " (рывков ждали " + wantDashes + ")"));
     }
 
     // ---------------------------------------------------------------- stage 1b: the guns' damage
@@ -4990,6 +5010,8 @@ public final class BalanceCheck {
         from.snapTo(from.getX(), from.getY(), from.getZ(), yaw, pitch);
         from.setYHeadRot(yaw);
         from.setYBodyRot(yaw);
+        // nothing ticks the mannequin: without this it shoots with the spread of one in a jump
+        from.setOnGround(true);
     }
 
     private static String row(String mode, String set, String gun) {

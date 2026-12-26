@@ -54,6 +54,8 @@ public class EuphImmunityBase {
             Worlds.Port worlds, BodyControl control, BooleanSupplier balanceOn) {
         // a soldier is not called off what nothing may be (the void, /kill): a player has its own ways out, it has none
         if (!b.player() && hurts.is(hurt, Hurts.BYPASSES_INVULNERABILITY)) return false;
+        // a turret's hit on a soldier is NTM's, and no set calls anything off for a mob in NTM: it takes nothing of the pool
+        if (BalanceFinalBase.turretOnMob(b, hurt)) return false;
         long tick = worlds.world(b.level()).gameTime();
         if (radonOf(b, tick)) {
             // the set's tick takes them off too, but not before this hit

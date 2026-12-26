@@ -145,7 +145,11 @@ final class CasingFrameStand {
             var config = i < n ? kinds.get(0) : kinds.get(((i - n) * 7) % kinds.size());
             int row = i / 13, col = i % 13;
             double x = -1.0 + col * 0.25 + (row % 2) * 0.12, z = 1.0 + row * 0.3;
-            mc.particleEngine.add(StandNtm.casing(mc.level, x, Y + 0.05, z, 0, i * 37F, i * 23F, config, false, i));
+            var casing = StandNtm.casing(mc.level, x, Y + 0.05, z, 0, i * 37F, i * 23F, config, false, i);
+            // its place is the middle of its box since NTM 1.1.0, the bottom before: a large one would begin in the floor and fall through it
+            double sunk = Y + 0.05 - casing.getBoundingBox().minY;
+            if (sunk > 0.0) casing.setPos(x, Y + 0.05 + sunk, z);
+            mc.particleEngine.add(casing);
         }
         return n + mixed;
     }

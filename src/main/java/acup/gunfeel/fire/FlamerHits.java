@@ -9,9 +9,11 @@ import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.factory.XFactoryFlamer;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
@@ -125,6 +127,8 @@ public final class FlamerHits {
         Way w = WAYS.get(b);
         var t = w == null || w.from == null ? null : touch(b, w, living.getBoundingBox());
         if (t != null) FlamerScheme.rho(b, t.rho());
+        // as long as NTM's own impact sets it alight (XFactoryFlamer)
+        if (fritz(b)) turretLit(living, b.config == XFactoryFlamer.flame_nograv_bf ? 200 : 100, level);
         String pair = BalanceFinal.flamerPairOf(b);
         if (pair == null) return;
         int shooter = b.getOwner() == null ? -1 : b.getOwner().getId();
@@ -167,7 +171,8 @@ public final class FlamerHits {
      */
     public static void stand(LivingEntity living, String pair, int shooter, int hold) {
         if (pair == null || !(living.level() instanceof ServerLevel level)) return;
-        FlamerScheme.stand(living, pair, shooter, BalanceFinal.flamerStanding(living, pair), hold, level.getGameTime());
+        if (shooter < 0) turretLit(living, hold, level);
+        FlamerScheme.stand(living, pair, shooter, BalanceFinal.flamerStanding(living, pair, shooter), hold, level.getGameTime());
     }
 
     // ---------------------------------------------------------------- the burning
@@ -175,6 +180,22 @@ public final class FlamerHits {
     /** Whether NTM's own hurt of fire or balefire on {@code living} is left out (a pair's burning is on it). */
     public static boolean ours(LivingEntity living) {
         return FlamerScheme.ours(living, BalanceFinal::on);
+    }
+
+    private static void turretLit(LivingEntity living, int hold, ServerLevel level) {
+        if (!(living instanceof Player)) FlamerScheme.turretLit(living, hold, level.getGameTime());
+    }
+
+    /**
+     * NTM's own hurt of fire or balefire on {@code living}, {@code ntm}: left out for a pair's burning, and a turret's hit
+     * where a turret lit it.
+     */
+    public static boolean ntmBurn(LivingEntity living, BooleanSupplier ntm) {
+        if (ours(living)) return false;
+        if (living instanceof Player || !FlamerScheme.turretBurns(living, living.level().getGameTime())) return ntm.getAsBoolean();
+        boolean[] hurt = {false};
+        BalanceFinal.shell(() -> hurt[0] = ntm.getAsBoolean());
+        return hurt[0];
     }
 
     private static boolean bale(String pair) {

@@ -158,9 +158,29 @@ public final class BalanceKit extends BalanceKitBase {
      * armour to take them as before the balance (the FBI agent has its share back already: balance.fbiArmor). {0, 0}
      * for a hit of the formula.
      */
-    public static float[] vanillaBack(LivingEntity target, net.minecraft.world.damagesource.DamageSource source) {
+    private static float[] vanillaBack(LivingEntity target, net.minecraft.world.damagesource.DamageSource source) {
         // a shot the final scheme leaves to NTM (no pair of the table) has vanilla's armour back, as NTM's numbers
         if (!vanilla0On() || target.level().isClientSide() || (BalanceArmor.category(source) != null && !BalanceFinal.ntmShot(target, source))) return NO_ARMOR;
+        return taken(target);
+    }
+
+    /** {@code toughness} with what {@link #vanillaBack} gives back */
+    public static float toughnessMet(LivingEntity target, net.minecraft.world.damagesource.DamageSource source, float toughness) {
+        float back = vanillaBack(target, source)[1];
+        return back > 0F ? Math.min(20F, toughness + back) : toughness;
+    }
+
+    /**
+     * The armour points a hit meets, {@code armor} being those the wearer has left: with the set's that {@link #vanillaBack}
+     * gives back. NTM's piercing is a share of all of them.
+     */
+    public static int armorMet(LivingEntity target, net.minecraft.world.damagesource.DamageSource source, int armor) {
+        float back = vanillaBack(target, source)[0];
+        return back > 0F ? BalanceFinalBase.armorWhole(target.getAttributeValue(Attributes.ARMOR), back) : armor;
+    }
+
+    // the armour and toughness balance.vanilla0 took off the pieces worn
+    private static float[] taken(LivingEntity target) {
         double armor = 0, tough = 0;
         for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
             ItemStack stack = target.getItemBySlot(slot);

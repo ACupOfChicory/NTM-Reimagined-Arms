@@ -31,6 +31,7 @@ import net.minecraft.world.level.GameType;
 //                                         tools/hand_check.py's "cut"; the jump's sway goes by the real clock on a
 //                                         thread of its own (JumpingSway), so two runs differ after a jump
 //                                         game: the keys pressed on the server, all in real time (GameScenario);
+//                                         aimed: of the same, only the part in the sights, for guns that aim;
 //   -Dntmgunfeel.scenarioGuns=<id,...>    the guns (default: GUNS); "all": every NTM gun of the game
 //                                         and the mod's own;
 //                                         <id>#<n>: loaded with the n-th ammo its magazine takes (0 the first), one round;
@@ -59,6 +60,7 @@ final class TraceScenario {
     private static final int STRIP = 90;
 
     private static final boolean HOLD = "hold".equals(NAME);
+    private static final boolean LIVE = "game".equals(NAME) || "aimed".equals(NAME);
 
     private static final List<Item> guns = new ArrayList<>();
     private static final List<Integer> ammo = new ArrayList<>(); // beside guns: which ammo it is loaded with, -1 = as given
@@ -76,7 +78,7 @@ final class TraceScenario {
 
     // the whole run's limit (ClientSmoke): a gun plays in about 20 s, all 80 or so in half an hour
     static long timeout() {
-        return 900_000_000_000L + ("game".equals(NAME) ? 100_000_000_000L : 60_000_000_000L) * guns.size();
+        return 900_000_000_000L + (LIVE ? 100_000_000_000L : 60_000_000_000L) * guns.size();
     }
 
     static void start() {
@@ -101,8 +103,8 @@ final class TraceScenario {
             }
         }
         if (WIDE) wideArms();
-        if (NAME.equals("game")) {
-            GameScenario.start(guns);
+        if (LIVE) {
+            GameScenario.start(guns, NAME.equals("aimed"));
             return;
         }
         if (NAME.equals("draws")) {
@@ -173,9 +175,16 @@ final class TraceScenario {
         options.keyJump.setDown(jump);
     }
 
+    // NTM's own clocks, for the end
+    private static java.util.function.LongSupplier ntmNow, ntmMillis;
+
     // the timer's first fixed frame has run: the trace's, the mod's and NTM's clocks from it on
     private static void clocks() {
         origin = FixedStep.now();
+        if (ntmNow == null) {
+            ntmNow = com.hbm.util.GameTime.CLIENT_NOW;
+            ntmMillis = com.hbm.util.GameTime.CLIENT_MILLIS;
+        }
         Trace.client(() -> (FixedStep.now() - origin) / 50L, () -> (FixedStep.now() - origin) % 50L / 50.0);
         // NTM's animations run on the same frames: its clock (com.hbm.util.GameTime) from the fixed one, going on from
         // where it was; its tick clock on the ticks' frames
@@ -222,7 +231,7 @@ final class TraceScenario {
     }
 
     static void frame() {
-        if (NAME.equals("game")) return; // it looks at the frames itself
+        if (LIVE) return; // it looks at the frames itself
         if (NAME.equals("draws")) {
             DrawScenario.frame();
             return;
@@ -477,7 +486,11 @@ final class TraceScenario {
         if (HOLD) keys(false, false, false, false);
         FixedStep.stop();
         GunClock.use(null);
-        com.hbm.client.ClientGameTime.install();
+        // put back by hand: NTM's own install() is for once a game, Crankshaft throws at a second
+        if (ntmNow != null) {
+            com.hbm.util.GameTime.CLIENT_NOW = ntmNow;
+            com.hbm.util.GameTime.CLIENT_MILLIS = ntmMillis;
+        }
         ClientSmoke.check(!guns.isEmpty(), "сценарий " + NAME + ": пушек сыграно " + guns.size());
         ClientSmoke.finish();
     }

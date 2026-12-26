@@ -63,7 +63,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 //  - the double barrel's DU, both barrels, at HEV: one click takes no more than 60 %;
 //  - SPAS-12 explosive shells (the blast's path) at HEV;
 //  - a minigun's DU every tick at a bare player: no death sooner than 14 ticks (0.7 s) after the first hit;
-//  - AMAT .50 SM at a bare player: the head kills with one click, the body takes two;
+//  - AMAT .50 SM at a bare player: the head's 80 % with one click, no kill (the balance has no one-shots on the head);
+//    head or body, the second click kills;
 //  - a player's bullet whose hit its client decided (ClientHits, the head) on a husk with damageCapMobs on: the
 //    head's 80 %; with it off the husk is NTM's.
 // A tsv of the cases and OK/FAIL lines go to the file; the server stops (exit 1 if a check failed).
@@ -450,7 +451,8 @@ public final class DamageCapCheck {
             aim(gunner, target, false);
             ((GunBaseNTItem) held[0].getItem()).handleKeybind(gunner, gunner.getInventory(), held[0], KeybindType.GUN_PRIMARY, true);
         });
-        for (int i = 0; i < 100; i++) STEPS.add(() -> {
+        // HEV takes it to 0.43 HP a bullet, and a third of them hit
+        for (int i = 0; i < 240; i++) STEPS.add(() -> {
             var gun = (GunBaseNTItem) held[0].getItem();
             if (target.getHealth() <= 0F && GunBaseNTItem.getPrimary(held[0], 0)) gun.handleKeybind(gunner, gunner.getInventory(), held[0], KeybindType.GUN_PRIMARY, false);
             aim(gunner, target, false);
@@ -482,7 +484,8 @@ public final class DamageCapCheck {
                 LINES.add("#\t" + n + why);
                 return;
             }
-            if (head) check(afterOne[0] <= 0F, n + ": один клик убивает" + why);
+            if (head) check(heads > 0 && afterOne[0] >= 20F - 16F - 0.01F && afterOne[0] <= 20F - 12F && target.getHealth() <= 0F,
+                    n + ": первый клик не больше 80 %, но больше, чем в тело; второй убивает" + why);
             else check(afterOne[0] > 0F && afterOne[0] >= 20F - 12F - 0.01F && target.getHealth() <= 0F, n + ": первый клик ≤ 60 %, второй убивает" + why);
         });
     }
@@ -546,6 +549,10 @@ public final class DamageCapCheck {
         target.setAbsorptionAmount(0);
         target.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 0.5 + DIST, 180F, 0F);
         target.setDeltaMovement(Vec3.ZERO);
+        // the blasts of the case before threw the shooter off its place
+        shooter.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 0.5, 0F, 0F);
+        shooter.setDeltaMovement(Vec3.ZERO);
+        shooter.setHealth(shooter.getMaxHealth());
         var props = NtmApi.player(target);
         props.maxShield = Math.max(props.maxShield, shield);
         props.shield = shield;
@@ -585,6 +592,8 @@ public final class DamageCapCheck {
     /** the mannequin: a fresh loaded gun, aimed at the target's head or its chest, one click */
     private static void fire(Item item, BulletConfig ammo, KeybindType key, boolean head) {
         ItemStack stack = loaded(item, ammo);
+        // through its sights if it has them: a miss is no word on the cap
+        if (BalanceAim.key(stack) != BalanceAim.Key.NONE) GunBaseNTItem.setIsAiming(stack, true);
         shooter.setItemSlot(EquipmentSlot.MAINHAND, stack);
         aim(shooter, target, head);
         var gun = (GunBaseNTItem) stack.getItem();
@@ -601,6 +610,8 @@ public final class DamageCapCheck {
         from.snapTo(from.getX(), from.getY(), from.getZ(), yaw, pitch);
         from.setYHeadRot(yaw);
         from.setYBodyRot(yaw);
+        // nothing moves the shooters: without this they shoot with the spread of one in a jump
+        from.setOnGround(true);
     }
 
     private static String row(float shieldLost) {

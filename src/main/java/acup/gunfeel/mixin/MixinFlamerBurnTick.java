@@ -19,7 +19,7 @@ public abstract class MixinFlamerBurnTick {
             target = "Lnet/minecraft/world/entity/LivingEntity;hurtServer(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)Z"))
     private boolean gunfeel$hurt(LivingEntity e, ServerLevel level, DamageSource source, float hp, Operation<Boolean> hurt) {
         String kind = ((Enum<?>) (Object) this).name();
-        if ((kind.equals("FIRE") || kind.equals("BALEFIRE")) && FlamerHits.ours(e)) return false;
+        if (kind.equals("FIRE") || kind.equals("BALEFIRE")) return FlamerHits.ntmBurn(e, () -> hurt.call(e, level, source, hp));
         return hurt.call(e, level, source, hp);
     }
 }

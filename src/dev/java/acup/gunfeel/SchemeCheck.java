@@ -6,25 +6,35 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.TreeSet;
 import java.util.UUID;
 
 import com.hbm.blockentity.turret.TurretBaseNTBlockEntity;
 import com.hbm.blockentity.turret.TurretFritzBlockEntity;
+import com.hbm.entity.ModEntities;
 import com.hbm.entity.effect.FireLingeringEntity;
+import com.hbm.entity.mob.FBIEntity;
+import com.hbm.entity.mob.TaintCrabEntity;
+import com.hbm.entity.projectile.ArtilleryRocketEntity;
+import com.hbm.entity.projectile.ArtilleryShellEntity;
 import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.extprop.LivingHazards;
 import com.hbm.handler.KeybindType;
 import com.hbm.items.armor.ModArmorItem;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
+import com.hbm.items.weapon.sedna.factory.XFactory12ga;
 import com.hbm.items.weapon.sedna.factory.XFactory50;
 import com.hbm.items.weapon.sedna.factory.XFactory556mm;
 import com.hbm.items.weapon.sedna.factory.XFactory9mm;
 import com.hbm.items.weapon.sedna.factory.XFactoryAccelerator;
 import com.hbm.items.weapon.sedna.factory.XFactoryFlamer;
+import com.hbm.items.weapon.sedna.factory.XFactoryRocket;
 import com.hbm.items.weapon.sedna.factory.XFactoryTurret;
 import com.hbm.items.weapon.sedna.mags.Magazine;
+import com.hbm.items.weapon.sedna.mags.MagazineLiquidEngine;
 import com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase;
+import com.hbm.lib.ModifiedDamageSource;
 import com.mojang.authlib.GameProfile;
 
 import net.minecraft.core.BlockPos;
@@ -39,6 +49,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
@@ -47,9 +58,12 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -64,6 +78,13 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * <p>Where it helps the game: a turret is handed its target (NTM's search passes NeoForge's fake players over), its
  * power and rounds do not end, a puddle is kept burning, balefire's radiation is taken off but where a case says so,
  * and it never rains but where a case asks for it (rain puts out all but balefire, as in NTM).
+ *
+ * <p>-PschemeMobs: only the turrets on mobs and guns on NTM's agent, each case's hits as a number and nothing to hold it
+ * against. A turret's hit on a mob is to be NTM's: the same run with every system of the mod off (compat.Compat) gives
+ * NTM's own number, and the two results are compared line by line.
+ *
+ * <p>-PschemeLeft: likewise what else the balance leaves to NTM, on mobs and players: a mob's shot of no pair of the table
+ * and a blow that pierces.
  *
  * <p>Uses nothing of the mod's own code, and what differs from one Minecraft to another is in {@link Game}: another
  * version's check is this file with its own Game.
@@ -81,6 +102,7 @@ public final class SchemeCheck {
     private static ServerLevel level;
     private static FakePlayer target, shooter;
     private static boolean ok = true;
+    private static int now;
     private static float health;
     // the player's age after its last tick here; whether it is to be raining
     private static int age;
@@ -126,6 +148,7 @@ public final class SchemeCheck {
                     drying[0] = 0;
                     // one that fails to run takes none of the others with it
                     try {
+                        now = at[0];
                         if (CASES.get(at[0]).tick()) at[0]++;
                     } catch (Exception x) {
                         ok = false;
@@ -197,6 +220,14 @@ public final class SchemeCheck {
     // ---------------------------------------------------------------- the cases
 
     private static void plan(Path tables) throws Exception {
+        if (Boolean.getBoolean(PROPERTY + ".mobs")) {
+            mobs();
+            return;
+        }
+        if (Boolean.getBoolean(PROPERTY + ".left")) {
+            left();
+            return;
+        }
         LINES.add("# what\tHP a hit (a turret) or a second (a fire): the game, the table\tseconds until dead: the game, the table");
         List<String[]> turrets = table(tables.resolve("turrets.tsv")), fires = table(tables.resolve("flamer-puddles.tsv"));
         for (String set : new String[] {"none", "hev"}) {
@@ -227,6 +258,58 @@ public final class SchemeCheck {
         for (String balance : new String[] {"arms", "ntm"}) CASES.add(new Drenched(fires, balance));
         List<String[]> kills = table(tables.resolve("last-hits.tsv"));
         for (String[] k : kills.subList(1, kills.size())) CASES.add(new LastHit(k[0].equals("mob"), k[1], k[2], k[3], Integer.parseInt(k[4])));
+    }
+
+    private static void mobs() {
+        LINES.add("# what\tHP a hit (the middle one of them; a fire: of 15 s)\tthe least\tthe most\thits\ttimes it was to be hurt\tthe rounds shot");
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, LivingIncomingDamageEvent.class, e -> {
+            if (CASES.get(now) instanceof MobHit c && c.mob == e.getEntity()) c.tries++;
+        });
+        NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, e -> {
+            if (!e.getLevel().isClientSide() && e.getEntity() instanceof BulletBaseMK4Entity b && CASES.get(now) instanceof MobHit c) c.flown(b.config);
+        });
+        // a set's name with a dash: its plate and boots alone; the sets with a pool of ours are on a soldier of our AI's, whom
+        // alone of the mobs the pools save
+        for (String set : new String[] {"none", "t51-", "t51", "hev", "security", "dns", "fau", "euphemium"}) {
+            CASES.add(new MobHit("sentry", "9 mm SP", XFactory9mm.p9_sp, set, 4));
+            CASES.add(new MobHit("sentry", "9 mm AP", XFactory9mm.p9_ap, set, 4));
+            CASES.add(new MobHit("sentry_damaged", "9 mm FMJ", XFactory9mm.p9_fmj, set, 4));
+            CASES.add(new MobHit("friendly", "5.56 AP", XFactory556mm.r556_ap, set, 5));
+            CASES.add(new MobHit("chekhov", ".50 SP", XFactory50.bmg50_sp, set, 5));
+            CASES.add(new MobHit("chekhov", ".50 AP", XFactory50.bmg50_ap, set, 5));
+            CASES.add(new MobHit("jeremy", "240 mm HE", XFactoryTurret.shell_normal, set, 18));
+            CASES.add(new MobHit("jeremy", "240 mm explosive", XFactoryTurret.shell_explosive, set, 18));
+            CASES.add(new MobHit("jeremy", "240 mm APFSDS-T", XFactoryTurret.shell_ap, set, 18));
+            CASES.add(new MobHit("jeremy", "240 mm APFSDS-DU", XFactoryTurret.shell_du, set, 18));
+            CASES.add(new MobHit("richard", "HE", XFactoryRocket.rocket_ml[0], set, 14));
+            CASES.add(new MobHit("richard", "shaped", XFactoryRocket.rocket_ml[1], set, 14));
+            CASES.add(new MobHit("tauon", "uranium", XFactoryAccelerator.tau_uranium, set, 5));
+            CASES.add(new MobHit("maxwell", "", null, set, 7));
+            CASES.add(new MobHit("howard", "20 mm", XFactoryTurret.dgk_normal, set, 6));
+            CASES.add(new MobHit("howard_damaged", "", null, set, 6));
+            CASES.add(new MobHit("fritz", "diesel", null, set, 4));
+            CASES.add(new MobHit("fritz", "balefire", null, set, 4));
+            CASES.add(new MobHit("arty", "a shell", null, set, 13));
+            CASES.add(new MobHit("himars", "a rocket", null, set, 13));
+        }
+        // NTM's agent in its Security: a turret's shot, and a player's, which the balance's own share of armour is in
+        CASES.add(new MobHit("jeremy", "240 mm APFSDS-T", XFactoryTurret.shell_ap, "agent", 18));
+        CASES.add(new MobHit("sentry", "9 mm AP", XFactory9mm.p9_ap, "agent", 4));
+        for (String gun : new String[] {"henry m44_ap", "autoshotgun g12_slug", "stg77 r556_ap"}) CASES.add(new MobHit("a player's", gun, null, "agent", 14));
+    }
+
+    private static void left() {
+        LINES.add("# what\tHP a hit (the middle one of them)\tthe least\tthe most\thits\ttimes it was to be hurt\tthe rounds shot");
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, LivingIncomingDamageEvent.class, e -> {
+            if (CASES.get(now) instanceof LeftHit c && c.victim == e.getEntity()) c.tries++;
+        });
+        NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, e -> {
+            if (!e.getLevel().isClientSide() && e.getEntity() instanceof BulletBaseMK4Entity b && CASES.get(now) instanceof LeftHit c) c.rounds.add(StandRound.name(b.config));
+        });
+        for (Left by : Left.values()) {
+            for (String set : new String[] {"none", "t51-", "t51", "hev", "security", "agent"}) CASES.add(new LeftHit(by, set, false));
+            for (String set : new String[] {"none", "t51", "hev", "security"}) CASES.add(new LeftHit(by, set, true));
+        }
     }
 
     private static List<String[]> table(Path file) throws Exception {
@@ -330,6 +413,265 @@ public final class SchemeCheck {
             row(what, hp, fritz ? Double.NaN : hitTable, 0.01, s, secondsTable, Math.max(0.15, secondsTable * (times > 1 ? 0.15 : 0.05)),
                     hits + " hits" + (times > 1 ? ", " + times + " times" : ""));
             return true;
+        }
+    }
+
+    /** A turret on a mob, or a player's gun: what a hit takes of its health, the health back after each. */
+    private static final class MobHit extends Case {
+        private final String what, id, ammo, set;
+        private final BulletConfig round;
+        private final double dist;
+        private final List<Float> hits = new ArrayList<>();
+        private TurretBaseNTBlockEntity turret;
+        private Mob mob;
+        private Vec3 at;
+        private double burnt;
+        private int tries;
+        // NTM's names of the rounds shot in it
+        private final TreeSet<String> by = new TreeSet<>();
+        private String wrong;
+
+        MobHit(String id, String ammo, BulletConfig round, String set, double dist) {
+            this.what = id + " " + ammo + " on a mob, " + set;
+            this.id = id;
+            this.ammo = ammo;
+            this.round = round;
+            this.set = set;
+            this.dist = dist;
+        }
+
+        /** what it deals is by chance: hits enough for the least and the most of them to come */
+        private boolean chance() {
+            return id.startsWith("howard") || id.equals("tauon");
+        }
+
+        // A round is shot. Not told by the hit: a turret is no shooter, and NTM's source of its hit names no round.
+        private void flown(BulletConfig c) {
+            by.add(StandRound.name(c));
+            if (round != null && c != round) wrong = "shot " + StandRound.name(c) + ", not " + StandRound.name(round);
+        }
+
+        /** the Tauon and the Howard shoot no round, they hurt their target themselves by the one loaded */
+        private boolean straight() {
+            return id.equals("tauon") || id.equals("howard");
+        }
+
+        private boolean shells() {
+            return id.equals("arty") || id.equals("himars");
+        }
+
+        private boolean pooled() {
+            return set.equals("dns") || set.equals("fau") || set.equals("euphemium");
+        }
+
+        /** the mod's soldier of a mob, where the mod's AI is on (NTM's own numbers are of the same mob, plain) */
+        private static void soldier(Mob mob) {
+            try {
+                Class<?> feature = Class.forName("acup.gunfeel.compat.Feature"), profile = Class.forName("acup.gunfeel.ai.AiProfile");
+                if (!(boolean) feature.getMethod("on").invoke(feature.getField("MOB_AI").get(null))) return;
+                Class.forName("acup.gunfeel.ai.AiBots").getMethod("attach", Mob.class, profile).invoke(null, mob, profile.getField("SOLDIER").get(null));
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+
+        @Override
+        boolean tick() throws Exception {
+            if (t++ == 0) {
+                // (the player whom step() keeps is out of the way)
+                fresh("none", new Vec3(8.5, O.getY(), -8.5));
+                turret = shells() || id.contains("player") ? null : block(id);
+                at = new Vec3(turret == null ? 0.5 : turret.getTurretPos().x, O.getY(), (turret == null ? 0.5 : turret.getTurretPos().z) + dist);
+                if (set.equals("agent")) {
+                    mob = new FBIEntity(ModEntities.FBI.get(), level);
+                    mob.setNoAi(true);
+                    Game.move(mob, at.x, at.y, at.z, 180, 0);
+                    level.addFreshEntity(mob);
+                    dress(mob, "security");
+                } else {
+                    mob = husk(at);
+                    dress(mob, set.replace("-", ""));
+                    if (set.endsWith("-")) for (EquipmentSlot off : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.LEGS}) mob.setItemSlot(off, ItemStack.EMPTY);
+                }
+                if (pooled()) soldier(mob);
+                mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+            }
+            float lost = t < 20 ? 0 : mob.getMaxHealth() - mob.getHealth();
+            if (!mob.isAlive()) throw new IllegalStateException(what + ": dead");
+            if (wrong != null) throw new IllegalStateException(what + ": " + wrong);
+            mob.setHealth(mob.getMaxHealth());
+            mob.setDeltaMovement(Vec3.ZERO);
+            // it shoots faster than a mob is hurt again: of a hit in between only what it has over the last one is dealt
+            if (id.equals("tauon")) mob.invulnerableTime = 0;
+            Game.move(mob, at.x, at.y, at.z, 180, 0);
+            step();
+            target.setHealth(health = target.getMaxHealth());
+            // the suit on, its attributes with it
+            if (t < 20) return false;
+            if (lost > 1e-4F) hits.add(lost);
+            burnt += lost;
+            boolean fire = id.equals("fritz");
+            // (a set may stop a round whole, or the pool did)
+            if (fire ? t < 320 : hits.size() < (chance() ? 200 : 9) && !(hits.isEmpty() && tries >= 150) && t < 6000) {
+                fire();
+                return false;
+            }
+            if (hits.size() < 3 && tries < 9) throw new IllegalStateException(what + ": " + hits.size() + " hits of " + tries);
+            if (round != null && by.isEmpty()) throw new IllegalStateException(what + ": no round seen");
+            if (hits.isEmpty()) hits.add(0F);
+            List<Float> sorted = new ArrayList<>(hits);
+            sorted.sort(null);
+            LINES.add("MOB\t" + what + "\t" + f(fire ? burnt : sorted.get(sorted.size() / 2)) + "\t" + f(sorted.get(0)) + "\t" + f(sorted.get(sorted.size() - 1)) + "\t" + hits.size() + "\t" + tries + "\t" + (by.isEmpty() ? "-" : String.join(", ", by)));
+            clear();
+            return true;
+        }
+
+        private void fire() {
+            if (shells()) {
+                // from above, three blocks off: the turret's barrel and its way are not what is looked at
+                if (t % 60 != 0) return;
+                Vec3 over = at.add(0, 24, 3);
+                if (id.equals("arty")) {
+                    ArtilleryShellEntity shell = new ArtilleryShellEntity(ModEntities.ARTILLERY_SHELL.get(), level);
+                    Game.move(shell, over.x, over.y, over.z, 0, 0);
+                    shell.setThrowableHeading(0, -1, 0, 2F, 0F);
+                    shell.setTarget(over.x, at.y, over.z);
+                    shell.setType(0);
+                    level.addFreshEntity(shell);
+                } else {
+                    ArtilleryRocketEntity rocket = new ArtilleryRocketEntity(ModEntities.HIMARS.get(), level);
+                    // aslant: NTM's steering has no course for one that flies straight down
+                    Game.move(rocket, over.x + 2, over.y, over.z + 2, 0, 0);
+                    rocket.setThrowableHeading(-2, at.y - over.y, -2, 2F, 0F);
+                    rocket.setTarget(over.x, at.y, over.z);
+                    rocket.setType(0);
+                    level.addFreshEntity(rocket);
+                }
+                return;
+            }
+            if (turret == null) {
+                String[] gun = ammo.split(" ");
+                if (t % 12 == 0) pull(shooter, gun[0], null, gun[1], mob.getBoundingBox().getCenter());
+                return;
+            }
+            turret.isOn = true;
+            turret.targetMobs = true;
+            turret.setPower(turret.getMaxPower());
+            if (round != null) turret.setItem(1, round.ammoStack().copyWithCount(64));
+            if (turret instanceof TurretFritzBlockEntity fritz) {
+                fritz.tank.setTankType(Game.fluid(ammo.equals("balefire") ? "balefire_fuel" : "diesel"));
+                fritz.tank.setFill(fritz.tank.getMaxFill());
+            }
+            if (straight()) {
+                BulletConfig loaded = turret.getFirstConfigLoaded();
+                if (loaded != round) wrong = "loaded with " + StandRound.name(loaded);
+                by.add("loaded " + StandRound.name(loaded));
+            }
+            turret.target = mob;
+            // its damage is any number of a stretch on NTM 1.1.0, the least and the most never the same twice: the n-th hit has
+            // the n-th seed, then a run of the mod and one of plain NTM are dealt the same (the seeds far apart, near ones roll alike)
+            if (id.equals("tauon")) level.getRandom().setSeed((tries + 1) * 0x9E3779B97F4A7C15L);
+            turret.tickServer();
+        }
+    }
+
+    /** What the balance leaves to NTM (the Liberator: a gun of no line in its table); the last is the player's gun with the same round, which it does not (NTM's number is for reference). */
+    private enum Left {
+        CRAB("a taint crab's r762_fmj"), MOB_GUN("a mob's liberator g12_slug"), BLOW("a power armour's blow"), DRILL("the drill's hit"), PLAYER_GUN("a player's liberator g12_slug");
+
+        final String what;
+
+        Left(String what) {
+            this.what = what;
+        }
+    }
+
+    /** One of those on a mob or a player: what a hit takes of the health, the health back after each. */
+    private static final class LeftHit extends Case {
+        private final Left by;
+        private final String what, set;
+        private final boolean player;
+        private final List<Float> hits = new ArrayList<>();
+        private LivingEntity victim;
+        private Mob from;
+        private Vec3 at;
+        private int tries;
+        private final TreeSet<String> rounds = new TreeSet<>();
+
+        LeftHit(Left by, String set, boolean player) {
+            this.by = by;
+            this.set = set;
+            this.player = player;
+            what = by.what + " on a " + (player ? "player, " : "mob, ") + set;
+        }
+
+        @Override
+        boolean tick() {
+            if (t++ == 0) {
+                // past the ten blocks of the crab's own arcs; the drill reaches five
+                at = new Vec3(0.5, O.getY(), by == Left.CRAB ? 14.5 : by == Left.DRILL ? 3.5 : 6.5);
+                fresh(player ? set : "none", player ? at : new Vec3(8.5, O.getY(), -8.5));
+                if (player) victim = target;
+                else {
+                    Mob mob = set.equals("agent") ? new FBIEntity(ModEntities.FBI.get(), level) : husk(at);
+                    if (set.equals("agent")) {
+                        mob.setNoAi(true);
+                        Game.move(mob, at.x, at.y, at.z, 180, 0);
+                        level.addFreshEntity(mob);
+                    }
+                    dress(mob, set.equals("agent") ? "security" : set.replace("-", ""));
+                    if (set.endsWith("-")) for (EquipmentSlot off : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.LEGS}) mob.setItemSlot(off, ItemStack.EMPTY);
+                    victim = mob;
+                }
+                victim.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+                Vec3 stand = new Vec3(0.5, O.getY(), 2.5);
+                if (by == Left.MOB_GUN) from = husk(stand);
+                if (by == Left.CRAB) {
+                    from = new TaintCrabEntity(ModEntities.TAINT_CRAB.get(), level);
+                    from.setNoAi(true);
+                    Game.move(from, stand.x, stand.y, stand.z, 0, 0);
+                    level.addFreshEntity(from);
+                }
+            }
+            step();
+            if (!victim.isAlive()) throw new IllegalStateException(what + ": dead");
+            float lost = t < 20 ? 0 : victim.getMaxHealth() - victim.getHealth();
+            victim.setHealth(victim.getMaxHealth());
+            victim.invulnerableTime = 0;
+            if (!player) {
+                victim.setDeltaMovement(Vec3.ZERO);
+                Game.move(victim, at.x, at.y, at.z, 180, 0);
+            }
+            health = target.getHealth();
+            // the suit on, its attributes with it
+            if (t < 20) return false;
+            if (lost > 1e-4F) hits.add(lost);
+            if (hits.size() < 9 && !(hits.isEmpty() && tries >= 60) && t < 3000) {
+                if (t % 12 == 0) hit(victim.getBoundingBox().getCenter());
+                return false;
+            }
+            if (hits.size() < 3 && tries < 9) throw new IllegalStateException(what + ": " + hits.size() + " hits of " + tries);
+            if (hits.isEmpty()) hits.add(0F);
+            hits.sort(null);
+            LINES.add("MOB\t" + what + "\t" + f(hits.get(hits.size() / 2)) + "\t" + f(hits.get(0)) + "\t" + f(hits.get(hits.size() - 1)) + "\t" + hits.size() + "\t" + tries + "\t" + (rounds.isEmpty() ? "-" : String.join(", ", rounds)));
+            clear();
+            return true;
+        }
+
+        private void hit(Vec3 center) {
+            switch (by) {
+                case CRAB -> {
+                    Vec3 d = center.subtract(from.getEyePosition());
+                    float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z)), pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)));
+                    Game.move(from, from.getX(), from.getY(), from.getZ(), yaw, pitch);
+                    ((TaintCrabEntity) from).performRangedAttack(victim, 1F);
+                }
+                case MOB_GUN -> pull(from, "liberator", XFactory12ga.g12_slug, "", center);
+                case PLAYER_GUN -> pull(shooter, "liberator", XFactory12ga.g12_slug, "", center);
+                case DRILL -> pull(shooter, "drill", null, "", center);
+                // as ArmorPAMeleeBase strikes with the heavy hand
+                case BLOW -> victim.hurtServer(level, ModifiedDamageSource.of(shooter.damageSources().playerAttack(shooter), true, 0, 15F, 0.25F), 35F);
+            }
         }
     }
 
@@ -779,8 +1121,9 @@ public final class SchemeCheck {
 
     private static TurretBaseNTBlockEntity block(String id) throws ReflectiveOperationException {
         Block block = Game.block("turret_" + id);
-        String name = "com.hbm.blockentity.turret.Turret" + Character.toUpperCase(id.charAt(0)) + id.substring(1) + "BlockEntity";
-        var turret = (TurretBaseNTBlockEntity) Class.forName(name).getConstructor(BlockPos.class, BlockState.class).newInstance(O, block.defaultBlockState());
+        StringBuilder name = new StringBuilder("com.hbm.blockentity.turret.Turret");
+        for (String word : id.split("_")) name.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
+        var turret = (TurretBaseNTBlockEntity) Class.forName(name.append("BlockEntity").toString()).getConstructor(BlockPos.class, BlockState.class).newInstance(O, block.defaultBlockState());
         turret.setLevel(level);
         return turret;
     }
@@ -804,15 +1147,25 @@ public final class SchemeCheck {
         Game.move(from, from.getX(), from.getY(), from.getZ(), yaw, pitch);
         from.setYHeadRot(yaw);
         from.setYBodyRot(yaw);
+        // nothing ticks the shooter: it would shoot as one in a jump, and the bullets go past a target without a model
+        // (NTM's margin around it is 0 in a bullet's first ticks)
+        from.setOnGround(true);
         ItemStack stack = new ItemStack(Game.item("gun_" + gun));
         GunBaseNTItem item = (GunBaseNTItem) stack.getItem();
         for (var r : NtmApi.receivers(item.getConfig(stack, 0), stack)) {
             Magazine magazine = r.getMagazine(stack);
+            // the drill: it has fuel, no rounds
+            if (magazine instanceof MagazineLiquidEngine) {
+                magazine.setAmount(stack, magazine.getCapacity(stack));
+                continue;
+            }
             BulletConfig round = ammo;
             if (round == null) for (BulletConfig b : ((MagazineSingleTypeBase) magazine).acceptedBullets)
                 if (BuiltInRegistries.ITEM.getKey(b.ammoStack().getItem()).getPath().endsWith(name)) round = b;
             if (round == null) throw new IllegalStateException(gun + " takes no " + name);
             magazine.setType(stack, round);
+            // NTM's magazine fires the first round of its own in place of one it does not take, and says nothing
+            if (magazine instanceof MagazineSingleTypeBase && magazine.getType(stack, new SimpleContainer(1)) != round) throw new IllegalStateException(gun + " does not take " + StandRound.name(round));
             magazine.setAmount(stack, magazine instanceof MagazineSingleTypeBase m ? m.capacity : 30);
         }
         GunBaseNTItem.setState(stack, 0, GunBaseNTItem.GunState.IDLE);
