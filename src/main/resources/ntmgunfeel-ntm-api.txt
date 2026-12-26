@@ -125,6 +125,7 @@ BALANCE class com/hbm/entity/effect/FireLingeringEntity
 BALANCE class com/hbm/entity/grenade/GrenadeBouncyGenericEntity
 BALANCE class com/hbm/entity/grenade/GrenadeUniversalEntity
 BALANCE class com/hbm/entity/logic/NukeExplosionMK3Entity
+BALANCE class com/hbm/entity/logic/NukeExplosionMK5Entity
 BALANCE class com/hbm/entity/projectile/BulletBaseMK4Entity
 BALANCE class com/hbm/entity/projectile/BulletBeamBaseEntity
 BALANCE class com/hbm/explosion/vanillant/ComposableExplosion
@@ -188,7 +189,6 @@ BALANCE method com/hbm/entity/grenade/GrenadeBouncyGenericEntity getGrenade ()Lc
 BALANCE method com/hbm/entity/grenade/GrenadeUniversalEntity getExtra ()Lcom/hbm/items/weapon/grenade/GrenadeExtraItem$EnumGrenadeExtra;
 BALANCE method com/hbm/entity/grenade/GrenadeUniversalEntity getOwner ()Lnet/minecraft/world/entity/Entity;
 BALANCE method com/hbm/entity/projectile/BulletBaseMK4Entity level ()Lnet/minecraft/world/level/Level;
-BALANCE method com/hbm/extprop/PlayerState getOrCreate (Lnet/minecraft/world/entity/player/Player;)Lcom/hbm/extprop/PlayerState;
 BALANCE method com/hbm/extprop/PlayerState jetpackActive ()Z
 BALANCE method com/hbm/extprop/PlayerState shieldCapacity (Lnet/minecraft/world/entity/player/Player;)F
 BALANCE method com/hbm/handler/ArmorModHandler equipmentChanged (Lnet/minecraft/world/entity/LivingEntity;)V
@@ -462,6 +462,7 @@ CORE field com/hbm/items/weapon/sedna/BulletConfig ammoItem Ljava/util/function/
 CORE field com/hbm/items/weapon/sedna/BulletConfig armorPiercingPercent F
 CORE field com/hbm/items/weapon/sedna/BulletConfig armorThresholdNegation F
 CORE field com/hbm/items/weapon/sedna/BulletConfig casing Lcom/hbm/particle/casing/Casing;
+CORE field com/hbm/items/weapon/sedna/BulletConfig configs Ljava/util/List;
 CORE field com/hbm/items/weapon/sedna/BulletConfig corrupted Z
 CORE field com/hbm/items/weapon/sedna/BulletConfig dmgClass Lnet/minecraft/resources/ResourceKey;
 CORE field com/hbm/items/weapon/sedna/BulletConfig expires I
@@ -602,6 +603,8 @@ CORE method com/hbm/items/tool/AmmoBagItem isInfinite (Lnet/minecraft/world/item
 CORE method com/hbm/items/weapon/GenericGrenadeItem getBounceMod ()D
 CORE method com/hbm/items/weapon/GenericGrenadeItem getMaxTimer ()I
 CORE method com/hbm/items/weapon/grenade/GrenadeFillingDefinition id ()Lnet/minecraft/resources/Identifier;
+CORE method com/hbm/items/weapon/grenade/GrenadeFillingItem$EnumGrenadeFilling name ()Ljava/lang/String;
+CORE method com/hbm/items/weapon/grenade/GrenadeFillingItem$EnumGrenadeFilling values ()[Lcom/hbm/items/weapon/grenade/GrenadeFillingItem$EnumGrenadeFilling;
 CORE method com/hbm/items/weapon/grenade/GrenadeFuzeItem$EnumGrenadeFuze ordinal ()I
 CORE method com/hbm/items/weapon/grenade/GrenadeFuzeItem$EnumGrenadeFuze values ()[Lcom/hbm/items/weapon/grenade/GrenadeFuzeItem$EnumGrenadeFuze;
 CORE method com/hbm/items/weapon/grenade/GrenadeShellItem$EnumGrenadeShell getBounce ()D
