@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Laser and tau beams, Tesla arcs and the flare gun's glow in front of smoke are no longer
-  dimmed by the smoke behind them. Minecraft 26.2.
+  dimmed by the smoke behind them. Minecraft 26.2 and 1.21.1.
 - A mob in a whole set of armour takes from NTM's turrets just what it takes without the
   mod: its armour used to stop some five sixths of a cannon shell. Bullets, beams,
   blasts, fire and artillery alike; players are hurt by the balance's tables as before.
