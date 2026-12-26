@@ -280,13 +280,13 @@ final class BlastCheck {
      * A crab stands by a player of 20 HP for a second and a tick, nobody else near: NTM shares the discharge among all who
      * are, the crab too, and takes it from the player's own health. Remembered: the first discharge's HP and the whole second's.
      */
-    private static void crab(String mode, String worn, boolean taint) {
+    private static void crab(String mode, HurtTableCheck.Kit kit, boolean taint) {
         var crab = new net.minecraft.world.entity.Mob[1];
-        String key = mode + (taint ? " a Taint Crab" : " a Tesla Crab") + " at " + worn;
+        String key = mode + (taint ? " a Taint Crab" : " a Tesla Crab") + " at " + kit.name();
         var target = HurtTableCheck.target;
         steps.add(() -> {
             target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(20);
-            begin(HurtTableCheck.kit(worn));
+            begin(kit);
             target.setHealth(20F);
             // away from the stand's shooter: its share would be taken off the player's
             crab[0] = taint ? mob(com.hbm.entity.ModEntities.TAINT_CRAB::get, -8) : mob(com.hbm.entity.ModEntities.TESLA_CRAB::get, -2);
@@ -314,10 +314,14 @@ final class BlastCheck {
         rest(25);
     }
 
-    private static final List<String> CRAB_KITS = List.of("bare", "iron", "t51", "hev");
-
+    // NTM's discharge passes by iron, T-51b and HEV (its faraday_armor); diamond and DNS are not of those
     private static void crabs(String mode) {
-        for (boolean taint : new boolean[]{false, true}) for (String worn : CRAB_KITS) crab(mode, worn, taint);
+        var diamond = new HurtTableCheck.Kit("diamond", () -> net.minecraft.world.item.Items.DIAMOND_HELMET, () -> net.minecraft.world.item.Items.DIAMOND_CHESTPLATE,
+                () -> net.minecraft.world.item.Items.DIAMOND_LEGGINGS, () -> net.minecraft.world.item.Items.DIAMOND_BOOTS, 0F, 0F, false);
+        for (boolean taint : new boolean[]{false, true}) {
+            for (String worn : List.of("bare", "iron", "t51", "hev", "dns")) crab(mode, HurtTableCheck.kit(worn), taint);
+            crab(mode, diamond, taint);
+        }
     }
 
     /** a mob without a line of its own hurts nobody more than NTM has it */
