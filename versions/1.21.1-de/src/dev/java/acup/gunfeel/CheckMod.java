@@ -7,5 +7,6 @@ import net.neoforged.fml.common.Mod;
 public final class CheckMod {
     public CheckMod() {
         acup.gunfeel.ai.AiPackCheck.registerIfAsked();
+        HurtTableCheck.registerIfAsked();
     }
 }

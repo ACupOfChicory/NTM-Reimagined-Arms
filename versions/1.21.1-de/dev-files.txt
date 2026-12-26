@@ -8,3 +8,8 @@ StandNtm.java
 TraceScenario.java
 UniversalBagStand.java
 ai/AiPackCheck.java
+BalanceAim.java
+HurtStandGame.java
+HurtTableCheck.java
+StandSprint.java
+SuitCheck.java

@@ -512,6 +512,17 @@ neoForge {
             jvmArgument("-Xmx1600M")
             systemProperty("ntmgunfeel.checkAiPack", layout.buildDirectory.file("packcheck/result.txt").get().asFile.absolutePath)
         }
+        // what every kind of hurt takes off a player, and the sets under a shock (HurtTableCheck, SuitCheck), as 26.2's:
+        // ./gradlew :1.21.1-de:runCheckHurts
+        register("checkHurts") {
+            server()
+            gameDirectory = root.resolve("run-hurts-1.21.1-de")
+            programArgument("--nogui")
+            jvmArgument("-Xmx1600M")
+            systemProperty("ntmgunfeel.checkHurts", layout.buildDirectory.file("hurtscheck/result.tsv").get().asFile.absolutePath)
+            systemProperty("ntmgunfeel.balanceKeys", "true")
+            providers.gradleProperty("standSprint").orNull?.let { systemProperty("ntmgunfeel.standSprint", it) }
+        }
     }
 }
 
@@ -526,6 +537,18 @@ tasks.matching { it.name == "runCheckPack" }.configureEach {
         dir.resolve("server.properties").writeText("level-type=minecraft\\:flat\ngenerate-structures=false\nview-distance=8\nsimulation-distance=8\n" +
             "spawn-protection=0\nonline-mode=false\nspawn-monsters=false\nspawn-animals=false\nmax-players=2\nenable-command-block=true\n" +
             "server-port=$port\nmax-tick-time=-1\n")
+    }
+}
+
+tasks.matching { it.name == "runCheckHurts" }.configureEach {
+    val dir = root.resolve("run-hurts-1.21.1-de")
+    val port = providers.gradleProperty("serverPort").orNull?.takeIf { it.isNotBlank() } ?: "25653"
+    doFirst {
+        dir.resolve("world").deleteRecursively()
+        dir.mkdirs()
+        dir.resolve("eula.txt").writeText("eula=true\n")
+        dir.resolve("server.properties").writeText("level-type=minecraft\\:flat\ngenerate-structures=false\nview-distance=2\nsimulation-distance=2\n" +
+            "spawn-protection=0\nonline-mode=false\nspawn-monsters=false\nspawn-animals=false\nmax-players=1\nserver-port=$port\nmax-tick-time=-1\n")
     }
 }
 

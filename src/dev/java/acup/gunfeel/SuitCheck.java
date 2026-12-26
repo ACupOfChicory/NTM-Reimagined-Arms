@@ -9,11 +9,9 @@ import java.util.Locale;
 import java.util.Map;
 
 import com.hbm.entity.grenade.GrenadeUniversalEntity;
-import com.hbm.extprop.PlayerState;
 import com.hbm.items.ModItems;
 import com.hbm.items.armor.ArmorSuitEffects;
 import com.hbm.items.armor.ModArmorItem;
-import com.hbm.items.tool.SwordAbilityPowerItem;
 import com.hbm.items.weapon.grenade.GrenadeFillingItem.EnumGrenadeFilling;
 import com.hbm.items.weapon.grenade.GrenadeFuzeItem.EnumGrenadeFuze;
 import com.hbm.items.weapon.grenade.GrenadeShellItem.EnumGrenadeShell;
@@ -24,7 +22,6 @@ import com.hbm.items.weapon.sedna.factory.XFactory9mm;
 import com.hbm.items.weapon.sedna.factory.XFactoryEnergy;
 
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
@@ -195,7 +192,7 @@ final class SuitCheck {
         loss(bare, "over the cap", HurtDoorBase.By.PLAYER, () -> HurtTableCheck.shoot(FOLLY));
         loss(soft, "a shield and yellow hearts", HurtDoorBase.By.PLAYER, () -> HurtTableCheck.shoot(PISTOL));
         loss(bare, "a mob", HurtDoorBase.By.MOB, () -> HurtTableCheck.mobHit(6F));
-        loss(bare, "a fall", HurtDoorBase.By.WORLD, () -> target().hurtServer(HurtTableCheck.level, HurtTableCheck.level.damageSources().fall(), 5F));
+        loss(bare, "a fall", HurtDoorBase.By.WORLD, () -> HurtStandGame.hurt(target(), HurtTableCheck.level, HurtTableCheck.level.damageSources().fall(), 5F));
     }
 
     static void plan(List<Runnable> to) {
@@ -225,9 +222,7 @@ final class SuitCheck {
             g.discard();
         }, 2, false);
         shocks(dns, "Electric Sword", () -> {
-            ItemStack sword = new ItemStack(ModItems.ELEC_SWORD.get());
-            if (sword.getItem() instanceof SwordAbilityPowerItem item) item.setCharge(sword, item.getMaxCharge(sword));
-            HurtTableCheck.gunner.setItemSlot(EquipmentSlot.MAINHAND, sword);
+            HurtTableCheck.gunner.setItemSlot(EquipmentSlot.MAINHAND, HurtStandGame.electricSword());
             for (int i = 0; i < 40; i++) HurtTableCheck.gunner.doTick();
             HurtTableCheck.gunner.attack(target());
         }, 2, true);
@@ -273,12 +268,12 @@ final class SuitCheck {
         });
         rest(5);
         steps.add(() -> {
-            check("the set gives its speed", target().hasEffect(MobEffects.SPEED) || target().hasEffect(MobEffects.JUMP_BOOST), "" + target().getActiveEffects());
+            check("the set gives its speed", target().hasEffect(HurtStandGame.SPEED) || target().hasEffect(HurtStandGame.JUMP), "" + target().getActiveEffects());
             HurtTableCheck.shoot(TESLA);
         });
         rest(6);
         steps.add(() -> {
-            check("the shocked set gives nothing", !target().hasEffect(MobEffects.SPEED) && !target().hasEffect(MobEffects.JUMP_BOOST), "" + target().getActiveEffects());
+            check("the shocked set gives nothing", !target().hasEffect(HurtStandGame.SPEED) && !target().hasEffect(HurtStandGame.JUMP), "" + target().getActiveEffects());
             check("a shock is no empty battery", !ArmorSuitEffects.hasFullSet(target(), ModArmorItem.Suit.DNS) && ArmorSuitEffects.hasFullSet(target(), ModArmorItem.Suit.DNS, false), "");
         });
         rest(34);
@@ -293,7 +288,7 @@ final class SuitCheck {
         long[] charge = {0};
         steps.add(() -> {
             fresh(dns);
-            PlayerState.getOrCreate(target()).enableBackpack = true;
+            NtmApi.player(target()).enableBackpack = true;
             target().setOnGround(false);
             charge[0] = plate();
         });
@@ -312,7 +307,7 @@ final class SuitCheck {
         rest(100);
         steps.add(() -> {
             check("five seconds of it", !SuitStates.held(target().getUUID(), HurtTableCheck.level.getGameTime()), "");
-            PlayerState.getOrCreate(target()).enableBackpack = false;
+            NtmApi.player(target()).enableBackpack = false;
             target().setOnGround(true);
         });
 
@@ -335,15 +330,17 @@ final class SuitCheck {
         rest(5);
         steps.add(() -> check("dry Lunar Cybernetics do not kill", lost() == 0 && !target().getItemBySlot(EquipmentSlot.HEAD).isEmpty(), "lost " + lost()));
 
-        // the blood given costs as much as the bag heals, whatever is worn
+        //? if >=26 {
+        // the blood given costs as much as the bag heals, whatever is worn; 1.21.1's bag sets the health and hurts nobody
         var t51 = HurtTableCheck.kit("t51");
         steps.add(() -> {
             wear(target(), t51, true);
             fresh(t51);
             // the hurt of NTM's empty bag, not the bag: that one takes nothing of a FakePlayer
-            target().hurtServer(HurtTableCheck.level, HurtTableCheck.level.damageSources().source(com.hbm.lib.ModDamageTypes.BLOOD_LOSS), 5F);
+            HurtStandGame.hurt(target(), HurtTableCheck.level, HurtTableCheck.level.damageSources().source(com.hbm.lib.ModDamageTypes.BLOOD_LOSS), 5F);
             near("blood given in T-51b", 5, lost());
         });
+        //?}
 
         // nothing of it with the switch at ntm
         steps.add(() -> HurtTableCheck.keys(Map.of("balance", "ntm")));
@@ -353,7 +350,7 @@ final class SuitCheck {
         steps.add(() -> {
             wear(target(), dns, true);
             fresh(dns);
-            PlayerState.getOrCreate(target()).enableBackpack = true;
+            NtmApi.player(target()).enableBackpack = true;
             target().setOnGround(false);
             target().setSprinting(true);
             ntm[0] = plate();
@@ -362,7 +359,7 @@ final class SuitCheck {
         steps.add(() -> {
             check("ntm: the flight is free", ntm[0] - plate() < SuitStates.FLIGHT_COST, "HE " + (ntm[0] - plate()));
             check("ntm: DNS sprints as NTM has it", !pace(3), "" + target().getAttribute(Attributes.MOVEMENT_SPEED).getValue());
-            PlayerState.getOrCreate(target()).enableBackpack = false;
+            NtmApi.player(target()).enableBackpack = false;
             target().setSprinting(false);
             online().remove(target());
         });
