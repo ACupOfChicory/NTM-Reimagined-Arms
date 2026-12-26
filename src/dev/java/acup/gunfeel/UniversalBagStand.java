@@ -64,6 +64,7 @@ final class UniversalBagStand {
     private static int pending, saved, wanted;
     private static BulletConfig asked;
     private static List<ItemStack> kept = List.of();
+    private static List<String> lay = List.of();
 
     private UniversalBagStand() {
     }
@@ -119,6 +120,7 @@ final class UniversalBagStand {
     private static Void everyGun(ServerPlayer p) {
         ItemStack bag = new ItemStack(item("ntmgunfeel:universal_ammo_bag"));
         check(!bag.isEmpty() && bag.hasFoil(), "сумка есть и блестит");
+        List<String> lay = floor(p);
         int guns = 0, pairs = 0, grenades = 0, belts = 0, bare = 0;
         List<String> wrong = new ArrayList<>(), other = new ArrayList<>();
         for (Item it : BuiltInRegistries.ITEM) {
@@ -165,7 +167,7 @@ final class UniversalBagStand {
                 lay(p, stack, bag);
                 List<ItemStack> before = copy(p);
                 if (AmmoLock.count(c, p.getInventory()) != AmmoLock.INFINITE) wrong.add(at + ": с сумкой не бесконечен");
-                GunBaseNTItem.setState(stack, 0, GunBaseNTItem.GunState.IDLE);
+                rest(gun, stack);
                 AmmoLock.select(p, c.id);
                 boolean takes = false;
                 for (Magazine<?> m : magazines(gun, stack)) {
@@ -179,8 +181,8 @@ final class UniversalBagStand {
             }
         }
         lay(p, ItemStack.EMPTY, ItemStack.EMPTY);
-        int dropped = ((ServerLevel) p.level()).getEntitiesOfClass(ItemEntity.class, new AABB(O).inflate(30)).size();
-        check(dropped == 0, "на полу предметов: " + dropped);
+        List<String> lies = floor(p);
+        check(lies.equals(lay), "на полу до " + lay + ", после " + lies);
         GunFeel.LOGGER.info("[bag-stand] не патроны-предметы: {}", other);
         for (String w : wrong) GunFeel.LOGGER.info("[bag-stand] FAIL {}", w);
         check(guns > 50 && belts > 0 && grenades == GrenadeKind.values().length,
@@ -246,6 +248,12 @@ final class UniversalBagStand {
         return n;
     }
 
+    // the items lying around, each with its place
+    private static List<String> floor(ServerPlayer p) {
+        return ((ServerLevel) p.level()).getEntitiesOfClass(ItemEntity.class, new AABB(O).inflate(30)).stream()
+                .map(e -> e.getId() + ":" + e.getItem() + " " + e.blockPosition().toShortString()).sorted().toList();
+    }
+
     private static List<Magazine<?>> magazines(GunBaseNTItem gun, ItemStack stack) {
         List<Magazine<?>> out = new ArrayList<>();
         for (int i = 0; i < gun.getConfigCount(); i++) {
@@ -257,7 +265,12 @@ final class UniversalBagStand {
 
     private static void empty(GunBaseNTItem gun, ItemStack stack) {
         for (Magazine<?> m : magazines(gun, stack)) if (m instanceof MagazineSingleTypeBase) m.setAmount(stack, 0);
-        GunBaseNTItem.setState(stack, 0, GunBaseNTItem.GunState.IDLE);
+        rest(gun, stack);
+    }
+
+    // both guns of a pair at rest: a choice waits for that
+    private static void rest(GunBaseNTItem gun, ItemStack stack) {
+        for (int i = 0; i < gun.getConfigCount(); i++) GunBaseNTItem.setState(stack, i, GunBaseNTItem.GunState.IDLE);
     }
 
     // the gun in the hand, the bag (or nothing) and a stone in the inventory
@@ -268,10 +281,13 @@ final class UniversalBagStand {
         p.getInventory().setItem(BAG_SLOT + 1, new ItemStack(Items.COBBLESTONE, 7));
     }
 
-    // everything but the gun
+    // everything but the gun and NTM's copy of a pair in the other hand
     private static List<ItemStack> copy(ServerPlayer p) {
         List<ItemStack> out = new ArrayList<>();
-        for (int i = 1; i < p.getInventory().getContainerSize(); i++) out.add(p.getInventory().getItem(i).copy());
+        for (int i = 1; i < p.getInventory().getContainerSize(); i++) {
+            ItemStack s = p.getInventory().getItem(i);
+            out.add(com.hbm.items.weapon.sedna.AkimboGhost.isGhost(s) ? ItemStack.EMPTY : s.copy());
+        }
         return out;
     }
 
@@ -370,7 +386,11 @@ final class UniversalBagStand {
         loaded(play.name + ": дозаряжен по R");
         TODO.add(() -> {
             onServer(p -> {
-                check(same(kept, copy(p)), play.name + ": инвентарь не изменился");
+                List<ItemStack> now = copy(p);
+                boolean same = same(kept, now);
+                check(same, play.name + ": инвентарь не изменился" + (same ? "" : ": было " + kept + ", стало " + now));
+                List<String> lies = floor(p);
+                check(lies.equals(lay), play.name + ": на полу до " + lay + ", после " + lies);
                 return null;
             });
             return true;
@@ -399,6 +419,7 @@ final class UniversalBagStand {
         empty((GunBaseNTItem) stack.getItem(), stack);
         lay(p, stack, new ItemStack(item("ntmgunfeel:universal_ammo_bag")));
         kept = copy(p);
+        lay = floor(p);
     }
 
     // every magazine full of the round asked for and the gun at rest again
