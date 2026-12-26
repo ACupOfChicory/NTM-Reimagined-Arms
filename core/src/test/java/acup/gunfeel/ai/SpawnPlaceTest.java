@@ -108,6 +108,20 @@ class SpawnPlaceTest {
     }
 
     @Test
+    void nobodyIsPutFartherThanSaid() {
+        Draws rng = new Draws();
+        for (int count : new int[] {1, 4, 6, 24, 48}) {
+            double far = 0;
+            for (int i = 0; i < 4000; i++) {
+                assertTrue(SpawnPlace.place(control(), world(y -> y == 63, y -> y == 64), body(), 10.3, 64, -5.2, rng, count));
+                far = Math.max(far, Math.max(Math.abs(at[0] - 10.3), Math.abs(at[2] + 5.2)));
+            }
+            assertTrue(far <= SpawnPlace.farthest(count), count + ": " + far);
+            assertTrue(far > SpawnPlace.farthest(count) - 1.5, count + ": " + far);
+        }
+    }
+
+    @Test
     void walledInEveryWayNoPlace() {
         Draws rng = new Draws();
         // a floor under every height, never free: every attempt tries all eight heights

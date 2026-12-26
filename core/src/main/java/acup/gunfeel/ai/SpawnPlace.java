@@ -25,11 +25,24 @@ public final class SpawnPlace {
         return place(CONTROL, w, b, ax, ay, az, rng, count);
     }
 
+    /** how far from the point one of so many is put at the most, blocks along x and z (the middle of its block, its width left out) */
+    public static double farthest(int count) {
+        return LEAST + reach(count) + 0.5;
+    }
+
+    /** nobody is put nearer the point than this */
+    private static final double LEAST = 1.5;
+
+    /** the ring round the point where so many are put, from LEAST on */
+    private static double reach(int count) {
+        return 2 + Math.sqrt(count) * 1.5;
+    }
+
     static boolean place(BodyControl c, WorldView w, Body b, double ax, double ay, double az, GameRandom rng, int count) {
-        double reach = 2 + Math.sqrt(count) * 1.5;
+        double reach = reach(count);
         double[] box = new double[6];
         for (int attempt = 0; attempt <= 16; attempt++) {
-            double a = rng.nextDouble() * Math.PI * 2, r = attempt == 16 ? 0 : 1.5 + rng.nextDouble() * reach;
+            double a = rng.nextDouble() * Math.PI * 2, r = attempt == 16 ? 0 : LEAST + rng.nextDouble() * reach;
             double x = Math.floor(ax + Math.cos(a) * r) + 0.5, z = Math.floor(az + Math.sin(a) * r) + 0.5;
             int bx = GameMath.floor(x), bz = GameMath.floor(z);
             for (int dy = 3; dy >= -4; dy--) {
