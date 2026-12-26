@@ -960,6 +960,18 @@ final class ArmEditor {
             }
             case BOTH -> {
                 out.add(new ConfigKnob("armScale", -1, "Толщина обеих", "Множитель толщины обеих рук.", "×", 0.2F, 2F, 0.01F));
+                out.add(new ConfigKnob("armInspectScale", -1, "Толщина при осмотре", "Толщина рук, пока они при осмотре идут по деталям или несут, поверх «Толщины на зарядке».", "×",
+                        0.2F, 5F, 0.01F) {
+                    @Override
+                    String why() {
+                        return loads(true) || loads(false) ? null : "действует, только когда у руки есть ключи пути по деталям или переноса";
+                    }
+
+                    @Override
+                    String off() {
+                        return "нет ключей";
+                    }
+                });
                 out.add(new ConfigKnob("armLength", -1, "Длина руки", "Длина руки в ванильных руках её толщины. 0 — рука тянется до «Плечо до».", "", 0F, 2F, 0.01F) {
                     // with both bases 0 it only lets an arm drawn shorter than 11.5 of its pixels be cut (Arms.local), and
                     // such an arm is at least 18 / (armScale x its thickest hold/load/aim scale
@@ -971,7 +983,7 @@ final class ArmEditor {
                         float aimRight = Config.armAimScaleRight > 0F ? Config.armAimScaleRight : 0F;
                         float aimLeft = Config.armAimScaleLeft > 0F ? Config.armAimScaleLeft : 0F;
                         float thickest = Config.armScale * Math.min(1F, Config.armMaxScale) * Math.max(
-                                Math.max(Math.max(Config.armScaleRight, Config.armScaleLeft), Math.max(Config.armLoadScaleRight, Config.armLoadScaleLeft)),
+                                Math.max(Math.max(Config.armScaleRight, Config.armScaleLeft), Math.max(Config.armLoadScaleRight, Config.armLoadScaleLeft) * Math.max(1F, Config.armInspectScale)),
                                 Math.max(aimRight, aimLeft));
                         return base(true) <= 0F && base(false) <= 0F && 18F / thickest >= 11.5F
                                 ? "действует, только когда «Основа толщины» хоть одной руки больше 0 или рука вместе с «Толщиной обеих» толще "
