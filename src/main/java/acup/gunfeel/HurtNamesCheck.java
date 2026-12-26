@@ -79,6 +79,7 @@ final class HurtNamesCheck {
             for (Identifier id : BuiltInRegistries.ENTITY_TYPE.keySet()) mobs.add(id.getPath());
             for (Identifier id : BuiltInRegistries.BLOCK.keySet()) if (id.getPath().startsWith("turret_")) turrets.add(id.getPath().substring(7));
             for (BulletConfig round : BulletConfig.configs) rounds.add(BalanceFinal.ammoName(round));
+            rounds.addAll(TurretHits.siegeRounds());
             for (EnumGrenadeFilling filling : EnumGrenadeFilling.values()) grenades.add(filling.name().toLowerCase(Locale.ROOT));
         }
 

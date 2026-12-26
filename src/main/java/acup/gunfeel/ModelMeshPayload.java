@@ -41,6 +41,27 @@ public record ModelMeshPayload(long id, float[] triangles) implements CustomPack
                 && server + count <= SERVER_TRIANGLES;
     }
 
+    // Building one is work by the square of its triangles, on the server's thread: a player's go at once up to the
+    // heaviest one's a tick, four times that for all, the rest in the next ticks. An honest client's are light: hundreds
+    // go at once
+    private static final long HEAVIEST = (long) ModelMesh.MAX_TRIANGLES * ModelMesh.MAX_TRIANGLES;
+    private static final acup.gunfeel.guard.Turns<java.util.UUID, Runnable> WAITING =
+            new acup.gunfeel.guard.Turns<>(HEAVIEST, 4 * HEAVIEST, PLAYER_TRIANGLES, Runnable::run);
+
+    /** from a player's client */
+    void take(java.util.UUID from) {
+        if (!acup.gunfeel.guard.GuardSettings.get().on()) receive(from);
+        else if (ModelHits.enabled() && ModelMesh.get(id) == null) {
+            long count = triangles.length / 9;
+            synchronized (WAITING) { WAITING.add(from, () -> receive(from), count * count, count); }
+        }
+    }
+
+    /** each server tick */
+    static void tick() {
+        synchronized (WAITING) { WAITING.tick(); }
+    }
+
     // a mesh the server made itself (the bullet check)
     public void receive() { receive(null); }
 

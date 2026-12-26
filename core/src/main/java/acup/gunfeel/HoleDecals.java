@@ -29,6 +29,11 @@ final class HoleDecals {
         // a late hole on a block of the translucent terrain (asked each time: the models loaded anew may draw it otherwise)
         boolean under(HoleDecal h);
 
+        // whether what draws the holes now takes them kept around an origin of their own; if not, all are sent each frame
+        default boolean batches() {
+            return true;
+        }
+
         // a batch drawn (the client check counts them)
         void batchDrawn();
 
@@ -122,7 +127,7 @@ final class HoleDecals {
         long ps = Perf.start();
         batch(now, life, lateApart);
         if (HOLES.isEmpty() || !Config.bulletHoles) return false;
-        // the rest (fading, on moving parts, on glass, holeCache off) sent this frame, sorted in one pass
+        // the rest (fading, on moving parts, on glass, no batches) sent this frame, sorted in one pass
         for (HoleDecal h : UNBATCHED) {
             QUEUED[h.kind + KINDS * ((h.late ? 1 : 0) | (h.cull ? 2 : 0))].add(h);
             // a late hole drawn early too: a copy under the translucent glass (HolePasses), as the batches have it,
@@ -459,7 +464,7 @@ final class HoleDecals {
     // which holes are in which batch this frame; lateApart: the late ones sent each frame (under the transparency
     // chain they are drawn with the translucent terrain, not after it)
     private static void batch(long now, long life, boolean lateApart) {
-        boolean on = Config.holeCache && Config.bulletHoles;
+        boolean on = Config.holeCache && Config.bulletHoles && host.batches();
         double fadeFrom = Math.max(0.0, life / 1e9 - 3.0);
         for (Batch b : BATCHES) b.now.clear();
         UNBATCHED.clear();

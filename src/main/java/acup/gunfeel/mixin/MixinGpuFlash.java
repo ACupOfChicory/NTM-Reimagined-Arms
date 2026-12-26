@@ -15,12 +15,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.hbm.client.render.GunItemRenderer;
 import com.hbm.client.render.flywheel.GunItemVisual;
+import com.hbm.render.item.weapon.sedna.MuzzleFlash;
 import com.hbm.render.loader.UnitQuad;
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import acup.gunfeel.smoke.client.GpuFlashes;
 
-// The muzzle flash of a gun Flywheel draws: the quads NTM places, for the smoke behind them (GpuFlashes).
+// The muzzle flash of a gun Flywheel draws: none under water, as in MixinMuzzleFlash, and the quads NTM places, for the
+// smoke behind them (GpuFlashes).
 @Mixin(targets = "com.hbm.client.render.flywheel.GunItemVisual$Flash", remap = false)
 public abstract class MixinGpuFlash {
     @Shadow
@@ -45,6 +48,13 @@ public abstract class MixinGpuFlash {
     @Inject(method = "write", at = @At("HEAD"))
     private void gunfeel$start(Matrix4fc pose, GunItemRenderer.Shot shot, CallbackInfo ci) {
         gunfeel$quads.clear();
+    }
+
+    // placed no quads, NTM hides the ones it has
+    @WrapWithCondition(method = "write", at = @At(value = "INVOKE",
+            target = "Lcom/hbm/render/item/weapon/sedna/MuzzleFlash;quads(DDLorg/joml/Matrix4f;Lcom/hbm/render/loader/UnitQuad$Visitor;)V"))
+    private boolean gunfeel$dry(MuzzleFlash kind, double fire, double length, Matrix4f scratch, UnitQuad.Visitor to) {
+        return !GpuFlashes.underWater(gunfeel$visual, muzzlePose);
     }
 
     @Inject(method = "accept", at = @At("HEAD"))

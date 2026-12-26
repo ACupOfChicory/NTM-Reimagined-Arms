@@ -50,7 +50,13 @@
     "MixinMeleeWhip",
     "MixinMeleeBoltgun",
     "MixinMeleeGauntlet",
-    "MixinMeleePellet"
+    "MixinMeleePellet",
+    "BlastSweepAccess",
+    "BlastRangeAccess",
+    "WeaponBlastAccess",
+    "MixinTurretBlast",
+    "MixinTurretBody",
+    "MixinTurretPlaced"
   ],
   "client": [
     "GlyphidGeometryAccess",
@@ -63,6 +69,7 @@
     "MixinMobObjModelHits",
     "MixinSuitFlight",
     "MixinThermalEdges",
+    "MixinTurretScreen",
     "MixinWholeModelGuns",
     "mc.EntityRenderDispatcherAccess",
     "mc.MixinBufferTypes",

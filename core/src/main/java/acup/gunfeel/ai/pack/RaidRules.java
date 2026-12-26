@@ -104,6 +104,16 @@ public final class RaidRules {
         return ok;
     }
 
+    /** the most mobs any one of its groups may come to (each is put round the place by itself) */
+    public static int biggest(BotPack pack, BotRaid r) {
+        int most = 1;
+        for (BotRaid.Part p : r.groups()) {
+            BotGroup g = pack.groups.get(p.group());
+            if (g != null) most = Math.max(most, g.most());
+        }
+        return most;
+    }
+
     /** its groups for one coming: each as many times over as rolled, those whose chance fails left out (all of them: the first comes) */
     public static List<BotGroup> roll(BotPack pack, BotRaid r, GameRandom rng) {
         List<BotGroup> out = new ArrayList<>();

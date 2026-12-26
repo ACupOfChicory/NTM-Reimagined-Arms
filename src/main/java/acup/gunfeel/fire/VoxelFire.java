@@ -3,6 +3,7 @@ package acup.gunfeel.fire;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import acup.gunfeel.Config;
 import acup.gunfeel.GunFeel;
 import acup.gunfeel.compat.Feature;
 //? if >=26 {
@@ -63,13 +64,13 @@ public final class VoxelFire {
     /** The stand's hidden frames: nothing drawn, everything still moving. */
     public static volatile boolean skip;
 
-    /** NTM's look taken away: ours drawn, or none (the stand's X); never with a shader pack. */
+    /** NTM's look taken away: ours drawn, or none (the stand's X); never with a shader pack, nor with the player's voxelFire off. */
     public static boolean replacing() {
         // 1.21.1: the render port's look at Iris (the smoke's is the same)
         //? if >=26 {
-        return Feature.NTM_FIRE.on() && !"ntm".equals(look) && !SmokeRender.irisPack();
+        return Feature.NTM_FIRE.on() && Config.voxelFire && !"ntm".equals(look) && !SmokeRender.irisPack();
         //?} else {
-        /*return Feature.NTM_FIRE.on() && !"ntm".equals(look) && !RenderPort1211.irisPack();
+        /*return Feature.NTM_FIRE.on() && Config.voxelFire && !"ntm".equals(look) && !RenderPort1211.irisPack();
         *///?}
     }
 

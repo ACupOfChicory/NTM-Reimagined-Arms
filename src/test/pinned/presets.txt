@@ -1,4 +1,5 @@
-high {holeLife=30, holeMax=500, holeMaxMachines=150, particleScale=1}
-low {holeLife=10, holeMax=100, holeMaxMachines=30, particleScale=0.25}
-medium {holeLife=20, holeMax=250, holeMaxMachines=75, particleScale=0.5}
-realism {holeLife=150, holeMax=2500, holeMaxMachines=750, particleScale=1}
+high {casingMax=96, holeLife=30, holeMax=500, holeMaxMachines=150, particleScale=1, smokeQuality=high, waterBodyLife=30, waterBodyMax=400}
+low {casingMax=32, holeLife=10, holeMax=100, holeMaxMachines=30, particleScale=0.25, smokeQuality=low, waterBodyLife=12, waterBodyMax=100}
+medium {casingMax=64, holeLife=20, holeMax=250, holeMaxMachines=75, particleScale=0.5, smokeQuality=medium, waterBodyLife=20, waterBodyMax=200}
+minimal {casingMax=16, holeLife=6, holeMax=50, holeMaxMachines=15, particleScale=0.15, smokeQuality=minimal, waterBodyLife=8, waterBodyMax=40}
+realism {casingMax=96, holeLife=150, holeMax=2500, holeMaxMachines=750, particleScale=1, smokeQuality=high, waterBodyLife=30, waterBodyMax=400}

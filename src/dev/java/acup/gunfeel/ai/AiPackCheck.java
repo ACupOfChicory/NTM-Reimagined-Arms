@@ -58,6 +58,16 @@ import net.neoforged.neoforge.network.registration.NetworkRegistry;
  */
 public final class AiPackCheck {
     public static final String PROPERTY = "ntmgunfeel.checkAiPack";
+    /**
+     * -Dntmgunfeel.checkAiPackSides=4,5,6b: after the steps before it, the fight of the two sides alone, once for each: so
+     * many undead against the two guards, all of them turned away from their foes with b; then the stand is over
+     */
+    public static final String SIDES = "ntmgunfeel.checkAiPackSides";
+    /**
+     * -Dntmgunfeel.checkAiPackJumps=24: no AI mob at all, only the player sent far off and back so many times, as the
+     * check does it, and whether the game ticks the chunks round it after; 24off: with every system of the mod off
+     */
+    public static final String JUMPS = "ntmgunfeel.checkAiPackJumps";
     private static final String WHO = "packstand", RAID = "example:steel_hunters";
     /** ticks in which a raid that may come by itself has come: two looks and a little */
     private static final int LOOKS = 2 * AiRaids.LOOK + 20;
@@ -83,7 +93,26 @@ public final class AiPackCheck {
             AiPackCheck check = new AiPackCheck(e.getServer(), Path.of(file));
             check.plan();
             NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, t -> check.tick());
+            NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent.class, h -> {
+                if (h.getEntity() instanceof Mob m && AiBots.get(m) != null) check.hits.merge(m.getUUID(), 1, Integer::sum);
+            });
+            NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post.class, h -> {
+                //? if >=26 {
+                double lost = h.getHealthDamage();
+                //?} else {
+                /*double lost = h.getNewDamage();
+                *///?}
+                if (h.getEntity() instanceof Mob m && AiBots.get(m) != null) check.harm.merge(m.getUUID(), lost, Double::sum);
+            });
         });
+    }
+
+    /** of the AI's mobs since the two sides met: how many times each was hit, what it lost by it, the rounds it had */
+    private final Map<UUID, Integer> hits = new LinkedHashMap<>(), rounds = new LinkedHashMap<>();
+    private final Map<UUID, Double> harm = new LinkedHashMap<>();
+
+    private static int rounds(AiBot b) {
+        return b.gunner.ammo.reserve() + b.gunner.loaded();
     }
 
     // ------------------------------------------------------------------ the steps
@@ -309,12 +338,17 @@ public final class AiPackCheck {
 
     // ------------------------------------------------------------------ the plan
 
-    private int before, number;
+    private int before, number, met;
     private final Map<String, List<String>> was = new LinkedHashMap<>();
     private final List<UUID> ids = new ArrayList<>();
     private String magazines = "", gear = "";
 
     private void plan() {
+        String jumps = System.getProperty(JUMPS, "");
+        if (!jumps.isBlank()) {
+            jumps(Integer.parseInt(jumps.replace("off", "")), jumps.endsWith("off"));
+            return;
+        }
         then("the player", () -> {
             join();
             to(8, -60, 8);
@@ -331,6 +365,12 @@ public final class AiPackCheck {
         leftAndCameBack();
         chunksUnloaded();
         takenAndLetGo();
+        String only = System.getProperty(SIDES, "");
+        if (!only.isBlank()) {
+            sidesFiles(only);
+            for (String fight : only.split(",")) sidesFight(fight);
+            return;
+        }
         sides();
         ntmsRaid();
         conditions();
@@ -435,6 +475,7 @@ public final class AiPackCheck {
             run("item replace entity " + WHO + " armor.head with minecraft:air");
             to(8, -60, 8);
         });
+        chunksTick();
         until("the player gone and back: the same agents, the AI's", 5000, () -> agents().size() == before && agents().stream().allMatch(m -> AiBots.get(m) != null));
         then("back in", () -> {
             check("of the same side, with their guns; it was decided once", agents().stream().allMatch(m -> "example:fbi".equals(AiBots.get(m).side) && (TAKEOVER + ": taken").equals(AiTakeover.met(m)))
@@ -450,8 +491,9 @@ public final class AiPackCheck {
         rest(40);
         then("one by a command, a full world", () -> {
             run("summon " + AGENT + " 20 -60 8");
-            run("summon minecraft:husk 20 -20 20");
-            run("summon minecraft:husk 24 -60 20");
+            // (grown ones: with no data given one in twenty is a baby, which the AI does not take)
+            run("summon minecraft:husk 20 -20 20 {IsBaby:0b}");
+            run("summon minecraft:husk 24 -60 20 {IsBaby:0b}");
         });
         rest(3);
         then("one by a command", () -> {
@@ -605,6 +647,7 @@ public final class AiPackCheck {
             double near = nearest(all);
             check(String.format(Locale.ROOT, "48 to 80 blocks off, not in the player's view: %.0f", near), near > 36 && near < 92
                     && all.stream().noneMatch(b -> AiRaidPlace.sees(level(), player, b.mob.getEyePosition(), true)));
+            check("each where the chunks tick", all.stream().allMatch(b -> level().isPositionEntityTicking(b.mob.blockPosition())));
             check("enemies of the player's, not of each other", all.stream().allMatch(b -> AiTeams.enemy(b.mob, player)) && !AiTeams.enemy(all.get(0).mob, all.get(1).mob));
             unhurt();
         });
@@ -682,6 +725,7 @@ public final class AiPackCheck {
             to(8, -60, 8);
         });
         until("their chunks and they are back", 5000, () -> of(number).size() == 4);
+        chunksTick();
         then("back", () -> {
             check("back in: the same four of the raid, with their group, tier and guns: " + of(number).size(), of(number).size() == 4
                     && of(number).stream().allMatch(b -> "example:night_patrol".equals(b.mark.group()) && b.mark.tier() != null && b.mob.getMainHandItem().getItem() instanceof GunBaseNTItem)
@@ -715,6 +759,7 @@ public final class AiPackCheck {
         until("the player far away: their chunks and they are out of the world", 5000, () -> ids.stream().allMatch(id -> level().getEntity(id) == null) && bots().isEmpty());
         then("back to them", () -> to(600, -60, 600));
         until("the player back: they are loaded, AI mobs again", 5000, () -> bots().size() == 4);
+        chunksTick();
         then("as they were", () -> {
             List<String> kept = new ArrayList<>();
             for (AiBot b : bots()) kept.add(shown(b));
@@ -724,6 +769,7 @@ public final class AiPackCheck {
             run("gamemode survival " + WHO);
             to(8, -60, 8);
         });
+        chunksTick();
         rest(40);
     }
 
@@ -852,6 +898,7 @@ public final class AiPackCheck {
             run("reload");
         });
         until("the sides' files are read", 5000, () -> AiPack.current().groups.containsKey("stand:guards"));
+        chunksTick();
         then("two sides", () -> {
             check("all read with no new mistake", AiPack.current().problems.stream().allMatch(x -> x.toString().contains("broken")));
             clock(1, 14000);
@@ -862,9 +909,287 @@ public final class AiPackCheck {
             check("friends of the player's and foes of the undead, who are foes of both", guards.size() == 2 && dead.size() >= 4 && !AiTeams.enemy(guards.get(0).mob, player)
                     && AiTeams.enemy(guards.get(0).mob, dead.get(0).mob) && AiTeams.enemy(dead.get(0).mob, guards.get(0).mob) && AiTeams.enemy(dead.get(0).mob, player));
             before = bots().size();
+            hits.clear();
+            harm.clear();
+            met = server.getTickCount();
+            for (AiBot b : bots()) rounds.put(b.mob.getUUID(), rounds(b));
         });
-        until("the two sides fight: somebody falls", 2400, () -> bots().size() < before);
+        until("the two sides fight: somebody falls", 2400, () -> bots().size() < before || journal());
+        theEnd();
+    }
+
+    /** the files of the sides, with a group of so many undead for each of the fights */
+    private void sidesFiles(String only) {
+        then("the files of the sides", () -> {
+            write(pack("stand/ntmgunfeel/bot_faction/guards"), "{ \"name\": \"Guards\", \"relations\": { \"players\": \"ally\", \"example:undead\": \"hostile\" } }");
+            write(pack("stand/ntmgunfeel/bot_group/guards"), "{ \"faction\": \"stand:guards\", \"tier\": \"example:veteran\", \"members\": [ { \"entity\": \"minecraft:zombie\", \"count\": 2 } ] }");
+            for (String fight : only.split(",")) write(pack("stand/ntmgunfeel/bot_group/undead" + count(fight)), "{ \"faction\": \"example:undead\", \"tier\": \"example:veteran\", \"members\": [ { \"entity\": \"minecraft:zombie\", \"count\": "
+                    + count(fight) + " } ] }");
+            run("reload");
+        });
+        until("the sides' files are read", 5000, () -> AiPack.current().groups.containsKey("stand:guards"));
+        chunksTick();
+    }
+
+    private static int count(String fight) {
+        return Integer.parseInt(fight.trim().replace("b", ""));
+    }
+
+    // ---- the chunks
+
+    /** the chunks looked at round the player, each way: well within the server's simulation distance (8) */
+    private static final int ROUND = 6;
+
+    private boolean ticks(int cx, int cz) {
+        return AiFacts.level(player).isPositionEntityTicking(new BlockPos(cx << 4, -60, cz << 4));
+    }
+
+    /** the chunks round the player that do not tick */
+    private List<int[]> still() {
+        List<int[]> out = new ArrayList<>();
+        int px = player.getBlockX() >> 4, pz = player.getBlockZ() >> 4;
+        for (int x = px - ROUND; x <= px + ROUND; x++) for (int z = pz - ROUND; z <= pz + ROUND; z++) if (!ticks(x, z)) out.add(new int[] {x, z});
+        return out;
+    }
+
+    private void wait(String what, int ticks, BooleanSupplier till) {
+        steps.add(new Step(what, () -> {
+        }, ticks, till, false));
+    }
+
+    /**
+     * On once the game ticks the chunks round the player. If it does not in a minute, that is said and the check is over: a
+     * mob in a chunk that does not tick thinks nothing, and what is asked of it after would tell nothing of the AI
+     */
+    private void chunksTick() {
+        wait("the chunks round the player", 1200, () -> still().isEmpty());
+        then("the chunks round the player", () -> {
+            if (still().isEmpty()) return;
+            check("the game ticks the chunks round the player: " + still().size() + " it does not", false);
+            chunks();
+            finish();
+        });
+    }
+
+    /** the chunks round the player as the game has them: how far each is, and what holds the first few of those that do not tick */
+    private void chunks() {
+        ServerLevel level = AiFacts.level(player);
+        int px = player.getBlockX() >> 4, pz = player.getBlockZ() >> 4;
+        note("the chunks round " + px + " " + pz + ", x across, z down: . none, f loaded, b its blocks tick, e its mobs tick; a capital: the level ticks it");
+        for (int z = pz - 9; z <= pz + 9; z++) {
+            StringBuilder line = new StringBuilder("  ");
+            for (int x = px - 9; x <= px + 9; x++) {
+                net.minecraft.world.level.chunk.LevelChunk c = level.getChunkSource().getChunkNow(x, z);
+                char at = c == null ? '.' : switch (c.getFullStatus()) {
+                    case INACCESSIBLE -> 'i';
+                    case FULL -> 'f';
+                    case BLOCK_TICKING -> 'b';
+                    case ENTITY_TICKING -> 'e';
+                };
+                line.append(ticks(x, z) ? Character.toUpperCase(at) : at);
+            }
+            note(line.toString());
+        }
+        int told = 0;
+        for (int[] c : still()) if (told++ < 6) note(chunk(level, c[0], c[1]));
+        //? if >=26 {
+        Object dispatcher = field(level.getChunkSource().chunkMap.getDistanceManager(), net.minecraft.server.level.DistanceManager.class, "ticketDispatcher");
+        StringBuilder held = new StringBuilder();
+        if (field(dispatcher, net.minecraft.server.level.ThrottlingChunkTaskDispatcher.class, "chunkPositionsInExecution") instanceof it.unimi.dsi.fastutil.longs.LongSet in)
+            for (long k : in.toLongArray()) held.append(' ').append(net.minecraft.world.level.ChunkPos.unpack(k));
+        note("the game's queue for a player's chunks, at most " + field(dispatcher, net.minecraft.server.level.ThrottlingChunkTaskDispatcher.class, "maxChunksInExecution") + " under way:" + held);
+        //?}
+    }
+
+    private String chunk(ServerLevel level, int x, int z) {
+        //? if >=26 {
+        long at = net.minecraft.world.level.ChunkPos.pack(x, z);
+        //?} else {
+        /*long at = net.minecraft.world.level.ChunkPos.asLong(x, z);
+        *///?}
+        net.minecraft.server.level.ChunkMap map = level.getChunkSource().chunkMap;
+        net.minecraft.server.level.ChunkHolder h = map.getVisibleChunkIfPresent(at);
+        String tickets;
+        try {
+            //? if >=26 {
+            tickets = String.valueOf(((net.minecraft.world.level.TicketStorage) field(level.getChunkSource(), net.minecraft.server.level.ServerChunkCache.class, "ticketStorage")).getTickets(at));
+            //?} else {
+            /*java.lang.reflect.Method m = net.minecraft.server.level.DistanceManager.class.getDeclaredMethod("getTicketDebugString", long.class);
+            m.setAccessible(true);
+            tickets = String.valueOf(m.invoke(map.getDistanceManager(), at));
+            *///?}
+        } catch (Exception e) {
+            tickets = e.toString();
+        }
+        return "chunk " + x + " " + z + ": " + (h == null ? "no holder" : "level " + h.getTicketLevel() + ", full " + done(h.getFullChunkFuture()) + ", ticking " + done(h.getTickingChunkFuture()) + ", mobs ticking "
+                + done(h.getEntityTickingChunkFuture())) + "; in simulation range " + map.getDistanceManager().inEntityTickingRange(at) + ", its mobs loaded " + level.areEntitiesLoaded(at) + "; tickets " + tickets;
+    }
+
+    private static String done(java.util.concurrent.CompletableFuture<? extends net.minecraft.server.level.ChunkResult<?>> f) {
+        return !f.isDone() ? "waited for" : f.isCompletedExceptionally() ? "failed" : f.join().isSuccess() ? "yes" : "no";
+    }
+
+    private static @Nullable Object field(@Nullable Object of, Class<?> in, String name) {
+        if (of == null) return null;
+        try {
+            java.lang.reflect.Field f = in.getDeclaredField(name);
+            f.setAccessible(true);
+            return f.get(of);
+        } catch (Exception e) {
+            return e.toString();
+        }
+    }
+
+    private int stuck, looked;
+
+    /** one look after a jump: how many chunks do not tick, and what holds them */
+    private void look(String after) {
+        int n = still().size();
+        note(after + ": " + (n == 0 ? "all tick" : n + " chunks round the player do not tick"));
+        if (n != 0) chunks();
+    }
+
+    private void jumps(int times, boolean off) {
+        then("the player", () -> {
+            if (off) try {
+                java.lang.reflect.Method set = acup.gunfeel.compat.Feature.class.getDeclaredMethod("set", boolean.class);
+                set.setAccessible(true);
+                for (acup.gunfeel.compat.Feature f : acup.gunfeel.compat.Feature.values()) set.invoke(f, false);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+            note("the mob AI is " + (acup.gunfeel.compat.Feature.MOB_AI.on() ? "on" : "off") + ", its mobs in the world: " + bots().size());
+            join();
+            to(8, -60, 8);
+        });
+        chunksTick();
+        for (int i = 0; i < times; i++) {
+            int late = i % 4, k = i + 1;
+            if (k % 6 == 0) {
+                then("gone", () -> server.getPlayerList().remove(player));
+                rest(100);
+                then("and in again", () -> {
+                    join();
+                    to(8, -60, 8);
+                });
+            } else {
+                then("far off", () -> to(600, -60, 600));
+                wait("the chunks there tick", 1200, () -> ticks(38, 38));
+                then("back", () -> to(8, -60, 8));
+                wait("the chunks there are gone", 1200, () -> level().getChunkSource().getChunkNow(38, 38) == null);
+                then("far off again", () -> to(600, -60, 600));
+                wait("the first of the chunks there", 1200, () -> level().getChunkSource().getChunkNow(38, 38) != null);
+                if (late > 0) fight(late);
+                then("and at once back", () -> to(8, -60, 8));
+            }
+            fight(100);
+            then("a look", () -> {
+                look("jump " + k + (k % 6 == 0 ? ", out of the game and in again" : ", back " + late + " ticks after the first chunk"));
+                if (still().isEmpty()) return;
+                stuck++;
+                if (looked++ >= 2) return;
+                // what brings them back (ahead of the rest of the plan)
+                List<Step> after = new ArrayList<>(steps);
+                steps.clear();
+                fight(600);
+                then("later", () -> look("half a minute later"));
+                then("away", () -> to(40, -60, 8));
+                fight(100);
+                then("away", () -> look("the player two chunks on"));
+                then("back", () -> to(8, -60, 8));
+                fight(100);
+                then("back", () -> look("and back"));
+                then("gone", () -> server.getPlayerList().remove(player));
+                fight(100);
+                then("in again", () -> {
+                    join();
+                    to(8, -60, 8);
+                });
+                fight(100);
+                then("in again", () -> look("out of the game and in again"));
+                steps.addAll(after);
+            });
+        }
+        then("the jumps", () -> check("after each of " + times + " jumps the chunks round the player tick: after " + stuck + " they do not", stuck == 0));
+    }
+
+    private void sidesFight(String fight) {
+        then("two sides", () -> {
+            clock(1, 14000);
+            run("gamemode survival " + WHO);
+            run("execute positioned 8 -60 30 run armsai spawn group stand:guards");
+            run("execute positioned 8 -60 60 run armsai spawn group stand:undead" + count(fight));
+            before = bots().size();
+            note("fight " + fight + ": " + before + " of them, the player at " + player.blockPosition().toShortString());
+            if (fight.contains("b")) for (AiBot b : bots()) {
+                // the guards stand north of the undead: each looks the other way
+                float away = "stand:guards".equals(b.side) ? 180F : 0F;
+                b.mob.setYRot(away);
+                b.mob.setYHeadRot(away);
+                b.mob.setYBodyRot(away);
+            }
+            hits.clear();
+            harm.clear();
+            met = server.getTickCount();
+            for (AiBot b : bots()) rounds.put(b.mob.getUUID(), rounds(b));
+        });
+        until("the two sides fight (" + fight + "): somebody falls", 1200, () -> bots().size() < before || journal());
+        theEnd();
+    }
+
+    private long ticksBefore;
+
+    /** a line each for the fighters now and then: whether it thinks, whom it sees and knows of, its squad and its order; false */
+    private boolean journal() {
+        int t = server.getTickCount() - met;
+        if (t % 100 != 0 && t != 1 && t != 20 && t != 50) return false;
+        ServerLevel level = level();
+        long now = level.getGameTime();
+        note(String.format(Locale.ROOT, "-- %d ticks, game time %d, %d AI ticks since; the player at %s %s, thinking within %.0f; %s", t, now, AiBotsBase.botTicks - ticksBefore, player.blockPosition().toShortString(),
+                player.gameMode.getGameModeForPlayer().getName(), AiBots.radius(), AiCommanderBase.info(AiCommander.STAFF)));
+        ticksBefore = AiBotsBase.botTicks;
+        List<AiSquads.Squad> squads = AiSquads.squads(level);
+        for (AiBot b : bots()) {
+            StringBuilder s = new StringBuilder();
+            AiBot near = bots().stream().filter(o -> AiTeams.enemy(b.mob, o.mob)).min(java.util.Comparator.comparingDouble(o -> o.mob.distanceTo(b.mob))).orElse(null);
+            double off = near == null ? Double.NaN : net.minecraft.util.Mth.wrapDegrees(Math.toDegrees(Math.atan2(near.mob.getZ() - b.mob.getZ(), near.mob.getX() - b.mob.getX())) - 90 - b.mob.getYHeadRot());
+            s.append(String.format(Locale.ROOT, "#%d %s %s head %.0f body %.0f, the nearest foe %.0f bl, %.0f deg off", b.mob.getId(), b.side, b.mob.position(), b.mob.getYHeadRot(), b.mob.yBodyRot,
+                    near == null ? -1 : near.mob.distanceTo(b.mob), off));
+            s.append(b.active ? "; thinks" : "; ASLEEP").append(level.isPositionEntityTicking(b.mob.blockPosition()) ? "" : ", its chunk does not tick").append(", ").append(b.mob.tickCount).append(" ticks old, the player ")
+                    .append(Math.round(b.mob.distanceTo(player))).append(" bl");
+            s.append("; sees");
+            for (AiBot o : bots()) if (AiTeams.enemy(b.mob, o.mob) && look(b, o.mob) >= 0) s.append(" #").append(o.mob.getId());
+            if (AiTeams.enemy(b.mob, player) && look(b, player) >= 0) s.append(" the player");
+            s.append("; knows of");
+            for (TargetMemory.Contact c : b.memory.contacts()) s.append(" #").append(c.id).append(' ').append(c.state).append(' ').append(c.sightTicks).append('/').append(c.notice);
+            AiSquads.Squad squad = AiSquads.of(b);
+            s.append("; squad ").append(squad == null ? "none" : squads.indexOf(squad) + " of " + squad.bots.size() + ", at #" + squad.target);
+            AiCommander.Order o = b.order;
+            if (o == null) s.append("; no order");
+            else s.append(String.format(Locale.ROOT, "; order %s at %.0f %.0f r %.0f, till %d, inside %d, fails %d, way %s, mode %s", o.job == null ? "-" : o.job.kind + (o.job.there ? " there" : ""), o.x, o.z, o.r, o.until - now, o.inside, o.fails,
+                    o.route == null ? o.noRoute ? "given up" : "none" : o.at + "/" + o.route.size(), o.job == null ? "-" : o.job.move.mode));
+            s.append(String.format(Locale.ROOT, "; legs %s%s%s", b.mover.goal() == Long.MIN_VALUE ? "still" : "to " + BlockPos.of(b.mover.goal()).toShortString(), b.mover.arrived() ? " there" : "", b.mover.failed() ? " failed" : ""));
+            if (b.brain instanceof AiSoldier d) s.append("; ").append(AiThoughts.describe(d, b).replace('\n', '|'));
+            note(s.toString());
+        }
+        return false;
+    }
+
+    private int look(AiBot b, net.minecraft.world.entity.LivingEntity at) {
+        return SensesBase.look(AiBots.voxels(level()), acup.gunfeel.smoke.SmokeClouds.get(level()), AiLean.STAFF, b.body, acup.gunfeel.EntityBody.of(at), b.eyes(), true, false);
+    }
+
+    private void theEnd() {
         then("the end of it", () -> {
+            for (AiBot b : bots()) {
+                double foe = bots().stream().filter(o -> AiTeams.enemy(b.mob, o.mob)).mapToDouble(o -> o.mob.distanceTo(b.mob)).min().orElse(Double.NaN);
+                UUID id = b.mob.getUUID();
+                note(String.format(Locale.ROOT, "%s of %s at %s: %.1f of %.0f health, a foe %.0f blocks off, shot %d rounds of %d, was hit %d times and lost %.1f", kind(b.mob), b.side,
+                        b.mob.blockPosition().toShortString(), b.mob.getHealth(), b.mob.getMaxHealth(), foe, rounds.getOrDefault(id, 0) - rounds(b), rounds.getOrDefault(id, 0),
+                        hits.getOrDefault(id, 0), harm.getOrDefault(id, 0.0)));
+            }
+            note(String.format(Locale.ROOT, "in all, the fallen too: hit %d times, lost %.1f, the fight was %d ticks", hits.values().stream().mapToInt(i -> i).sum(),
+                    harm.values().stream().mapToDouble(d -> d).sum(), server.getTickCount() - met));
             clear();
             clock(1, 6000);
         });
@@ -1042,6 +1367,7 @@ public final class AiPackCheck {
             check("a command block starts it at a place of its own", !book().active().isEmpty() && of(on().number).stream().allMatch(b -> b.mob.distanceToSqr(new Vec3(40, -60, 40)) < 400));
             check("/armsai raid list counts those on, /armsai pack list the records", run("armsai raid list") == book().active().size() && run("armsai pack list") == AiPack.current().raids.size() + AiPack.current().groups.size()
                     + AiPack.current().tiers.size() + AiPack.current().factions.size() + AiPack.current().takeovers.size());
+            check("it does not come where no chunk ticks", run("armsai raid start " + RAID + " " + WHO + " at 600 -60 600") == 0 && bots().stream().noneMatch(b -> b.mob.getX() > 300));
             check("an unknown raid is an error, no crash", run("armsai raid start example:nothing " + WHO) == 0);
         });
     }

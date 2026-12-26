@@ -1,12 +1,17 @@
 # The shared src/dev files this node builds (build.1.21.1-de.gradle.kts): one path under src/dev/java/acup/gunfeel/ a
 # line. The rest of src/dev is 26.2's alone. The node's own files (versions/1.21.1-de/src/dev) need no line.
+BotFrames.java
 ExitWatch.java
 FrameStand.java
+QualityFrames.java
 Gl54CaseStand.java
 SectionRows.java
+SkinLayerCheck.java
+SkinLayerStand.java
 SlopeCheck.java
 StandNtm.java
 TraceScenario.java
+TurretBlastCheck.java
 UniversalBagStand.java
 ai/AiPackCheck.java
 BalanceAim.java
@@ -19,3 +24,6 @@ BlastCheck.java
 WearCheck.java
 HealCheck.java
 MeleeCheck.java
+TurretCheck.java
+SlowWire.java
+SettingsStand.java

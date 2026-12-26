@@ -432,6 +432,11 @@ public class BotAnimatorBase {
     private long stepTick = Long.MIN_VALUE;
     private @Nullable BotGaitOverride swap;
 
+    /** a mob the AI has let go: taken again, it starts from how it stands then */
+    public static void forget(Object key) {
+        if (!ALL.isEmpty()) ALL.remove(key);
+    }
+
     /** @param crouching vanilla's crouch (the mob's own pose), taken as a crouch too */
     public static Frame frame(Object key, Seen e, AiPoseView pose, long gameTime, float partial, boolean crouching) {
         BotAnimatorBase a = ALL.computeIfAbsent(key, k -> new BotAnimatorBase());

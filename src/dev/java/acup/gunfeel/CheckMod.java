@@ -13,20 +13,24 @@ public final class CheckMod {
         // the one line that tells a run its checks are in (they are not in the jar)
         org.slf4j.LoggerFactory.getLogger("NTM Reimagined Arms").info("NTM Reimagined Arms: checks and stands loaded (src/dev)");
         SettingsCheck.registerIfAsked();
+        SettingsServerStand.registerIfAsked();
         BulletCheck.registerIfAsked();
         SpreadCheck.registerIfAsked();
         DamageCapCheck.registerIfAsked();
         HurtTableCheck.registerIfAsked();
+        TurretCheck.registerIfAsked();
         HealCheck.registerIfAsked();
         MeleeCheck.registerIfAsked();
         BalanceCheck.registerIfAsked();
         SchemeCheck.registerIfAsked();
+        GuardShotsCheck.registerIfAsked();
         MechanismCheck.registerIfAsked();
         WaterCheck.registerIfAsked();
         ExplosiveCheck.registerIfAsked();
         DoorSmokeCheck.registerIfAsked();
         CraterCheck.registerIfAsked();
         SlopeCheck.registerIfAsked();
+        TurretBlastCheck.registerIfAsked();
         acup.gunfeel.ai.AiCheck.registerIfAsked();
         acup.gunfeel.ai.AiPackCheck.registerIfAsked();
         acup.gunfeel.ai.bench.AiBench.registerIfAsked();

@@ -200,6 +200,13 @@ public final class BotPoser extends BotPoserCore {
         write(p.leftShin(), p.bones().leftShin());
     }
 
+    /** The parts back at their default pose, before a model is posed anew (1.21.1, whose setupAnim does not: MixinBotRest1211). */
+    public static void toRest(Parts p) {
+        for (ModelPart part : new ModelPart[] { p.head(), p.body(), p.rightArm(), p.leftArm(), p.rightLeg(), p.leftLeg(),
+                p.rightForearm(), p.leftForearm(), p.rightShin(), p.leftShin() })
+            if (part != null) part.resetPose();
+    }
+
     private static void read(@Nullable ModelPart part, @Nullable BotBones bone) {
         if (part == null) return;
         bone.x = part.x;

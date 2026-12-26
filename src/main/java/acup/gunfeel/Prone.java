@@ -81,6 +81,11 @@ public final class Prone {
         // 进入条件由服务端趴下逻辑统一验证；禁用功能后仍允许退出。
         LivingEntityCrawl c = crawlOf(player);
         if (c == null) SERVER.put(player.getUUID(), c = new LivingEntityCrawl(player));
+        // up and down many times a second, with a box between 1.8 and 0.6 high: no lying down for a while
+        if (crawl && !c.isCrawling() && !ClientHits.allow(player, acup.gunfeel.guard.Floods.What.LIE)) {
+            stand(player);
+            return;
+        }
         c.crawl(crawl);
         // turned down: the client, which lay down already, gets up too
         if (crawl && !c.isCrawling()) stand(player);

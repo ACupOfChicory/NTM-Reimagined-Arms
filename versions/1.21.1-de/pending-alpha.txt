@@ -3,7 +3,9 @@
 # said for 1.21.1 (as is / Identifier / rewrite). Ported: remove the line. Its own 1.21.1 copy goes at the same
 # path under versions/1.21.1-de/src/main/java and is built whether the line is here or not.
 # Only this part edits this file (notes/ports/1.21.1-de-plan-2026-12-12.md).
-SmokeFront.java	176	26.2 only: 1.21.1 draws its smoke in versions/1.21.1-de SmokeRender, tracers and holes in front of it by their own passes
-smoke/client/GpuFlashes.java	94	26.2 only: on 1.21.1 Flywheel draws no gun in a hand (NTM's ItemStackSlot is only in WorldItem), the flashes come by the queue
-mixin/MixinGpuFlash.java	60	26.2 only: on 1.21.1 Flywheel draws no gun in a hand (NTM's ItemStackSlot is only in WorldItem), the flashes come by the queue
+SmokeFront.java	176	26.2 only: 1.21.1 draws its smoke in versions/1.21.1-de SmokeRender, tracers in front of it by RibbonPasses, holes on glass by HoleDepths
+smoke/client/GpuFlashes.java	110	26.2 only: on 1.21.1 Flywheel draws no gun in a hand (NTM's ItemStackSlot is only in WorldItem), the flashes come by the queue
+mixin/MixinGpuFlash.java	70	26.2 only: on 1.21.1 Flywheel draws no gun in a hand (NTM's ItemStackSlot is only in WorldItem), the flashes come by the queue
 mixin/MixinItemVisualFlash.java	36	26.2 only: on 1.21.1 Flywheel draws no gun in a hand (NTM's ItemStackSlot is only in WorldItem), the flashes come by the queue
+smoke/client/SmokePackSlices.java	112	26.2 only: Iris 1.11 has to be told of a layer; the Iris of 1.21.1 draws debug_quads with the pack itself
+PackLayers.java	27	26.2 only: Iris 1.11 has to be told of a layer

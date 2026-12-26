@@ -26,6 +26,7 @@
     "MixinDuplexShot",
     "MixinFritzArc",
     "MixinLegacyBullet",
+    "MixinMassHit",
     "MixinRicochetSound",
     "MixinThrowableHit",
     "TurretMaxwellAccess",
@@ -37,7 +38,8 @@
     "MixinCasingDraw",
     "MixinCasingSleep",
     "MixinNtmMeshHits",
-    "MixinRenderBulletMK4"
+    "MixinRenderBulletMK4",
+    "mc.MixinBotRest1211"
   ],
   "injectors": {
     "defaultRequire": 1

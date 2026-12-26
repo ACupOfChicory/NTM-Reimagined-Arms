@@ -5,24 +5,21 @@ import java.util.function.Function;
 
 import org.jspecify.annotations.Nullable;
 
+import acup.gunfeel.ai.BotLooks;
 import acup.gunfeel.ai.AiPose;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Mob;
 
 /**
  * The two ends of an AI mob's animation: filling its render state (MixinBotExtract) and posing its model
- * (MixinBotPose). NTM's FBI agent and test dummy, the mobs the mob AI drives, known by their ids (no NTM class
- * here: the mixins are vanilla's and load without NTM); any other mob is left as it is.
+ * (MixinBotPose). For the mobs the server's mob AI drives, of any kind with a humanoid model, and NTM's FBI agent and
+ * test dummy always (BotLooks; no NTM class here: the mixins are vanilla's and load without NTM); any other mob is left
+ * as it is.
  */
 public final class BotAnimation {
     private BotAnimation() {
     }
-
-    static final Identifier FBI = Identifier.fromNamespaceAndPath("hbm", "entity_fbi"),
-            DUMMY = Identifier.fromNamespaceAndPath("hbm", "entity_test_dummy");
 
     /** Stands only (BotStand): the pose played instead of the mob's own; the player off; told of each posed bot. */
     public static volatile @Nullable Function<Mob, AiPose> standPose;
@@ -41,17 +38,19 @@ public final class BotAnimation {
     public static volatile boolean standStill;
 
     public static boolean animated(Mob mob) {
-        Identifier id = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
-        return FBI.equals(id) || DUMMY.equals(id);
+        return BotLooks.animated(mob);
     }
 
-    /** After HumanoidMobRenderer.extractRenderState. */
+    /** After the render state of a humanoid is filled (MixinBotExtract). */
     public static void extract(Mob mob, HumanoidRenderState state, float partial) {
         BotRenderData data = (BotRenderData) state;
         if (standOff || !animated(mob)) {
             data.gunfeel$setBot(null);
+            // let go by the AI: taken again, it starts anew
+            if (!standOff) BotAnimator.forget(mob);
             return;
         }
+        BotFlywheel.taken(mob);
         Function<Mob, AiPose> stand = standPose;
         AiPose pose = stand != null ? stand.apply(mob) : AiPose.of(mob);
         Function<Mob, BotAnimator.@Nullable Frame> hold = standHold;
@@ -94,7 +93,6 @@ public final class BotAnimation {
     public static void hand(HumanoidModel<?> model, net.minecraft.world.entity.HumanoidArm arm, com.mojang.blaze3d.vertex.PoseStack pose,
             BotPoser.@Nullable Carry carry, BotPoser.@Nullable Parts parts) {
         net.minecraft.client.model.geom.ModelPart upper = model.getArm(arm), lower = BotModel.lower(upper);
-        if (lower == null) return;
         if (carry != null && carry.w() > 0F && arm == net.minecraft.world.entity.HumanoidArm.RIGHT && parts != null) {
             org.joml.Matrix4f to = new org.joml.Matrix4f().translation(upper.x, upper.y, upper.z)
                     .rotateZYX(upper.zRot, upper.yRot, upper.xRot).scale(upper.xScale, upper.yScale, upper.zScale).invert()
@@ -103,6 +101,8 @@ public final class BotAnimation {
             pose.mulPose(to.setTranslation(to.m30() / 16F, to.m31() / 16F, to.m32() / 16F));
             return;
         }
+        // a straight arm (BotStraight): the end of it, where vanilla has put it
+        if (lower == null) return;
         lower.translateAndRotate(pose);
         pose.translate(-lower.x / 16F, -lower.y / 16F, -lower.z / 16F);
     }
@@ -163,5 +163,16 @@ public final class BotAnimation {
         if (watch != null) watch.accept(f, parts);
         StandFeel feel = standFeel;
         if (feel != null) feel.accept(f, parts, state);
+    }
+
+    /**
+     * After the whole of a model's setupAnim: a mob's own model moves its parts after the biped's (a zombie's arms held
+     * out, a skeleton's, a swimming drowned's), so a bot's pose is put on them again as {@link #pose} worked it out.
+     */
+    public static void again(Object model, Object state) {
+        if (!(state instanceof BotRenderData data) || !(model instanceof HumanoidModel<?>)) return;
+        BotAnimator.Frame f = data.gunfeel$bot();
+        BotPoseCache.Model m = f != null ? ((BotPoseModel) model).gunfeel$botParts() : null;
+        if (m != null) BotPoseCache.again(data.gunfeel$pose(), m, f);
     }
 }

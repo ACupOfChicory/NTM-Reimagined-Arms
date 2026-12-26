@@ -78,12 +78,20 @@ public final class SmokeAtlas {
         return SmokeAtlasSlots.drawn();
     }
 
+    private static List<SmokeClouds.Cloud> slices = List.of();
+
+    /** The clouds past the volume's reach or number, as of this tick: SmokeSlices draws them. */
+    static List<SmokeClouds.Cloud> slices() {
+        return slices;
+    }
+
     /**
-     * Every client tick after the clouds stepped: picks the nearest clouds to draw (up to smokeMaxClouds, within
-     * smokeDistance, none still catching up) and sends the tiles of those that changed.
+     * Every client tick after the clouds stepped: picks the nearest clouds for the volume (up to smokeMaxClouds, within
+     * smokeDistance, none still catching up) and sends the tiles of those that changed; the others are left to the slices.
      */
     public static void update() {
         wire();
+        slices = List.of();
         SmokeClouds all = SmokeClient.current();
         var mc = Minecraft.getInstance();
         if (all == null || all.isEmpty() || mc.level == null || !SmokeRender.wanted()) {
@@ -98,13 +106,16 @@ public final class SmokeAtlas {
         /*Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
         *///?}
         long time = mc.level.getGameTime();
-        SmokeAtlasSlots.update(SmokeClient.nearest(all, cam, time, Config.smokeDistance, Math.min(SLOTS, Config.smokeMaxClouds)));
+        var drawn = SmokeClient.drawn(all, cam, time, Config.smokeDistance, Math.min(SLOTS, Config.smokeMaxClouds));
+        slices = drawn.slices();
+        SmokeAtlasSlots.update(drawn.volume());
         SmokeStats.add(SmokeStats.ATLAS, System.nanoTime() - t0);
     }
 
     /** Frees the atlas and its upload buffer; the next cloud to draw makes them again. */
     public static void close() {
         wire();
+        slices = List.of();
         SmokeAtlasSlots.close();
     }
 }

@@ -7,26 +7,84 @@ import java.nio.file.*;
 import java.util.*;
 
 /** Ручные области выше любых процедурных предположений. */
-final class HeadProfiles {
+public final class HeadProfiles {
     // instead: the part this one is drawn in place of (another form of it), -1 = none
-    record Ref(String name,double[] size,long shape,Vec3d center,int instead) {
+    public record Ref(String name,double[] size,long shape,Vec3d center,int instead) {
         Ref(String name,double[] size,long shape,Vec3d center) { this(name,size,shape,center,-1); }
     }
-    record Zone(int part,int group,List<HeadZone.Plane> planes,long face) {}
+    public record Zone(int part,int group,List<HeadZone.Plane> planes,long face) {}
     // twins: the version draws a layer of the mob again under the model's own names ("twins" of its own bank, for every type of it: see twin)
-    record Profile(boolean none,List<Ref> parts,List<Zone> zones,boolean twins) {
+    public record Profile(boolean none,List<Ref> parts,List<Zone> zones,boolean twins) {
         Profile(boolean none,List<Ref> parts,List<Zone> zones) { this(none,parts,zones,false); }
     }
     record Binding(List<Zone> zones,int missing,String reason) {}
     private static final Map<String,Profile> PROFILES=load();
     private static final Map<Long,Long> SHAPES=new HashMap<>();
     private HeadProfiles() {}
-    static Profile get(String type) {
+    public static Profile get(String type) {
         return get(PROFILES,type);
     }
     static Profile get(Map<String,Profile> bank,String type) {
         var exact=bank.get(type);if(exact!=null) return exact;
         return type.equals("minecraft:player")?bank.get("minecraft:mannequin"):null;
+    }
+    /** how far this kind's model goes from its feet: aside whichever way it is turned, up, and down (below 0: under them); null: not known */
+    public static double[] extent(String type) {
+        var profile=PROFILES.get(type);
+        if(profile==null || profile.parts().isEmpty()) return null;
+        double aside=0,up=0,down=0;
+        for(var p:profile.parts()) {
+            // its sides are its own, turned as the part is: whichever way that is
+            var s=p.size();var c=p.center();double half=Math.sqrt(s[0]*s[0]+s[1]*s[1]+s[2]*s[2])/2;
+            aside=Math.max(aside,Math.hypot(c.x(),c.z())+half);
+            up=Math.max(up,c.y()+half);down=Math.min(down,c.y()-half);
+        }
+        return new double[]{aside,up,down};
+    }
+    /** a part may be this much off the size kept, as may the whole */
+    private static final double OFF=Math.log(1.2);
+    /**
+     * Is this another body than the kind's own at {@code scale}: "scale" the whole of another size, "head" a head larger
+     * than its own, "small" its own parts less than half of it; null: it is the kind's, or the kind is not known.
+     */
+    public static String misfit(String type,List<ModelBox> drawn,float yaw,double scale) {
+        var profile=get(type);if(profile==null || profile.parts().isEmpty()) return null;
+        var boxes=unite(profile,drawn);var refs=profile.parts();
+        var count=new HashMap<String,Integer>();for(var ref:refs) count.merge(name(ref.name()),1,Integer::sum);
+        var held=new HashMap<String,Integer>();for(var box:boxes) held.merge(name(box.part()),1,Integer::sum);
+        // the size of the whole, by the parts there is one of
+        var ratios=new ArrayList<Double>();
+        for(var ref:refs) if(!anonymous(ref.name()) && count.get(name(ref.name()))==1 && held.getOrDefault(name(ref.name()),0)==1)
+            for(var box:boxes) if(name(box.part()).equals(name(ref.name()))) {
+                var s=size(box);for(int i=0;i<3;i++) ratios.add(s[i]/ref.size()[i]);
+            }
+        ratios.sort(Double::compare);
+        if(!ratios.isEmpty() && Math.abs(Math.log(ratios.get(ratios.size()/2)/scale))>OFF) return "scale";
+        var heads=new HashSet<Integer>();for(var zone:profile.zones()) heads.add(zone.part());
+        // the parts found: by name, or, drawn with names of their own, by order, place and size
+        int[] mapping=new int[refs.size()];Arrays.fill(mapping,-1);
+        if(boxes.stream().noneMatch(b->count.containsKey(name(b.part())))) mapping=align(profile,boxes,scale,yaw);
+        else {
+            var used=new boolean[boxes.size()];
+            for(int i=0;i<mapping.length;i++) {
+                double least=Double.POSITIVE_INFINITY;
+                for(int j=0;j<used.length;j++) if(!used[j] && name(boxes.get(j).part()).equals(name(refs.get(i).name()))) {
+                    double off=error(refs.get(i),boxes.get(j),scale);if(off<least) { least=off;mapping[i]=j; }
+                }
+                if(mapping[i]>=0) used[mapping[i]]=true;
+            }
+        }
+        double whole=0,own=0;
+        for(int i=0;i<mapping.length;i++) {
+            var ref=refs.get(i);double volume=ref.size()[0]*ref.size()[1]*ref.size()[2]*scale*scale*scale;
+            // clothes over a part are the part once more, and what is drawn in another's place is that one
+            if(!layer(ref) && ref.instead()<0) whole+=volume;
+            if(mapping[i]<0) continue;
+            var box=boxes.get(mapping[i]);var s=size(box);
+            if(heads.contains(i)) for(int a=0;a<3;a++) if(s[a]>ref.size()[a]*scale*1.2) return "head";
+            if(!layer(ref) && ref.instead()<0 && (error(ref,box,scale)<=OFF || nested(ref,box,scale))) own+=Math.min(volume,s[0]*s[1]*s[2]);
+        }
+        return own<whole/2?"small":null;
     }
     static Map<String,Profile> all() { return PROFILES; }
     static int count() { return PROFILES.size(); }

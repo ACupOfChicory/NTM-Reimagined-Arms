@@ -110,6 +110,22 @@ class RibbonPasses26Test {
         assertTrue(uses("acup/gunfeel/RenderPort26", "queue").contains("RenderTypes.debugQuads"));
     }
 
+    // the layer for a shader pack: the game's own but for where the colour comes from, and nothing of the way without one
+    @Test
+    void thePacksLayerIsTheGamesOwnButForThePicture() throws IOException {
+        var game = RenderPipelines.DEBUG_QUADS;
+        var pack = PackRibbons.PIPELINE;
+        assertEquals(game.getDepthStencilState(), pack.getDepthStencilState());
+        assertEquals(game.getColorTargetState(), pack.getColorTargetState());
+        assertEquals(game.isCull(), pack.isCull());
+        assertEquals(game.getPrimitiveTopology(), pack.getPrimitiveTopology());
+        // with a colour of its own Iris takes the program that drops what is fainter than a tenth
+        assertSame(com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX, pack.getVertexFormatBinding(0));
+        assertSame(net.minecraft.client.renderer.rendertype.RenderTypes.debugQuads(), RibbonPasses26.layer());
+        for (String cls : List.of("acup/gunfeel/RenderPort26", "acup/gunfeel/gl54/frag/FragFx", "acup/gunfeel/water/SunkBullets"))
+            assertTrue(uses(cls, null).contains("RibbonPasses26.layer"), cls);
+    }
+
     // after the holes on glass, before the smoke: all three at AfterWeather, in the order they were registered
     @Test
     void itComesAfterTheHolesAndBeforeTheSmoke() throws IOException {

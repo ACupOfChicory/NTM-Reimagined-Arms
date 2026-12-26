@@ -11,9 +11,11 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.TreeSet;
 
-// Recoil presets: "<preset>.<channel> = <Spring>" in the jar's ntmgunfeel-recoil.properties, and the player's own in
-// config/ntm-gunfeel-recoil.properties (the editor's "save as preset"), which come on top. A gun picks one preset
-// for its model kick (kickPreset) and one for the camera (cameraPreset, empty = the same as kickPreset); a channel
+import acup.gunfeel.settings.GameSettings;
+
+// Recoil presets: "<preset>.<channel> = <Spring>" in the jar's ntmgunfeel-recoil.properties, and in a developer's game
+// their own in config/ntm-gunfeel-recoil.properties (the editor's "save as preset"), which come on top. A gun picks one
+// preset for its model kick (kickPreset) and one for the camera (cameraPreset, empty = the same as kickPreset); a channel
 // key of its own (kickPitch = 8,0.04,0.3) replaces one movement of the preset. A preset missing a channel takes
 // "default"'s.
 public final class RecoilPresets {
@@ -40,13 +42,20 @@ public final class RecoilPresets {
         return p;
     }
 
+    /** the jar's value of a key ("<preset>.<channel>"), null = none */
+    public static @org.jspecify.annotations.Nullable String codeValue(String key) {
+        return JAR.getProperty(key);
+    }
+
     // the player's file again when it changed (at most once a second)
     private static void poll() {
+        // the recoil is the mod's own: a player's file does not count, a developer's does
+        if (!GameSettings.oldFiles()) return;
         long now = System.currentTimeMillis();
         if (now < nextCheck) return;
         nextCheck = now + 1000;
         try {
-            if (file == null) file = GameDirs.get().config().resolve(FILE);
+            if (file == null) file = GameSettings.config().resolve(FILE);
             long m = Files.exists(file) ? Files.getLastModifiedTime(file).toMillis() : 0L;
             if (m == stamp) return;
             stamp = m;
@@ -136,7 +145,7 @@ public final class RecoilPresets {
         p.putAll(MINE);
         channels.forEach((c, s) -> p.setProperty(name + "." + c, s.toString()));
         try {
-            if (file == null) file = GameDirs.get().config().resolve(FILE);
+            if (file == null) file = GameSettings.config().resolve(FILE);
             SettingsFile.write(file, w -> {
                 w.write("# NTM Gun Feel recoil presets of your own, on top of the mod's: <preset>.<channel> = "
                         + "amount,attack,settle,bounce,delay,freq\n");
