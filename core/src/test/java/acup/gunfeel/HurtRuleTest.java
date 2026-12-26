@@ -342,10 +342,20 @@ class HurtRuleTest {
                 "entity_fbi")) assertNotSame(n.mob("no such mob"), n.mob(s), s);
         assertEquals(List.of(), n.missing());
         for (String s : List.of("chekhov", "sentry", "jeremy", "howard", "tauon", "maxwell")) assertNotNull(n.row("turrethp", s), s);
-        // the charge: a unit of it every half a second, each an equal share of the whole
+        // a ruin stands half of a whole one; the siege ones only a blast breaks, but they hurt by lines of their own
+        for (String s : List.of("sentry", "howard")) assertEquals(n.row("turrethp", s)[0] / 2, n.row("turrethp", s + "_damaged")[0], 1e-3, s);
+        for (String s : List.of("arty", "himars")) assertNull(n.row("turrethp", s), s);
+        for (String s : List.of("arty.arty", "arty.arty_he", "arty.arty_mini_nuke", "himars.himars_standard", "himars.himars_single_tb")) {
+            Shot shell = n.turret(s.substring(0, s.indexOf('.')), s.substring(s.indexOf('.') + 1), null);
+            assertTrue(shell.blast().hp() > 17 && shell.hit() == null && shell.radius() <= 40, s);
+            assertEquals(0, shell.blastShare(1), 0.01, s);
+        }
+        assertEquals(List.of(), n.missing());
+        assertEquals(new HurtNumbers.Mob(400, 1, 1), n.mob("entity_balls_o_tron_seg"));
+        // the charge: a unit of it every half a second, each an equal share of the whole. NTM's unit is 5, the gun's 25 is not in it
         Shot charge = n.shot("tau", "tau_uranium_charge", null), quick = n.shot("tau", "tau_uranium", null);
-        assertEquals(13 * 125, charge.hit().ntm());
-        assertTrue(charge.hit().share(2 * 125) * charge.hp() <= quick.hp() * 10 / quick.ticks(), "no gain in letting go at once");
+        assertEquals(13 * 5, charge.hit().ntm());
+        assertTrue(charge.hit().share(2 * 5) * charge.hp() <= quick.hp() * 10 / quick.ticks(), "no gain in letting go at once");
     }
 
     @Test

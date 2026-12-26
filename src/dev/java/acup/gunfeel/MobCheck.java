@@ -196,8 +196,13 @@ public final class MobCheck {
 
     // ---------------------------------------------------------------- a mob strikes a player
 
-    /** {@code share}: of the blow as it came, what is left; the blow off a bare body on the table */
-    private static void blow(String id, String kit, double bare, double left) {
+    /** what the table makes of a blow of {@code came} on somebody in {@code kit}: the numbers are the file's, whatever they are now */
+    private static double table(String type, double came, HurtKind kind, String kit) {
+        HurtNumbers n = HurtNumbers.get();
+        return Math.min(n.capHp(), HurtRule.hurt(n, n.mob(type).force(came, kind), 1, kit.equals("bare") ? HurtNumbers.BARE : n.set(kit, null), true, false, false, 1));
+    }
+
+    private static void blow(String id, String kit) {
         STEPS.add(() -> {
             clear();
             wear(target, HurtTableCheck.kit(kit));
@@ -209,14 +214,14 @@ public final class MobCheck {
             HurtTableCheck.begin(HurtTableCheck.kit(kit));
             LivingEntity mob = mob(id, 0.5, 3.5, true);
             ((Mob) mob).doHurtTarget(level, target);
-            near(id + " on " + kit + " (" + onPlayer + " came)", Math.min(17, left), 100 - target.getHealth());
-            if (kit.equals("bare")) near(id + ": the table's blow", bare, onPlayer * HurtNumbers.get().mob(MobHurts.type(mob)).damage());
+            near(id + " on " + kit + " (" + onPlayer + " came)", table(MobHurts.type(mob), onPlayer, HurtKind.MELEE, kit), 100 - target.getHealth());
+            check(id + " strikes at all", onPlayer > 0, "" + onPlayer);
         });
         rest(20);
     }
 
     /** a creeper that goes off by itself, a block and a half from the player: the table's shares of what comes */
-    private static void creeper(String kit, double share) {
+    private static void creeper(String kit) {
         STEPS.add(() -> {
             clear();
             wear(target, HurtTableCheck.kit(kit));
@@ -231,7 +236,7 @@ public final class MobCheck {
         rest(35);
         STEPS.add(() -> {
             check("the creeper went off at " + kit, onPlayer > 10, "" + onPlayer);
-            near("creeper on " + kit + " (" + onPlayer + " came)", Math.min(17, onPlayer * 0.6 * share), 100 - target.getHealth());
+            near("creeper on " + kit + " (" + onPlayer + " came)", table("creeper", onPlayer, HurtKind.BLAST, kit), 100 - target.getHealth());
         });
         rest(20);
     }
@@ -253,7 +258,7 @@ public final class MobCheck {
         for (int x = -4; x <= 4; x++) for (int y = 0; y < 8; y++) level.setBlockAndUpdate(O.offset(x, y, 1), (there ? Blocks.STONE : Blocks.AIR).defaultBlockState());
     }
 
-    private static void beasts(String mode, String kit, boolean wall, double want) {
+    private static void beasts(String mode, String kit, boolean wall) {
         STEPS.add(() -> {
             clear();
             wear(target, HurtTableCheck.kit(kit));
@@ -266,7 +271,10 @@ public final class MobCheck {
             var beast = (Mob) mob("hbm:entity_radiation_blaze", 0.5, -2.5, true);
             beast.setTarget(target);
             pulse(beast).tick();
-            near(mode + ": RAD Beast on " + kit + (wall ? " through a wall" : "") + " (" + onPlayer + " came)", want, 100 - target.getHealth());
+            boolean arms = mode.equals("arms");
+            near(mode + ": a RAD Beast's pulse" + (wall ? " through a wall" : ""), arms && wall ? 16 / 3.0 : 16, onPlayer);
+            near(mode + ": RAD Beast on " + kit + (wall ? " through a wall" : "") + " (" + onPlayer + " came)",
+                    arms ? table("entity_radiation_blaze", onPlayer, HurtKind.BULLET, kit) : 16, 100 - target.getHealth());
             wall(false);
         });
         rest(20);
@@ -325,7 +333,9 @@ public final class MobCheck {
         rest(25);
     }
 
-    private static void health(String id, double ntm, double ours, boolean crowd) {
+    /** {@code base}: NTM's or the game's own, over the game's limit of 1024 or not */
+    private static void health(String id, double base, boolean crowd) {
+        double ntm = Math.min(1024, base), ours = base * HurtNumbers.get().mob(id.substring(id.indexOf(':') + 1)).health(), more = 1 + HurtNumbers.get().row("rule", "MOB_CROWD")[0];
         STEPS.add(() -> {
             clear();
             wear(target, HurtTableCheck.kit("bare"));
@@ -341,7 +351,7 @@ public final class MobCheck {
             aside(second);
         });
         rest(25);
-        double two = crowd ? ours * 1.6 : ours;
+        double two = crowd ? ours * more : ours;
         healthIs(id + " at half, two players", two, two / 2);
         STEPS.add(() -> second.setGameMode(GameType.CREATIVE));
         rest(25);
@@ -420,7 +430,7 @@ public final class MobCheck {
                 OUT.add("ntm\t" + what + "\t" + onMob + " came, " + lost + " lost");
                 return;
             }
-            double want = Math.max(AT_NTM.get(what), floor ? 0.2 * onMob : 0);
+            double want = Math.max(AT_NTM.get(what), floor ? HurtNumbers.get().row("rule", "MOB_MIN")[0] * onMob : 0);
             near(what + " (" + onMob + " came, at ntm " + AT_NTM.get(what) + ")", want, lost);
         });
         rest(3);
@@ -522,7 +532,7 @@ public final class MobCheck {
             STEPS.add(() -> {
                 if (!(onPlayer > 0)) return;
                 hits[0]++;
-                double want = Math.min(17, onPlayer * HurtNumbers.get().mob("entity_ufo").damage()), lost = 100 - target.getHealth();
+                double want = table("entity_ufo", onPlayer, HurtKind.MELEE, "bare"), lost = 100 - target.getHealth();
                 OUT.add("ufo\t" + attack + "\t" + onPlayer + " came, " + lost + " lost, the table's " + want);
                 if (Math.abs(want - lost) > 0.02) wrong[0]++;
             });
@@ -539,23 +549,11 @@ public final class MobCheck {
 
     private static void plan() {
         keys("arms");
-        blow("minecraft:zombie", "bare", 3, 3);
-        blow("minecraft:zombie", "iron", 3, 0.87);
-        blow("minecraft:zombie", "t51", 3, 0.05);
-        blow("hbm:entity_glyphid_behemoth", "bare", 30, 30);
-        blow("hbm:entity_glyphid_behemoth", "iron", 30, 12.87);
-        blow("hbm:entity_glyphid_behemoth", "t51", 30, 5.11);
-        blow("hbm:entity_glyphid_brenda", "bare", 55, 55);
-        blow("hbm:entity_glyphid_brenda", "iron", 55, 17);
-        blow("hbm:entity_glyphid_brenda", "t51", 55, 9.37);
-        creeper("bare", 1);
-        creeper("iron", 9.20 / 19.9);
-        creeper("t51", 0.71 / 19.9);
-        beasts("arms", "bare", false, 16);
-        beasts("arms", "iron", false, 7.41);
-        beasts("arms", "t51", false, 3.37);
-        beasts("arms", "bare", true, 16 / 3.0);
-        beasts("arms", "t51", true, 3.37 / 3);
+        for (String id : List.of("minecraft:zombie", "hbm:entity_glyphid_behemoth", "hbm:entity_glyphid_brenda")) for (String kit : List.of("bare", "iron", "t51")) blow(id, kit);
+        for (String kit : List.of("bare", "iron", "t51")) creeper(kit);
+        for (String kit : List.of("bare", "iron", "t51")) beasts("arms", kit, false);
+        beasts("arms", "bare", true);
+        beasts("arms", "t51", true);
         double[] rad = {0};
         radiation("arms", most -> {
             rad[0] = most;
@@ -563,23 +561,22 @@ public final class MobCheck {
         });
         keys("ntm");
         radiation("ntm", most -> check("ntm: they leave more", most > 100 && most > rad[0], "" + most));
-        beasts("ntm", "bare", true, 16);
+        beasts("ntm", "bare", true);
         keys("arms");
 
-        health("minecraft:wither", 300, 1200, true);
-        health("hbm:entity_mob_mask_man", 1000, 2000, true);
-        health("minecraft:warden", 500, 1500, true);
-        health("minecraft:ender_dragon", 200, 400, true);
-        health("hbm:entity_radiation_blaze", 120, 480, true);
-        health("hbm:entity_glyphid_behemoth", 125, 500, true);
-        health("hbm:entity_glyphid_brenda", 250, 750, true);
-        health("hbm:entity_mob_hunter_chopper", 750, 750, true);
-        // NTM's own health over the game's limit
-        health("hbm:entity_balls_o_tron", 1024, 15000 * HurtNumbers.get().mob("entity_balls_o_tron").health(), true);
-        health("hbm:entity_ufo", 1024, 20000 * HurtNumbers.get().mob("entity_ufo").health(), false);
-        health("minecraft:ravager", 100, 150, false);
-        health("minecraft:zombie", 20, 20, false);
-        summoned("arms", 1200);
+        health("minecraft:wither", 300, true);
+        health("hbm:entity_mob_mask_man", 1000, true);
+        health("minecraft:warden", 500, true);
+        health("minecraft:ender_dragon", 200, true);
+        health("hbm:entity_radiation_blaze", 120, true);
+        health("hbm:entity_glyphid_behemoth", 125, true);
+        health("hbm:entity_glyphid_brenda", 250, true);
+        health("hbm:entity_mob_hunter_chopper", 750, true);
+        health("hbm:entity_balls_o_tron", 15000, true);
+        health("hbm:entity_ufo", 20000, false);
+        health("minecraft:ravager", 100, false);
+        health("minecraft:zombie", 20, false);
+        summoned("arms", 300 * HurtNumbers.get().mob("wither").health());
         STEPS.add(() -> {
             target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(5000);
             near("arms: a player's health has the game's limit", 1024, target.getMaxHealth());
@@ -592,7 +589,7 @@ public final class MobCheck {
         boost("ntm", "dns", 1);
         keys("arms");
         hurts("arms");
-        boost("arms", "dns", 1.5);
+        boost("arms", "dns", HurtNumbers.get().set("dns", null).apex().hit());
         ufo("laserAttack", true);
         ufo("rocketAttack", false);
     }
