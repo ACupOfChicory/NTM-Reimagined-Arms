@@ -237,7 +237,16 @@ public final class HurtDoor extends HurtDoorBase {
 
     /** {@code mob} goes off or throws what hurts later, and NTM's source of it names nobody */
     public static void ofMob(LivingEntity mob, Runnable act) {
-        goesOff(HurtWhat.mobBlast(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).getPath()), mob, act);
+        goesOff(HurtWhat.mobBlast(type(mob)), mob, act);
+    }
+
+    /** {@code mob} hurts by itself, no blast, and NTM's source of it names nobody */
+    public static void ofMobsHit(LivingEntity mob, Runnable hurts) {
+        goesOff(HurtWhat.mob(type(mob)), mob, hurts);
+    }
+
+    private static String type(LivingEntity mob) {
+        return net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).getPath();
     }
 
     /** a rocket has left the NCRPA suit */

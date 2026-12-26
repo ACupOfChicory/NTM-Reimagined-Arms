@@ -138,6 +138,28 @@ final class BlastCheck {
         }
     }
 
+    /** what NTM keeps to the mob's own class: a touch, a tick of dying */
+    private static void own(Class<?> of, Object mob, String method, Class<?>[] types, Object... args) {
+        try {
+            var m = of.getDeclaredMethod(method, types);
+            m.setAccessible(true);
+            m.invoke(mob, args);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** a UFO shot down three blocks away, at the end of its fall */
+    private static void ufo() {
+        var ufo = mob(com.hbm.entity.ModEntities.UFO::get, 3);
+        ufo.deathTime = 19;
+        own(com.hbm.entity.mob.UFOEntity.class, ufo, "tickDeath", new Class<?>[0]);
+    }
+
+    private static void mass() {
+        own(com.hbm.entity.mob.MassEntity.class, mob(com.hbm.entity.ModEntities.MASS::get, 1), "doPush", new Class<?>[]{Entity.class}, HurtTableCheck.target);
+    }
+
     /** a Digger throws stones out of the floor; one of them is brought before the target, the others are gone */
     private static void digger() {
         var digger = mob(com.hbm.entity.ModEntities.GLYPHID_DIGGER::get, 4);
@@ -323,6 +345,9 @@ final class BlastCheck {
 
         double stone = Math.min(17, HurtNumbers.get().mob("entity_glyphid_digger").force(15, HurtKind.MELEE).hp());
         goes(bare, "a Digger's stone", "entity_glyphid_digger", By.MOB, stone, 6, BlastCheck::digger);
+        goes(bare, "a Tesla Crab's discharge", "entity_tesla_crab", By.MOB, Double.NaN, 1, () -> mob(com.hbm.entity.ModEntities.TESLA_CRAB::get, 2).tick());
+        goes(bare, "a Taint Crab's discharge", "entity_taint_crab", By.MOB, Double.NaN, 1, () -> mob(com.hbm.entity.ModEntities.TAINT_CRAB::get, 4).tick());
+        for (String worn : List.of("bare", "t51", "hev")) goes(HurtTableCheck.kit(worn), "a touch of MASS at " + worn, "entity_mass", By.MOB, Double.NaN, 1, BlastCheck::mass);
         for (String worn : List.of("bare", "t51", "hev"))
             goes(HurtTableCheck.kit(worn), "a Nuclear Creeper that breaks nothing at " + worn, "entity_mob_nuclear_creeper", By.MOB, Double.NaN, 4, () -> creeper(false, false));
 
@@ -338,6 +363,7 @@ final class BlastCheck {
         // the last with the balance: they eat the ground
         for (String worn : List.of("bare", "t51", "hev")) {
             goes(HurtTableCheck.kit(worn), "a Nuclear Creeper at " + worn, "entity_mob_nuclear_creeper", By.MOB, Double.NaN, 4, () -> creeper(false, true));
+            goes(HurtTableCheck.kit(worn), "a UFO shot down at " + worn, "entity_ufo", By.MOB, Double.NaN, 4, BlastCheck::ufo);
             goes(HurtTableCheck.kit(worn), "a charged one that breaks nothing at " + worn, "entity_mob_nuclear_creeper", By.MOB, Double.NaN, 4, () -> creeper(true, false));
             goes(HurtTableCheck.kit(worn), "a charged Nuclear Creeper at " + worn, "entity_mob_nuclear_creeper", By.MOB, Double.NaN, 15, () -> creeper(true, true));
         }
@@ -352,16 +378,19 @@ final class BlastCheck {
         rest(4);
         steps.add(() -> check("ntm: a mine hurts and nothing is told", LOSSES.isEmpty() && lost() > 0, "lost " + lost() + ", " + told()));
         rest(25);
-        steps.add(() -> {
-            begin(t51);
-            creeper(false, false);
-        });
-        rest(4);
-        steps.add(() -> {
-            check("ntm: a Nuclear Creeper hurts past the cap and nothing is told", LOSSES.isEmpty() && lost() > 17.05, "lost " + lost() + ", " + told());
-            tidy();
-        });
-        rest(25);
+        for (boolean ufo : new boolean[]{false, true}) {
+            steps.add(() -> {
+                begin(t51);
+                if (ufo) ufo();
+                else creeper(false, false);
+            });
+            rest(4);
+            steps.add(() -> {
+                check("ntm: " + (ufo ? "a UFO shot down" : "a Nuclear Creeper") + " hurts past the cap and nothing is told", LOSSES.isEmpty() && lost() > 17.05, "lost " + lost() + ", " + told());
+                tidy();
+            });
+            rest(25);
+        }
         pauses(bare, "ntm: ", false);
     }
 }

@@ -22,3 +22,6 @@ mixin/MixinNamedFragment.java	NTM: the names of HurtDoor's blasts, shut there
 mixin/MixinNamedNuclearCreeper.java	NTM: a hurt named for HurtDoor, shut there
 mixin/MixinNamedDigger.java	NTM: a hurt named for HurtDoor, shut there
 mixin/MixinNamedRubble.java	NTM: a hurt named for HurtDoor, shut there
+mixin/MixinNamedUfo.java	NTM: a hurt named for HurtDoor, shut there
+mixin/MixinNamedMass.java	NTM: a hurt named for HurtDoor, shut there
+mixin/MixinNamedCrabs.java	NTM: a hurt named for HurtDoor, shut there
