@@ -125,10 +125,12 @@ BALANCE class com/hbm/entity/grenade/GrenadeUniversalEntity
 BALANCE class com/hbm/entity/projectile/BulletBaseMK4Entity
 BALANCE class com/hbm/entity/projectile/BulletBeamBaseEntity
 BALANCE class com/hbm/extprop/LivingHazards
+BALANCE class com/hbm/extprop/PlayerState
 BALANCE class com/hbm/items/armor/ArmorFullSetBonus
 BALANCE class com/hbm/items/armor/ArmorFullSetBonus$EffectBonus
 BALANCE class com/hbm/items/armor/ModArmorItem
 BALANCE class com/hbm/items/armor/ModArmorItem$Suit
+BALANCE class com/hbm/items/armor/ModPadsItem
 BALANCE class com/hbm/items/armor/ModShieldItem
 BALANCE class com/hbm/items/food/MedicalSyringeItem$Type
 BALANCE class com/hbm/items/weapon/sedna/BulletConfig
@@ -142,9 +144,12 @@ BALANCE class com/hbm/items/weapon/sedna/mods/InstalledWeaponMods
 BALANCE class com/hbm/lib/ModifiedDamageSource
 BALANCE field com/hbm/entity/projectile/BulletBaseMK4Entity damage F
 BALANCE field com/hbm/entity/projectile/BulletBeamBaseEntity damage F
+BALANCE field com/hbm/extprop/PlayerState enableBackpack Z
+BALANCE field com/hbm/items/armor/ArmorSuitEffects$Jetpack DNS Lcom/hbm/items/armor/ArmorSuitEffects$Jetpack;
 BALANCE field com/hbm/items/armor/ModArmorItem$Suit DIGAMMA Lcom/hbm/items/armor/ModArmorItem$Suit;
 BALANCE field com/hbm/items/armor/ModArmorItem$Suit DNS Lcom/hbm/items/armor/ModArmorItem$Suit;
 BALANCE field com/hbm/items/armor/ModArmorItem$Suit EUPHEMIUM Lcom/hbm/items/armor/ModArmorItem$Suit;
+BALANCE field com/hbm/items/armor/ModArmorItem$Suit NONE Lcom/hbm/items/armor/ModArmorItem$Suit;
 BALANCE field com/hbm/items/armor/ModShieldItem shield F
 BALANCE field com/hbm/items/food/MedicalSyringeItem$Type MEDX Lcom/hbm/items/food/MedicalSyringeItem$Type;
 BALANCE field com/hbm/items/food/MedicalSyringeItem$Type SUPER_STIMPAK Lcom/hbm/items/food/MedicalSyringeItem$Type;
@@ -162,17 +167,30 @@ BALANCE method com/hbm/data/DataGroups addon (Ljava/util/function/Consumer;)V
 BALANCE method com/hbm/data/DataGroups$Param defaultValue ()Ljava/lang/Object;
 BALANCE method com/hbm/data/DataGroups$Param get ()Ljava/lang/Object;
 BALANCE method com/hbm/entity/projectile/BulletBaseMK4Entity level ()Lnet/minecraft/world/level/Level;
+BALANCE method com/hbm/extprop/PlayerState getOrCreate (Lnet/minecraft/world/entity/player/Player;)Lcom/hbm/extprop/PlayerState;
+BALANCE method com/hbm/extprop/PlayerState jetpackActive ()Z
+BALANCE method com/hbm/handler/ArmorModHandler hasMods (Lnet/minecraft/world/item/ItemInstance;)Z
 BALANCE method com/hbm/handler/ArmorModHandler modItem (Lnet/minecraft/world/item/ItemStack;I)Lnet/minecraft/world/item/Item;
+BALANCE method com/hbm/handler/PlayerShield absorb (Lnet/minecraft/world/entity/player/Player;F)F
+BALANCE method com/hbm/items/armor/ArmorFullSetBonus effects ()Ljava/util/List;
 BALANCE method com/hbm/items/armor/ArmorFullSetBonus get (Lcom/hbm/items/armor/ModArmorItem$Suit;)Lcom/hbm/items/armor/ArmorFullSetBonus;
+BALANCE method com/hbm/items/armor/ArmorFullSetBonus noHelmet ()Z
 BALANCE method com/hbm/items/armor/ArmorFullSetBonus thermal ()Z
 BALANCE method com/hbm/items/armor/ArmorFullSetBonus vats ()Z
 BALANCE method com/hbm/items/armor/ArmorFullSetBonus$EffectBonus <init> (Lnet/minecraft/core/Holder;I)V
 BALANCE method com/hbm/items/armor/ArmorFullSetBonus$EffectBonus amplifier ()I
 BALANCE method com/hbm/items/armor/ArmorFullSetBonus$EffectBonus effect ()Lnet/minecraft/core/Holder;
 BALANCE method com/hbm/items/armor/ArmorSuitEffects hasFullSet (Lnet/minecraft/world/entity/LivingEntity;Lcom/hbm/items/armor/ModArmorItem$Suit;)Z
+BALANCE method com/hbm/items/armor/ArmorSuitEffects hasFullSet (Lnet/minecraft/world/entity/LivingEntity;Lcom/hbm/items/armor/ModArmorItem$Suit;Z)Z
+BALANCE method com/hbm/items/armor/ArmorSuitEffects jetpackKind (Lnet/minecraft/world/entity/player/Player;)Lcom/hbm/items/armor/ArmorSuitEffects$Jetpack;
+BALANCE method com/hbm/items/armor/ModArmorItem getCharge (Lnet/minecraft/world/item/ItemStack;)J
+BALANCE method com/hbm/items/armor/ModArmorItem isEnabled (Lnet/minecraft/world/item/ItemStack;)Z
 BALANCE method com/hbm/items/armor/ModArmorItem maxPower ()J
+BALANCE method com/hbm/items/armor/ModArmorItem setCharge (Lnet/minecraft/world/item/ItemStack;J)V
+BALANCE method com/hbm/items/armor/ModArmorItem suit ()Lcom/hbm/items/armor/ModArmorItem$Suit;
 BALANCE method com/hbm/items/armor/ModArmorItem$Suit name ()Ljava/lang/String;
 BALANCE method com/hbm/items/armor/ModArmorItem$Suit values ()[Lcom/hbm/items/armor/ModArmorItem$Suit;
+BALANCE method com/hbm/items/armor/ModPadsItem modDamage (Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;FLnet/minecraft/world/item/ItemStack;)F
 BALANCE method com/hbm/items/weapon/sedna/BulletConfig ammoStack ()Lnet/minecraft/world/item/ItemStack;
 BALANCE method com/hbm/items/weapon/sedna/GunBaseNTItem getConfig (Lnet/minecraft/world/item/ItemStack;I)Lcom/hbm/items/weapon/sedna/GunConfig;
 BALANCE method com/hbm/items/weapon/sedna/GunBaseNTItem getConfigCount ()I
@@ -377,7 +395,9 @@ CORE field com/hbm/entity/projectile/BulletBaseMK4Entity ticksInAir I
 CORE field com/hbm/entity/projectile/BulletBeamBaseEntity config Lcom/hbm/items/weapon/sedna/BulletConfig;
 CORE field com/hbm/entity/projectile/BulletBeamBaseEntity damage F
 CORE field com/hbm/extprop/LivingHazards balefire I
+CORE field com/hbm/extprop/LivingHazards blackFire I
 CORE field com/hbm/extprop/LivingHazards fire I
+CORE field com/hbm/extprop/LivingHazards phosphorus I
 CORE field com/hbm/extprop/PlayerState shield F
 CORE field com/hbm/handler/pollution/PollutionType FALLOUT Lcom/hbm/handler/pollution/PollutionType;
 CORE field com/hbm/handler/pollution/PollutionType HEAVYMETAL Lcom/hbm/handler/pollution/PollutionType;
@@ -418,6 +438,7 @@ CORE field com/hbm/items/weapon/sedna/BulletConfig velocity F
 CORE field com/hbm/items/weapon/sedna/BulletConfig$ProjectileType BEAM Lcom/hbm/items/weapon/sedna/BulletConfig$ProjectileType;
 CORE field com/hbm/items/weapon/sedna/factory/GunAnimationActions G3 Lcom/hbm/items/weapon/sedna/cue/GunAnimationTimeline;
 CORE field com/hbm/items/weapon/sedna/factory/GunAnimationActions SHREDDER_SEXY Lcom/hbm/items/weapon/sedna/cue/GunAnimationTimeline;
+CORE field com/hbm/items/weapon/sedna/factory/XFactoryAccelerator tau_uranium_charge Lcom/hbm/items/weapon/sedna/BulletConfig;
 CORE field com/hbm/items/weapon/sedna/factory/XFactoryEnergy energy_tesla_ir_sub Lcom/hbm/items/weapon/sedna/BulletConfig;
 CORE field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_balefire Lcom/hbm/items/weapon/sedna/BulletConfig;
 CORE field com/hbm/items/weapon/sedna/factory/XFactoryFlamer flame_daybreaker_balefire Lcom/hbm/items/weapon/sedna/BulletConfig;
