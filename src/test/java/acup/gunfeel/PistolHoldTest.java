@@ -239,14 +239,20 @@ class PistolHoldTest {
     // them, the others stand exactly at the measured place
     @Test
     void theJarsHipNumbersMoveTheirPistolsAndNoOthers() throws Exception {
-        var moved = java.util.Map.of(
+        var revolvers = java.util.Map.of(
+                "hbm:gun_heavy_revolver", new float[] {2.39F, 0.644F, 1.0867F},
+                "hbm:gun_heavy_revolver_lilmac", new float[] {0.8383F, 1.075F, 1.9587F},
+                "hbm:gun_heavy_revolver_protege", new float[] {2.39F, 0.643F, 1.112F},
+                "hbm:gun_lag", new float[] {2.1767F, 0.667F, 1.1267F},
+                "hbm:gun_light_revolver", new float[] {2.1967F, 0.884F, 1.2173F},
+                "hbm:gun_light_revolver_atlas", new float[] {2.5417F, 0.886F, 1.1547F},
+                "hbm:gun_pepperbox", new float[] {0.6117F, 0.958F, 1.6013F});
+        var moved = new java.util.HashMap<>(java.util.Map.of(
                 "hbm:gun_star_f", new float[] {1.2F, 1.07F, 1.56F},
-                "hbm:gun_heavy_revolver", new float[] {1.6833F, 1.01F, 1.36F},
                 "hbm:gun_laser_pistol", new float[] {2F, 1F, 1.12F},
-                "hbm:gun_light_revolver", new float[] {1.3167F, 0.93F, 1.1067F},
                 "hbm:gun_flaregun", new float[] {2F, 1F, 1.2267F},
-                "hbm:gun_pepperbox", new float[] {1F, 1F, 1.24F},
-                "hbm:gun_n_i_4_n_i", new float[] {1F, 0.71F, 1F});
+                "hbm:gun_n_i_4_n_i", new float[] {1F, 0.71F, 1F}));
+        moved.putAll(revolvers);
         var jar = new java.util.Properties();
         try (var in = PistolPlace.class.getResourceAsStream("/ntmgunfeel-guns.properties")) {
             jar.load(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
@@ -254,7 +260,10 @@ class PistolHoldTest {
         var opened = Grips.snapshot();
         String was = Config.selectedGun();
         var seen = new java.util.TreeSet<String>();
+        // at rest: no animation of hipAnim's
+        GunAnimState anim = ArmTimeline.ANIM;
         try {
+            ArmTimeline.ANIM = GunAnimState.NONE;
             Grips.restoreUnsaved(java.util.Map.of());
             for (String key : new java.util.TreeSet<>(jar.stringPropertyNames())) {
                 if (!key.endsWith(".kickPreset") || !PistolPlace.pistol(jar.getProperty(key).trim())) continue;
@@ -266,6 +275,7 @@ class PistolHoldTest {
                 seen.add(gun);
             }
         } finally {
+            ArmTimeline.ANIM = anim;
             Grips.restoreUnsaved(opened);
             Config.select(was);
         }

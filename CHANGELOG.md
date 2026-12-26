@@ -34,6 +34,11 @@
   screen as the Flare Gun is loaded, and the hand no longer goes through the gun.
 - The right hand holds the Target Pistol around the grip, up under the hammer; it held it
   by the grip's lower end.
+- The Little Macintosh, the Protège, the Heavy Revolver, the Break-Action Revolver, the
+  Atlas, the Pepperbox and the Comically Long Pistol are held from the hip as the Target
+  Pistol is: at its place on the screen, both hands seen, around the whole grip. The Little
+  Macintosh no longer fills the lower right of the screen. The guns and their sights are
+  where they were when aimed. Minecraft 26.2 and 1.21.1.
 - The hands on the N I 4 N I, on the Laser Pistol and on the aimed Protège no longer go
   through one another: they meet at the grip.
 - The right arm no longer rises beside the grip as a new cylinder goes into the Light
