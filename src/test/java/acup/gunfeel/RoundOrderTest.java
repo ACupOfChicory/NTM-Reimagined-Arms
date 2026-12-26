@@ -32,6 +32,8 @@ class RoundOrderTest {
             Map.entry("ai/AiGunner$Guns", "configs"),
             // packets of one running game
             Map.entry("Tracers", "configs"),
+            // what a belt has just fed, by the number NTM itself wrote on the gun; only a round the belt takes
+            Map.entry("BalanceFinal$Reads", "configs"),
             Map.entry("mixin/MixinBulletServer", "id"),
             Map.entry("ExplosiveDamage$Reads", "id"),
             Map.entry("LegacyBullets", "id"),

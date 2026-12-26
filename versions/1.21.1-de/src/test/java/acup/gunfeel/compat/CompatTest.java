@@ -118,7 +118,11 @@ class CompatTest {
                 Compat.Result r = HbmMixinPlugin.evaluate(mixins(), without, api());
                 assertTrue(r.skipped().containsKey(m), m + " would still be applied without " + t + "." + s);
                 for (Feature f : Feature.values()) if (VersionSystems.SYSTEMS.mixins(f).contains(m)) assertTrue(r.off().containsKey(f), f + " without " + t + "." + s);
-                assertTrue(r.off().size() < Feature.values().length, "everything went off without " + t + "." + s + ": " + r.off());
+                // a method the mod's own core calls too takes everything with it, and rightly
+                if (r.off().containsKey(Feature.CORE)) {
+                    assertFalse(ApiProbe.missing(api(), without).getOrDefault(Feature.CORE, List.of()).isEmpty(), "everything went off without " + t + "." + s + ": " + r.off());
+                    continue;
+                }
                 tried.merge(file.getKey(), 1, Integer::sum);
                 break;
             }

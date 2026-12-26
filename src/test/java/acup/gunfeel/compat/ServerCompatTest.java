@@ -35,10 +35,13 @@ class ServerCompatTest {
         api = CompatTest.api();
     }
 
+    // in the client's package on 1.21.1, but Minecraft's MenuProvider extends it, so a server has it
+    private static final String MENU = "net/neoforged/neoforge/client/extensions/IMenuProviderExtension";
+
     // the classes a dedicated server does not have
     static MixinProbe.Classes server(MixinProbe.Classes all) {
         return n -> n.startsWith("net/minecraft/client/") || n.startsWith("com/mojang/blaze3d/")
-                || n.startsWith("net/neoforged/neoforge/client/") ? null : all.get(n);
+                || n.startsWith("net/neoforged/neoforge/client/") && !n.equals(MENU) ? null : all.get(n);
     }
 
     @Test
