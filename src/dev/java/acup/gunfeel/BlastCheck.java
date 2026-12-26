@@ -278,6 +278,8 @@ final class BlastCheck {
         rest(25);
     }
 
+    // MixinNamedB92 and MixinNamedB92Beam are 26.2's so far
+    //? if >=26 {
     /** the B92 with {@code charges} is let go at the target */
     private static void b92(int charges) {
         ItemStack stack = new ItemStack(ModItems.GUN_B92.get());
@@ -294,6 +296,7 @@ final class BlastCheck {
         com.hbm.items.weapon.GunB92Item.setAnimation(stack, com.hbm.items.weapon.GunB92Item.RELOAD_FRAME);
         stack.getItem().inventoryTick(stack, HurtTableCheck.level, holder, EquipmentSlot.MAINHAND);
     }
+    //?}
 
     // the shot under way is the laser launcher's: what comes of it is noted
     private static boolean laser;
@@ -302,7 +305,7 @@ final class BlastCheck {
     private static void afar(HurtTableCheck.Gun g) {
         laser = g == LASER;
         var target = HurtTableCheck.target;
-        target.snapTo(target.getX(), target.getY(), target.getZ() + 5, 180F, 0F);
+        HurtStandGame.move(target, target.getX(), target.getY(), target.getZ() + 5, 180F, 0F);
         ItemStack stack = HurtTableCheck.loaded(g);
         var gunner = HurtTableCheck.gunner;
         gunner.setXRot((float) Math.toDegrees(g == LASER || g == TENS || g == FOUR_BARRELS ? Math.atan2(gunner.getEyeHeight() - 1.1, 7) : Math.atan2(gunner.getEyeHeight(), 6)));
@@ -582,10 +585,12 @@ final class BlastCheck {
         mobsBeside("arms");
         rounds();
         for (String worn : List.of("bare", "t51", "hev")) {
+            //? if >=26 {
             goes(HurtTableCheck.kit(worn), "a B92 at " + worn, "b92", By.PLAYER, Double.NaN, 15, () -> b92(1));
             goes(HurtTableCheck.kit(worn), "ten charges of a B92 at " + worn, "b92", By.PLAYER, Double.NaN, 15, () -> b92(10));
             goes(HurtTableCheck.kit(worn), "another's B92 cocked too often at " + worn, "b92_overload", By.PLAYER, Double.NaN, 15, () -> overload(HurtTableCheck.gunner));
             goes(HurtTableCheck.kit(worn), "one's own B92 cocked too often at " + worn, "b92_overload", By.SELF, Double.NaN, 15, () -> overload(HurtTableCheck.target));
+            //?}
         }
         goes(bare, "grenade_schrab", "grenade_schrab", By.PLAYER, once("grenade_schrab"), 30,
                 () -> grenade(EnumGrenadeShell.NUKE, EnumGrenadeFilling.SCHRAB, null, gunner));
@@ -612,6 +617,7 @@ final class BlastCheck {
             rest(25);
         }
         mobsBeside("ntm");
+        //? if >=26 {
         for (boolean overload : new boolean[]{false, true}) {
             steps.add(() -> {
                 begin(bare);
@@ -625,6 +631,7 @@ final class BlastCheck {
             });
             rest(25);
         }
+        //?}
         for (var g : List.of(FATMAN, FOLLY)) {
             steps.add(() -> {
                 begin(bare);
