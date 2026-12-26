@@ -296,7 +296,7 @@ public final class AiPackCheck {
     private int before, number;
     private final Map<String, List<String>> was = new LinkedHashMap<>();
     private final List<UUID> ids = new ArrayList<>();
-    private String magazines = "";
+    private String magazines = "", gear = "";
 
     private void plan() {
         then("the player", () -> {
@@ -316,6 +316,7 @@ public final class AiPackCheck {
         chunksUnloaded();
         takenAndLetGo();
         sides();
+        ntmsRaid();
         conditions();
         eventsAndWhatFollows();
         commands();
@@ -328,7 +329,7 @@ public final class AiPackCheck {
                     server.getPlayerList().getPlayer(player.getUUID()) == player && Math.floorMod(AiFacts.clock(server), When.DAY) >= 13000
                             && AiFacts.item(player.getItemBySlot(EquipmentSlot.CHEST), "hbm:steel_plate"));
             BotPack p = AiPack.current();
-            check("without an author's files: the examples alone, no raid enabled, no mistake: " + p.counts() + " " + p.problems, !p.live && p.raids.size() == 2 && p.problems.isEmpty());
+            check("without an author's files: the examples alone, no raid and no takeover enabled, no mistake: " + p.counts() + " " + p.problems, !p.live && !p.takes && p.raids.size() == 2 && p.takeovers.size() == 1 && p.problems.isEmpty());
             run("summon minecraft:zombie 8 -60 20 {Tags:[\"plain\"]}");
             run("execute positioned 8 -60 28 run armsai spawn fbi 1");
         });
@@ -343,6 +344,123 @@ public final class AiPackCheck {
             check("no raid came by itself", book().active().isEmpty() && came(RAID) == 0);
             clear();
         });
+        rest(40);
+        then("NTM's raid", this::raidOfNtm);
+        rest(3);
+        then("NTM's raid", () -> {
+            List<Mob> all = agents();
+            check("NTM's own FBI raid, called by its own code, with the example off: " + all.size() + " agents, none the AI's, their own goals", all.size() == RAID_AMOUNT.get()
+                    && all.stream().allMatch(m -> AiBots.get(m) == null && !AiPose.bot(m) && AiTakeover.met(m) == null
+                            && ((MobGoalsAccess) m).gunfeel$goals().getAvailableGoals().stream().noneMatch(g -> g.getGoal() instanceof AiGoal)));
+            clear();
+        });
+        rest(40);
+    }
+
+    // ---- NTM's own raid
+
+    private static final com.hbm.data.DataGroups.Param<Integer> RAID_AMOUNT = com.hbm.data.MobData.RAID_AMOUNT;
+    private static final String AGENT = "hbm:entity_fbi", TAKEOVER = "example:ntm_fbi_raid";
+
+    private void raidOfNtm() {
+        com.hbm.handler.BossSpawnHandler.raid(level(), player);
+    }
+
+    private List<Mob> agents() {
+        List<Mob> all = new ArrayList<>();
+        for (Entity e : level().getAllEntities()) if (e instanceof Mob m && m.isAlive() && kind(m).equals(AGENT)) all.add(m);
+        return all;
+    }
+
+    private static String gear(Mob m) {
+        StringBuilder b = new StringBuilder(held(m));
+        for (EquipmentSlot s : List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)) b.append(' ').append(m.getItemBySlot(s).getItem());
+        return b.toString();
+    }
+
+    private String gears() {
+        return String.join("; ", agents().stream().map(AiPackCheck::gear).sorted().toList());
+    }
+
+    private void ntmsRaid() {
+        then("NTM's raid", () -> {
+            run("gamemode survival " + WHO);
+            raidOfNtm();
+            // (as NTM has just made them: they are looked at when the tick is over)
+            gear = gears();
+            hurtTo = Float.MAX_VALUE;
+            player.setLastHurtByMob(null);
+        });
+        rest(3);
+        then("the agents", () -> {
+            List<Mob> all = agents();
+            note(gear);
+            check("NTM's raid with the example on: all " + all.size() + " agents are the AI's, of one side, of no raid of the author's", all.size() == RAID_AMOUNT.get()
+                    && all.stream().allMatch(m -> AiBots.get(m) != null && "example:fbi_agents".equals(AiBots.get(m).mark.group()) && "example:fbi".equals(AiBots.get(m).side)
+                            && AiBots.get(m).mark.raid() == 0 && AiPose.bot(m)) && book().active().isEmpty());
+            check("with the guns and the armour NTM gave them", gears().equals(gear) && all.stream().allMatch(m -> held(m).equals("hbm:gun_heavy_revolver") || held(m).equals("hbm:gun_spas12")));
+            check("enemies of the player's, not of each other", all.stream().allMatch(m -> AiTeams.enemy(m, player)) && !AiTeams.enemy(all.get(0), all.get(1)));
+            check("/armsai takeover list counts them: " + AiTakeover.told(AiPack.current().takeovers.get(TAKEOVER)), run("armsai takeover list") == all.size());
+            before = all.size();
+            // (NTM's drones bomb the player, and whoever is near)
+            run("kill @e[type=hbm:entity_fbi_drone]");
+        });
+        until("they know where the player is, come and shoot", 2400, this::shotAt);
+        fight(300);
+        then("the agents", () -> {
+            List<Mob> all = agents();
+            for (Mob m : all) if (m.getHealth() < m.getMaxHealth()) note(gear(m) + ": " + m.getHealth() + " health, hurt by " + m.getLastHurtByMob());
+            check("and hit none of their own", all.size() == before && all.stream().allMatch(m -> m.getLastHurtByMob() == null || !EntityType.getKey(m.getLastHurtByMob().getType()).toString().equals(AGENT)));
+            gear = gears();
+            server.getPlayerList().remove(player);
+        });
+        rest(100);
+        then("back in", () -> {
+            join();
+            run("item replace entity " + WHO + " armor.head with minecraft:air");
+            to(8, -60, 8);
+        });
+        until("the player gone and back: the same agents, the AI's", 5000, () -> agents().size() == before && agents().stream().allMatch(m -> AiBots.get(m) != null));
+        then("back in", () -> {
+            check("of the same side, with their guns; it was decided once", agents().stream().allMatch(m -> "example:fbi".equals(AiBots.get(m).side) && (TAKEOVER + ": taken").equals(AiTakeover.met(m)))
+                    && gears().equals(gear) && AiTakeover.took(AiPack.current().takeovers.get(TAKEOVER)) == before);
+            run("gamemode creative " + WHO);
+            check("/armsai release gives NTM its agents back", run("armsai release @e[type=" + AGENT + "]") == before);
+        });
+        rest(100);
+        then("let go", () -> {
+            check("and nothing takes them again", bots().isEmpty() && agents().size() == before);
+            clear();
+        });
+        rest(40);
+        then("one by a command, a full world", () -> {
+            run("summon " + AGENT + " 20 -60 8");
+            run("summon minecraft:husk 20 -20 20");
+            run("summon minecraft:husk 24 -60 20");
+        });
+        rest(3);
+        then("one by a command", () -> {
+            Mob m = agents().get(0);
+            check("an agent that came by a command stays NTM's: " + AiTakeover.met(m), AiBots.get(m) == null && (TAKEOVER + ": it appeared by command").equals(AiTakeover.met(m))
+                    && run("armsai takeover check " + TAKEOVER + " @e[type=" + AGENT + ",limit=1]") == 0);
+            List<Mob> husks = new ArrayList<>();
+            for (Entity e : level().getAllEntities()) if (e instanceof Mob h && h.isAlive() && kind(h).equals("minecraft:husk")) husks.add(h);
+            husks.sort(java.util.Comparator.comparingDouble(Entity::getY));
+            check("a place's condition is asked at the mob's: of two husks the high one is taken", husks.size() == 2 && AiBots.get(husks.get(0)) == null && AiBots.get(husks.get(1)) != null
+                    && held(husks.get(1)).equals("hbm:gun_g3") && "stand:husks: the conditions did not hold".equals(AiTakeover.met(husks.get(0))));
+            clear();
+            for (int i = 0; i < 12; i++) run("execute positioned " + (60 - 8 * i) + " -60 50 run armsai spawn group example:zombie_guard");
+            before = bots().size();
+            raidOfNtm();
+        });
+        rest(3);
+        then("a full world", () -> {
+            String told = AiTakeover.told(AiPack.current().takeovers.get(TAKEOVER));
+            check("over the limit of " + AiRaids.WORLD + " the agents stay NTM's, and it is told: " + told, before == AiRaids.WORLD && bots().size() == before && agents().size() == RAID_AMOUNT.get()
+                    && agents().stream().allMatch(m -> AiBots.get(m) == null) && told.contains("there was no room: " + agents().size()));
+            clear();
+        });
+        rest(40);
     }
 
     private List<Mob> named(String tag) {
@@ -361,7 +479,7 @@ public final class AiPackCheck {
 
     private void theExampleSwitchedOn() {
         then("the example", () -> {
-            check("/armsai pack example writes its 7 files", run("armsai pack example") == 7);
+            check("/armsai pack example writes its 10 files", run("armsai pack example") == 10);
             check("and not over them", run("armsai pack example") == 0);
             Path raid = pack("example/ntmgunfeel/bot_raid/steel_hunters");
             try {
@@ -392,7 +510,7 @@ public final class AiPackCheck {
             BotPack p = AiPack.current();
             for (PackProblem x : p.problems) note(x.toString());
             check("the broken file told with its place, /armsai pack check counts its mistakes, the others read: " + p.counts(),
-                    !p.problems.isEmpty() && p.problems.stream().allMatch(x -> x.toString().contains("broken")) && run("armsai pack check") >= 1 && p.groups.size() == 3 && p.raids.get(RAID).enabled() && !p.tiers.containsKey("stand:broken"));
+                    !p.problems.isEmpty() && p.problems.stream().allMatch(x -> x.toString().contains("broken")) && run("armsai pack check") >= 1 && p.groups.size() == 4 && p.raids.get(RAID).enabled() && !p.tiers.containsKey("stand:broken"));
         });
     }
 
@@ -690,6 +808,13 @@ public final class AiPackCheck {
         then("the files of the sides", () -> {
             write(pack("stand/ntmgunfeel/bot_faction/guards"), "{ \"name\": \"Guards\", \"relations\": { \"players\": \"ally\", \"example:undead\": \"hostile\" } }");
             write(pack("stand/ntmgunfeel/bot_group/guards"), "{ \"faction\": \"stand:guards\", \"tier\": \"example:veteran\", \"members\": [ { \"entity\": \"minecraft:zombie\", \"count\": 2 } ] }");
+            try {
+                Path fbi = pack("example/ntmgunfeel/bot_takeover/ntm_fbi_raid");
+                write(fbi, Files.readString(fbi).replace("\"enabled\": false", "\"enabled\": true"));
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            write(pack("stand/ntmgunfeel/bot_takeover/husks"), "{ \"mobs\": \"husk\", \"group\": \"one\", \"when\": { \"y\": { \"min\": -40 } } }");
             // the raids of the events and what follows, for later
             raid("on_advancement", ", \"on\": { \"event\": \"advancement\", \"advancement\": \"story/smelt_iron\" }");
             raid("on_kill", ", \"on\": { \"event\": \"kill\", \"entity\": \"cow\" }");
@@ -896,7 +1021,7 @@ public final class AiPackCheck {
         then("a command block", () -> {
             check("a command block starts it at a place of its own", !book().active().isEmpty() && of(on().number).stream().allMatch(b -> b.mob.distanceToSqr(new Vec3(40, -60, 40)) < 400));
             check("/armsai raid list counts those on, /armsai pack list the records", run("armsai raid list") == book().active().size() && run("armsai pack list") == AiPack.current().raids.size() + AiPack.current().groups.size()
-                    + AiPack.current().tiers.size() + AiPack.current().factions.size());
+                    + AiPack.current().tiers.size() + AiPack.current().factions.size() + AiPack.current().takeovers.size());
             check("an unknown raid is an error, no crash", run("armsai raid start example:nothing " + WHO) == 0);
         });
     }
