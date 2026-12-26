@@ -84,7 +84,7 @@ public final class AiRecruit {
     }
 
     private static void refused(Mob mob, String why) {
-        String line = EntityType.getKey(mob.getType()) + " " + why;
+        String line = EntityType.getKey(mob.getType()) + ": it " + why;
         if (TOLD.add(line)) DebugLog.LOGGER.warn("no AI mob can be made of {}", line);
     }
 
