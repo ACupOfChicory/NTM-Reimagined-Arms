@@ -162,6 +162,20 @@ public final class SmokePlan {
         return !none(smokeQuality) && ("slices".equals(smokeQuality) || failedNow(now) || shaderPack.getAsBoolean());
     }
 
+    /**
+     * {@link #wanted} for a version that lays the volume over the shader pack's finished picture ({@link #layOverPack}):
+     * a pack does not stop it. With one the "slices" are marched too: they would go through the pack's own shaders, and
+     * some packs throw away what is pale (Photon: less than a tenth opaque), so a cloud would hide less than without one.
+     */
+    public boolean wantedOverPack(String smokeQuality, java.util.function.BooleanSupplier shaderPack, long now) {
+        return !none(smokeQuality) && !failedNow(now) && (!"slices".equals(smokeQuality) || shaderPack.getAsBoolean());
+    }
+
+    /** {@link #slicesWanted} for such a version: asked for and no shader pack, or the march is resting */
+    public boolean slicesWantedOverPack(String smokeQuality, java.util.function.BooleanSupplier shaderPack, long now) {
+        return !none(smokeQuality) && (failedNow(now) || "slices".equals(smokeQuality) && !shaderPack.getAsBoolean());
+    }
+
     // ---- glass and water in the frame
 
     /**
@@ -172,9 +186,10 @@ public final class SmokePlan {
         return !chainTarget;
     }
 
-    /** How glass was told from the rest: nothing marched, the frame's alpha, the vanilla chain's layers laid first, the chain's target. */
-    public static final int NONE = 0, ALPHA = 1, FOLD = 2, CHAIN = 3;
-    public static final String[] MODES = {"none", "alpha", "fold", "chain"};
+    /** How glass was told from the rest: nothing marched, the frame's alpha, the vanilla chain's layers laid first, the chain's target;
+     * PACK: not at all, the smoke goes over a shader pack's finished picture. */
+    public static final int NONE = 0, ALPHA = 1, FOLD = 2, CHAIN = 3, PACK = 4;
+    public static final String[] MODES = {"none", "alpha", "fold", "chain", "pack"};
 
     /**
      * The steps of the march and lay, the version's to do in this order. Before the parameters are written:
@@ -184,11 +199,12 @@ public final class SmokePlan {
      * world without glass, the chain's target has the glass); FRONT_TARGET: a target for the smoke in front.
      * After them: MARCH_FRONT (to the nearest translucent surface), MARCH (to the world), and the lay: COMPOSITE (the smoke
      * over the frame), COMPOSITE_GLASS (into a frame with glass), COMPOSITE_CHAIN_MAIN and COMPOSITE_CHAIN_GLASS (behind the
-     * glass into the main target, in front of it into the chain's).
+     * glass into the main target, in front of it into the chain's), COMPOSITE_PACK (over the shader pack's finished picture,
+     * the hand and the gun left out of it).
      */
     public static final int FOLD_LAYERS = 1, DEPTH_NEAR = 2, DEPTH_COPY = 3, DEPTH_TARGET = 4, COPY_POST = 5, COPY_OPAQUE = 6,
             FRONT_TARGET = 7, MARCH_FRONT = 8, MARCH = 9, COMPOSITE = 10, COMPOSITE_GLASS = 11, COMPOSITE_CHAIN_MAIN = 12,
-            COMPOSITE_CHAIN_GLASS = 13;
+            COMPOSITE_CHAIN_GLASS = 13, COMPOSITE_PACK = 14;
 
     /** this frame's steps before the parameters, and their count; the steps after them, and their count */
     public final int[] before = new int[4], after = new int[4];
@@ -221,9 +237,28 @@ public final class SmokePlan {
         return mode;
     }
 
-    /** the last frame's mode as the stands read it: "none", "alpha", "fold" or "chain" */
+    /**
+     * The frame's steps with a shader pack, after the pack has made its picture. What is seen through glass cannot be told
+     * from the glass in it, so all the smoke up to the opaque world goes over both: a pane between must not make a cloud
+     * thinner. The depth with everything in it tells the hand, which the pack has drawn by then.
+     */
+    public int layOverPack() {
+        mode = PACK;
+        befores = afters = 0;
+        before[befores++] = DEPTH_TARGET;
+        after[afters++] = MARCH;
+        after[afters++] = COMPOSITE_PACK;
+        return mode;
+    }
+
+    /** the last frame's mode as the stands read it: "none", "alpha", "fold", "chain" or "pack" */
     public String modeName() {
         return MODES[mode];
+    }
+
+    /** the last frame's mode (NONE to PACK) */
+    public int mode() {
+        return mode;
     }
 
     /** nothing marched this frame */

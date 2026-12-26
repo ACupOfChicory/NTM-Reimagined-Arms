@@ -691,6 +691,18 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
         }
     }
 
+    private void write(int part, VertexConsumer to) {
+        queueWriter.pose = IDENTITY;
+        queueWriter.vc = to;
+        parts.get(part).write(queueWriter);
+    }
+
+    /** a part of ribbons into its layer and, not null, into what is drawn over the smoke: at one go, for it gives its vertices once */
+    void writeRibbons(int part, VertexConsumer layer, boolean pack, VertexConsumer overSmoke) {
+        VertexConsumer to = pack ? new PackRibbons.Coloured(layer) : layer;
+        write(part, overSmoke == null ? to : com.mojang.blaze3d.vertex.VertexMultiConsumer.create(overSmoke, to));
+    }
+
     // a list of what was queued written into the port's buffer source in its order and drawn
     private void drawQueued(int list) {
         int n = queued[list];
@@ -699,18 +711,20 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
         int[] material = queuedMaterial[list], part = queuedPart[list];
         // the ribbons, which write no depth, after all else; in one pass they are the game's own, depth and all
         RenderType ribbons = HoleRender.ribbons();
-        boolean twice = list == NOW && RibbonPasses.on(), any = false;
+        boolean twice = list == NOW && RibbonPasses.on(), any = false, pack = irisPack();
         queueWriter.pose = IDENTITY;
         try {
             for (int i = 0; i < n; i++) {
                 RenderType type = materials.get(material[i]);
-                if (type == ribbons) {
-                    any = true;
-                    if (twice) continue;
-                    type = RenderType.debugQuads();
+                if (type != ribbons) {
+                    write(part[i], queueBuffers.getBuffer(type));
+                    continue;
                 }
-                queueWriter.vc = queueBuffers.getBuffer(type);
-                parts.get(part[i]).write(queueWriter);
+                any = true;
+                if (twice) continue;
+                // with a shader pack the smoke comes after all this: again after it (SmokeLights)
+                writeRibbons(part[i], queueBuffers.getBuffer(pack ? PackRibbons.type() : RenderType.debugQuads()), pack,
+                        list == NOW ? acup.gunfeel.smoke.client.SmokeLights.ribbons() : null);
             }
             queueBuffers.endBatch();
             if (twice && any) RibbonPasses.draw(mesh -> {

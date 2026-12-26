@@ -11,6 +11,7 @@ import acup.gunfeel.smoke.SmokeClouds;
 import acup.gunfeel.smoke.SmokeGrid;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 //? if >=26 {
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
@@ -24,10 +25,11 @@ import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
  * clouds past the raymarch's reach or number, which are all farther than those it draws, so they lie under it. A cloud is
  * a stack of translucent quads half a block apart across the axis nearest to the view, one quad a cell, its corners as
  * opaque as the smoke there. They go through the game's own translucent quads (depth tested, sorted far to near), so
- * walls and mobs cut them and a shader pack takes them as it takes any translucent geometry. Rebuilt when the cloud
+ * walls and mobs cut them; with a shader pack on 26.2 through a layer of their own the pack knows ({@code
+ * SmokePackSlices}). Rebuilt when the cloud
  * steps, the axis changes or the eye has moved: a cloud hides what is behind it as the raymarch's does from where it is
- * looked at. The quads themselves are core's ({@link SmokeSliceMesh}); here the cloud's light, the
- * camera and the game's buffer.
+ * looked at. The quads themselves are core's ({@link SmokeSliceMesh}), their light and spots {@link SmokeShade}'s; here
+ * the camera and the game's buffer.
  */
 public final class SmokeSlices {
     private static final Map<Integer, Built> BUILT = new HashMap<>();
@@ -36,10 +38,10 @@ public final class SmokeSlices {
     private SmokeSlices() {
     }
 
-    // one cloud's quads: the corners relative to the cloud's cell (0, 0, 0), x, y, z each, and their colours (ARGB);
-    // stamp: the grid's contentHash they were built from, age: the tick they were last found to still fit, eye: where
+    // one cloud's quads: the corners relative to the cloud's cell (0, 0, 0), x, y, z each, their colours (ARGB) and the
+    // shares of the kind's colour in them; shade: the cells' light and spots, looked up again with RELIGHT; stamp: the grid's contentHash they were built from, age: the tick they were last found to still fit, eye: where
     // they are looked at from
-    private record Built(SmokeClouds.Cloud cloud, int age, int axis, long stamp, Vec3 eye, float[] corners, int[] colours, int count) {
+    private record Built(SmokeClouds.Cloud cloud, int age, int axis, long stamp, Vec3 eye, SmokeShade shade, float[] corners, int[] colours, float[] shades, int count) {
         // the eye has moved enough to see the slices at another angle: a thirtieth of the way to the cloud
         boolean seenElsewhere(Vec3 cam) {
             double far = Math.max(4, SmokeClient.distance(cloud, cam));
@@ -93,13 +95,13 @@ public final class SmokeSlices {
             int axis = axis(c, cam, look, b == null ? -1 : b.axis);
             int age = c.grid.age();
             if (b == null || b.cloud != c || b.axis != axis || b.age / RELIGHT != age / RELIGHT) {
-                b = build(c, axis, cam);
+                b = build(c, axis, cam, b != null && b.cloud == c && b.age / RELIGHT == age / RELIGHT ? b.shade : null);
                 BUILT.put(c.id, b);
             } else if (b.age != age) {
                 // a tick on: rebuilt only if a density changed or it is seen from elsewhere (a cloud holding still for its
                 // 20 s before a player standing still costs nothing)
                 long stamp = c.grid.contentHash();
-                b = stamp == b.stamp && !b.seenElsewhere(cam) ? new Built(c, age, b.axis, stamp, b.eye, b.corners, b.colours, b.count) : build(c, axis, cam);
+                b = stamp == b.stamp && !b.seenElsewhere(cam) ? new Built(c, age, b.axis, stamp, b.eye, b.shade, b.corners, b.colours, b.shades, b.count) : build(c, axis, cam, b.shade);
                 BUILT.put(c.id, b);
             }
             if (b.count > 0) draw.add(b);
@@ -108,7 +110,21 @@ public final class SmokeSlices {
         if (!draw.isEmpty()) {
             // 1.21.1: the game's buffer drawn at once: the stage's pose is the identity, the positions from the camera
             //? if >=26 {
-            e.getSubmitNodeCollector().submitCustomGeometry(e.getPoseStack(), RenderTypes.debugQuads(), (p, vc) -> {
+            if (SmokePackSlices.wanted()) {
+                SmokePackSlices.frame();
+                int[] inPicture = new int[draw.size()];
+                for (int k = 0; k < inPicture.length; k++) inPicture[k] = SmokePackSlices.colour(draw.get(k).cloud.kind().rgb());
+                e.getSubmitNodeCollector().submitCustomGeometry(e.getPoseStack(), SmokePackSlices.type(), (p, vc) -> {
+                    for (int k = 0; k < inPicture.length; k++) {
+                        Built b = draw.get(k);
+                        float ox = (float) (b.cloud.baseX() - cam.x), oy = (float) (b.cloud.baseY() - cam.y), oz = (float) (b.cloud.baseZ() - cam.z);
+                        float[] q = b.corners;
+                        int[] col = b.colours;
+                        for (int i = 0, n = b.count * 4; i < n; i++)
+                            vc.addVertex(p, ox + q[i * 3], oy + q[i * 3 + 1], oz + q[i * 3 + 2]).setUv(SmokeRamp.u(col[i] >>> 24), SmokeRamp.v(inPicture[k], b.shades[i]));
+                    }
+                });
+            } else e.getSubmitNodeCollector().submitCustomGeometry(e.getPoseStack(), RenderTypes.debugQuads(), (p, vc) -> {
                 for (Built b : draw) {
                     float ox = (float) (b.cloud.baseX() - cam.x), oy = (float) (b.cloud.baseY() - cam.y), oz = (float) (b.cloud.baseZ() - cam.z);
                     float[] q = b.corners;
@@ -140,13 +156,16 @@ public final class SmokeSlices {
         return SmokeSliceMesh.axis(c.grid, c.baseX(), c.baseY(), c.baseZ(), cam.x, cam.y, cam.z, look.x, look.y, look.z, had);
     }
 
-    private static Built build(SmokeClouds.Cloud c, int axis, Vec3 eye) {
+    // lit cell by cell, as the volume (SmokeAtlas)
+    private static Built build(SmokeClouds.Cloud c, int axis, Vec3 eye, SmokeShade had) {
         SmokeGrid g = c.grid;
-        int rgb = c.kind().rgb();
-        float light = 0.10F + 0.90F * SmokeLight.brightness(Minecraft.getInstance().level, c.origin);
-        int r = Math.round((rgb >> 16 & 255) * light), gr = Math.round((rgb >> 8 & 255) * light), bl = Math.round((rgb & 255) * light);
-        int colour = r << 16 | gr << 8 | bl;
-        SmokeSliceMesh.Mesh m = SmokeSliceMesh.build(g, axis, colour, eye.x - c.baseX(), eye.y - c.baseY(), eye.z - c.baseZ());
-        return new Built(c, g.age(), axis, g.contentHash(), eye, m.corners(), m.colours(), m.count());
+        SmokeShade shade = had;
+        if (shade == null) {
+            var level = Minecraft.getInstance().level;
+            BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+            shade = new SmokeShade(c.baseX(), c.baseY(), c.baseZ(), (x, y, z) -> SmokeLight.brightness(level, at.set(c.baseX() + x, c.baseY() + y, c.baseZ() + z)));
+        }
+        SmokeSliceMesh.Mesh m = SmokeSliceMesh.build(g, axis, c.kind().rgb(), shade, eye.x - c.baseX(), eye.y - c.baseY(), eye.z - c.baseZ());
+        return new Built(c, g.age(), axis, g.contentHash(), eye, shade, m.corners(), m.colours(), m.shades(), m.count());
     }
 }

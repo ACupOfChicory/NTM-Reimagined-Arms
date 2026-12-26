@@ -3,6 +3,9 @@
 // A light NTM adds to the frame (a beam, a flare) writes no depth, so the smoke laid over the frame afterwards takes it
 // for a part of what is behind the smoke and dims it by all the smoke on the ray. This adds back what the smoke behind
 // the light took from it: the light is dimmed by the smoke before it alone. The smoke's own picture is not touched.
+// PACK: the smoke is laid over a shader pack's finished picture, all of it up to the opaque world, glass or not.
+// SOLID (with PACK): a ribbon, blended over the frame and not added to it. It may have its own depth in the frame.
+// HELD (with PACK): the light of the gun in the hand, by the hand's projection: all the smoke is behind it.
 #moj_import <minecraft:dynamictransforms.glsl>
 #moj_import <minecraft:projection.glsl>
 #ifdef FOG
@@ -14,8 +17,12 @@
 #ifdef TEXTURED
 uniform sampler2D Sampler0;
 #endif
+#ifndef HELD
 uniform sampler2D SmokeAtlas;
+#endif
+#ifndef PACK
 uniform sampler2D SmokeFront;
+#endif
 uniform sampler2D SmokeFull;
 uniform sampler2D Depth0;
 uniform sampler2D Depth1;
@@ -35,8 +42,13 @@ in float vCylindrical;
 
 out vec4 fragColor;
 
-#moj_import <ntmgunfeel:smoke_density.glsl>
 #moj_import <ntmgunfeel:smoke_laid.glsl>
+
+#ifdef HELD
+// smoke_composite.fsh's: no smoke is laid from here on
+const float HAND = 0.43;
+#else
+#moj_import <ntmgunfeel:smoke_density.glsl>
 
 // the most steps through one group of clouds: a flare may fill the screen, and the share is a soft thing
 const int STEPS = 32;
@@ -127,12 +139,20 @@ float behind(float at, vec3 dir, float end) {
     if (all < 1e-4) return 0.5;
     return exp(-before) * (1.0 - exp(-after)) / all;
 }
+#endif
 
 void main() {
     ivec2 px = ivec2(gl_FragCoord.xy);
     float d1 = texelFetch(Depth1, px, 0).r;
     // behind what is seen now: reversed depth
+#ifdef SOLID
+    if (gl_FragCoord.z < d1 * 0.9998 - 2e-7) discard;
+#else
     if (gl_FragCoord.z < d1) discard;
+#endif
+#ifdef HELD
+    if (d1 > HAND) discard;
+#endif
 #ifdef TURNED
     vec4 light = (gl_FrontFacing ? vColor : vBack) * ColorModulator;
 #else
@@ -144,13 +164,35 @@ void main() {
 #ifdef FOG
     light *= 1.0 - total_fog_value(vSpherical, vCylindrical, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd);
 #endif
+#ifdef SOLID
+    if (light.a < 0.001) discard;
+#else
     if (light.a * max(max(light.r, light.g), light.b) < 0.001) discard;
+#endif
     float d0 = texelFetch(Depth0, px, 0).r;
     vec2 uv = gl_FragCoord.xy / vec2(textureSize(Depth0, 0));
     // what smoke_composite.fsh dimmed this pixel by
-    float laid = nearer(d1, d0) ? frontAt(uv).a : (Extra.y > 0.5 ? fullByDepth(uv, d0).a : texture(SmokeFull, uv).a);
+    float laid = Extra.y > 0.5 ? fullByDepth(uv, d0).a : texture(SmokeFull, uv).a;
+    float end = d0;
+#ifndef PACK
+    if (nearer(d1, d0)) laid = frontAt(uv).a;
+    end = d1;
+#endif
     if (laid < 0.002) discard;
+#ifdef HELD
+    fragColor = vec4(light.rgb, light.a * laid);
+#else
     float at = length(vPos);
     vec3 dir = vPos / at;
-    fragColor = vec4(light.rgb, light.a * laid * behind(at, dir, surfaceAt(dir, d1)));
+    float share = behind(at, dir, surfaceAt(dir, end));
+#ifdef SOLID
+    // The ribbon is in the frame under the smoke already. Blended over it by this much, an opaque one is left with the
+    // smoke before it alone, and a faint one is not laid twice (exact where the smoke is as bright as what is behind).
+    // In the thinnest smoke not at all: the pack's own colours of the ribbon stay, without a seam at the smoke's edge.
+    float over = light.a * laid * share / ((1.0 - laid) * (1.0 - light.a) + laid);
+    fragColor = vec4(light.rgb, over * smoothstep(0.0, 0.1, laid));
+#else
+    fragColor = vec4(light.rgb, light.a * laid * share);
+#endif
+#endif
 }

@@ -564,8 +564,7 @@ Often used client keys (`ntm-gunfeel.properties`):
 | `enabled` | `true` | The mod's client side as a whole |
 
 `/gunfeel quality <step>` changes the step in game, at once; a limit set by hand
-in the file overrides the step. With an Iris shader pack smoke is
-drawn as `slices`.
+in the file overrides the step.
 
 Often used server keys (`ntm-gunfeel-server.properties`):
 
@@ -657,7 +656,8 @@ attach it to a bug report.
 ## Compatibility
 
 - CrankShaft and Flywheel: model hits work with Flywheel on and off.
-- Iris shader packs: smoke is drawn as slices.
+- Iris shader packs: smoke is laid over the pack's finished picture in its own look, so glass in front of a cloud is
+  seen under the smoke.
 - Punchy! and Punchy! Moves: they leave NTM's guns to this mod.
 
 ## Ports

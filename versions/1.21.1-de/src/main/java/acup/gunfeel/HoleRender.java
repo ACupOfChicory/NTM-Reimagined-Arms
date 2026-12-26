@@ -40,6 +40,12 @@ public final class HoleRender {
         });
     }
 
+    // Iris lets no program it does not know draw in the level: with a shader pack the game's own for translucent entities,
+    // which it takes the pack's for. That one has no ModelOffset, so there are no kept batches then (Tracers).
+    private static ShaderInstance program() {
+        return RenderPort1211.irisPack() ? net.minecraft.client.renderer.GameRenderer.getRendertypeEntityTranslucentShader() : shader;
+    }
+
     // late: holes on glass, drawn after the translucent terrain
     public static RenderType type(ResourceLocation texture, boolean late, boolean cull) {
         return TYPES.computeIfAbsent(texture + (late ? "|late" : "") + (cull ? "|cull" : ""), k -> {
@@ -164,7 +170,7 @@ public final class HoleRender {
 
         static RenderType hole(String name, ResourceLocation texture, boolean cull) {
             CompositeState state = CompositeState.builder()
-                    .setShaderState(new ShaderStateShard(() -> shader))
+                    .setShaderState(new ShaderStateShard(HoleRender::program))
                     .setTextureState(new TextureStateShard(texture, false, false))
                     .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                     .setCullState(cull ? CULL : NO_CULL)

@@ -186,6 +186,36 @@ class SmokePlanSameTest {
         assertEquals(SmokePlan.quality("high"), SmokePlan.quality("ultra"));
     }
 
+    // a shader pack hides no cloud and thins none: the volume is marched under it too, whatever the quality, and laid
+    // over its picture; the slices only stand in for a march that failed
+    @Test void theVolumeUnderAShaderPack() {
+        SmokePlan plan = new SmokePlan();
+        for (String q : new String[] {"minimal", "low", "medium", "high", "realism", "ultra", "slices", ""})
+            for (boolean pack : new boolean[] {false, true}) {
+                assertEquals(pack || !"slices".equals(q), plan.wantedOverPack(q, () -> pack, 0), q + " " + pack);
+                assertTrue(plan.wantedOverPack(q, () -> pack, 0) != plan.slicesWantedOverPack(q, () -> pack, 0), q + " " + pack);
+                // without a pack as ever
+                if (!pack) assertEquals(plan.wanted(q, () -> false, 0), plan.wantedOverPack(q, () -> false, 0), q);
+            }
+        plan.fail(0);
+        assertFalse(plan.wantedOverPack("high", () -> true, 1));
+        assertTrue(plan.slicesWantedOverPack("high", () -> true, 1));
+    }
+
+    // over a pack's picture: the depth with the hand in it, one march to the opaque world, one lay
+    @Test void theStepsOverAShaderPack() {
+        SmokePlan plan = new SmokePlan();
+        assertEquals(SmokePlan.PACK, plan.layOverPack());
+        assertEquals("pack", plan.modeName());
+        assertEquals(1, plan.befores);
+        assertEquals(SmokePlan.DEPTH_TARGET, plan.before[0]);
+        assertEquals(2, plan.afters);
+        assertEquals(SmokePlan.MARCH, plan.after[0]);
+        assertEquals(SmokePlan.COMPOSITE_PACK, plan.after[1]);
+        plan.none();
+        assertEquals("none", plan.modeName());
+    }
+
     @Test void theQualityAsBefore() {
         for (String q : new String[] {"off", "slices", "low", "medium", "high", "ultra", "", "HIGH", "x"}) {
             int k = oldQuality(q);

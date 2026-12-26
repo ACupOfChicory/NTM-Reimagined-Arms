@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- Smoke and gas under an Iris shader pack look as they do without one and hide just as much:
+  some packs threw away their pale parts, others made them a blinding white. Tracers, beams and
+  the gun's own flash in front of a cloud are seen over it. Glass in front of a cloud is seen
+  under the smoke there. Minecraft 26.2 and 1.21.1.
+- The simplest smoke (`smokeQuality = slices`, far clouds) has the lighter and darker spots and
+  the shadows of the full one, and a man behind several clouds of gas no longer shows through it.
+  Minecraft 26.2 and 1.21.1.
+- Fixed: Minecraft 26.2: with an Iris shader pack the tracers, the laser beam and the GL-54's
+  fragments, and the streak of a bullet in water, were not drawn at all, nor were the
+  bullet holes and the dot of the GL-54's sight.
+- Fixed: 1.21.1: with an Iris shader pack bullet holes were not drawn, and tracers, the laser
+  beam and the GL-54's fragments could be bright at the wrong end (BSL).
+- A tracer that cannot be drawn is left out and named once in the log, the game goes on.
+- Fixed: Minecraft 26.2: with an Iris shader pack smoke and gas clouds were not drawn at all, and
+  one could see right through a smoke grenade.
 - Fixed: a shot at a cargo elevator two sections high or more could hang the server or the
   game for good.
 - Chlorine in the lungs no longer ends a fast swim: whoever swims fast goes on. On land
