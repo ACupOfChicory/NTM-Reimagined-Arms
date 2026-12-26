@@ -242,6 +242,33 @@ final class BlastCheck {
     private static final HurtTableCheck.Gun TOTS = new HurtTableCheck.Gun("fatman.nuke_tots", ModItems.GUN_FATMAN::get, () -> com.hbm.items.weapon.sedna.factory.XFactoryCatapult.nuke_tots);
     private static final HurtTableCheck.Gun HIVE = new HurtTableCheck.Gun("fatman.nuke_hive", ModItems.GUN_FATMAN::get, () -> com.hbm.items.weapon.sedna.factory.XFactoryCatapult.nuke_hive);
 
+    // every pellet of it goes off
+    private static final HurtTableCheck.Gun TENS = new HurtTableCheck.Gun("double_barrel.g10_explosive", ModItems.GUN_DOUBLE_BARREL::get, () -> com.hbm.items.weapon.sedna.factory.XFactory10ga.g10_explosive);
+
+    /**
+     * a grenade of the GL-54 bursts in the target's chest, as one that has struck them does: all its fragments meet them
+     * and take the round's line, no more
+     */
+    private static void fragments(acup.gunfeel.gl54.frag.FragSpec spec, String worn, boolean on) {
+        String name = "a GL-54's " + spec.kind().key + " in the chest at " + worn;
+        steps.add(() -> {
+            begin(HurtTableCheck.kit(worn));
+            var level = HurtTableCheck.level;
+            var target = HurtTableCheck.target;
+            var gunner = HurtTableCheck.gunner;
+            var type = acup.gunfeel.gl54.Gl54Ammo.type(spec.kind().key);
+            var grenade = new com.hbm.entity.projectile.BulletBaseMK4Entity(level, gunner, type, 45F, 0F, target.getX(), target.getY() + 1.2, target.getZ() - 1.3, 0, 0, 1);
+            BalanceFinal.fired(grenade, gunner, acup.gunfeel.gl54.Gl54Items.GUN.get(), type);
+            acup.gunfeel.gl54.frag.FragBurst.burst(spec, level, gunner, grenade, target.position().add(0, 1.2, 0), new net.minecraft.world.phys.Vec3(0, 0, 1), 54L);
+            var n = HurtNumbers.get();
+            double line = HurtRule.hurt(n, n.shot("gl54", "gl54_grenade_" + spec.kind().key, null).blast(), 1, n.set(worn.equals("bare") ? null : worn, null), on, false, false, 0);
+            double sum = LOSSES.stream().filter(l -> l.what() != null && l.what().name().equals("gl54") && l.by() == By.PLAYER).mapToDouble(HurtDoorBase.Loss::health).sum();
+            check(name + ": its line and no more", sum <= line + 0.01 && sum > line * 0.9, "lost " + sum + " of " + line + ", " + told().substring(0, Math.min(200, told().length())));
+            tidy();
+        });
+        rest(25);
+    }
+
     /** the B92 with {@code charges} is let go at the target */
     private static void b92(int charges) {
         ItemStack stack = new ItemStack(ModItems.GUN_B92.get());
@@ -259,13 +286,13 @@ final class BlastCheck {
         stack.getItem().inventoryTick(stack, HurtTableCheck.level, holder, EquipmentSlot.MAINHAND);
     }
 
-    /** {@code g} is fired from seven blocks: the laser at the target's body, a shell at the floor a block before it (a Folly's flies through whoever is too near) */
+    /** {@code g} is fired from seven blocks: the laser and the shot at the target's body, a shell at the floor a block before it (a Folly's flies through whoever is too near) */
     private static void afar(HurtTableCheck.Gun g) {
         var target = HurtTableCheck.target;
         target.snapTo(target.getX(), target.getY(), target.getZ() + 5, 180F, 0F);
         ItemStack stack = HurtTableCheck.loaded(g);
         var gunner = HurtTableCheck.gunner;
-        gunner.setXRot((float) Math.toDegrees(g == LASER ? Math.atan2(gunner.getEyeHeight() - 1.1, 7) : Math.atan2(gunner.getEyeHeight(), 6)));
+        gunner.setXRot((float) Math.toDegrees(g == LASER || g == TENS ? Math.atan2(gunner.getEyeHeight() - 1.1, 7) : Math.atan2(gunner.getEyeHeight(), 6)));
         if (g == FOLLY) {
             // it fires for a player who has aimed it for five seconds
             GunBaseNTItem.setIsAiming(stack, true);
@@ -282,7 +309,7 @@ final class BlastCheck {
 
     /** a round whose blast NTM leaves to a wave or a beam: told by the gun and the round, of the player's, under the cap */
     private static void rounds() {
-        for (var g : List.of(LASER, TOTS, HIVE, FATMAN, FOLLY)) for (String worn : List.of("bare", "t51", "hev")) {
+        for (var g : List.of(LASER, TENS, TOTS, HIVE, FATMAN, FOLLY)) for (String worn : List.of("bare", "t51", "hev")) {
             String gun = g.name().substring(0, g.name().indexOf('.')), round = g.name().substring(gun.length() + 1);
             goes(HurtTableCheck.kit(worn), g.name() + " at " + worn, gun, By.PLAYER, Double.NaN, 15, () -> afar(g));
             steps.add(() -> check(g.name() + " at " + worn + ": its round", !LOSSES.isEmpty() && LOSSES.stream().allMatch(l -> l.what() != null && round.equals(l.what().ammo())),
@@ -512,6 +539,10 @@ final class BlastCheck {
             goes(HurtTableCheck.kit(worn), "a UFO shot down at " + worn, "entity_ufo", By.MOB, Double.NaN, 4, BlastCheck::ufo);
             goes(HurtTableCheck.kit(worn), "a charged one that breaks nothing at " + worn, "entity_mob_nuclear_creeper", By.MOB, Double.NaN, 4, () -> creeper(true, false));
             goes(HurtTableCheck.kit(worn), "a charged Nuclear Creeper at " + worn, "entity_mob_nuclear_creeper", By.MOB, Double.NaN, 15, () -> creeper(true, true));
+        }
+        for (var spec : List.of(acup.gunfeel.gl54.frag.FragSpec.AIRBURST, acup.gunfeel.gl54.frag.FragSpec.AP, acup.gunfeel.gl54.frag.FragSpec.INCENDIARY)) {
+            fragments(spec, "bare", false);
+            fragments(spec, "t51", true);
         }
         mobsBeside("arms");
         rounds();

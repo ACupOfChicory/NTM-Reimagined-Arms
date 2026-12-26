@@ -196,6 +196,33 @@ class HurtDoorRuleTest {
         assertEquals(0, hp(shot("congolake.g40_he", false), 35), "its hit is in its blast");
     }
 
+    /** however many of a grenade's fragments meet a person, together they are its line, and each burst for itself */
+    @Test
+    void aBurstTakesNoMoreThanItsLine() {
+        Told fragment = shot("gl54.airburst", false);
+        double[] sum = {0, 0};
+        Runnable burst = () -> {
+            for (int i = 0; i < 156; i++) sum[0] += hp(fragment, 1.25);
+        };
+        HurtBurst.of(burst);
+        near(12.253, sum[0]);
+        HurtBurst.of(burst);
+        near(12.253 * 2, sum[0]);
+        // few of them: only what they bring
+        HurtBurst.of(() -> {
+            for (int i = 0; i < 26; i++) sum[1] += hp(fragment, 1.25);
+        });
+        near(12.253 / 2, sum[1]);
+        // in armour the whole line in that armour, and no other gun's is held
+        worn.put(target, ntm("t51", true));
+        double whole = hp(fragment, 65);
+        sum[0] = 0;
+        HurtBurst.of(burst);
+        near(whole, sum[0]);
+        worn.clear();
+        HurtBurst.of(() -> near(4.79869 * 2, hp(shot("g3.r556_ap", false), 12.5)));
+    }
+
     private boolean shocks(Object hurt, Strike strike) {
         return rule.what(hurt, strike).shocks();
     }
