@@ -133,7 +133,7 @@ final class HurtDoorReads implements HurtDoorRule.Reads {
     }
 
     // what the game says of a piece: asked by the table of a set it has no line for
-    private static HurtNumbers.Guard guard(ItemStack stack, EquipmentSlot slot) {
+    static HurtNumbers.Guard guard(ItemStack stack, EquipmentSlot slot) {
         double[] v = new double[2];
         stack.forEachModifier(slot, (attribute, modifier) -> {
             if (attribute.is(Attributes.ARMOR)) v[0] += modifier.amount();

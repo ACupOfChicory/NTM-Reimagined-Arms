@@ -74,6 +74,9 @@ public final class GunFeelMod {
             // the first explosion of each kind without its loading (classes, textures) in its frame
             ExplosionWarmup.register(modBus);
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent.class, GunWeight::tooltip);
+            //? if >=26 {
+            BalanceTips.register();
+            //?}
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ComputeFovModifierEvent.class, GunWeight::fov);
             ServerSettingsClient.init();
             // the balance's gun lines on this side's receivers too, by the server's setting while connected to one

@@ -256,6 +256,12 @@ neoForge {
             systemProperty("ntmgunfeel.gasSoil",providers.gradleProperty("gasSoil").isPresent.toString())
             // -PgunWeight (with -PgasStand): the heavy guns' slowing and their tooltips (GunWeightStand)
             systemProperty("ntmgunfeel.gunWeight",providers.gradleProperty("gunWeight").isPresent.toString())
+            // -PtipLook (with -PgasStand): the whole tooltips of guns, armour and medicines, the balance's door open and at ntm (TipLook)
+            providers.gradleProperty("tipLook").orNull?.let {
+                systemProperty("ntmgunfeel.tipLook", "true")
+                // the stand sets the balance's keys in its file (BalanceKeys.dev): for players they are fixed in the mod
+                systemProperty("ntmgunfeel.balanceKeys", "true")
+            }
             // -PlowAmmoStand=<dir>: the GL-54's LOW AMMO against the game's bars in every window and GUI scale (LowAmmoStand)
             providers.gradleProperty("lowAmmoStand").orNull?.let { systemProperty("ntmgunfeel.lowAmmoStand", it) }
             // -PscopeSmoke (with -PgasStand): a scoped gun aimed in and out with and without smoke about (ScopeSmokeStand)

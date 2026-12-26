@@ -111,6 +111,8 @@ final class GasStand {
             GasSoilStand.start();
             return;
         }
+        // -PtipLook: the balance's tooltips instead (TipLook)
+        if (TipLook.ON) return;
         // -PgunWeight: the heavy guns' slowing instead (GunWeightStand)
         if (GunWeightStand.ON) {
             GunWeightStand.start();
@@ -164,6 +166,10 @@ final class GasStand {
     static void frame() {
         if (GasSoilStand.ON) {
             GasSoilStand.frame();
+            return;
+        }
+        if (TipLook.ON) {
+            TipLook.frame();
             return;
         }
         if (GunWeightStand.ON) {

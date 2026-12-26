@@ -7,3 +7,5 @@ SmokeFront.java	176	26.2 only: 1.21.1 draws its smoke in versions/1.21.1-de Smok
 smoke/client/GpuFlashes.java	94	26.2 only: on 1.21.1 Flywheel draws no gun in a hand (NTM's ItemStackSlot is only in WorldItem), the flashes come by the queue
 mixin/MixinGpuFlash.java	60	26.2 only: on 1.21.1 Flywheel draws no gun in a hand (NTM's ItemStackSlot is only in WorldItem), the flashes come by the queue
 mixin/MixinItemVisualFlash.java	36	26.2 only: on 1.21.1 Flywheel draws no gun in a hand (NTM's ItemStackSlot is only in WorldItem), the flashes come by the queue
+BalanceTips.java	260	26.2 only until the door (HurtDoorReads) is built here: the tooltips of the one balance
+mixin/MixinHurtDoorTooltip.java	26	26.2 only, with BalanceTips: NTM: DE writes its thresholds elsewhere
