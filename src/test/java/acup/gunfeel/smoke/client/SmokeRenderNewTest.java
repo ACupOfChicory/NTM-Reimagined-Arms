@@ -22,7 +22,7 @@ import org.objectweb.asm.tree.TypeInsnNode;
 // a capturing one or a string put together would be made each frame.
 class SmokeRenderNewTest {
     // the frame's methods: afterOpaque, afterWeather and what they call of SmokeRender
-    static final Set<String> FRAME = Set.of("afterOpaque", "afterWeather", "marchAndLay", "inView", "projView", "copyPart", "scissor",
+    static final Set<String> FRAME = Set.of("afterOpaque", "afterWeather", "afterLevel", "lay", "marchAndLay", "inView", "projView", "copyPart", "scissor",
             "foldLayers", "layer", "fold", "bindLayers", "alphaPass", "chainTarget", "bindMarch", "timerBegin", "mark", "wanted",
             "slicesWanted", "quality", "divisor", "frame", "release");
     // what each may make: its own new, by type
@@ -78,7 +78,7 @@ class SmokeRenderNewTest {
                 }
             }
         }
-        assertTrue(seen.containsAll(List.of("afterOpaque", "afterWeather", "marchAndLay", "inView", "projView", "copyPart", "foldLayers",
+        assertTrue(seen.containsAll(List.of("afterOpaque", "afterWeather", "afterLevel", "lay", "marchAndLay", "inView", "projView", "copyPart", "foldLayers",
                 "fold", "bindLayers")), seen.toString());
         assertEquals(List.of(), found);
         // the calls named are there to be found: the old forms are called by the wrappers kept for the tests

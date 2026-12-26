@@ -52,7 +52,20 @@ public final class HoleRender {
     private static final Map<String, RenderType> TYPES = new HashMap<>();
     private static final java.util.Set<RenderType> LATE_TYPES = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
 
+    private static Boolean known;
+
     private HoleRender() {
+    }
+
+    /**
+     * An Iris shader pack draws the holes, with its program for translucent entities (Iris told of them at the first
+     * need: {@link PackLayers}; within the level's frame, where the entities' vertices are Iris's longer ones). That
+     * program knows nothing of ModelOffset, and the vertices kept on the card are the game's shorter ones: no batches.
+     */
+    static boolean packed() {
+        if (!acup.gunfeel.smoke.client.SmokeRender.irisPack()) return false;
+        if (known == null) known = PackLayers.know(PIPELINE, "ENTITIES_TRANSLUCENT") & PackLayers.know(PIPELINE_CULL, "ENTITIES_TRANSLUCENT");
+        return known;
     }
 
     public static void register(IEventBus modBus) {

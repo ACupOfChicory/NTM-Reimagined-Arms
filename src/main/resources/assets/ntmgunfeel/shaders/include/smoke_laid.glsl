@@ -2,7 +2,7 @@
 
 // The smoke of the two marches as it is laid on a pixel: smoke_composite.fsh lays it, light_over_smoke.fsh asks how much
 // was laid. Needs projection.glsl, smoke_info.glsl, smoke_ray.glsl imported and SmokeFront, SmokeFull, Depth0, Depth1
-// declared before it.
+// declared before it (with PACK no SmokeFront: over a shader pack's picture no smoke is told to be before glass).
 
 // depth is reversed (near 1, far and the sky 0): a surface nearer than the opaque one is a translucent one.
 // The same test as in smoke_march.fsh (FRONT).
@@ -10,6 +10,7 @@ bool nearer(float d1, float d0) {
     return d1 > d0 + max(1e-7, d0 * 2e-4);
 }
 
+#ifndef PACK
 // SmokeFront filtered as texture() would, but a texel whose own pixel has no glass (the march skipped it, so it is
 // empty) is taken from SmokeFull: there the two marches end at the same surface. Else the empty texels next to a pane
 // thin the smoke in front of its edge. So is a texel whose glass lies beyond all the smoke (smokeEndsBefore, with a
@@ -37,6 +38,7 @@ vec4 frontAt(vec2 uv) {
     }
     return sum;
 }
+#endif
 
 // with the camera in a cloud (Extra.y, the march coarser then): SmokeFull upscaled by depth, a texel whose depth is
 // far from this pixel's counts for little, so the smoke does not bleed over the edge of a wall

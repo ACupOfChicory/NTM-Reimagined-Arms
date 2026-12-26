@@ -170,7 +170,7 @@ public final class FireLumps {
     }
 
     private static boolean on() {
-        return Feature.STICKY_FUEL.on() && Feature.NTM_FIRE.on() && !standOff;
+        return StickyFuel.on() && Feature.NTM_FIRE.on() && !standOff;
     }
 
     /** The server: a bullet of the stream of thick fuel hit a block (before NTM's own onImpact): its lumps lie there. */

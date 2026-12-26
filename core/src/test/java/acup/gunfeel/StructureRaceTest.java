@@ -3,6 +3,7 @@ package acup.gunfeel;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
@@ -20,9 +21,12 @@ class StructureRaceTest {
     private static final class Pack {
         final boolean has;
         final int comesAfter;
-        final long[] shape = new long[65];
+        long[] shape = new long[65];
         boolean reading, there;
         int answers, looks;
+        /** what happens right after so many looks, before the asker has the answer */
+        int changeAfter = NEVER;
+        Runnable change;
 
         Pack(boolean has, int comesAfter) {
             this.has = has;
@@ -36,6 +40,7 @@ class StructureRaceTest {
                 reading = true;
             }
             Object out = pending ? (Object) (reading && !is) : has && is ? shape : null;
+            if (!pending && looks == changeAfter) change.run();
             // the pack's thread, right after this answer
             if (reading && ++answers >= comesAfter) there = true;
             return out;
@@ -90,6 +95,30 @@ class StructureRaceTest {
         for (int look = 1; look <= 5; look++) {
             assertNull(cells.cells(scene(core), new BulletPathContract.Pos(1, 0, 0), core));
             assertEquals(look, pack.looks, "asked again at each look");
+        }
+    }
+
+    @Test
+    void anAnswerFromBeforeAResetIsNotKept() {
+        // a block with a shape is asked about once, one without twice
+        for (int look : new int[] {0, 1, 2}) {
+            boolean had = look == 0;
+            var core = new BulletPathContract.State();
+            var pack = new Pack(true, NEVER);
+            pack.there = true;
+            pack.shape = had ? new long[65] : null;
+            long[] renewed = new long[65];
+            renewed[0] = 1;
+            var cells = cells(scene(core), pack);
+            pack.changeAfter = Math.max(look, 1);
+            pack.change = () -> {
+                pack.shape = renewed;
+                cells.clear();
+            };
+            var at = new BulletPathContract.Pos(1, 0, 0);
+            cells.cells(scene(core), at, core);
+            assertSame(renewed, pack.shape, "the shapes did not change during the look");
+            assertArrayEquals(renewed, cells.cells(scene(core), at, core), "a shape before: " + had + ", the reset after look " + pack.changeAfter);
         }
     }
 

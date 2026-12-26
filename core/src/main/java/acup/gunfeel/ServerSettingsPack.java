@@ -8,6 +8,8 @@ import java.util.Map;
 
 import org.jspecify.annotations.Nullable;
 
+import acup.gunfeel.settings.GameSettings;
+
 /**
  * The server's settings (ServerSettings) as its players get them, packed: for the one who joins, and for everyone when a
  * file or a shape changes. Packed again only then. Each part is read by itself: one that does not read stays as it was
@@ -34,7 +36,7 @@ public final class ServerSettingsPack {
         @Override
         public String stamp() {
             Path dir = GameDirs.get().config();
-            return modified(dir.resolve(BulletRuleText.FILE)) + "|" + modified(dir.resolve(ReaimTimes.FILE)) + "|" + modified(dir.resolve(BalanceGunsBase.FILE)) + "|"
+            return modified(dir.resolve(BulletRuleText.FILE)) + "|" + modified(dir.resolve(ReaimTimes.FILE)) + "|" + settings() + "|" + modified(dir.resolve(BalanceGunsBase.FILE)) + "|"
                     + ShapeTable.localVersion() + "|" + ShapePack.ready();
         }
 
@@ -133,6 +135,12 @@ public final class ServerSettingsPack {
                 ModLog.LOGGER.warn("Could not read {} for the players: they get the server's other settings, and this as it was last", name, e);
             return was;
         }
+    }
+
+    // changes with the settings' file (config/ntmgunfeel/server.properties)
+    private static int settings() {
+        GameSettings.SERVER.poll();
+        return GameSettings.SERVER.version();
     }
 
     private static long modified(Path f) {

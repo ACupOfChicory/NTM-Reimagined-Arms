@@ -69,11 +69,19 @@ public final class StickyFuel {
         bus.addListener(net.neoforged.neoforge.event.entity.living.LivingDeathEvent.class, e -> died(e.getEntity()));
     }
 
+    /** Whether thick fuel sticks and burns on: the system works with this NTM and the server's stickyNapalm is on. */
+    static boolean on() {
+        return Feature.STICKY_FUEL.on() && acup.gunfeel.ReaimTimes.flag(KEY, true);
+    }
+
+    /** The server's key (the setting of that name). */
+    static final String KEY = "stickyNapalm";
+
     /** The server: a living thing died; its lumps fall where it lay, a lingering fire of each fuel on it. */
     static void died(LivingEntity e) {
         if (!(e.level() instanceof ServerLevel level)) return;
         List<StickyLumps.Lump> lumps = STUCK.remove(e);
-        if (lumps == null || lumps.isEmpty() || !Feature.STICKY_FUEL.on()) return;
+        if (lumps == null || lumps.isEmpty() || !on()) return;
         Vec3 at = ground(level, e.position(), e);
         for (int kind = NAPALM; kind <= BALEFIRE; kind++) {
             int n = 0, left = 0;
@@ -98,7 +106,7 @@ public final class StickyFuel {
      */
     public static boolean entityFire(BulletBaseMK4Entity bullet, net.minecraft.world.phys.HitResult hit, float width, float height, int duration, int type) {
         // the Daybreaker's only: NTM's lingering fuels' fires (their ricochets) are for blocks and stay so
-        if (!Feature.STICKY_FUEL.on() || !(hit instanceof EntityHitResult eh) || !(bullet.level() instanceof ServerLevel level)
+        if (!on() || !(hit instanceof EntityHitResult eh) || !(bullet.level() instanceof ServerLevel level)
                 || !daybreaker(bullet.config)) return false;
         Entity t = eh.getEntity();
         linger(level, ground(level, t.position(), t), width, height, duration, type, FlamerHits.ownerOf(bullet));
@@ -168,7 +176,7 @@ public final class StickyFuel {
 
     /** The server: a bullet hit a thing (MixinStickyFuelHit, before NTM's own onImpact). */
     public static void hit(BulletBaseMK4Entity bullet, EntityHitResult hit) {
-        if (!Feature.STICKY_FUEL.on() || !(hit.getEntity() instanceof LivingEntity living) || !(living.level() instanceof ServerLevel)) return;
+        if (!on() || !(hit.getEntity() instanceof LivingEntity living) || !(living.level() instanceof ServerLevel)) return;
         int kind = kind(bullet.config);
         if (kind < 0 || !takes(living, kind)) return;
         FlamerHits.Owner whose = FlamerHits.ownerOf(bullet);
@@ -248,6 +256,12 @@ public final class StickyFuel {
     /** The server's tick: lumps burn down, go out in water, keep their bodies burning. */
     public static void tick() {
         if (STUCK.isEmpty()) return;
+        if (!on()) {
+            // switched off meanwhile: what sticks is gone at once
+            for (LivingEntity e : STUCK.keySet()) if (e != null && e.isAlive() && !e.isRemoved()) send(e, List.of());
+            STUCK.clear();
+            return;
+        }
         for (Iterator<Map.Entry<LivingEntity, List<StickyLumps.Lump>>> it = STUCK.entrySet().iterator(); it.hasNext();) {
             var en = it.next();
             LivingEntity e = en.getKey();
@@ -265,7 +279,7 @@ public final class StickyFuel {
 
     /** The server: a living thing hurt another in melee: one of its lumps (the newest) passes on. */
     public static void melee(LivingEntity attacker, LivingEntity target) {
-        if (!Feature.STICKY_FUEL.on() || attacker == target || !target.isAlive()) return;
+        if (!on() || attacker == target || !target.isAlive()) return;
         List<StickyLumps.Lump> from = STUCK.get(attacker);
         if (from == null || from.isEmpty()) return;
         StickyLumps.Lump best = StickyLumps.newest(from);

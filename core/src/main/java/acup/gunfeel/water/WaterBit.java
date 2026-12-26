@@ -360,6 +360,7 @@ public final class WaterBit {
         // breaks up into bubbles that rise and pop
         double big = g.r * 0.7;
         int n = sink.scaled(g.n);
+        if (!g.still) n = WaterSplash.share(n); // a shot's; a blast's cloud is the same at every quality step
         for (int j = 0; j < n; j++) {
             double dx = own.nextDouble() * 2 - 1, dy = own.nextDouble() * 2 - 1, dz = own.nextDouble() * 2 - 1;
             double l = Math.sqrt(dx * dx + dy * dy + dz * dz);

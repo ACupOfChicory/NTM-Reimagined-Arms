@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.GameMath;
 import acup.gunfeel.GameRandom;
+import acup.gunfeel.QualityTable;
 import acup.gunfeel.Vec3d;
 import acup.gunfeel.host.WorldView;
 
@@ -59,6 +60,19 @@ public final class WaterSplash {
         if (budget <= 0 || WaterBit.live >= LIVE_MAX) return false;
         budget--;
         return true;
+    }
+
+    /**
+     * n bits of a bullet's splash as the player's particle setting and the quality step let through, one at least where
+     * the setting leaves any: a splash is thinner at a low step, not gone
+     */
+    private int few(int n) {
+        return share(sink.scaled(n));
+    }
+
+    static int share(int n) {
+        float share = QualityTable.SPLASH.now();
+        return n <= 0 || share >= 1 ? n : Math.max(1, Math.round(n * share));
     }
 
     private @Nullable WaterBit drop(double x, double y, double z, double vx, double vy, double vz, double life, double size, float a) {
@@ -177,7 +191,7 @@ public final class WaterSplash {
         if (e.face() == LiquidPath.UP && e.kind() != LiquidEvents.Kind.FALLING) {
             WaterView.Column s = w.column(at.x(), at.y() + 0.05, at.z());
             double y0 = (s != null ? s.y() : at.y()) + 0.02;
-            int n = sink.scaled((int) Math.round(18 * p));
+            int n = few((int) Math.round(18 * p));
             for (int i = 0; i < n; i++) {
                 double a = rnd(0, Math.PI * 2), out = rnd(0.3, 1.2) * sq, up = rnd(1.5, 4.0) * sq;
                 drop(at.x() + Math.cos(a) * 0.05, y0, at.z() + Math.sin(a) * 0.05, Math.cos(a) * out + d.x() * 2 * sq, up, Math.sin(a) * out + d.z() * 2 * sq,
@@ -195,7 +209,7 @@ public final class WaterSplash {
         Vec3d past = at.add(d.scale(0.05));
         int px = GameMath.floor(past.x()), py = GameMath.floor(past.y()), pz = GameMath.floor(past.z());
         if (w.blocksMotion(px, py, pz) || w.wet(px, py, pz)) return;
-        int nb = sink.scaled((int) Math.round(12 * p));
+        int nb = few((int) Math.round(12 * p));
         for (int i = 0; i < nb; i++)
             drop(at.x() + d.x() * 0.02, at.y(), at.z() + d.z() * 0.02, d.x() * rnd(2, 5) + rnd(-1, 1), d.y() * rnd(2, 5) + rnd(-.5, 1) - 2, d.z() * rnd(2, 5) + rnd(-1, 1),
                     rnd(0.5, 0.9), 0.14, 0.85F);
@@ -209,7 +223,7 @@ public final class WaterSplash {
             sink.sound(WaterFxSink.Sound.EXTINGUISH, at.x(), at.y(), at.z(), 0.25F, 1.6F + (float) rnd(0, 0.4));
             return;
         }
-        int n = sink.scaled(6);
+        int n = few(6);
         for (int j = 0; j < n; j++)
             sink.bit(WaterBit.Kind.RISE, at.x() + rnd(-.05, .05), at.y() + rnd(-.05, .05), at.z() + rnd(-.05, .05), rnd(-.2, .2), rnd(0.2, 0.6), rnd(-.2, .2),
                     10, rnd(0.05, 0.1), 1F);
@@ -227,12 +241,12 @@ public final class WaterSplash {
         if (!w.crumbles(bx, by, bz)) return;
         double p = strength(e, pellet), sq = Math.sqrt(p);
         Vec3d at = at0.add(e.normal().scale(0.05));
-        int n = sink.scaled((int) Math.round(6 + 6 * p));
+        int n = few((int) Math.round(6 + 6 * p));
         for (int i = 0; i < n; i++) {
             double sp = Math.min(1.4, sq);
             sink.crumb(bx, by, bz, at.x(), at.y(), at.z(), rnd(-1, 1) * sp * 0.05, rnd(1.5, 3.5) * sp * 0.05, rnd(-1, 1) * sp * 0.05);
         }
-        int b = sink.scaled(4);
+        int b = few(4);
         for (int j = 0; j < b; j++)
             sink.bit(WaterBit.Kind.RISE, at.x() + rnd(-.05, .05), at.y() + 0.05, at.z() + rnd(-.05, .05), rnd(-.2, .2), rnd(0.3, 0.7), rnd(-.2, .2), 6,
                     rnd(0.05, 0.1), 1F);
@@ -244,7 +258,7 @@ public final class WaterSplash {
         for (Vec3d[] span : wet) {
             Vec3d a = span[0], b = span[1];
             double len = a.distanceTo(b);
-            int n = Math.min(40 - made, sink.scaled((int) Math.floor(len / 0.12)));
+            int n = Math.min(40 - made, few((int) Math.floor(len / 0.12)));
             for (int i = 0; i < n; i++) {
                 double t = fx.nextDouble();
                 double x = a.x() + (b.x() - a.x()) * t + rnd(-.03, .03), y = a.y() + (b.y() - a.y()) * t + rnd(-.03, .03), z = a.z() + (b.z() - a.z()) * t;
@@ -268,7 +282,8 @@ public final class WaterSplash {
         double y0 = s.y() + 0.02;
         double fs = WaterBit.FLOW_SPEED;
         // the crown: leans the way the bullet went, and downstream on a flow
-        int n = sink.scaled((int) Math.round((boom ? 90 : 28) * power * (rico ? 0.35 : 0.5 + steep * 0.6) * (thin ? 0.6 : 1)));
+        int n = (int) Math.round((boom ? 90 : 28) * power * (rico ? 0.35 : 0.5 + steep * 0.6) * (thin ? 0.6 : 1));
+        n = boom ? sink.scaled(n) : few(n);
         for (int i = 0; i < n; i++) {
             double a = rnd(0, Math.PI * 2), cx = Math.cos(a), cz = Math.sin(a), fw = Math.max(0, cx * hx + cz * hz), dw = (cx * fdx + cz * fdz) * fm;
             double out = rnd(0.8, 2.4) * sq * (1 + (1 - steep) * 0.9 * fw) * (1 + 0.5 * dw);
@@ -279,7 +294,7 @@ public final class WaterSplash {
         }
         // the jet: 2-4 ticks late, only steep and over deep enough water
         if (!thin && !rico && (steep > 0.35 || boom)) {
-            int jn = sink.scaled((int) Math.round((boom ? 40 : 8 + 10 * power) * (boom ? 1 : steep)));
+            int jet = (int) Math.round((boom ? 40 : 8 + 10 * power) * (boom ? 1 : steep)), jn = boom ? sink.scaled(jet) : few(jet);
             double delay = boom ? 0.05 : 0.11 + 0.06 * sq;
             later(delay, () -> {
                 for (int i = 0; i < jn; i++) {
@@ -292,7 +307,7 @@ public final class WaterSplash {
         }
         // a skip: the plume goes on along the bullet
         if (rico) {
-            int plume = sink.scaled((int) Math.round(26 * power * (1 - Math.min(elev, 20) / 20) + 6));
+            int plume = few((int) Math.round(26 * power * (1 - Math.min(elev, 20) / 20) + 6));
             double rx = d.x(), ry = Math.abs(d.y()) * 0.7 + 0.12, rz = d.z(), rl = Math.sqrt(rx * rx + ry * ry + rz * rz);
             for (int i = 0; i < plume; i++) {
                 double sp = rnd(4, 11) * sq;
@@ -306,13 +321,15 @@ public final class WaterSplash {
         for (int i = 0; i < rings; i++)
             sink.ring(p.x() + (rico ? hx * 0.4 : 0), s.y(), p.z() + (rico ? hz * 0.4 : 0), i * 0.22, 1.3 + i * 0.2, 0.25 * sq,
                     (1.6 + i * 0.6) * sq * (boom ? 1.6 : 1), 0.75F - i * 0.15F, fm > 0.01);
-        int nf = sink.scaled((int) Math.round((boom ? 40 : 8) + 6 * power));
+        int nf = (int) Math.round((boom ? 40 : 8) + 6 * power);
+        nf = boom ? sink.scaled(nf) : few(nf);
         for (int i = 0; i < nf; i++) {
             double a = rnd(0, Math.PI * 2), r = rnd(0, 0.25) * sq, v = rnd(0.2, 0.9) * sq;
             foam(p.x() + Math.cos(a) * r, y0, p.z() + Math.sin(a) * r, Math.cos(a) * v, Math.sin(a) * v, rnd(2.5, 5), 0, 0);
         }
         if (!thin) {
-            int nb = sink.scaled((int) Math.round((boom ? 60 : 12) * power * (rico ? 0.3 : 1)));
+            int nb = (int) Math.round((boom ? 60 : 12) * power * (rico ? 0.3 : 1));
+            nb = boom ? sink.scaled(nb) : few(nb);
             double depth = Math.min(s.depth() - 0.2, (boom ? 2 : 1.6) * sq * (rico ? 0.2 : 1));
             for (int i = 0; i < nb; i++) {
                 double t = rnd(0, 1) * depth / Math.max(0.2, -d.y());
@@ -330,7 +347,7 @@ public final class WaterSplash {
     // stream, foam that sticks to it and falls with it ----
     private void splashFall(Vec3d p, Vec3d d, Vec3d n, double power) {
         double sq = Math.sqrt(power), nx = n.x(), nz = n.z(), fall = WaterBit.FALL_SPEED;
-        int k = sink.scaled((int) Math.round(26 * power));
+        int k = few((int) Math.round(26 * power));
         for (int i = 0; i < k; i++) {
             double out = rnd(1, 3.6) * sq, side = rnd(-2.4, 2.4) * sq;
             WaterBit q = drop(p.x() + nx * 0.05 + rnd(-.08, .08) * Math.abs(nz), p.y() + rnd(-.08, .08), p.z() + nz * 0.05 + rnd(-.08, .08) * Math.abs(nx),
@@ -338,7 +355,7 @@ public final class WaterSplash {
                     rnd(0.9, 1.5), rnd(0.12, 0.22) * Math.min(1.3, sq), 1F);
             if (q != null) q.mode = 1;
         }
-        int nf = sink.scaled((int) Math.round(10 + 6 * power));
+        int nf = few((int) Math.round(10 + 6 * power));
         for (int i = 0; i < nf; i++)
             foam(p.x() + nx * 0.04 + rnd(-.25, .25) * sq * Math.abs(nz), p.y() + rnd(-.2, .3) * sq, p.z() + nz * 0.04 + rnd(-.25, .25) * sq * Math.abs(nx), 0, 0,
                     rnd(3, 5), 1, -rnd(1, 4));

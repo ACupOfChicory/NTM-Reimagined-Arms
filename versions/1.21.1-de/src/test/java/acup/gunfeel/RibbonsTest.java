@@ -14,6 +14,12 @@ import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 
+import com.mojang.blaze3d.vertex.VertexConsumer;
+
+import acup.gunfeel.host.render.Part;
+import acup.gunfeel.host.render.RenderPort;
+import acup.gunfeel.host.render.RenderSink;
+
 // The tracers', the laser's and the fragments' ribbons on 1.21.1: no depth of theirs in the frame, drawn before the fire.
 class RibbonsTest {
     private static ClassNode node(String name) throws IOException {
@@ -122,5 +128,71 @@ class RibbonsTest {
         assertTrue(queue >= 0 && queue < fire && fire < clouds, stage.toString());
         assertEquals(1, node("acup/gunfeel/RenderPort1211").methods.stream().filter(m -> m.name.equals("beforeFire")).count());
         assertTrue(!uses("acup/gunfeel/RenderPort1211$Stages", "stage").contains("AFTER_BLOCK_ENTITIES"), "drawn there no more");
+    }
+
+    // what a consumer is given
+    private static final class Written implements VertexConsumer {
+        final List<String> places = new ArrayList<>(), rest = new ArrayList<>();
+
+        @Override public VertexConsumer addVertex(float x, float y, float z) { places.add(x + " " + y + " " + z); return this; }
+        @Override public VertexConsumer setColor(int r, int g, int b, int a) { rest.add("colour " + r + " " + g + " " + b + " " + a); return this; }
+        @Override public VertexConsumer setUv(float u, float v) { rest.add("uv"); return this; }
+        @Override public VertexConsumer setUv1(int u, int v) { return this; }
+        @Override public VertexConsumer setUv2(int u, int v) { return this; }
+        @Override public VertexConsumer setNormal(float x, float y, float z) { return this; }
+    }
+
+    // a tracer gives its vertices once: with a shader pack and smoke they go into the level and over the smoke
+    @Test
+    void aTracerIsWrittenOnceForTheLevelAndTheSmoke() {
+        var port = RenderPort1211.INSTANCE;
+        int[] last = {-1};
+        // the port's own parts, and a queue that draws nothing: the test writes the part itself
+        Object parts = java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {RenderPort.class, RenderSink.class},
+                (self, m, args) -> switch (m.getName()) {
+                    case "part" -> last[0] = port.part((Part) args[0]);
+                    case "material" -> 0;
+                    case "queue" -> null;
+                    default -> throw new UnsupportedOperationException(m.getName());
+                });
+        List<String> wrong = new ArrayList<>();
+        var ribbons = new TracerRibbons((RenderPort) parts, new TracerRibbons.Host() {
+            @Override public float width() { return 0.03F; }
+            @Override public long start() { return 0; }
+            @Override public void drawn(int count, long started) { }
+            @Override public void overflow() { wrong.add("overflow"); }
+            @Override public void failed(RuntimeException x) { wrong.add(x.toString()); }
+        });
+        // (all its parts are made at once, the first slot's first)
+        int first = last[0] - TracerRibbons.SLOTS + 1;
+        for (boolean pack : new boolean[] {false, true}) for (boolean smoke : new boolean[] {false, true}) {
+            Written level = new Written(), over = smoke ? new Written() : null;
+            var tracer = ribbons.begin();
+            tracer.add(1, 2, 3, 3, 1, 4, 0, 0, 0, 0xFFFFFF, 0xC08020, .001F);
+            tracer.draw((RenderSink) parts);
+            port.writeRibbons(first, level, pack, over);
+            assertEquals(List.of(), wrong, "pack " + pack + ", smoke " + smoke);
+            if (smoke) assertEquals(8, over.places.size(), "over the smoke");
+            // the pack's: cut into pieces of one colour each, with the picture's places for colours
+            if (pack) assertTrue(level.places.size() > 8 && level.places.size() % 4 == 0 && level.rest.stream().allMatch("uv"::equals), level.rest.toString());
+            else assertEquals(8, level.places.size());
+        }
+    }
+
+    // Iris draws with a pack only what goes through programs it knows
+    @Test
+    void theHolesAndTheRibbonsAreKnownToIris() throws IOException {
+        assertTrue(uses("acup/gunfeel/HoleRender", "program").containsAll(List.of("irisPack", "getRendertypeEntityTranslucentShader")));
+        assertTrue(node("acup/gunfeel/Tracers").innerClasses.stream()
+                .anyMatch(c -> {
+                    try {
+                        return c.name.startsWith("acup/gunfeel/Tracers$") && uses(c.name, "batches").contains("irisPack");
+                    } catch (IOException e) {
+                        throw new java.io.UncheckedIOException(e);
+                    }
+                }), "the kept batches have an offset no pack knows");
+        List<String> state = uses("acup/gunfeel/PackRibbons$Shards", "ribbons");
+        assertTrue(state.containsAll(List.of("POSITION_TEX", "TRANSLUCENT_TRANSPARENCY", "NO_CULL")) && !state.contains("COLOR_WRITE"), state.toString());
+        assertTrue(uses("acup/gunfeel/RenderPort1211", "drawQueued").containsAll(List.of("irisPack", "writeRibbons")));
     }
 }

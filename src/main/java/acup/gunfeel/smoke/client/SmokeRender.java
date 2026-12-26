@@ -60,7 +60,12 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
  * post effect or shader a resource pack (or a mod's resources) replaced keeps the way before: the smoke behind the
  * glass into the main target, the smoke in front of it into the translucent one.</li>
  * </ol>
- * The hand and the gun are drawn after the level and stay in front of the smoke. 26.2 draws with the depth reversed
+ * With an Iris shader pack in use the smoke goes over the pack's finished picture ({@link #afterLevel}), in its own look:
+ * drawn through the pack it would hide less (some throw away what is pale) and be lit as something else. The depth of
+ * the opaque world is copied where it always is, so a pane of glass does not thin the smoke behind it; the glass itself
+ * is under the smoke then.
+ * The hand and the gun are drawn after the level and stay in front of the smoke (Iris draws them with the level: left
+ * out by their depth). 26.2 draws with the depth reversed
  * (near 1, far and the sky 0) and either depth range: the shader finds where along its ray the copied depth lies by
  * the projection itself, so neither matters.
  */
@@ -173,6 +178,25 @@ public final class SmokeRender {
                 .build();
     }
 
+    // over a shader pack's picture (afterLevel)
+    static final BindGroupLayout PACK_LAYOUT = BindGroupLayout.builder()
+            .withUniform("SmokeInfo", UniformType.UNIFORM_BUFFER)
+            .withSampler("SmokeFull")
+            .withSampler("Depth0")
+            .withSampler("Depth1")
+            .build();
+    public static final RenderPipeline COMPOSITE_PACK = RenderPipeline.builder()
+            .withLocation(id("pipeline/smoke_composite_pack"))
+            .withVertexShader("core/screenquad")
+            .withFragmentShader(id("core/smoke_composite"))
+            .withShaderDefine("PACK")
+            .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+            .withBindGroupLayout(PACK_LAYOUT)
+            .withColorTargetState(new ColorTargetState(Optional.of(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA), GpuFormat.RGBA8_UNORM,
+                    ColorTargetState.WRITE_COLOR))
+            .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+            .build();
+
     // the vanilla transparency chain's layers laid over the main target by the smoke itself (see fold): the frame and
     // the cover (smoke_fold.fsh), and the nearest layer's depth (FOLD_DEPTH)
     static final String[] LAYERS = {"Translucent", "ItemEntity", "Particles", "Weather", "Clouds"};
@@ -242,6 +266,8 @@ public final class SmokeRender {
     private static boolean postCopied;
     // the frame's alpha was cleared in afterOpaque and not yet put back
     private static boolean alphaCleared;
+    // this frame is a shader pack's: the smoke waits for its picture (afterLevel)
+    private static boolean overPack;
     // the part of the screen this frame's smoke can colour (x, y from the bottom left, width, height), or null: all of
     // it (see screenRect); the copies, the alpha and the composite are only done there
     private static int[] rect;
@@ -314,6 +340,7 @@ public final class SmokeRender {
             e.registerPipeline(COMPOSITE_GLASS);
             e.registerPipeline(COMPOSITE_CHAIN_MAIN);
             e.registerPipeline(COMPOSITE_CHAIN_GLASS);
+            e.registerPipeline(COMPOSITE_PACK);
             e.registerPipeline(FOLD);
             e.registerPipeline(FOLD_DEPTH);
             e.registerPipeline(COMPOSITE);
@@ -338,14 +365,14 @@ public final class SmokeRender {
         return SmokePlan.maxSteps(q);
     }
 
-    /** Whether the volume is marched: smokeQuality not off or slices, no shader pack in use, the pass did not fail. */
+    /** Whether the volume is marched: smokeQuality not slices (or a shader pack in use), the pass did not fail. */
     public static boolean wanted() {
-        return PLAN.wanted(Config.smokeQuality, IRIS, System.nanoTime());
+        return PLAN.wantedOverPack(Config.smokeQuality, IRIS, System.nanoTime());
     }
 
     /** Whether the clouds are drawn as slices ({@link SmokeSlices}) instead: asked for, or the march cannot be used. */
     public static boolean slicesWanted() {
-        return PLAN.slicesWanted(Config.smokeQuality, IRIS, System.nanoTime());
+        return PLAN.slicesWantedOverPack(Config.smokeQuality, IRIS, System.nanoTime());
     }
 
     /** Clouds and groups of them marched in the last frame (the stand). */
@@ -358,7 +385,7 @@ public final class SmokeRender {
         return wanted() && drawnLast > 0;
     }
 
-    // Iris with a shader pack draws into its own targets: our pass would land in the wrong one (research 3.2)
+    // Iris with a shader pack draws the level into its own targets: a pass of ours in it would land in the wrong one (research 3.2)
     public static boolean irisPack() {
         long now = System.currentTimeMillis();
         if (now - irisChecked < 1000) return irisPack;
@@ -371,6 +398,31 @@ public final class SmokeRender {
             irisPack = false;
         }
         return irisPack;
+    }
+
+    private static Object irisHand;
+    private static java.lang.reflect.Method irisHandActive;
+    private static boolean irisHandLooked;
+
+    /** Whether Iris is drawing the hand now: with a shader pack it does so amid the level, by a projection of its own. */
+    static boolean irisHand() {
+        if (!irisHandLooked) {
+            irisHandLooked = true;
+            try {
+                Class<?> c = Class.forName("net.irisshaders.iris.pathways.HandRenderer");
+                irisHandActive = c.getMethod("isActive");
+                irisHand = c.getField("INSTANCE").get(null);
+            } catch (ReflectiveOperationException | LinkageError e) {
+                irisHandActive = null;
+            }
+        }
+        if (irisHandActive == null) return false;
+        try {
+            return (Boolean) irisHandActive.invoke(irisHand);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            irisHandActive = null;
+            return false;
+        }
     }
 
     // the drawn clouds whose box is in the view this frame
@@ -550,7 +602,7 @@ public final class SmokeRender {
      */
     @Hook(HookPoint.SMOKE_DRAW)
     public static void afterOpaque(RenderLevelStageEvent.AfterOpaqueFeatures e) {
-        copied = postCopied = false;
+        copied = postCopied = overPack = false;
         rect = null;
         VISIBLE.clear();
         if (!wanted() || SmokeAtlas.drawn().isEmpty()) return;
@@ -578,7 +630,8 @@ public final class SmokeRender {
             }
             copyPart(src, depth, depthW, depthH);
             copied = true;
-            if (SmokePlan.clearsAlpha(chainTarget() != null)) {
+            overPack = irisPack();
+            if (!overPack && SmokePlan.clearsAlpha(chainTarget() != null)) {
                 // the frame before glass and water, and its alpha at 0: what they draw then leaves their cover in it
                 GpuTexture color = main.getColorTexture();
                 OPAQUE_COLOR.ensure(color.getFormat(), main.width, main.height);
@@ -605,6 +658,20 @@ public final class SmokeRender {
      */
     @Hook(HookPoint.SMOKE_DRAW)
     public static void afterWeather(RenderLevelStageEvent.AfterWeather e) {
+        if (!overPack) lay(e);
+    }
+
+    /**
+     * AfterLevel: with a shader pack the smoke goes over its finished picture, in the main target by now, with the level's
+     * projection and depth still there.
+     */
+    @Hook(HookPoint.SMOKE_DRAW)
+    public static void afterLevel(RenderLevelStageEvent.AfterLevel e) {
+        if (overPack) lay(e);
+        overPack = false;
+    }
+
+    private static void lay(RenderLevelStageEvent e) {
         try {
             marchAndLay(e);
         } finally {
@@ -624,7 +691,7 @@ public final class SmokeRender {
         }
     }
 
-    private static void marchAndLay(RenderLevelStageEvent.AfterWeather e) {
+    private static void marchAndLay(RenderLevelStageEvent e) {
         drawnLast = groupsLast = 0;
         PLAN.none();
         if (!copied || !wanted()) return;
@@ -654,9 +721,9 @@ public final class SmokeRender {
             // Without the chain they are in the main target (its alpha their cover); with it in the chain's own target,
             // over the opaque world in the main one; the vanilla chain: its layers laid first (fold), then as without it.
             // The steps are the plan's (SmokePlan.lay), each done here
-            RenderTarget chain = alphaCleared ? null : chainTarget();
+            RenderTarget chain = alphaCleared || overPack ? null : chainTarget();
             RenderTarget[] layers = chain != null ? foldLayers(main) : null;
-            int mode = PLAN.lay(alphaCleared, chain != null, layers != null, standOld);
+            int mode = overPack ? PLAN.layOverPack() : PLAN.lay(alphaCleared, chain != null, layers != null, standOld);
             mark(2);
             postDepthView = null;
             // the target with glass: the chain's, or the main one (after the fold too)
@@ -777,13 +844,25 @@ public final class SmokeRender {
                             pass.draw(3, 1, 0, 0);
                         }
                     }
+                    case SmokePlan.COMPOSITE_PACK -> {
+                        try (RenderPass pass = device.createCommandEncoder().createRenderPass(() -> "Smoke over the shader pack", main.getColorTextureView(), Optional.empty())) {
+                            scissor(pass);
+                            RenderSystem.bindDefaultUniforms(pass);
+                            pass.setPipeline(COMPOSITE_PACK);
+                            pass.setUniform("SmokeInfo", acup.gunfeel.RenderPort26.INSTANCE.mapped(params));
+                            pass.bindTexture("SmokeFull", targetView, sampler);
+                            pass.bindTexture("Depth0", depthView, nearest);
+                            pass.bindTexture("Depth1", postDepthView, nearest);
+                            pass.draw(3, 1, 0, 0);
+                        }
+                    }
                     default -> throw new IllegalStateException("smoke step " + PLAN.after[i]);
                 }
             }
             // the glass composite wrote the alpha back as 1
             alphaCleared = false;
             // what the smoke behind NTM's lights took from them, by this frame's smoke info
-            if (mode == SmokePlan.ALPHA) SmokeLights.lay(e.getModelViewMatrix());
+            if (mode == SmokePlan.ALPHA || mode == SmokePlan.PACK) SmokeLights.lay(e.getModelViewMatrix(), mode == SmokePlan.PACK);
             SmokeStats.add(SmokeStats.COMPOSITE, System.nanoTime() - tc);
             mark(6);
             acup.gunfeel.RenderPort26.INSTANCE.rotate(params);
@@ -805,7 +884,8 @@ public final class SmokeRender {
     // the two marches, the depths and the smoke info the glass composites read
     private static void bindSmoke(RenderPass pass, com.mojang.blaze3d.textures.GpuSampler linear, com.mojang.blaze3d.textures.GpuSampler nearest) {
         pass.setUniform("SmokeInfo", acup.gunfeel.RenderPort26.INSTANCE.mapped(params));
-        pass.bindTexture("SmokeFront", FRONT.view, linear);
+        // over a shader pack's picture all of the smoke lies before glass too
+        pass.bindTexture("SmokeFront", PLAN.mode() == SmokePlan.PACK ? targetView : FRONT.view, linear);
         pass.bindTexture("SmokeFull", targetView, linear);
         pass.bindTexture("Depth0", depthView, nearest);
         pass.bindTexture("Depth1", postDepthView, nearest);
@@ -842,7 +922,7 @@ public final class SmokeRender {
     /** Before the frame's world is drawn: whether it may come to {@link #waits}. */
     static boolean mayWait() {
         return !SmokeAtlas.drawn().isEmpty() && SmokeAtlas.view() != null && wanted()
-                && !Minecraft.getInstance().gameRenderer.gameRenderState().useShaderTransparency();
+                && (irisPack() || !Minecraft.getInstance().gameRenderer.gameRenderState().useShaderTransparency());
     }
 
     /** the depth and the frame as they are now, copied where the smoke may be; only when it {@link #waits} */

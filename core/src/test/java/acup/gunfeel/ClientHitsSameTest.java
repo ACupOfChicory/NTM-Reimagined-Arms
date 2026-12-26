@@ -44,12 +44,19 @@ class ClientHitsSameTest {
         @Override public int selfDamageDelay(Bullet b) { return b.selfDamageDelay; }
         @Override public int ticksInAir(Bullet b) { return b.ticksInAir; }
         @Override public boolean within(Ent e, Vec3d p) { return e.within(p.x(), p.y(), p.z()); }
+        @Override public acup.gunfeel.guard.Body body(Ent e) { return new acup.gunfeel.guard.Body(e.minX, e.minY, e.minZ, e.maxX, e.maxY, e.maxZ, 0); }
+        @Override public Object world(Ent e) { return e.level(); }
+        @Override public int playerId(Player p) { return p.getId(); }
+        @Override public int ping(Player p) { return p.latency; }
+        @Override public long now() { return 0; }
         @Override public boolean shooterGone(Bullet b, Object shooter) {
             Player p = (Player) shooter;
             return p.isRemoved() || p.level() != b.level();
         }
         @Override public int patience(Object shooter) { return ClientHitRules.patience(((Player) shooter).latency); }
         @Override public boolean near(Bullet b) { return b.near; }
+        @Override public boolean penetrates(Bullet b) { return true; }
+        @Override public boolean gone(Bullet b) { return false; }
         @Override public Vec3d position(Bullet b) { return new Vec3d(b.x, b.y, b.z); }
         @Override public Vec3d entityPosition(Ent e) { return new Vec3d(e.x, e.y, e.z); }
         @Override public void standBlock(Bullet b, Object pos) { if (b.holder && b.state.client) newLog.add("block " + b.getId() + " " + pos); }
@@ -72,9 +79,12 @@ class ClientHitsSameTest {
     @Test
     void theSameAsTheOldOnRandomWorlds() {
         long ops = 0;
+        // the checks the old one did not have are GuardHitsTest's
+        acup.gunfeel.guard.GuardSettings.fix(new acup.gunfeel.guard.GuardSettings(false, 0, 0, 0, 0));
         try {
             for (int seed = 0; seed < 400; seed++) ops += run(seed);
         } finally {
+            acup.gunfeel.guard.GuardSettings.fix(null);
             reset();
             OldClientHits.standLog = ClientHitsBase.standLog = false;
         }
@@ -298,7 +308,7 @@ class ClientHitsSameTest {
         assertEquals(OldClientHits.LOG, newLog, at);
         assertEquals(OldClientHits.STAND_LOG.size(), ClientHitsBase.STAND_LOG.size(), at);
         for (int i = 0; i < OldClientHits.STAND_LOG.size(); i++)
-            assertEquals(Arrays.toString(OldClientHits.STAND_LOG.get(i)), Arrays.toString(ClientHitsBase.STAND_LOG.get(i)), at);
+            assertEquals(Arrays.toString(OldClientHits.STAND_LOG.get(i)), Arrays.toString(Arrays.copyOf(ClientHitsBase.STAND_LOG.get(i), 3)), at);
         for (Bullet b : bullets) {
             var o = b.oldState;
             var s = b.state;

@@ -50,10 +50,29 @@ public record ModelBox(String part, double x, double y, double z,
         return true;
     }
 
+    /** every corner of what is drawn here within the box from (minX, minY, minZ) to (maxX, maxY, maxZ), in the entity's frame; the box valid */
+    public boolean inside(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
+        ModelMesh shape = mesh == 0 ? null : ModelMesh.get(mesh);
+        double[] bounds = shape == null ? null : shape.boundsData();
+        for (int i = 0; i < 8; i++) {
+            double a = bounds == null ? i & 1 : bounds[(i & 1) * 3], b = bounds == null ? i >> 1 & 1 : bounds[(i >> 1 & 1) * 3 + 1],
+                    c = bounds == null ? i >> 2 : bounds[(i >> 2) * 3 + 2];
+            double px = x + a * ux + b * vx + c * wx, py = y + a * uy + b * vy + c * wy, pz = z + a * uz + b * vz + c * wz;
+            if (!(px >= minX && px <= maxX && py >= minY && py <= maxY && pz >= minZ && pz <= maxZ)) return false;
+        }
+        return true;
+    }
+
     private double determinant() {
         return ux * (vy * wz - vz * wy) + uy * (vz * wx - vx * wz) + uz * (vx * wy - vy * wx);
     }
     // the point (px, py, pz), in the entity's frame as the box
+    /** the point of this box nearest to (px, py, pz), along its own sides; null: a flat box */
+    Vec3d nearest(double px,double py,double pz) {
+        double det=determinant();if(!Double.isFinite(det) || Math.abs(det)<1e-12) return null;
+        var p=local(px-x,py-y,pz-z,det);
+        return point(Math.clamp(p[0],0,1),Math.clamp(p[1],0,1),Math.clamp(p[2],0,1));
+    }
     boolean containsPoint(double px,double py,double pz) {
         double det=determinant();if(!Double.isFinite(det) || Math.abs(det)<1e-12) return false;
         var p=local(px-x,py-y,pz-z,det);

@@ -196,7 +196,7 @@ page. They are alphas: expect bugs and back up your world.
   visible from both sides.
 - Blocks wear and break under fire: glass, pumpkins, cactus, bamboo and
   others. A server can let bullets break concrete and pierce machines.
-- Impact effect quality presets: low, medium, high (the default) and realism.
+- One quality setting for weak and strong PCs: minimal, low, medium, high (the default) and realism.
 
 ### Beams
 
@@ -506,141 +506,97 @@ The keys are in Controls under "NTM Reimagined Arms".
 
 ## Settings
 
-Settings are in the `config` folder:
+In the game: Mods, NTM Reimagined Arms, Config. The tab "Player" has your own
+settings, the tab "Server" those of your worlds; on a server its operators
+change them there, and everyone else sees what the server has. The same
+settings are in two files, which the mod makes by itself and reads again while
+the game runs:
 
-- `ntm-gunfeel.properties`: the player's own settings (recoil, sway, arms,
-  HUD, effects). The file's header describes the keys.
-- `ntm-gunfeel-guns.properties`: per-gun settings, as
-  `hbm\:gun_g3.walkSway = 0` or `hbm\:gun_g3.kickPreset = shotgun`; the
-  same key in `ntm-gunfeel.properties` applies to every gun.
-- `ntm-gunfeel-server.properties`: the server's gameplay rules (bullets,
-  spread, beams, water, lying down, the sprint delay, gas, suppression, AI
-  soldiers, the balance: `arms` or `ntm`). They are sent to connected
-  players. The mod does not create this file: write the keys you
-  want as `key = value`. Every key and its default is described in
-  `ntmgunfeel-server.properties` inside the mod jar.
-- `ntm-gunfeel-bullets.txt`: what bullets do to blocks (breaking, piercing,
-  materials) and how hits look and sound. The server's lines decide what
-  happens; a player's own file decides how it is drawn. The file's header
-  describes the rules.
+- `config/ntmgunfeel/player.properties`: the player's own.
+- `config/ntmgunfeel/server.properties`: the server's gameplay rules. They are
+  sent to every player who joins.
 
-Often used client keys (`ntm-gunfeel.properties`):
+A line is `name = value`. `on`, `true`, `yes` and `1` mean the same, and so do
+`off`, `false`, `no` and `0`. A value that does not fit is named in the log and
+in the chat (the server's file: to its operators), and the default counts.
 
-| Key | Default | What it does |
-| --- | --- | --- |
-| `arms` | `true` | Draw the arms holding the gun |
-| `armArmor` | `true` | Draw what the player wears on those arms |
-| `cameraScale` | `0.55` | Camera recoil strength |
-| `modelKick` | `1` | Gun model kick strength |
-| `adsRecoil` | `0.7` | Recoil while aiming, as a share |
-| `proneRecoil` | `0.5` | Recoil while lying, as a share |
-| `proneHold` | `false` | Lie only while X is held |
-| `walkSway`, `sprintPose` | `1` | Walk bob and sprint pose; `0` turns them off |
-| `pistolHold`, `aimHold` | `1` | Pistol hold at the hip and in the aim; `0` turns them off |
-| `aimOnRightButton` | `true` | Aim with the right button |
-| `clickAim` | `true` | Bullets fly where the click was aimed |
-| `cornerHud` | `true` | Corner ammo counter instead of NTM's |
-| `hitMarker` | `true` | A mark round the crosshair and a quiet sound when your shot hurts someone (red on the head, a bell on a kill) |
-| `damageIndicator` | `true` | An arc round the crosshair towards where damage you take came from |
-| `ammoMenu` | `steel` | Look of the ammo wheel: `steel`, `petals`, `bubbles`, `ntm`, `glass`, `arc` |
-| `quality` | `high` | Impact effects: `low`, `medium`, `high`, `realism` |
-| `hitVolume` | `2` | Loudness of hit sounds, 0 to 4 |
-| `hipX`, `hipY`, `hipZ` | `0.6`, `1`, `0.75` | Gun place at the hip; on pistols a share of their own place |
-| `hipAnim` | empty | Another `hipX`, `hipY`, `hipZ` for a part of an animation: `INSPECT 0..2800 0.6,1,0.75` |
-| `tracers` | `true` | Tracers |
-| `bulletHoles` | `true` | Bullet holes and marks |
-| `waterSplash` | `true` | Splashes, rings, foam and bubbles on water |
-| `gunWeightTooltip` | `true` | A gun's tooltip names its weight class and how much it slows |
-| `suppressionDarken`, `suppressionMuffle` | `1` | How much the screen darkens and the other sounds go down under fire, 0 to 1 (the server sets the most) |
-| `shockGlitch` | `1` | How much the HUD glitches and shakes, and how bright the discharges and the vignette at the screen's edges are, when a shock shell hits you, 0 to 1 (the server sets the most and the least) |
-| `casingMax` | `96` | Most of NTM's spent casings drawn at once, the nearest on screen (`-1` = no limit, `0` = none); casings off screen or over 48 blocks away are never drawn |
-| `casingInstances` | `true` | NTM's spent casings drawn by the graphics card, all of a kind in one draw (`false` = NTM's way); off by itself under an Iris shader pack |
-| `armorInstances` | `true` | NTM's suits (T-51, HEV and the rest) drawn by the graphics card: each piece's mesh is kept there and only its place is sent each frame (`false` = NTM's way); off by itself under an Iris shader pack |
-| `soundNoWait` | `true` | A new sound no longer makes the frame wait while the sound thread is busy (many shots, Sound Physics); it starts in the sound thread's turn as before (`false` = the game's way) |
-| `botRunGait` | `vanilla` | AI soldiers' legs on the run: `vanilla`, `tempo` (fewer steps, nearer the run's own pace; the feet slide more), `stride` (longer steps; the feet slide less) |
-| `botStrafe` | `old` | AI soldiers' legs going aside and back, and crouched on the move: `old`, `turned` (the legs run the way they go, the body half turned to it, the gun on the target; going back they run backwards), `aside` (the legs step aside and back under a body facing the target). Looks only: where they aim is the same |
-| `smokeQuality` | `high` | Smoke clouds: `off`, `slices`, `low`, `medium`, `high`, `ultra` |
-| `smokeMaxClouds`, `smokeDistance` | `8`, `128` | How many clouds are drawn and how far away |
-| `enabled` | `true` | The mod's client side as a whole |
+The older files (`ntm-gunfeel.properties`, `ntm-gunfeel-server.properties`,
+`ntm-gunfeel-guns.properties`, `ntm-gunfeel-recoil.properties`,
+`ntmgunfeel-fire-tune.txt`) are not read any more. At the first start the
+values of the settings below are carried over from them, and a copy of each is
+kept in `config/ntmgunfeel/old/`, with a list of what is fixed in the mod now.
 
-`/gunfeel quality <preset>` also changes the impact-effect preset; a limit set
-by hand in the file overrides the preset. With an Iris shader pack smoke is
-drawn as `slices`.
+### The player's
 
-Often used server keys (`ntm-gunfeel-server.properties`):
+<!-- made from the table in SettingsTable: PIN_UPDATE=1 ./gradlew test writes it again -->
 
-| Key | Default | What it does |
-| --- | --- | --- |
-| `bulletSpeed` | `1.6` | Bullet speed multiplier |
-| `modelHitboxes` | `true` | Hits by the model, with head and limb zones |
-| `modelHitboxesWorn` | `true` | Worn armour, skulls and pumpkins are part of the model |
-| `modelHitboxesHelmet` | `true` | A shot on a helmet is a shot in the head: a layer's helmet and an NTM suit's own helmet model (T-51, HEV and the rest), shown as the head in F3+B; false: as X949 |
-| `modelHitboxesSuits` | `true` | A shot on an NTM suit's own model, or on armour drawn as a layer, is a shot in the part its piece covers: the chest's collar and breastplate the body, the shoulder pads, sleeves, legs and boots the limb; false: as X953 |
-| `clientHits` | `true` | A player's bullet hits what that player's game saw it hit; off: the server's view decides |
-| `cameraScaleMin` | `0` | Camera recoil players cannot go below |
-| `spreadStand`, `spreadMove`, `spreadSneak`, `spreadCrawl`, `spreadAim` | `1`, `1.5`, `0.75`, `0.5`, `1` | Spread by stance |
-| `balance` | `arms` | The balance: `arms`, the mod's; `ntm`, NTM's own. `arms`: NTM's combat sets take bullets, beams and blasts by the mod's armour formula, and a gun with its ammo kills a set in the time of the mod's ladder (by the tiers, the gun's role and the range), launchers' rounds and hand grenades on the same ladder; the kit (the shield, Med-X, the super stimpak, the inserts), the pools of euphemium, DNS and FAU, the sets' abilities, a steadier aim and less recoil in power armour, the shotguns' aimed choke and the balance's recipes. `ntm`: none of it, NTM's damage, armour, spread, range, blasts, abilities and recipes; the mod's rules that are not the balance (`damageCap`, the living spread, `bulletSpeed`, `modelHitboxes`) keep their own keys. Its numbers are fixed in the mod: no other key sets them, an old file's `balance*` keys are not read |
-| `sprintFireDelay` | `true` | No shot right after a sprint; `sprintFireTime` per gun |
-| `prone`, `proneWithoutGun` | `true` | Lying down; lying without a gun in hand |
-| `proneCrawlNoFire`, `proneCrawlSpeed` | `true`, `0.25` | No shot while crawling faster than this many blocks a second |
-| `hbm\:gun_drill.proneCrawlNoFire`, `hbm\:gun_charge_thrower.proneCrawlNoFire` | `false` | The drill and the charge thrower work while crawling |
-| `beamRules`, `beamWater`, `laserGlass` | `true` | Beams through blocks, in water, lasers through glass |
-| `suppression` | `true` | Suppression under fire: bullets past and hitting near and blasts near darken the screen and muffle the other sounds |
-| `suppressionPass`, `suppressionImpact`, `suppressionBlast` | `1` | Each source's force; `0` leaves it out |
-| `suppressionPassRange`, `suppressionImpactRange`, `suppressionBlastRange` | `3.5`, `8`, `14` | How far from the head each counts, blocks (a big blast farther, up to three times) |
-| `suppressionRecovery` | `5` | Seconds from full suppression to none |
-| `suppressionDarken`, `suppressionMuffle` | `1` | The most darkening (40 % at the edges) and muffling (the world's sounds to 40 %) players get |
-| `suppressionFlinch`, `suppressionFlinchDeg` | `false`, `0.22` | A jolt of the view at each event, 0.11 to 0.66 degrees at the default |
-| `shock` | `true` | A shock shell's hit shocks (`false`: it only does its damage) |
-| `shockSeconds`, `shockImmunity` | `2`, `3` | How long a shock lasts at full (it then wears off over 3 more seconds), and the seconds after it when another shell does not shock (it does 90 % of a slug instead, with the balance) |
-| `shockSpread` | `0.12` | The spread added to a shocked one's shots (NTM's units: buckshot's is 0.035; about 7 degrees) |
-| `shockGlitch`, `shockGlitchMin` | `1`, `0.5` | The most the HUD glitches, and the least share of it a player may turn their own down to |
-| `shockCamera`, `shockShake` | `45`, `0.6` | How fast the view drifts on its own at most (degrees a second), and how much it shakes (degrees) |
-| `gunshotRange` | `1` | How far shots are heard, players and AI bots alike: silenced 16 blocks, energy weapons 24, pistols 48, shotguns and launchers 64, rifles 80, machine guns 96, anti-materiel rifles 128; the part over 16 scaled (`0`: 16 for all, as in NTM) |
-| `gunOverheat` | `1` | The M2's and the AM-180's barrels heat up: times the heat each shot adds (`0`: they never heat) |
-| `miniNukeCloud` | `true` | NTM's small nuclear blasts drawn as the mushroom cloud of NTM's bombs, sized to the blast (`false`: NTM's own flash and wave) |
-| `gunHitKnockback` | `false` | `true`: a player hit by an NTM gun's bullet or beam is thrown back as in vanilla |
-| `gunHitTilt` | `true` | The view of a player hit by an NTM gun's bullet or beam tilts as with any other hit, by their Damage Tilt slider (`false`: it does not) |
-| `bulletBreakConcrete` | `false` | Bullets wear and break concrete |
-| `bulletPierceMachines` | `false` | Bullets pierce machines |
-| `bulletMachineGlass` | `true` | Machine windows are glass |
-| `waterBallistics` | `true` | Bullets slow down and skip in water |
-| `waterFuze` | `true` | Explosives meet water by their fuze |
-| `npcShots` | `true` | The old bullet of the hunter chopper and the cyber crab hits by the mod's rules |
-| `blastParts` | `true` | NTM's blasts hit each body part by its own distance and line of sight, head and limb multipliers after the armour |
-| `blastPartsEven` | `true` | A blast's part multipliers divided by the creature's mean, so a creature in the open takes about NTM's damage |
-| `blastPartRays` | `3` | Rays from each part for a blast's line of sight, 1 to 9 |
-| `damageCap` | `true` | The damage cap against players: one click and any 14 ticks of one shooter |
-| `damageCapClick`, `damageCapHead` | `0.6`, `0.8` | The most of a player's max health one click takes, on the body and on the head |
-| `damageCapWindow`, `damageCapWindowTicks` | `0.8`, `14` | The most one shooter takes in any so many ticks |
-| `damageCapSniperDelay`, `damageCapSniperHead` | `25`, `1.0` | A gun that waits this many ticks between shots takes up to this much with a head click (not a pellet of buckshot or stone shot) |
-| `damageCapMobs` | `false` | Mobs and AI bots are capped too |
-| `damageCapBlasts` | `true` | NTM's blasts are capped (not those over 60 raw damage: a mine, C4); off: none of them is |
-| `damageCapAnyBlast` | `true` | Any NTM blast's hit counts in its click, whatever its class (the Tesla Cannon's electric blast); false: as X865 |
-| `gunMechanismRecipes` | `true` | Guns take the gun mechanism of their tier, on eight steps: the mod adds steel, high-speed steel, desh, ferrouranium and technetium steel mechanisms, cast in NTM's mechanism mold; off: NTM's recipes (after `/reload` or a restart) |
-| `spectatorNoGuns` | `true` | Spectators cannot use NTM's guns |
-| `smoke` | `true` | Smoke clouds |
-| `smokeBlocksMobSight` | `false` | Mobs lose a target behind thick smoke |
-| `smokeHole` | `true` | A blast punches a hole in a smoke cloud |
-| `gl54` | `true` | The GL-54 works |
-| `gl54.rangeSmoke` | `true` | The GL-54's laser range finder does not measure through thick smoke: the range stays as it was; `false`: it sees through |
-| `gasStir` | `true` | Bullets and blasts stir gas clouds |
-| `gasPoison` | `true` | Gas that lies for long poisons the ground |
-| `gasCoughBlocksAim` | `true` | Aiming is shut while chlorine makes the player cough |
-| `aiSkill` | `regular` | How well AI soldiers shoot: `recruit`, `regular`, `veteran` |
-| `aiRadius` | `128` | AI soldiers think only this far from a player, 32 to 256 |
-| `aiRecoil` | `1` | Recoil of AI soldiers' guns; `0` for none |
-| `aiThreads` | `2` | Background threads that work out where AI soldiers can hide, 1 to 8 |
-| `aiRaidBots`, `aiRaidBotsPlayer` | `48`, `24` | The most bots of a modpack's groups alive at once: in the world, in the raids on one player |
-| `aiImitation` | `false` | AI soldiers decide with a model trained on recorded fights |
-| `gunWeightSlow`, `gunWeightHeavySpeed`, `gunWeightSuperHeavySpeed` | `true`, `0.94`, `0.88` | Heavy and super-heavy guns in hand slow the player a little |
+| Setting | Default | Values | What it does |
+| --- | --- | --- | --- |
+| `quality` | `high` | `minimal`, `low`, `medium`, `high`, `realism` | Quality. How much detail the mod draws; the low steps are for a weak computer. No step hides smoke, gas or fire. |
+| `voxelFire` | `on` | `off`, `on` | Voxel fire. NTM's fire drawn as glowing cubes. Off: NTM's own flames. Damage and burning are the same. |
+| `bulletHoles` | `on` | `off`, `on` | Bullet holes. Holes and soot marks where bullets hit blocks. |
+| `tracers` | `on` | `off`, `on` | Tracers. Thin tracers in the bullet's colours. Off: NTM's wide ones. |
+| `hitParticles` | `on` | `off`, `on` | Hit particles. Crumbs, dust and sparks where bullets hit blocks. The sounds of hits stay. |
+| `arms` | `on` | `off`, `on` | Arms on guns. Your arms hold the gun with both hands. Off: the gun alone, as in NTM. |
+| `cameraShake` | `1` | 0 to 1 | Camera shake. How much the view rolls from side to side with each shot. The recoil itself is not a setting. |
+| `aimOnRightButton` | `on` | `off`, `on` | Aim: right button. The right mouse button aims and the middle one is the gun's second action. Off: the other way round, as in NTM. |
+| `hitMarker` | `on` | `off`, `on` | Hit marker. A mark round the crosshair and a quiet sound when your shot hurts someone: red for the head, a bell for a kill. |
+| `damageIndicator` | `on` | `off`, `on` | Damage direction. An arc round the crosshair towards where the damage you take came from. |
+| `ammoCounter` | `on` | `off`, `on` | Ammo counter. The mod's ammo counter in the corner. Off: NTM's. |
+| `hitVolume` | `2` | 0 to 4 | Hit sounds. How loud bullets hitting blocks are. |
+| `botVoiceVolume` | `1` | 0 to 1 | Soldiers' voices. How loud AI soldiers' voices are, on top of the game's Voice/Speech slider. |
+
+<!-- the table's end -->
+
+### The server's
+
+<!-- made from the table in SettingsTable: PIN_UPDATE=1 ./gradlew test writes it again -->
+
+| Setting | Default | Values | What it does |
+| --- | --- | --- | --- |
+| `balance` | `arms` | `arms`, `ntm` | Balance. arms: guns, armour and blasts by the mod's tiers. ntm: NTM's own damage and armour. The recipes follow after /reload or a restart. |
+| `gunRecipes` | `arms` | `arms`, `ntm` | Gun recipes. arms: a gun takes the mechanism of its tier. ntm: NTM's recipes. Counts after /reload or a restart. |
+| `modelHitboxes` | `on` | `off`, `on` | Exact hitboxes. Shots hit the model as it is drawn, the head and the limbs apart. Off: the game's plain box. |
+| `damageCap` | `on` | `off`, `on` | Damage cap. No single shot or blast takes a player's whole health, but for a slow rifle's headshot. |
+| `bulletSpeed` | `1.6` | 0.5 to 3 | Bullet speed. Times NTM's bullet speed. |
+| `spread` | `1` | 0 to 3 | Spread. Times the guns' spread, whatever the shooter does. 0: every shot goes straight. |
+| `bulletsPierceMachines` | `off` | `off`, `on` | Shots through machines. Bullets go through machines. Off: a machine stops them. |
+| `bulletsBreakConcrete` | `off` | `off`, `on` | Shots break concrete. Heavy bullets wear concrete down until it breaks. |
+| `water` | `arms` | `arms`, `ntm` | Shots in water. arms: water slows, stops and skips bullets and takes a beam's damage. ntm: it does nothing to them. |
+| `stickyNapalm` | `on` | `off`, `on` | Sticky napalm. Napalm and balefire stick to whoever they hit and to blocks, and go on burning there. |
+| `gas` | `on` | `off`, `on` | Gas clouds. Gas spreads as a cloud, drifts, and poisons the ground it lies on for long. Off: the GL-54's gas grenades let none out, NTM's gas is NTM's own. |
+| `smoke` | `on` | `off`, `on` | Smoke clouds. Smoke grenades and white phosphorus fill the place with thick smoke. Off: the smoke grenades let none out, NTM's phosphorus is NTM's own. |
+| `prone` | `on` | `off`, `on` | Lying down. Players lie down on the prone key (X). |
+| `gunWeight` | `on` | `off`, `on` | Gun weight. Heavy guns in hand slow a player down a little. |
+| `sprintFireDelay` | `on` | `off`, `on` | Delay after a sprint. A gun needs a moment after a sprint before it fires. Off: it fires at once. |
+| `suppression` | `on` | `off`, `on` | Suppression. Bullets and blasts close by darken a player's screen and muffle the other sounds. |
+| `shockShells` | `on` | `off`, `on` | Shock shells. The electroshock shell shakes the view and the screen of whoever it hits. Off: it only hurts. |
+| `gunOverheat` | `on` | `off`, `on` | Overheating. The barrels of the M2 and the AM180 heat up from long bursts. |
+| `hitKnockback` | `off` | `off`, `on` | Knockback from hits. A gun's hit throws a player back. |
+| `hitTilt` | `on` | `off`, `on` | Tilt from hits. A gun's hit tilts a player's view. |
+| `botSkill` | `regular` | `recruit`, `regular`, `veteran` | Soldiers' aim. How well AI soldiers shoot. |
+| `botGrenades` | `2` | 0 to 8 | Soldiers' grenades. How many frag grenades an AI soldier carries. |
+| `botVoices` | `on` | `off`, `on` | Soldiers' calls. AI soldiers call out to each other. |
+| `aiRaidBots` | `48` | 0 to 1000 | Modpack bots in the world. The most bots of a modpack's groups alive at once in the whole world. Each costs the server more than an ordinary mob. Only in the file. |
+| `aiRaidBotsPlayer` | `24` | 0 to 1000 | Modpack bots on one player. The most of them in the raids on one player. A raid that does not fit waits until there is room for all of it. Only in the file. |
+| `anticheat` | `on` | `off`, `on` | Anti-cheat. The server checks what players' games tell it of their shots. |
+
+<!-- the table's end -->
+
+### Bullets and blocks: your own rules
+
+`config/ntm-gunfeel-bullets.txt`: what bullets do to blocks (breaking, piercing,
+materials) and how hits look and sound. The server's lines decide what happens;
+a player's own file decides how it is drawn. The file's header describes the
+rules.
 
 ## Commands
 
 - `/gunfeel status`: versions and what is turned off.
-- `/gunfeel quality <preset>`: impact-effect quality.
+- `/gunfeel quality <step>`: the quality setting.
 - `/gunfeel hitvolume <0..4>`: loudness of hit sounds.
-- `/gunfeel botrungait <vanilla|tempo|stride>`: AI soldiers' legs on the run.
+- `/gunfeel botrungait <vanilla|tempo|stride>`: AI soldiers' legs on the run,
+  until the game ends.
 - `/gunfeel clearholes`: remove the bullet holes on your screen.
 - `/gunsmoke` (operators): let out smoke clouds, clear them, show how many
   there are.
@@ -656,7 +612,8 @@ attach it to a bug report.
 ## Compatibility
 
 - CrankShaft and Flywheel: model hits work with Flywheel on and off.
-- Iris shader packs: smoke is drawn as slices.
+- Iris shader packs: smoke is laid over the pack's finished picture in its own look, so glass in front of a cloud is
+  seen under the smoke.
 - Punchy! and Punchy! Moves: they leave NTM's guns to this mod.
 
 ## Ports

@@ -202,6 +202,8 @@ final class FrameStand {
         all.add(new Scene("hit", "hbm:gun_g3", XFactory762mm.r762_fmj, l -> zombie(l, 0.5, 9.5), pull(0, 5), new int[] {4, 6, 8, 12, 20, 40}, none,
                 "noon", true));
         overlays(all);
+        QualityFrames.scenes(all);
+        BotFrames.scenes(all);
         //? if >=26 {
         NextFrames.scenes(all, FAULTS);
         //?}
@@ -648,7 +650,7 @@ final class FrameStand {
         puff(level, kind, y, z, 1F);
     }
 
-    private static void cloud(ServerLevel level, SmokeKind kind, double x, double y, double z) {
+    static void cloud(ServerLevel level, SmokeKind kind, double x, double y, double z) {
         if (SmokeClouds.spawn(level, new Vec3(x, y, z), new Vec3(0, 0, 1), kind, 1F) < 0) throw new IllegalStateException("облако не пошло: " + kind.name());
     }
     private static void puff(ServerLevel level, SmokeKind kind, double y, double z, float scale) {
@@ -810,13 +812,13 @@ final class FrameStand {
         return all;
     }
 
-    private static void fire(ServerLevel level, double x, double y, double z) {
+    static void fire(ServerLevel level, double x, double y, double z) {
         var fire = new FireLingeringEntity(level).setArea(3F, 2F).setDuration(1200).setType(FireLingeringEntity.TYPE_DIESEL);
         fire.setPos(x, y, z);
         level.addFreshEntity(fire);
     }
 
-    private static void smoke(ServerLevel level, double x, double y, double z) {
+    static void smoke(ServerLevel level, double x, double y, double z) {
         if (SmokeClouds.spawn(level, new Vec3(x, y, z), new Vec3(0, 0, 1), SmokeKind.SMOKE, 1F) < 0) throw new IllegalStateException("дым не пошёл");
     }
 
@@ -1383,7 +1385,7 @@ final class FrameStand {
         s.before.accept(level);
     }
 
-    private static Item item(String id) {
+    static Item item(String id) {
         //? if >=26 {
         Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(Identifier.parse(id));
         //?} else {
@@ -1436,6 +1438,7 @@ final class FrameStand {
             RadialMenu.close();
             Minecraft.getInstance().options.keyAttack.setDown(false);
             clearClient();
+            if (Quality.now() != Quality.HIGH) QualityFrames.step(Quality.HIGH); // the step a scene before left
             hud = s.hud;
             // a portal and leaves shed particles of their own by a random no seed reaches
             Minecraft.getInstance().options.particles().set(java.util.regex.Pattern.compile("^" + FLAT).matcher(s.name).find() || minimal(s.name)

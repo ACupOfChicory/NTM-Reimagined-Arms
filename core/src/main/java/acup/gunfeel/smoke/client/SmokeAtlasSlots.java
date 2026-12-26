@@ -15,7 +15,7 @@ import acup.gunfeel.smoke.SmokeGrid;
  * The drawn clouds' slots in the smoke atlas, and the texels sent to it: a cloud a slot (a row of tiles, see
  * {@link SmokeAtlasTexels}), the rows of the tiles a cloud is in or has just left sent each tick its grid stepped, the
  * light looked up a layer at a time. The texture is the version's ({@link RenderPort#texture}); so is the choice of
- * the clouds to draw (nearest first, the version's {@code SmokeClient.nearest}) and the world's light ({@link Host}).
+ * the clouds to draw (nearest first, the version's {@code SmokeClient.drawn}) and the world's light ({@link Host}).
  * The client's thread only.
  */
 public final class SmokeAtlasSlots {

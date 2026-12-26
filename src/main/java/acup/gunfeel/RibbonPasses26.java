@@ -28,6 +28,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
@@ -48,7 +50,8 @@ import net.neoforged.neoforge.common.NeoForge;
  * first of the two and leaves the nearest one's depth in the frame.
  *
  * The first pass alone under the vanilla transparency chain and a shader pack (a target of its own for each layer,
- * another frame altogether), and once the second has failed.
+ * another frame altogether), and once the second has failed. With a shader pack the queue's layer is another too
+ * ({@link PackRibbons}).
  */
 public final class RibbonPasses26 {
     static final BindGroupLayout DEPTHS = BindGroupLayout.builder().withSampler("Before").withSampler("Now").build();
@@ -68,6 +71,8 @@ public final class RibbonPasses26 {
     private static boolean broken;
     // this frame: whether the ribbons are kept, those written so far (null: none), whether the first depth is copied
     private static boolean keeping, copied;
+    // this frame: whether the ribbons go through the layer a shader pack knows
+    private static boolean packed;
     private static ByteBufferBuilder bytes;
     private static BufferBuilder kept;
 
@@ -84,7 +89,10 @@ public final class RibbonPasses26 {
 
     /** After the holes on glass and before the smoke, both at AfterWeather too: registered between them (GunFeelMod). */
     public static void register(IEventBus modBus) {
-        modBus.addListener(RegisterRenderPipelinesEvent.class, e -> e.registerPipeline(OVER));
+        modBus.addListener(RegisterRenderPipelinesEvent.class, e -> {
+            e.registerPipeline(OVER);
+            e.registerPipeline(PackRibbons.PIPELINE);
+        });
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, SubmitCustomGeometryEvent.class, e -> begin());
         // before the fire, which is drawn at the same event and writes depth
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, RenderLevelStageEvent.AfterTranslucentFeatures.class, e -> queueDone());
@@ -93,16 +101,26 @@ public final class RibbonPasses26 {
 
     private static void begin() {
         drop();
-        keeping = !broken && on(Minecraft.getInstance().gameRenderer.gameRenderState().useShaderTransparency(),
-                acup.gunfeel.smoke.client.SmokeRender.irisPack());
+        boolean pack = acup.gunfeel.smoke.client.SmokeRender.irisPack();
+        keeping = !broken && on(Minecraft.getInstance().gameRenderer.gameRenderState().useShaderTransparency(), pack);
+        packed = pack && PackRibbons.known();
     }
 
     static boolean on(boolean chain, boolean shaderPack) {
         return !chain && !shaderPack;
     }
 
-    /** ribbons for the game's queue (debug_quads), their vertices kept for the second pass as they are written */
+    /** the layer the ribbons go into the game's queue with, together with {@link #twice} */
+    public static RenderType layer() {
+        return packed ? PackRibbons.type() : RenderTypes.debugQuads();
+    }
+
+    /** ribbons for the game's queue ({@link #layer}), their vertices kept for the second pass as they are written */
     public static SubmitNodeCollector.CustomGeometryRenderer twice(SubmitNodeCollector.CustomGeometryRenderer ribbons) {
+        if (packed) return (pose, vc) -> {
+            VertexConsumer pack = new PackRibbons.Coloured(vc), overSmoke = acup.gunfeel.smoke.client.SmokeLights.ribbons();
+            ribbons.render(pose, overSmoke == null ? pack : new Both(pack, overSmoke));
+        };
         return (pose, vc) -> ribbons.render(pose, keeping ? new Both(vc, kept()) : vc);
     }
 
