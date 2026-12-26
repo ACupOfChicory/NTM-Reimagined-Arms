@@ -63,8 +63,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * <p>After the blasts, the turrets' own hits: a Chekhov's bullet and Jeremy's APFSDS at the head and at the legs, the
  * Tauon and the Maxwell at the agent side-on (their beam meets an arm), and the Fritz's flame and burning. No part's
  * multiplier on them, and a bullet's hit is NTM's own number for it, the head's bonus of NTM's round and all. A player's
- * same bullet still goes by the parts. Last what a player's client says it hit, on a skin's outer layer too
- * (SkinLayerCheck). Exit 1 if something is not so.
+ * same bullet still goes by the parts. Then what a player's client says it hit, on a skin's outer layer too
+ * (SkinLayerCheck), and last the rubber slug (RubberCheck). Exit 1 if something is not so.
  */
 public final class TurretBlastCheck {
     public static final String PROPERTY = "ntmgunfeel.checkTurretBlast";
@@ -104,7 +104,7 @@ public final class TurretBlastCheck {
     private static boolean failed;
     private static int tick, step, hit, fired, hurtAt;
     private static float before, after, lost, real, multiplier, came, wanted;
-    private static boolean side, turretsDone;
+    private static boolean side, turretsDone, skinDone;
 
     private TurretBlastCheck() {
     }
@@ -131,7 +131,8 @@ public final class TurretBlastCheck {
                         if (turretsDone) agent.discard();
                         return;
                     }
-                    if (!SkinLayerCheck.step(level, AT, TurretBlastCheck::judge)) return;
+                    if (!skinDone && !(skinDone = SkinLayerCheck.step(level, AT, TurretBlastCheck::judge))) return;
+                    if (!RubberCheck.step(level, TurretBlastCheck::judge)) return;
                 } catch (Throwable ex) {
                     failed = true;
                     OUT.add("FAIL\tcrashed: " + ex);

@@ -274,7 +274,7 @@ maresleg_broken	g12_shock	0.333	0	0	4
 spas12	g12_shock	0.5	0	0	4	
 autoshotgun	g12_shock	0.333	0	0	4	
 autoshotgun_sexy	g12_shock	0.25	0	0	9	
-# the mod's rubber slug (12 gauge): its hit is 6 HP before armour whatever the gun (RubberSlug), the mult is not used;
+# the mod's rubber slug (12 gauge): its hit is 16 HP before armour whatever the gun (RubberSlug), the mult is not used;
 # tier 3 by its recipe, the gun's when higher (its slug's line)
 maresleg	g12_rubber_slug	1.0	0	0	3	
 autoshotgun	g12_rubber_slug	1.0	0	0	4	

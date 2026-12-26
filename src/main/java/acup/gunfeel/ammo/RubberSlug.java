@@ -12,13 +12,14 @@ import acup.gunfeel.NtmApi;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 
 /**
  * The 12 gauge rubber slug: a less lethal round. A hit does RubberRule.DAMAGE before armour whatever the gun (armour
  * takes its share as of any bullet: the balance's armour, NTM's on mobs), and never takes anyone below RubberRule.FLOOR
- * (RubberServer). It pushes the one hit back along the shot, slows and confuses a player or an AI bot and frightens an
- * undead off (RubberServer). Hardly goes through anything: little damage for the bullet rules' blocks, no piercing.
+ * (RubberServer). It pushes the one hit back along the shot, slows and confuses a player or an AI bot, throws it down by
+ * a leg and breaks off its aim and reload, frightens an undead off and dazes any other mob (RubberServer). Hardly goes through anything: little damage for the bullet rules' blocks, no piercing.
  * Goes where NTM's 12 gauge buckshot goes, as the shock shell.
  */
 public final class RubberSlug {
@@ -27,7 +28,14 @@ public final class RubberSlug {
     /** NTM's damage of the shot times this (the bullet rules' blocks see it; a hit's own is DAMAGE) */
     static final float DAMAGE_MULT = 0.2F;
 
+    /** where the slug under way in the hit met its target (the server's thread), or null */
+    private static Vec3 hitAt;
+
     private RubberSlug() {
+    }
+
+    static Vec3 hitAt() {
+        return hitAt;
     }
 
     public static void register(IEventBus modBus) {
@@ -67,7 +75,13 @@ public final class RubberSlug {
             if (target == null) return;
             boolean landed = target.getHealth() + target.getAbsorptionAmount() < before
                     || (target.getHealth() <= RubberRule.FLOOR + 1e-3F && !target.isBlocking() && !target.isInvulnerable());
-            if (landed) RubberServer.hit(bullet, target);
+            if (!landed) return;
+            hitAt = hit.getLocation();
+            try {
+                RubberServer.hit(bullet, target);
+            } finally {
+                hitAt = null;
+            }
         };
         int mags = NewAmmo.addTo(config, g -> true, accepted -> accepted.contains(XFactory12ga.g12));
         DebugLog.LOGGER.info("The 12 gauge rubber slug: config {}, in {} magazines", config.id, mags);

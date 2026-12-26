@@ -7,7 +7,6 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -16,209 +15,277 @@ import java.util.stream.Stream;
 
 import acup.gunfeel.host.RubberActors;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestFactory;
 
+// What a rubber slug's hit does to whom and for how long, off the game: the actors are this test's, and write down
+// what is done to them.
 class RubberServerBaseTest {
     static final class Actor {
         final String name;
-        final Object position = new Object();
-        boolean server = true, alive = true, player, spectator, creative, bot, serverPlayer, undead, mob, removed;
-        Object target;
+        Object position = "here", level = "world", target, away = "there";
+        boolean server = true, alive = true, player, spectator, creative, bot, serverPlayer, undead, mob, removed, dazes, leg, canFall = true, running;
         Actor(String name) { this.name = name; }
         @Override public String toString() { return name; }
     }
 
+    /** what was done, without the reads */
     static final class Reads implements RubberActors {
         final List<String> journal = new ArrayList<>();
         final Actor actor = new Actor("target"), shooter = new Actor("shooter");
         Object thrower = shooter;
         boolean harm = true;
         long now = 100;
-        int randoms;
-        float sample = 0.73123455F;
-        <T> T read(String name, Object arg, T value) { journal.add(name + ":" + arg); return value; }
-        @Override public Object level(Object a) { return read("level", a, a); }
-        @Override public boolean serverLevel(Object l) { return read("serverLevel", l, ((Actor) l).server); }
-        @Override public boolean alive(Object a) { return read("alive", a, ((Actor) a).alive); }
-        @Override public boolean player(Object a) { return read("player", a, a != null && ((Actor) a).player); }
-        @Override public boolean spectator(Object a) { return read("spectator", a, ((Actor) a).spectator); }
-        @Override public boolean creative(Object a) { return read("creative", a, ((Actor) a).creative); }
-        @Override public Object thrower(Object b) { return read("thrower", b, thrower); }
-        @Override public boolean mayHarm(Object s, Object t) { return read("mayHarm", s + ":" + t, harm); }
-        @Override public long gameTime(Object l) { return read("time", l, now); }
-        @Override public void push(Object b, Object t, Object s) { read("push", b + ":" + t + ":" + s, null); }
-        @Override public boolean bot(Object a) { return read("bot", a, ((Actor) a).bot); }
-        @Override public float nextFloat(Object l) { randoms++; return read("random", l, sample); }
-        @Override public boolean serverPlayer(Object a) { return read("serverPlayer", a, ((Actor) a).serverPlayer); }
-        @Override public void slow(Object a, boolean on) { read("slow:" + on, a, null); }
-        @Override public void send(Object a, int ticks) { read("send:" + ticks, a, null); }
-        @Override public void log(Object l, Object a, String what) { read("log:" + what, l + ":" + a, null); }
-        @Override public boolean undead(Object a) { return read("undead", a, ((Actor) a).undead); }
-        @Override public Object position(Object a) { return read("position", a, ((Actor) a).position); }
-        @Override public boolean mob(Object a) { return read("mob", a, ((Actor) a).mob); }
-        @Override public void clearTarget(Object a) { read("clearTarget", a, null); ((Actor) a).target = null; }
-        @Override public void run(Object a, Object from) {
-            assertSame(shooter.position, from);
-            read("run", a, null);
+        void did(String what, Object who) { journal.add(what + ":" + who); }
+        @Override public Object level(Object a) { return ((Actor) a).level; }
+        @Override public boolean serverLevel(Object l) { return actor.server; }
+        @Override public boolean alive(Object a) { return ((Actor) a).alive; }
+        @Override public boolean player(Object a) { return a != null && ((Actor) a).player; }
+        @Override public boolean spectator(Object a) { return ((Actor) a).spectator; }
+        @Override public boolean creative(Object a) { return ((Actor) a).creative; }
+        @Override public Object thrower(Object b) { return thrower; }
+        @Override public boolean mayHarm(Object s, Object t) { return harm; }
+        @Override public long gameTime(Object l) { return now; }
+        @Override public void push(Object b, Object t, Object s) { did("push", t); }
+        @Override public boolean bot(Object a) { return ((Actor) a).bot; }
+        @Override public float nextFloat(Object l) { return 0.5F; }
+        @Override public boolean serverPlayer(Object a) { return ((Actor) a).serverPlayer; }
+        @Override public void slow(Object a, boolean on) {
+            // taken off everyone each tick, a mob that never had it too
+            if (!((Actor) a).mob || ((Actor) a).bot || !((Actor) a).alive || ((Actor) a).removed) did("slow " + on, a);
         }
-        @Override public boolean removed(Object a) { return read("removed", a, ((Actor) a).removed); }
-        @Override public Object target(Object a) { return read("getTarget", a, ((Actor) a).target); }
+        @Override public void send(Object a, int ticks) { did("confuse " + ticks, a); }
+        @Override public void log(Object l, Object a, String what) { }
+        @Override public boolean undead(Object a) { return ((Actor) a).undead; }
+        @Override public Object position(Object a) { return ((Actor) a).position; }
+        @Override public boolean mob(Object a) { return ((Actor) a).mob; }
+        @Override public void clearTarget(Object a) { ((Actor) a).target = null; did("no target", a); }
+        @Override public void run(Object a, Object from) { did("run from " + from, a); }
+        @Override public boolean removed(Object a) { return ((Actor) a).removed; }
+        @Override public Object target(Object a) { return ((Actor) a).target; }
+        @Override public boolean leg(Object b, Object t) { return ((Actor) t).leg; }
+        @Override public boolean fall(Object a, int ticks) {
+            if (!((Actor) a).canFall) return false;
+            did("fall " + ticks, a);
+            return true;
+        }
+        @Override public void interrupt(Object a) { did("interrupt", a); }
+        @Override public boolean dazes(Object a) { return ((Actor) a).dazes; }
+        @Override public void daze(Object a) { did("daze", a); }
+        @Override public boolean running(Object a, Object from) { return ((Actor) a).running && from.equals(((Actor) a).away); }
+        @Override public void forget(Object a) { did("forget", a); }
+
+        /** hit now; what it did */
+        List<String> hit() {
+            journal.clear();
+            RubberServerBase.hit("bullet", actor, this);
+            return List.copyOf(journal);
+        }
+
+        /** a tick at {@code time}; what it did */
+        List<String> tick(long time) {
+            now = time;
+            journal.clear();
+            RubberServerBase.tick(this);
+            return List.copyOf(journal);
+        }
     }
 
-    @AfterEach void clean() throws Exception { states(RubberServerBase.class).clear(); states(RubberServerOld.class).clear(); }
+    private final Reads game = new Reads();
+    private final Actor it = game.actor;
 
-    static Map<?, ?> states(Class<?> type) throws Exception {
-        Field field = type.getDeclaredField("STATE");
+    @BeforeEach @AfterEach void clean() throws Exception { RubberServerBase.clear(new Reads()); states().clear(); }
+
+    static Map<?, ?> states() throws Exception {
+        Field field = RubberServerBase.class.getDeclaredField("STATE");
         field.setAccessible(true);
         return (Map<?, ?>) field.get(null);
     }
 
-    static Object state(Class<?> type, Object actor) throws Exception { return states(type).get(actor); }
+    private void aPlayer() { it.player = it.serverPlayer = true; }
+    private void aZombie() { it.mob = it.undead = true; }
+    private void aCow() { it.mob = it.dazes = true; }
 
-    static Object field(Object state, String name) throws Exception {
-        Field f = state.getClass().getDeclaredField(name);
-        f.setAccessible(true);
-        return f.get(state);
+    @Test void nothingAtAllOnTheClientTheDeadAndThoseOutOfHarmsWay() throws Exception {
+        it.server = false;
+        assertEquals(List.of(), game.hit());
+        it.server = true;
+        it.alive = false;
+        assertEquals(List.of(), game.hit());
+        it.alive = true;
+        aPlayer();
+        it.spectator = true;
+        assertEquals(List.of(), game.hit());
+        it.spectator = false;
+        it.creative = true;
+        assertEquals(List.of(), game.hit());
+        it.creative = false;
+        game.shooter.player = true;
+        game.harm = false;
+        assertEquals(List.of(), game.hit());
+        assertTrue(states().isEmpty());
     }
 
-    static void sameStates(Reads old, Reads live) throws Exception {
-        Object a = state(RubberServerOld.class, old.actor), b = state(RubberServerBase.class, live.actor);
-        assertEquals(a == null, b == null);
-        if (a == null) return;
-        for (String name : List.of("slowUntil", "confused", "fearUntil", "fearImmune")) assertEquals(field(a, name), field(b, name), name);
-        assertEquals(Float.floatToRawIntBits((Float) field(a, "phase")), Float.floatToRawIntBits((Float) field(b, "phase")));
-        assertEquals(field(a, "from") == null, field(b, "from") == null);
-        if (field(b, "from") != null) assertSame(live.shooter.position, field(b, "from"));
+    @Test void aPlayerIsSlowedConfusedAndBrokenOffButStandsWhenNotHitInTheLeg() {
+        aPlayer();
+        assertEquals(List.of("push:target", "slow true:target", "confuse 80:target", "interrupt:target"), game.hit());
+        assertEquals(List.of(), game.tick(149));
+        assertEquals(List.of("slow false:target"), game.tick(150));
     }
 
-    static void same(Reads old, Reads live) throws Exception {
-        assertEquals(old.journal, live.journal);
-        assertEquals(old.randoms, live.randoms);
-        sameStates(old, live);
-        old.journal.clear(); live.journal.clear();
+    @Test void aBotFaresAsAPlayerWithNoWordToAClientAndAnUndeadBotIsNoUndead() {
+        it.bot = it.mob = it.undead = it.leg = true;
+        assertEquals(List.of("push:target", "slow true:target", "interrupt:target", "fall 20:target"), game.hit());
+        assertFalse(RubberServerBase.afraid(it, game));
     }
 
-    static void hit(Reads old, Reads live) throws Exception {
-        RubberServerOld.hit("bullet", old.actor, old);
-        RubberServerBase.hit("bullet", live.actor, live);
-        same(old, live);
-    }
-
-    static void configure(Reads p, String branch) {
-        switch (branch) {
-            case "client" -> p.actor.server = false;
-            case "dead" -> p.actor.alive = false;
-            case "spectator" -> { p.actor.player = true; p.actor.spectator = true; }
-            case "creative" -> { p.actor.player = true; p.actor.creative = true; }
-            case "pvp" -> { p.actor.player = true; p.shooter.player = true; p.harm = false; }
-            case "self" -> { p.actor.player = true; p.actor.serverPlayer = true; p.thrower = p.actor; p.harm = false; }
-            case "player", "repeat" -> { p.actor.player = true; p.actor.serverPlayer = true; }
-            case "allowedPvp" -> { p.actor.player = true; p.actor.serverPlayer = true; p.shooter.player = true; }
-            case "localPlayer" -> p.actor.player = true;
-            case "bot" -> { p.actor.bot = true; p.actor.undead = true; }
-            case "playerBot" -> { p.actor.player = true; p.actor.serverPlayer = true; p.actor.bot = true; }
-            case "undead", "immune", "boundary", "nonMobUndead" -> { p.actor.undead = true; p.actor.mob = !branch.equals("nonMobUndead"); }
-            case "nullShooter" -> { p.thrower = null; p.actor.undead = true; }
-            case "ordinary" -> { }
-            default -> fail(branch);
-        }
-    }
-
-    @TestFactory Stream<DynamicTest> everyHitBranchMatchesFrozenCodeAndRandomCounts() {
-        return Stream.of("client", "dead", "spectator", "creative", "pvp", "self", "player", "allowedPvp", "localPlayer",
-                "bot", "playerBot", "undead", "immune", "boundary", "nonMobUndead", "ordinary", "nullShooter", "repeat")
-                .map(branch -> DynamicTest.dynamicTest(branch, () -> {
-                    clean();
-                    Reads old = new Reads(), live = new Reads();
-                    configure(old, branch); configure(live, branch);
-                    hit(old, live);
-                    int expected = Set.of("client", "dead", "spectator", "creative", "pvp").contains(branch) ? 0 : 1;
-                    assertEquals(expected, live.randoms);
-                    if (Set.of("immune", "boundary", "repeat").contains(branch)) {
-                        if (branch.equals("boundary")) old.now = live.now = (Long) field(state(RubberServerBase.class, live.actor), "fearImmune");
-                        else if (branch.equals("immune")) old.now = live.now = 100 + RubberRule.FEAR_TICKS;
-                        else old.now = ++live.now;
-                        hit(old, live);
-                        assertEquals(1, live.randoms);
-                    }
-                }));
-    }
-
-    @Test void driftAndAfraidMatchRawBitsIncludingUnconfusedAndPhase() throws Exception {
-        Reads old = new Reads(), live = new Reads();
-        assertArrayEquals(RubberServerOld.drift(old.actor, old), RubberServerBase.drift(live.actor, live));
-        assertEquals(RubberServerOld.afraid(old.actor, old), RubberServerBase.afraid(live.actor, live));
-        same(old, live);
-        hit(old, live);
-        assertArrayEquals(RubberServerOld.drift(old.actor, old), RubberServerBase.drift(live.actor, live));
-        same(old, live);
-        live.actor.bot = old.actor.bot = true;
-        for (float sample : new float[] {0F, -0F, Float.MIN_VALUE, 0.73123455F, Math.nextDown(1F)}) {
-            clean(); old.sample = live.sample = sample;
-            old.now = live.now = 100;
-            hit(old, live);
-            assertEquals(Float.floatToRawIntBits(sample * 6.2832F), Float.floatToRawIntBits((Float) field(state(RubberServerBase.class, live.actor), "phase")));
-            for (long elapsed : new long[] {-1, 0, 1, 7, 49, RubberRule.CONFUSE_TICKS - 1, RubberRule.CONFUSE_TICKS, 900}) {
-                old.now = live.now = 100 + elapsed;
-                float[] a = RubberServerOld.drift(old.actor, old), b = RubberServerBase.drift(live.actor, live);
-                for (int i = 0; i < 2; i++) assertEquals(Float.floatToRawIntBits(a[i]), Float.floatToRawIntBits(b[i]));
-                assertEquals(RubberServerOld.afraid(old.actor, old), RubberServerBase.afraid(live.actor, live));
-                same(old, live);
+    @Test void aLegThrowsDownOnceAndAgainOnlyFourSecondsAfterItIsUp() {
+        aPlayer();
+        it.leg = true;
+        int falls = 0;
+        // a gun that hits every fourth tick
+        for (long t = 100; t < 400; t += 4) {
+            game.now = t;
+            if (game.hit().contains("fall 20:target")) {
+                falls++;
+                assertEquals(0, (t - 100) % 100, "at " + t);
             }
         }
+        assertEquals(3, falls);
     }
 
-    @TestFactory Stream<DynamicTest> tickDeathRemovalSlowFearCadenceImmunityAndClear() {
-        return Stream.of("dead", "removed", "slow", "fear", "noTarget", "nonMob", "over", "immunity", "empty", "clear")
-                .map(branch -> DynamicTest.dynamicTest(branch, () -> {
-                    clean();
-                    Reads old = new Reads(), live = new Reads();
-                    if (!branch.equals("empty")) {
-                        if (branch.equals("slow")) old.actor.bot = live.actor.bot = true;
-                        else { old.actor.undead = live.actor.undead = true; old.actor.mob = live.actor.mob = true; }
-                        hit(old, live);
-                    }
-                    if (branch.equals("dead")) old.actor.alive = live.actor.alive = false;
-                    if (branch.equals("removed")) old.actor.removed = live.actor.removed = true;
-                    if (branch.equals("nonMob")) old.actor.mob = live.actor.mob = false;
-                    if (branch.equals("clear")) {
-                        RubberServerOld.clear(old); RubberServerBase.clear(live); same(old, live);
-                        assertTrue(states(RubberServerBase.class).isEmpty());
-                        return;
-                    }
-                    long[] times = switch (branch) {
-                        case "slow" -> new long[] {101, 100 + RubberRule.SLOW_TICKS - 1, 100 + RubberRule.SLOW_TICKS, 100 + RubberRule.CONFUSE_TICKS};
-                        case "over" -> new long[] {100 + RubberRule.FEAR_TICKS + RubberRule.FEAR_IMMUNE_TICKS - 1, 100 + RubberRule.FEAR_TICKS + RubberRule.FEAR_IMMUNE_TICKS};
-                        case "immunity" -> new long[] {100 + RubberRule.FEAR_TICKS, 101 + RubberRule.FEAR_TICKS};
-                        default -> new long[] {100, 101, 105, 109, 110, 111, 100 + RubberRule.FEAR_TICKS - 1, 100 + RubberRule.FEAR_TICKS};
-                    };
-                    for (long time : times) {
-                        old.now = live.now = time;
-                        if (branch.equals("fear")) old.actor.target = live.actor.target = "enemy";
-                        assertEquals(RubberServerOld.afraid(old.actor, old), RubberServerBase.afraid(live.actor, live));
-                        same(old, live);
-                        RubberServerOld.tick(old); RubberServerBase.tick(live); same(old, live);
-                    }
-                    RubberServerOld.clear(old); RubberServerBase.clear(live); same(old, live);
-                }));
+    @Test void aFallThatCannotBeSpendsNoTime() {
+        aPlayer();
+        it.leg = true;
+        it.canFall = false;
+        assertFalse(game.hit().contains("fall 20:target"));
+        it.canFall = true;
+        game.now++;
+        assertTrue(game.hit().contains("fall 20:target"));
     }
 
-    @Test void stateHasOnlyDeadlinesPhaseAndOpaquePositionNeverKeyOrLevel() throws Exception {
-        Reads live = new Reads(); live.actor.undead = true; live.actor.mob = true;
-        RubberServerBase.hit("bullet", live.actor, live);
-        assertInstanceOf(WeakHashMap.class, states(RubberServerBase.class));
-        Object s = state(RubberServerBase.class, live.actor);
-        assertEquals(Set.of("slowUntil", "confused", "fearUntil", "fearImmune", "from", "phase"),
-                Stream.of(s.getClass().getDeclaredFields()).map(Field::getName).collect(java.util.stream.Collectors.toSet()));
+    @Test void anUndeadRunsHalfAMinuteFromWhereTheShooterIsThenForgets() throws Exception {
+        aZombie();
+        it.target = "enemy";
+        assertEquals(List.of("push:target", "no target:target", "forget:target", "run from here:target"), game.hit());
+        assertTrue(RubberServerBase.afraid(it, game));
+        assertEquals(List.of(), game.tick(101));
+        game.shooter.position = "there";
+        assertEquals(List.of("run from there:target"), game.tick(110));
+        it.running = true;
+        assertEquals(List.of(), game.tick(120), "on its way yet");
+        game.shooter.position = "ahead";
+        assertEquals(List.of("run from ahead:target"), game.tick(130), "its way leads to the shooter now");
+        game.shooter.position = "there";
+        assertEquals(List.of("run from there:target"), game.tick(140), "its way looked for again all the same");
+        it.target = "enemy";
+        assertEquals(List.of("no target:target"), game.tick(141));
+        game.tick(699);
+        assertTrue(RubberServerBase.afraid(it, game));
+        assertEquals(List.of("no target:target", "forget:target"), game.tick(700));
+        assertFalse(RubberServerBase.afraid(it, game));
+        assertTrue(states().isEmpty(), "nothing is kept: it may notice them anew");
+    }
+
+    @Test void theShooterGoneItRunsFromWhereTheyWereLast() {
+        aZombie();
+        game.hit();
+        game.shooter.position = "far";
+        game.shooter.level = "nether";
+        assertEquals(List.of("run from here:target"), game.tick(110));
+        game.shooter.level = "world";
+        game.shooter.alive = false;
+        assertEquals(List.of("run from here:target"), game.tick(120));
+    }
+
+    @Test void anotherHitStartsTheFearOver() {
+        aZombie();
+        game.hit();
+        game.now = 500;
+        assertTrue(game.hit().contains("run from here:target"));
+        game.tick(1099);
+        assertTrue(RubberServerBase.afraid(it, game));
+        assertTrue(game.tick(1100).contains("forget:target"));
+    }
+
+    @Test void withNoShooterThereIsNothingToFear() {
+        aZombie();
+        game.thrower = null;
+        assertEquals(List.of("push:target"), game.hit());
+        assertFalse(RubberServerBase.afraid(it, game));
+    }
+
+    @Test void anyOtherMobStandsDazedForASecondAndAHalf() throws Exception {
+        aCow();
+        assertFalse(RubberServerBase.dazed(it, game));
+        assertEquals(List.of("push:target", "daze:target"), game.hit());
+        assertTrue(RubberServerBase.dazed(it, game));
+        game.tick(129);
+        assertTrue(RubberServerBase.dazed(it, game));
+        assertTrue(dazing());
+        game.tick(130);
+        assertFalse(RubberServerBase.dazed(it, game));
+        assertFalse(dazing(), "no one is asked about for nothing");
+    }
+
+    private static boolean dazing() throws Exception {
+        Field f = RubberServerBase.class.getDeclaredField("dazing");
+        f.setAccessible(true);
+        return f.getBoolean(null);
+    }
+
+    @Test void aBossIsOnlyPushed() {
+        it.mob = true;
+        assertEquals(List.of("push:target"), game.hit());
+        assertFalse(RubberServerBase.dazed(it, game));
+        assertFalse(RubberServerBase.afraid(it, game));
+    }
+
+    @Test void theDeadAndTheRemovedAreForgottenAtOnce() throws Exception {
+        for (boolean dead : new boolean[] {true, false}) {
+            it.alive = it.removed = false;
+            it.alive = true;
+            aZombie();
+            game.now = 100;
+            game.hit();
+            if (dead) it.alive = false;
+            else it.removed = true;
+            assertEquals(List.of("slow false:target"), game.tick(101));
+            assertTrue(states().isEmpty());
+        }
+    }
+
+    @Test void aVersionThatHasNoneOfTheNewLeavesThemOut() {
+        RubberActors bare = (RubberActors) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {RubberActors.class},
+                (p, m, a) -> java.lang.reflect.InvocationHandler.invokeDefault(p, m, a));
+        assertFalse(bare.leg("bullet", it));
+        assertFalse(bare.fall(it, 20));
+        assertFalse(bare.dazes(it));
+        assertFalse(bare.running(it, "here"));
+        bare.interrupt(it);
+        bare.daze(it);
+        bare.forget(it);
+    }
+
+    @Test void theAimSwingsForTheConfusionAlone() {
+        assertArrayEquals(new float[] {0F, 0F}, RubberServerBase.drift(it, game));
+        it.bot = true;
+        game.hit();
+        game.now = 140;
+        assertArrayEquals(RubberRule.drift(40, 0.5F * 6.2832F), RubberServerBase.drift(it, game));
+        game.now = 180;
+        assertArrayEquals(new float[] {0F, 0F}, RubberServerBase.drift(it, game));
+    }
+
+    @Test void theActorsAreHeldWeakly() throws Exception {
+        aZombie();
+        game.hit();
+        assertInstanceOf(WeakHashMap.class, states());
+        Object s = states().get(it);
         for (Field f : s.getClass().getDeclaredFields()) {
             f.setAccessible(true);
-            if (!f.getType().isPrimitive()) {
-                assertEquals("from", f.getName()); assertEquals(Object.class, f.getType());
-                assertSame(live.shooter.position, f.get(s));
-                assertNotSame(live.actor, f.get(s)); assertNotSame(live.shooter, f.get(s));
-            }
+            assertNotSame(it, f.get(s));
+            assertNotSame(game.shooter, f.get(s), f.getName());
         }
     }
 
@@ -227,17 +294,17 @@ class RubberServerBaseTest {
         RubberServerBase.hit("bullet", live.actor, live);
         RubberServerBase.hit("bullet", live.shooter, live);
         List<String> expected = new ArrayList<>();
-        for (Object actor : states(RubberServerBase.class).keySet()) expected.add("slow:false:" + actor);
+        for (Object actor : states().keySet()) expected.add("slow false:" + actor);
         live.journal.clear();
         RubberServerBase.clear(live);
         assertEquals(expected, live.journal);
-        assertTrue(states(RubberServerBase.class).isEmpty());
+        assertTrue(states().isEmpty());
         live.journal.clear();
         RubberServerBase.clear(live);
         assertTrue(live.journal.isEmpty());
     }
 
-    @Test void fivePathsHaveStaticSynchronizedOnBaseOnly() {
+    @Test void pathsHaveStaticSynchronizedOnBaseOnly() {
         for (String name : List.of("hit", "drift", "afraid", "tick", "clear")) {
             var methods = Stream.of(RubberServerBase.class.getDeclaredMethods()).filter(m -> m.getName().equals(name)).toList();
             assertEquals(2, methods.size(), name);

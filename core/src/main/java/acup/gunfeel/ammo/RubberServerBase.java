@@ -1,5 +1,6 @@
 package acup.gunfeel.ammo;
 
+import java.lang.ref.WeakReference;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -18,14 +19,20 @@ public class RubberServerBase {
     public static synchronized void hit(Object bullet, Object target) { hit(bullet, target, ActorsPort.ACTORS); }
     public static synchronized float[] drift(Object bot) { return drift(bot, ActorsPort.ACTORS); }
     public static synchronized boolean afraid(Object actor) { return afraid(actor, ActorsPort.ACTORS); }
+    /** Whether the actor (the server's) stands dazed now: asked of every one alive every tick. */
+    public static boolean dazed(Object actor) { return dazing && dazed(actor, ActorsPort.ACTORS); }
     public static synchronized void tick() { tick(ActorsPort.ACTORS); }
     public static synchronized void clear() { clear(ActorsPort.ACTORS); }
     /** Whether the actor takes fright: an undead, not a boss. */
     public static boolean undead(Object actor) { return ActorsPort.ACTORS.undead(actor); }
 
-    /** game ticks: until when slowed, when the confusion began (MIN_VALUE: none), the fear's end and its immunity's, whom it runs from */
+    /**
+     * game ticks: until when slowed, when the confusion began (MIN_VALUE: none), the ends of the fear, of the daze and
+     * of the time it cannot be thrown down again; whom it runs from, and where that one was last
+     */
     private static final class State {
-        long slowUntil = Long.MIN_VALUE, confused = Long.MIN_VALUE, fearUntil = Long.MIN_VALUE, fearImmune = Long.MIN_VALUE;
+        long slowUntil = Long.MIN_VALUE, confused = Long.MIN_VALUE, fearUntil = Long.MIN_VALUE, dazedUntil = Long.MIN_VALUE, downImmune = Long.MIN_VALUE;
+        WeakReference<Object> shooter;
         Object from;
         final float phase;
 
@@ -34,11 +41,13 @@ public class RubberServerBase {
         }
 
         boolean over(long now) {
-            return now >= slowUntil && now >= confused + RubberRule.CONFUSE_TICKS && now >= fearImmune;
+            return now >= slowUntil && now >= confused + RubberRule.CONFUSE_TICKS && now >= fearUntil && now >= dazedUntil && now >= downImmune;
         }
     }
 
     private static final Map<Object, State> STATE = new WeakHashMap<>();
+    /** someone is dazed, or was a tick ago */
+    private static volatile boolean dazing;
 
     // ---------------------------------------------------------------- a hit
 
@@ -61,15 +70,32 @@ public class RubberServerBase {
             s.confused = now;
             actors.slow(target, true);
             if (actors.serverPlayer(target)) actors.send(target, RubberRule.CONFUSE_TICKS);
+            actors.interrupt(target);
             actors.log(level, target, "confuse");
-        } else if (!bot && shooter != null && actors.undead(target) && now >= s.fearImmune) {
+            // a gun quicker than the fall does not hold it on the ground: only a fall that came to be starts the time without one
+            if (now >= s.downImmune && actors.leg(bullet, target) && actors.fall(target, RubberRule.DOWN_TICKS)) {
+                s.downImmune = now + RubberRule.DOWN_TICKS + RubberRule.DOWN_IMMUNE_TICKS;
+                actors.log(level, target, "fall");
+            }
+        } else if (actors.undead(target)) {
+            if (shooter == null) return;
             s.fearUntil = now + RubberRule.FEAR_TICKS;
-            s.fearImmune = s.fearUntil + RubberRule.FEAR_IMMUNE_TICKS;
+            s.shooter = new WeakReference<>(shooter);
             s.from = actors.position(shooter);
-            if (actors.mob(target)) actors.clearTarget(target);
+            forget(target, actors);
             actors.run(target, s.from);
             actors.log(level, target, "fear");
+        } else if (actors.dazes(target)) {
+            s.dazedUntil = now + RubberRule.DAZE_TICKS;
+            dazing = true;
+            actors.daze(target);
+            actors.log(level, target, "daze");
         }
+    }
+
+    private static void forget(Object mob, RubberActors actors) {
+        if (actors.mob(mob)) actors.clearTarget(mob);
+        actors.forget(mob);
     }
 
     // ---------------------------------------------------------------- an AI bot's aim, a mob's target
@@ -87,10 +113,20 @@ public class RubberServerBase {
         return s != null && actors.gameTime(actors.level(e)) < s.fearUntil;
     }
 
+    /** whether {@code e} is dazed now */
+    static synchronized boolean dazed(Object e, RubberActors actors) {
+        State s = STATE.get(e);
+        return s != null && s.dazedUntil != Long.MIN_VALUE && actors.gameTime(actors.level(e)) < s.dazedUntil;
+    }
+
     // ---------------------------------------------------------------- each tick
 
     static synchronized void tick(RubberActors actors) {
-        if (STATE.isEmpty()) return;
+        if (STATE.isEmpty()) {
+            dazing = false;
+            return;
+        }
+        boolean dazed = false;
         for (Iterator<Map.Entry<Object, State>> it = STATE.entrySet().iterator(); it.hasNext();) {
             var en = it.next();
             Object e = en.getKey();
@@ -104,16 +140,32 @@ public class RubberServerBase {
             if (now >= s.slowUntil) actors.slow(e, false);
             if (now < s.fearUntil) {
                 if (actors.mob(e) && actors.target(e) != null) actors.clearTarget(e);
-                if ((s.fearUntil - now) % 10 == 0) actors.run(e, s.from);
+                long left = s.fearUntil - now;
+                if (left % RubberRule.REPATH == 0) {
+                    // from where the shooter is now, while it is in this world
+                    Object shooter = s.shooter.get();
+                    if (shooter != null && actors.alive(shooter) && !actors.removed(shooter) && actors.level(shooter) == actors.level(e))
+                        s.from = actors.position(shooter);
+                    if (left % RubberRule.REPATH_LONG == 0 || !actors.running(e, s.from)) actors.run(e, s.from);
+                }
+            } else if (s.fearUntil != Long.MIN_VALUE) {
+                s.fearUntil = Long.MIN_VALUE;
+                s.shooter = null;
+                s.from = null;
+                forget(e, actors);
+                actors.log(actors.level(e), e, "forget");
             }
+            if (now < s.dazedUntil) dazed = true;
             if (s.over(now)) it.remove();
         }
+        dazing = dazed;
     }
 
-    /** the stand: no one slowed, confused or frightened */
+    /** the stand: no one slowed, confused, dazed or frightened */
     static synchronized void clear(RubberActors actors) {
         for (Object e : STATE.keySet()) actors.slow(e, false);
         STATE.clear();
+        dazing = false;
     }
 
 }

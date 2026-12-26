@@ -5,7 +5,7 @@
 // server keys prone and proneWithoutGun (Prone); a TaCZ gun is any NTM gun, and a creature that is not a player
 // (TaCZ's data.currentGunItem) does not lie down; the protected field jumping is read through an accessor (on the
 // server it is never set for a player, so there only the client's own check gets a jumping player up); shooter() is
-// added.
+// added; so is knockDown (a rubber slug's fall: it lies for its ticks whatever the player asks).
 package acup.gunfeel.tacz;
 
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
@@ -20,6 +20,8 @@ import net.minecraft.world.item.ItemStack;
 public class LivingEntityCrawl {
     private final LivingEntity shooter;
     private boolean isCrawling = false;
+    // ticks left of a fall
+    private int down;
 
     public LivingEntityCrawl(LivingEntity shooter) {
         this.shooter = shooter;
@@ -33,7 +35,38 @@ public class LivingEntityCrawl {
         return isCrawling;
     }
 
+    /**
+     * Thrown down for the ticks, in the air of the push too and with the prone key off or no gun in hand; false: it lies
+     * already, or cannot fall now.
+     */
+    public boolean knockDown(int ticks) {
+        if (isCrawling || !falls()) {
+            return false;
+        }
+        down = ticks;
+        setCrawling(true);
+        return true;
+    }
+
+    public boolean down() {
+        return down > 0;
+    }
+
+    private boolean falls() {
+        return shooter.isAlive() && !shooter.isSpectator() && !shooter.isPassenger() && !shooter.isInWater()
+                && !shooter.isSleeping() && !shooter.isFallFlying() && !shooter.isAutoSpinAttack();
+    }
+
+    /** up whatever holds it down */
+    public void stand() {
+        down = 0;
+        setCrawling(false);
+    }
+
     public void crawl(boolean isCrawl) {
+        if (down > 0) {
+            return;
+        }
         setCrawling(isCrawl && canCrawl());
     }
 
@@ -42,6 +75,13 @@ public class LivingEntityCrawl {
             return;
         }
         boolean poseChanged = shooter instanceof Player player && player.getForcedPose() != Pose.SWIMMING;
+        if (down > 0) {
+            // the fall over, up at once
+            if (--down == 0 || poseChanged || !falls()) {
+                stand();
+            }
+            return;
+        }
         if (poseChanged || !canCrawl()) {
             setCrawling(false);
         }

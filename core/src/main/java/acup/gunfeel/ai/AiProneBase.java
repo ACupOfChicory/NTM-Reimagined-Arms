@@ -48,6 +48,7 @@ public class AiProneBase {
 
     private final Body mob;
     private final BooleanSupplier proneOn;
+    private final java.util.function.BiConsumer<Body, Byte> control;
     private boolean want;
     private long changed = Long.MIN_VALUE / 2;
     private final LongArrayFIFOQueue misses = new LongArrayFIFOQueue();
@@ -56,11 +57,20 @@ public class AiProneBase {
     private @Nullable Body missBy;
     private boolean newMiss, under;
     private long pinnedUntil = Long.MIN_VALUE;
+    /** ticks left of a fall; it lies by a fall, not by its mind */
+    private int down;
+    private boolean fell;
     /** for the stands: shortLies, up within MIN_LIE of going down, not sent running; briefLies, down less than BRIEF */
     public int downs, nearMisses, shortLies, briefLies;
     static final int BRIEF = 40;
 
     protected AiProneBase(Body mob, BooleanSupplier proneOn) {
+        this(mob, proneOn, CONTROL::stance);
+    }
+
+    /** {@code control}: sets the mob's stance */
+    AiProneBase(Body mob, BooleanSupplier proneOn, java.util.function.BiConsumer<Body, Byte> control) {
+        this.control = control;
         this.mob = mob;
         this.proneOn = proneOn;
     }
@@ -95,6 +105,20 @@ public class AiProneBase {
     }
 
     /**
+     * Thrown down for {@code ticks}, on the ground or lifted off it by the hit, whatever its mind wants and with the
+     * prone key off: then it gets up at once, unless its mind wants to lie. False: it lies already, or cannot fall.
+     */
+    public boolean knockDown(int ticks) {
+        if (lying() || !falls()) return false;
+        down = ticks;
+        return true;
+    }
+
+    private boolean falls() {
+        return mob.alive() && !mob.passenger() && !mob.inWater() && !mob.sleeping();
+    }
+
+    /**
      * Lies down if the mind asked this tick and it may, else gets up where there is room, but not within MIN_LIE of
      * going down unless the mind sends it running; then the speed (crawling, running low past low cover: AiStoop; a
      * slide's or a roll's, AiDash.share).
@@ -103,16 +127,25 @@ public class AiProneBase {
         // not down in the middle of a slide or a roll: it is crouched for it (pose-contract §4)
         if (dash.on(tick)) want = false;
         // down BRIEF ticks at least whatever the mind wants (it crawls meanwhile), MIN_LIE unless sent running
-        boolean hold = lying() && (tick - changed < BRIEF || tick - changed < MIN_LIE && !mover.wantsRun());
+        boolean hold = lying() && !fell && (tick - changed < BRIEF || tick - changed < MIN_LIE && !mover.wantsRun());
         // a fresh lie holds while a hit lifts it off the ground a moment
         boolean lie = want && may(mob, proneOn.getAsBoolean()) || hold && mob.alive() && !mob.passenger() && !mob.inWater();
+        if (down > 0) {
+            if (falls()) {
+                down--;
+                lie = true;
+                dash.stop();
+                if (!lying()) fell = true;
+            } else down = 0;
+        } else if (want) fell = false;
         want = false;
         if (lie != lying() && (lie || roomToStand(level))) {
-            if (!lie && tick - changed < MIN_LIE && !mover.wantsRun()) shortLies++;
-            if (!lie && tick - changed < BRIEF) briefLies++;
-            CONTROL.stance(mob, lie ? Stance.PRONE : Stance.STAND);
+            if (!lie && !fell && tick - changed < MIN_LIE && !mover.wantsRun()) shortLies++;
+            if (!lie && !fell && tick - changed < BRIEF) briefLies++;
+            control.accept(mob, lie ? Stance.PRONE : Stance.STAND);
             changed = tick;
             if (lie) downs++;
+            else fell = false;
         }
         mover.slow(lying() ? CRAWL_SPEED : (stooped ? Stride.STOOP : 1.0) * dash.share(tick));
     }

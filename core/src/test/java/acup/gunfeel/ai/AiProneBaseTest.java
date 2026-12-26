@@ -60,4 +60,77 @@ class AiProneBaseTest {
         assertEquals(2, p.nearMisses);
         assertFalse(p.lying());
     }
+
+    /** a mob whose stance is what it was last told to take */
+    private static final class Fallen {
+        final Map<String, Object> is = new java.util.HashMap<>(standing());
+        boolean room = true, runs;
+        final List<String> free = new ArrayList<>();
+        final Body mob = (Body) Proxy.newProxyInstance(Body.class.getClassLoader(), new Class<?>[] {Body.class}, (p, m, a) ->
+                m.getName().equals("typeBox") ? null : is.get(m.getName()));
+        final acup.gunfeel.host.WorldView level = (acup.gunfeel.host.WorldView) Proxy.newProxyInstance(Body.class.getClassLoader(),
+                new Class<?>[] {acup.gunfeel.host.WorldView.class}, (p, m, a) -> room);
+        final Stride mover = (Stride) Proxy.newProxyInstance(Body.class.getClassLoader(), new Class<?>[] {Stride.class}, (p, m, a) ->
+                m.getReturnType() == boolean.class ? (Object) runs : null);
+        final AiDashBase dash = new AiDashBase();
+        final AiProneBase prone = new AiProneBase(mob, () -> false, (b, s) -> is.put("stance", s));
+        long tick = 1000;
+
+        boolean lies() {
+            prone.tick(level, mover, tick++, false, dash);
+            return prone.lying();
+        }
+    }
+
+    @Test
+    void thrownDownItLiesForTheTicksWhateverItsMindWantsAndGetsUpAtOnce() {
+        Fallen f = new Fallen();
+        f.runs = true;
+        // in the air of the push, with the prone key off, out of a roll
+        f.is.put("onGround", false);
+        f.dash.begin(PoseAction.ROLL, f.tick);
+        assertTrue(f.prone.knockDown(20));
+        for (int i = 0; i < 20; i++) assertTrue(f.lies(), "tick " + i);
+        assertFalse(f.dash.on(f.tick));
+        assertFalse(f.lies());
+        assertEquals(0, f.prone.shortLies + f.prone.briefLies);
+    }
+
+    @Test
+    void itFallsNotWhenItLiesOrRidesOrSwims() {
+        Fallen f = new Fallen();
+        assertTrue(f.prone.knockDown(20));
+        f.lies();
+        assertFalse(f.prone.knockDown(20), "it lies");
+        for (String no : List.of("passenger", "inWater", "sleeping")) {
+            Fallen g = new Fallen();
+            g.is.put(no, true);
+            assertFalse(g.prone.knockDown(20), no);
+        }
+    }
+
+    @Test
+    void waterOrARideEndsTheFall() {
+        for (String no : List.of("passenger", "inWater")) {
+            Fallen f = new Fallen();
+            f.prone.knockDown(20);
+            assertTrue(f.lies());
+            f.is.put(no, true);
+            assertFalse(f.lies(), no);
+            f.is.put(no, false);
+            assertFalse(f.lies(), no + ": over for good");
+        }
+    }
+
+    @Test
+    void underALowRoofItGetsUpWhenThereIsRoom() {
+        Fallen f = new Fallen();
+        f.prone.knockDown(2);
+        f.lies();
+        f.lies();
+        f.room = false;
+        assertTrue(f.lies());
+        f.room = true;
+        assertFalse(f.lies());
+    }
 }

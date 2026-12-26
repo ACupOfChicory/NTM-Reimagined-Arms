@@ -1,28 +1,35 @@
 package acup.gunfeel.ammo;
 
-/**
- * The rubber slug's numbers and its plain arithmetic (no Minecraft: the tests drive it). Decided with the owner
- * 2026-11-17 (notes: the new ammo).
- */
+/** The rubber slug's numbers and its plain arithmetic (no Minecraft: the tests drive it). */
 public final class RubberRule {
     private RubberRule() {
     }
 
     /** the hit on one with no armour, HP (before the part hit's multiplier); armour takes its share as of any bullet */
-    public static final float DAMAGE = 6F;
+    public static final float DAMAGE = 16F;
     /** the slug never takes anyone's health below this, HP */
     public static final float FLOOR = 4F;
     /** a player's and an AI bot's slowing: the share of the speed, and for how long (game ticks) */
     public static final float SLOW = 0.6F;
-    public static final int SLOW_TICKS = 30;
+    public static final int SLOW_TICKS = 50;
     /** a player's controls mixed up (forward and back, left and right, jump and sneak), an AI bot's aim off: game ticks */
     public static final int CONFUSE_TICKS = 80;
-    /** an undead's fear of the shooter, and the immunity to it after (game ticks) */
-    public static final int FEAR_TICKS = 80, FEAR_IMMUNE_TICKS = 200;
+    /** an undead runs from the shooter this long, then forgets it; another hit starts it over (game ticks) */
+    public static final int FEAR_TICKS = 600;
+    /** it looks for its way again this often: at the end of the last one, and wherever that led */
+    static final int REPATH = 10, REPATH_LONG = 40;
+    /** any other mob stands and does nothing (game ticks) */
+    public static final int DAZE_TICKS = 30;
+    /** a hit in the leg throws a player or an AI bot down: lying this long, then up, and this long no fall again (game ticks) */
+    public static final int DOWN_TICKS = 20, DOWN_IMMUNE_TICKS = 80;
+    /** a leg reaches this share of the height, standing or crouched: above it an arm hangs beside the body */
+    static final double LEG = 0.42;
     /** how far a frightened undead looks for a place away from the shooter, blocks */
     public static final int FEAR_RANGE = 16;
-    /** the push along the shot (LivingEntity.knockback's strength): about 3 blocks up to NEAR, about 1.5 from FAR on */
-    public static final float KNOCK_NEAR = 0.4F, KNOCK_FAR = 0.2F;
+    /** places it looks at each time, the farthest from the shooter taken */
+    public static final int FEAR_TRIES = 4;
+    /** the push along the shot (LivingEntity.knockback's strength): about 5 blocks up to NEAR, about 2.5 from FAR on */
+    public static final float KNOCK_NEAR = 0.97F, KNOCK_FAR = 0.49F;
     public static final double NEAR = 10, FAR = 25;
 
     /** the most a hit of {@code damage} may take off one at {@code health}: down to FLOOR, nothing below it */
@@ -36,6 +43,11 @@ public final class RubberRule {
         if (!(distance > NEAR)) return KNOCK_NEAR;
         if (distance >= FAR) return KNOCK_FAR;
         return (float) (KNOCK_NEAR + (KNOCK_FAR - KNOCK_NEAR) * (distance - NEAR) / (FAR - NEAR));
+    }
+
+    /** a limb hit {@code above} the feet of one {@code height} high is a leg */
+    public static boolean leg(double above, double height) {
+        return above <= LEG * height;
     }
 
     /**

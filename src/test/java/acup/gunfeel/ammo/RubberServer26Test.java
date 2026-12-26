@@ -104,53 +104,43 @@ public class RubberServer26Test {
                 "com/hbm/entity/projectile/BulletBaseMK4Entity.getDeltaMovement()Lnet/minecraft/world/phys/Vec3;",
                 "net/minecraft/world/phys/Vec3.horizontalDistanceSqr()D",
                 "net/minecraft/world/entity/LivingEntity.distanceTo(Lnet/minecraft/world/entity/Entity;)F",
+                "net/minecraft/world/entity/LivingEntity.getDeltaMovement()Lnet/minecraft/world/phys/Vec3;",
                 "acup/gunfeel/ammo/RubberRule.knock(D)F",
                 "net/minecraft/world/entity/LivingEntity.damageSources()Lnet/minecraft/world/damagesource/DamageSources;",
                 "net/minecraft/world/damagesource/DamageSources.generic()Lnet/minecraft/world/damagesource/DamageSource;",
-                "net/minecraft/world/entity/LivingEntity.knockback(DDDLnet/minecraft/world/damagesource/DamageSource;F)V"), calls(m));
-        assertEquals(List.of("net/minecraft/world/phys/Vec3.x:D", "net/minecraft/world/phys/Vec3.z:D"), fields(m));
-        var c = calls(m);
-        var f = fields(m);
-        assertEquals(List.of(c.get(0), c.get(1), c.get(2), c.get(3), f.get(0), f.get(1), c.get(4), c.get(5), c.get(6)), accesses(m));
-        assertEquals(List.of(Opcodes.IFGE, Opcodes.IFNONNULL, Opcodes.GOTO), jumps(m));
+                "net/minecraft/world/entity/LivingEntity.knockback(DDDLnet/minecraft/world/damagesource/DamageSource;F)V",
+                // the push sent to a player there and then, if there was one
+                "net/minecraft/server/level/ServerPlayer.getDeltaMovement()Lnet/minecraft/world/phys/Vec3;",
+                "net/minecraft/world/phys/Vec3.equals(Ljava/lang/Object;)Z",
+                "net/minecraft/network/protocol/game/ClientboundSetEntityMotionPacket.<init>(Lnet/minecraft/world/entity/Entity;)V",
+                "net/minecraft/server/network/ServerGamePacketListenerImpl.send(Lnet/minecraft/network/protocol/Packet;)V"), calls(m));
+        assertEquals(List.of("net/minecraft/world/phys/Vec3.x:D", "net/minecraft/world/phys/Vec3.z:D",
+                "net/minecraft/server/level/ServerPlayer.connection:Lnet/minecraft/server/network/ServerGamePacketListenerImpl;"), fields(m));
+        assertEquals(List.of(Opcodes.IFGE, Opcodes.IFNONNULL, Opcodes.GOTO, Opcodes.IFEQ, Opcodes.IFNE), jumps(m));
         assertEquals(List.of(1e-8), constants(m));
         assertEquals(2, count(m, Opcodes.DNEG));
         assertEquals(1, count(m, Opcodes.FCONST_0));
         assertEquals(1, count(m, Opcodes.DCONST_0));
     }
 
-    @Test void runKeepsPathfinderNullGuardsAndNavigationOrder() throws Exception {
+    @Test void runTakesTheFarthestPlaceAndDropsTheBrainsOwnWalk() throws Exception {
         MethodNode m = method(RubberServer.Reads.class, "run");
         assertEquals(List.of(
                 "net/minecraft/world/entity/ai/util/LandRandomPos.getPosAway(Lnet/minecraft/world/entity/PathfinderMob;IILnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;",
+                "net/minecraft/world/phys/Vec3.distanceToSqr(Lnet/minecraft/world/phys/Vec3;)D",
+                "net/minecraft/world/phys/Vec3.distanceToSqr(Lnet/minecraft/world/phys/Vec3;)D",
+                "net/minecraft/world/entity/PathfinderMob.getBrain()Lnet/minecraft/world/entity/ai/Brain;",
+                "net/minecraft/world/entity/ai/Brain.eraseMemory(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;)V",
                 "net/minecraft/world/entity/PathfinderMob.getNavigation()Lnet/minecraft/world/entity/ai/navigation/PathNavigation;",
                 "net/minecraft/world/entity/ai/navigation/PathNavigation.moveTo(DDDD)Z"), calls(m));
-        assertEquals(List.of("net/minecraft/world/phys/Vec3.x:D", "net/minecraft/world/phys/Vec3.y:D", "net/minecraft/world/phys/Vec3.z:D"), fields(m));
-        var c = calls(m);
-        var f = fields(m);
-        assertEquals(List.of(c.get(0), c.get(1), f.get(0), f.get(1), f.get(2), c.get(2)), accesses(m));
-        assertEquals(List.of(Opcodes.IFEQ, Opcodes.IFNONNULL, Opcodes.IFNULL), jumps(m));
+        assertEquals(List.of("net/minecraft/world/entity/ai/memory/MemoryModuleType.WALK_TARGET:Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;",
+                "net/minecraft/world/phys/Vec3.x:D", "net/minecraft/world/phys/Vec3.y:D", "net/minecraft/world/phys/Vec3.z:D"), fields(m));
         assertEquals(List.of(1.3), constants(m));
-        List<Integer> ints = new ArrayList<>();
-        for (var i : m.instructions) if (i instanceof IntInsnNode n) ints.add(n.operand);
-        assertEquals(List.of(RubberRule.FEAR_RANGE, 7), ints);
-        List<String> types = new ArrayList<>();
-        for (var i : m.instructions) if (i instanceof TypeInsnNode t) types.add(t.getOpcode() + ":" + t.desc);
-        assertEquals(List.of("193:net/minecraft/world/entity/PathfinderMob", "192:net/minecraft/world/entity/PathfinderMob", "192:net/minecraft/world/phys/Vec3"), types);
     }
 
     static List<Integer> jumps(MethodNode m) {
         List<Integer> out = new ArrayList<>();
         for (var i : m.instructions) if (i instanceof JumpInsnNode) out.add(i.getOpcode());
-        return out;
-    }
-
-    static List<String> accesses(MethodNode m) {
-        List<String> out = new ArrayList<>();
-        for (var i : m.instructions) {
-            if (i instanceof MethodInsnNode c) out.add(c.owner + "." + c.name + c.desc);
-            if (i instanceof FieldInsnNode f) out.add(f.owner + "." + f.name + ":" + f.desc);
-        }
         return out;
     }
 

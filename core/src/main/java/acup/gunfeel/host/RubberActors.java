@@ -49,6 +49,23 @@ public interface RubberActors {
     /** The mob's current target (26.2: Mob.getTarget). */
     Object target(Object actor);
 
+    // Below: what a version may not have yet, and then it does nothing.
+
+    /** Whether the bullet hit the target's leg (26.2: HeadDamage.last, RubberRule.leg). */
+    default boolean leg(Object bullet, Object target) { return false; }
+    /** Throw a player or a bot down for the ticks; false: it cannot fall now, or lies already (26.2: Prone.knockDown, AiProne.knockDown). */
+    default boolean fall(Object actor, int ticks) { return false; }
+    /** Break its aim and its reload off (26.2: RubberGun.interrupt). */
+    default void interrupt(Object actor) { }
+    /** Whether the actor is dazed by a hit: a mob, neither an undead nor a boss (26.2: Mob, not UNDEAD, not BOSSES). */
+    default boolean dazes(Object actor) { return false; }
+    /** The daze begins (26.2: a creeper's swelling dies down). */
+    default void daze(Object actor) { }
+    /** Whether the mob is still on the way of its last run, and that way leads off from there (26.2: its navigation). */
+    default boolean running(Object actor, Object from) { return false; }
+    /** Forget whom it was after: the target, the anger, who hurt it (26.2: Mob, NeutralMob, Brain). */
+    default void forget(Object actor) { }
+
     RubberActors MISSING = new RubberActors() {
         @Override public Object level(Object actor) { throw new UnsupportedOperationException("no RubberActors here"); }
         @Override public boolean serverLevel(Object level) { throw new UnsupportedOperationException("no RubberActors here"); }
@@ -73,5 +90,12 @@ public interface RubberActors {
         @Override public void run(Object actor, Object from) { throw new UnsupportedOperationException("no RubberActors here"); }
         @Override public boolean removed(Object actor) { throw new UnsupportedOperationException("no RubberActors here"); }
         @Override public Object target(Object actor) { throw new UnsupportedOperationException("no RubberActors here"); }
+        @Override public boolean leg(Object bullet, Object target) { throw new UnsupportedOperationException("no RubberActors here"); }
+        @Override public boolean fall(Object actor, int ticks) { throw new UnsupportedOperationException("no RubberActors here"); }
+        @Override public void interrupt(Object actor) { throw new UnsupportedOperationException("no RubberActors here"); }
+        @Override public boolean dazes(Object actor) { throw new UnsupportedOperationException("no RubberActors here"); }
+        @Override public void daze(Object actor) { throw new UnsupportedOperationException("no RubberActors here"); }
+        @Override public boolean running(Object actor, Object from) { throw new UnsupportedOperationException("no RubberActors here"); }
+        @Override public void forget(Object actor) { throw new UnsupportedOperationException("no RubberActors here"); }
     };
 }

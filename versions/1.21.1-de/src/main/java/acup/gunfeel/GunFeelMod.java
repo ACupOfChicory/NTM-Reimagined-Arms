@@ -250,6 +250,9 @@ public final class GunFeelMod {
                 toClient(r, done, acup.gunfeel.ammo.RubberPayload.TYPE, acup.gunfeel.ammo.RubberPayload.CODEC, (p, ctx) -> {
                     if (Feature.RUBBER_SLUG.on()) ctx.enqueueWork(() -> acup.gunfeel.ammo.client.RubberClient.confuse(p));
                 });
+                toClient(r, done, acup.gunfeel.ammo.RubberDownPayload.TYPE, acup.gunfeel.ammo.RubberDownPayload.CODEC, (p, ctx) -> {
+                    if (Feature.PRONE.on()) ctx.enqueueWork(ProneClient::serverThrew);
+                });
                 toClient(r, done, acup.gunfeel.gl54.PressLayoutsPayload.TYPE, acup.gunfeel.gl54.PressLayoutsPayload.CODEC,
                         (p, ctx) -> ctx.enqueueWork(() -> {
                             if (Feature.GL54.on()) acup.gunfeel.gl54.PressSync.receive(p);
@@ -285,6 +288,7 @@ public final class GunFeelMod {
             if (done.add(acup.gunfeel.fire.StickyFuelPayload.TYPE)) r.playToClient(acup.gunfeel.fire.StickyFuelPayload.TYPE, acup.gunfeel.fire.StickyFuelPayload.CODEC, (p, ctx) -> { });
             if (done.add(acup.gunfeel.fire.FireLumpsPayload.TYPE)) r.playToClient(acup.gunfeel.fire.FireLumpsPayload.TYPE, acup.gunfeel.fire.FireLumpsPayload.CODEC, (p, ctx) -> { });
             if (done.add(acup.gunfeel.ammo.RubberPayload.TYPE)) r.playToClient(acup.gunfeel.ammo.RubberPayload.TYPE, acup.gunfeel.ammo.RubberPayload.CODEC, (p, ctx) -> { });
+            if (done.add(acup.gunfeel.ammo.RubberDownPayload.TYPE)) r.playToClient(acup.gunfeel.ammo.RubberDownPayload.TYPE, acup.gunfeel.ammo.RubberDownPayload.CODEC, (p, ctx) -> { });
             // with the client's SmokeClientSetup.payloads above: a dedicated server's channels the client lacks turn it away
             if (!dist.isClient()) acup.gunfeel.smoke.SmokeNet.payloads(r);
             if (!dist.isClient()) acup.gunfeel.gas.GasSetup.payloads(r, false);

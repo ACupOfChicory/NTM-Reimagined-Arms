@@ -7,6 +7,12 @@
   launch. `/gunfeel status` lists them. Their items stay in the world, doing nothing.
 - ⚠ Breaks compatibility: Minecraft 1.21.1 now needs NTM DE 1.0.0-beta.16 or newer. With an older one
   NeoForge says so at launch; before, the game crashed.
+- The 12 Gauge Rubber Slug hits much harder and still kills no one. 16 damage before armour
+  (was 6), never below 4 health. The push is about 5 blocks (2.5 from afar), the slowing
+  lasts 2.5 seconds. A hit breaks off the aim and the reload; no round is lost. A hit in the
+  leg throws a player or an AI soldier down for a second, then not again for 4 seconds. An undead
+  mob runs from the shooter for 30 seconds (was 4), then forgets them. Any other mob but a
+  boss stands dazed for 1.5 seconds. Minecraft 26.2 and 1.21.1.
 - Smoke and gas under an Iris shader pack look as they do without one and hide just as much:
   some packs threw away their pale parts, others made them a blinding white. Tracers, beams and
   the gun's own flash in front of a cloud are seen over it. Glass in front of a cloud is seen

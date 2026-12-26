@@ -96,14 +96,17 @@ page. They are alphas: expect bugs and back up your world.
   (with the mod's balance; about 2 under `balance = ntm`). The shooter sees a
   spark at the crosshair.
 - A 12 Gauge Rubber Slug for the same shotguns (ammo press: latex, smokeless
-  powder and a shotshell casing give six, rubber twelve). A hit does 6 damage
+  powder and a shotshell casing give six, rubber twelve). A hit does 16 damage
   before armour and never takes anyone below 4 health. It pushes the one hit
-  back about 3 blocks, slows a player by 60 % for 1.5 seconds and mixes up
-  their movement for 4 (forward and back, left and right, jump and sneak swap,
-  whatever the key bindings; a boat or a horse steers the other way too). An
-  AI soldier is slowed and its aim swings off for 4 seconds. An undead mob,
-  not a boss, runs from the shooter for 4 seconds, then cannot be frightened
-  for 10.
+  back about 5 blocks (2.5 from afar), slows a player by 60 % for 2.5 seconds,
+  breaks off their aim and reload and mixes up their movement for 4 seconds
+  (forward and back, left and right, jump and sneak swap, whatever the key
+  bindings; a boat or a horse steers the other way too). An AI soldier fares
+  the same, and its aim swings off for 4 seconds. A hit in the leg throws
+  either down: they lie for a second, then get up by themselves and cannot be
+  thrown down again for 4 seconds. An undead mob, not a boss, runs from the
+  shooter for 30 seconds, then has forgotten them. Any other mob but a boss
+  stands dazed for 1.5 seconds and does not attack.
 - 5.56mm and 7.62mm Duplex Rounds wherever NTM's soft point round of the
   calibre goes (ammo press: four lead ingots, four smokeless powder, two small
   weapon steel casings give 16 and 12). Each shot fires two bullets at once,
