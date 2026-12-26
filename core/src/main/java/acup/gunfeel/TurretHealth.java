@@ -17,7 +17,7 @@ public record TurretHealth(double whole, double lost, long hitAt) {
 
     /** What strikes it. */
     public enum How {
-        /** a bullet, a pellet, a beam, the body of a rocket */
+        /** a bullet, a pellet, a beam; a round that blows up brings its blast alone */
         SHOT,
         /** a blow of the hand or of what it holds */
         BLOW,
@@ -99,6 +99,11 @@ public record TurretHealth(double whole, double lost, long hitAt) {
         // a hit from the future is another world's clock: the turret came with a structure or a copied save
         if (hitAt == NEVER || hitAt > now) return 0;
         return (int) Math.max(0, QUIET - (now - hitAt));
+    }
+
+    /** whether {@code turret} can be mended at all: a ruin stands as it was found */
+    public static boolean mends(String turret) {
+        return !TurretNames.ruin(turret);
     }
 
     public boolean mendable(long now) {

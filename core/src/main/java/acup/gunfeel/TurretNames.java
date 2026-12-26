@@ -14,7 +14,7 @@ public final class TurretNames {
 
     private static final Set<String> KNOWN = Set.of("sentry", "friendly", "chekhov", "jeremy", "richard", "fritz", "howard", "tauon", "maxwell", "arty", "himars");
     private static final Set<String> ROUNDLESS = Set.of("fritz", "howard", "tauon", "maxwell");
-    private static final String BLOCK = "turret_", RUIN = "_damaged", ITEM = "ammo_";
+    private static final String BLOCK = "turret_", RUIN = "_damaged", ITEM = "ammo_", CLUSTER = "_multi";
 
     /** the block's name in the table, a ruin's its own */
     static String block(String turret) {
@@ -24,7 +24,12 @@ public final class TurretNames {
     /** the name its shots have in the table: a ruin's is its whole one's */
     static String plain(String turret) {
         String name = block(turret);
-        return name.endsWith(RUIN) ? name.substring(0, name.length() - RUIN.length()) : name;
+        return ruin(name) ? name.substring(0, name.length() - RUIN.length()) : name;
+    }
+
+    /** one of the damaged ones that stand in the world */
+    static boolean ruin(String turret) {
+        return turret.endsWith(RUIN);
     }
 
     /** one of NTM's; another mod's built on NTM's base is not */
@@ -39,7 +44,9 @@ public final class TurretNames {
     public static String shot(String turret, String ammo) {
         if (!known(turret)) return null;
         if (ammo == null || ammo.isEmpty()) return turret + ".-";
-        return turret + "." + (ammo.startsWith(ITEM) ? ammo.substring(ITEM.length()) : ammo);
+        String round = ammo.startsWith(ITEM) ? ammo.substring(ITEM.length()) : ammo;
+        // a cluster shell that lands before it opens goes off as one of what it carries
+        return turret + "." + (round.endsWith(CLUSTER) ? round.substring(0, round.length() - CLUSTER.length()) : round);
     }
 
     /** the round in the table: the turrets that burn, shock or fire one thing only have none, whatever fuel or upgrade is in */
@@ -54,6 +61,7 @@ public final class TurretNames {
      * What of {@code arrived} NTM damage counts on a player. NTM's Maxwell does eleven times as much with its first
      * Overdrive and near three hundred with nine of the best, its Fritz near twenty times as much with Nitan as with
      * diesel. The table's strength (one Overdrive's, a fuel's of 2 damage) is their most; what is weaker brings its share.
+     * Never more than {@code arrived}.
      */
     static float counted(HurtNumbers numbers, String turret, float arrived) {
         String name = plain(turret);

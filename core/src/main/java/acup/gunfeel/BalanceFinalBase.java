@@ -530,8 +530,14 @@ public class BalanceFinalBase {
         return id != null || !reads.vnt() ? id : blastPair(source, reads);
     }
 
-    /** the same of a turret: its round's id, or null */
+    /**
+     * The same of a turret: its round's id, or null. By its name first, for the rounds TurretRule has no line of (Jeremy's
+     * nuclear shell); a beam has no projectile to be named by, only its hit.
+     */
     static String turretFiredAs(Object source, FinalShots reads) {
+        String name = turretNamed(source);
+        if (name == null && !TURRET_NAMES.isEmpty()) name = turretNamed(reads.bulletNow());
+        if (name != null) return name;
         TurretHit hit = turretHit(source);
         if (hit != null) return hit.round.id();
         Object bullet = TURRET_SHOTS.isEmpty() ? null : reads.bulletNow();
@@ -571,6 +577,9 @@ public class BalanceFinalBase {
     // a hit is known by its source itself, from where NTM makes it to where it lands
     private static final Map<Object, TurretRule.Round> TURRET_SHOTS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     private static final Map<Object, TurretHit> TURRET_HITS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    // the name of every shot of NTM's turrets (TurretNames), by its projectile and by its hits' sources. Only names: the
+    // door asks them of a player's hurt, nothing is counted by them
+    private static final Map<Object, String> TURRET_NAMES = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     // what any turret has fired (of a round of the table or not: the nuclear shell too) and the sources of any turret's hits
     private static final java.util.Set<Object> OF_TURRET = java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>()));
     // an artillery turret's shell or rocket is going off (no bullet of NTM's guns, so no bulletNow), or a turret's fire burns
@@ -581,7 +590,11 @@ public class BalanceFinalBase {
     /** {@code turret} (TurretRule's name) has fired {@code projectile} with {@code ammo}; of no round of the table: NTM's */
     static void turretFired(Object projectile, String turret, String ammo, FinalShots reads) {
         // whatever the balance now: it is asked where the shot lands
-        if (projectile != null) OF_TURRET.add(projectile);
+        if (projectile != null) {
+            OF_TURRET.add(projectile);
+            String name = TurretNames.shot(turret, ammo);
+            if (name != null) TURRET_NAMES.put(projectile, name);
+        }
         var round = projectile == null || turret == null ? null : TurretRule.of(turret, ammo);
         if (round == null) return;
         TURRET_SHOTS.put(projectile, round);
@@ -593,6 +606,7 @@ public class BalanceFinalBase {
     static void turretSource(Object projectile, Object source) {
         if (projectile == null || source == null || !ofTurret(projectile)) return;
         OF_TURRET.add(source);
+        nameAs(projectile, source);
         var round = TURRET_SHOTS.get(projectile);
         if (round != null) TURRET_HITS.put(source, new TurretHit(round, projectile));
     }
@@ -650,7 +664,7 @@ public class BalanceFinalBase {
         return (int) Math.floor(Math.max(0, Math.min(30, left + back)));
     }
 
-    /** {@code source}'s hurt is not a player's: a mob takes a turret's shot by NTM's numbers */
+    /** {@code source}'s hurt is not a player's: a mob takes a turret's shot by NTM's numbers (what it is called stays) */
     static void turretNotPlayer(Object source) {
         if (!TURRET_HITS.isEmpty()) TURRET_HITS.remove(source);
     }
@@ -674,10 +688,20 @@ public class BalanceFinalBase {
     static void turretCarry(Object from, Object to) {
         if (from == null || to == null || from == to) return;
         if (ofTurret(from)) OF_TURRET.add(to);
+        nameAs(from, to);
         TurretHit hit = turretHit(from);
         if (hit != null) TURRET_HITS.put(to, hit);
         Float left = BEAM_LEFT.isEmpty() ? null : BEAM_LEFT.get(from);
         if (left != null) BEAM_LEFT.put(to, left);
+    }
+
+    private static void nameAs(Object from, Object to) {
+        String name = turretNamed(from);
+        if (name != null) TURRET_NAMES.put(to, name);
+    }
+
+    private static String turretNamed(Object shot) {
+        return shot == null || TURRET_NAMES.isEmpty() ? null : TURRET_NAMES.get(shot);
     }
 
     private static TurretHit turretHit(Object source) {

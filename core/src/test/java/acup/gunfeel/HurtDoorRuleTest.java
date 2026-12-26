@@ -208,6 +208,17 @@ class HurtDoorRuleTest {
     }
 
     @Test
+    void theMaxwellAndTheFritzHaveAMost() {
+        for (String turret : new String[] {"maxwell", "fritz"}) {
+            Told beam = new Told("hbm:microwave", 0, false, "turret_" + turret + ".-", true, null, null, null, null, null, null);
+            double full = N.turret(turret, "-", null).hit().ntm(), most = hp(beam, full);
+            assertTrue(most > 0, turret);
+            near(most, hp(beam, full * 27));
+            assertTrue(hp(beam, full / 10) < most / 5, turret + " with a tenth");
+        }
+    }
+
+    @Test
     void aBlow() {
         Told desh = blow("minecraft:player_attack", "desh_sword");
         near(15.5884, hp(desh, 13.5));

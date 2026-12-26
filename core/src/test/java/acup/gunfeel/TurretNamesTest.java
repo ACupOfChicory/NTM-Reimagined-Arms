@@ -52,6 +52,7 @@ class TurretNamesTest {
     @Test
     void theSiegeShellsAreNamedByTheirItems() {
         String[][] shells = {{"turret_arty", "ammo_arty", "arty"}, {"turret_arty", "ammo_arty_he", "arty_he"}, {"turret_arty", "ammo_arty_mini_nuke", "arty_mini_nuke"},
+                {"turret_arty", "ammo_arty_mini_nuke_multi", "arty_mini_nuke"}, {"turret_arty", "ammo_arty_phosphorus_multi", "arty_phosphorus"},
                 {"turret_himars", "ammo_himars_standard_tb", "himars_standard_tb"}, {"turret_himars", "ammo_himars_single", "himars_single"}};
         for (String[] s : shells) {
             HurtWhat what = HurtWhat.turret(TurretNames.shot(s[0], s[1]), true);
@@ -88,5 +89,33 @@ class TurretNamesTest {
         assertEquals(0.55, TurretNames.counted(N, "turret_fritz", 1.1F) / full, 1e-6);
         assertEquals(1, TurretNames.counted(N, "turret_fritz", 5.12F) / full, 1e-6);
         assertEquals(1, TurretNames.counted(N, "turret_fritz", 20F) / full, 1e-6);
+    }
+
+    @Test
+    void whatCountsIsNeverMoreThanWhatArrived() {
+        for (String turret : new String[] {"sentry", "sentry_damaged", "friendly", "chekhov", "jeremy", "richard", "fritz", "howard", "howard_damaged", "tauon", "maxwell", "arty", "himars"})
+            for (float arrived : new float[] {0, 0.01F, 0.25F, 1.1F, 2, 2.5F, 20, 67.75F, 1000})
+                assertTrue(TurretNames.counted(N, "turret_" + turret, arrived) <= arrived, turret + " " + arrived);
+    }
+
+    @Test
+    void theDoorIsToldOfARoundTheOldTableHasNot() {
+        SchemeFakes.Shot shell = new SchemeFakes.Shot(100F);
+        Object hit = new Object(), made = new Object(), stranger = new Object();
+        var reads = SchemeFakes.shots("t51");
+        BalanceFinalBase.turretFired(shell, "turret_jeremy", "shell_w9", reads);
+        BalanceFinalBase.turretSource(shell, hit);
+        BalanceFinalBase.turretCarry(hit, made);
+        for (Object source : new Object[] {hit, made}) assertEquals("turret_jeremy.shell_w9", BalanceFinalBase.turretFiredAs(source, reads));
+        BalanceFinalBase.turretNotPlayer(hit);
+        assertEquals("turret_jeremy.shell_w9", BalanceFinalBase.turretFiredAs(hit, reads), "a mob it went through first renames nothing");
+        assertNull(BalanceFinalBase.turretFiredAs(stranger, reads));
+        // another mod's turret is a turret's all the same, without a name
+        SchemeFakes.Shot other = new SchemeFakes.Shot(5F);
+        Object theirs = new Object();
+        BalanceFinalBase.turretFired(other, "turret_of_another_mod", "p9_fmj", reads);
+        BalanceFinalBase.turretSource(other, theirs);
+        assertNull(BalanceFinalBase.turretFiredAs(theirs, reads));
+        assertTrue(BalanceFinalBase.ofTurret(theirs));
     }
 }
