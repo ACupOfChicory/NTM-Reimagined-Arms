@@ -169,7 +169,10 @@ abstract class ModelHitsBase<L,E,P extends E> {
         GuardSettings guard = GuardSettings.get();
         // of itself a client may say anything: the others see it as well, and send it; the server builds the body itself
         // while none does (build). The host of its own world has nobody to deceive
-        if (guard.checks() && target == observer && !host(observer) && refused(guard,observer,target,"own")) return;
+        if (guard.on() && target == observer && !host(observer)) {
+            refused(observer,target,"own");
+            return;
+        }
         if (!living(target) || !alive(target) || !uuid(target).equals(packetUuid)
                 || distanceToSqr(observer,target) > RANGE * RANGE || !Double.isFinite(px) || !Double.isFinite(py)
                 || !Double.isFinite(pz) || !Float.isFinite(yaw) || distanceToSqr(target,px,py,pz) > 16
@@ -185,15 +188,20 @@ abstract class ModelHitsBase<L,E,P extends E> {
         var filtered=filter(target,boxes);
         if(filtered.isEmpty()) return;
         var rendered = new Vec3d(px,py,pz);
-        if (guard.checks() && target != observer) {
+        if (guard.on() && target != observer) {
             var whose = whose(target);
             String why = PoseCheck.problem(whose,filtered,yaw,guard.targetMargin());
-            if (why != null && refused(guard,observer,target,why)) return;
+            if (why != null) {
+                refused(observer,target,why);
+                return;
+            }
             // drawn off all its places it is put back to the nearest, as near as the margin lets: the pose itself is good
             Vec3d stood = ClientHitsBase.SIGHT.stood(id(observer),ping(observer),id(target),level(target),whose.body(),rendered,now(),guard);
             double off = stood.distanceTo(rendered);
-            if (off > guard.targetMargin() && refused(guard,observer,target,"place"))
+            if (off > guard.targetMargin()) {
+                refused(observer,target,"place");
                 rendered = stood.lerp(rendered,guard.targetMargin()/off);
+            }
         }
         put(level(observer), target, yaw, filtered);
         var saved=POSES.get(level(observer)).get(id(target));
@@ -209,7 +217,7 @@ abstract class ModelHitsBase<L,E,P extends E> {
             else if(standOldVelocity()) velocity=previous.velocity();
         }
         // no faster than it went: between two of its places a false way would lead off it
-        if(guard.refuses()) {
+        if(guard.on()) {
             double most=ClientHitsBase.SIGHT.places.fastest(id(target))+guard.targetMargin();
             if(velocity.lengthSqr()>most*most) velocity=moving(target);
         }
@@ -218,10 +226,9 @@ abstract class ModelHitsBase<L,E,P extends E> {
         logAccepted(observer,target,boxes,tick,px,py,pz);
     }
 
-    private boolean refused(GuardSettings guard,P observer,E target,String why) {
+    private void refused(P observer,E target,String why) {
         PoseCheck.count(why);
         logPoseRefused(observer,target,why);
-        return guard.refuses();
     }
 
     final double radius(E target) {

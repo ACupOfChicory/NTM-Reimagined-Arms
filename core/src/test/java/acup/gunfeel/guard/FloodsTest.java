@@ -10,17 +10,16 @@ import java.util.function.ToIntFunction;
 import org.junit.jupiter.api.Test;
 
 import acup.gunfeel.guard.Floods.What;
-import acup.gunfeel.guard.GuardSettings.Mode;
 
 /** A client that floods the server is cut to what the server can do; an honest one loses nothing. */
 class FloodsTest {
-    static GuardSettings mode(Mode m) {
+    static GuardSettings mode(boolean m) {
         var d = GuardSettings.DEFAULTS;
         return new GuardSettings(m, d.pathMargin(), d.targetMargin(), d.headMargin(), d.maxRewindMs());
     }
 
     // of a thousand a second for ten seconds
-    static int flood(Mode m, What what) {
+    static int flood(boolean m, What what) {
         var floods = new Floods();
         int n = 0;
         for (int ms = 0; ms < 10_000; ms++) if (floods.allow("liar", what, ms, mode(m))) n++;
@@ -30,16 +29,15 @@ class FloodsTest {
     @Test
     void aFlood() {
         for (What w : What.values()) {
-            assertEquals(10_000, flood(Mode.OFF, w), "as it was");
-            assertEquals(10_000, flood(Mode.WATCH, w), "watched only");
-            int n = flood(Mode.ON, w);
+            assertEquals(10_000, flood(false, w), "as it was");
+            int n = flood(true, w);
             assertTrue(n <= w.once + 10 * w.second + 1 && n >= w.once, w + ": " + n);
         }
     }
 
     @Test
     void anHonestClient() {
-        var on = mode(Mode.ON);
+        var on = mode(true);
         var floods = new Floods();
         // a report each tick, and all those of a wire that stood still for ten seconds at once
         for (int t = 0; t < 2000; t++) assertTrue(floods.allow("a", What.REPORT, t * 50L, on));

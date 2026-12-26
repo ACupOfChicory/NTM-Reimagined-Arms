@@ -51,7 +51,7 @@ class ClientHitReachTest {
         bullet.state.reach = reach;
         var why = new java.util.HashMap<>(ClientHitsBase.WHY);
         // its reach alone, not where the server had the target
-        acup.gunfeel.guard.GuardSettings.fix(new acup.gunfeel.guard.GuardSettings(acup.gunfeel.guard.GuardSettings.Mode.OFF, 0, 0, 0, 0));
+        acup.gunfeel.guard.GuardSettings.fix(new acup.gunfeel.guard.GuardSettings(false, 0, 0, 0, 0));
         try {
             return ClientHitsBase.check(new ClientHitsSameTest().game, shooter, bullet, bullet.state, new HitReport.Claim(2, 5F, at, ClientHitRules.BODY));
         } finally {

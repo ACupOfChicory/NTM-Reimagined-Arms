@@ -125,8 +125,8 @@
   Atlas, the Comically Long Pistol, the Laser Pistol, the Pew Pew and the Morning
   Glory, and on the last three the hands no longer slip along the gun in a reload
   or an inspection.
-- Servers can check the hits players' clients report, off by default (`guard = on`
-  in `config/ntm-gunfeel-guard.properties`): a hit counts only at a point of
+- Anti-cheat: servers check the hits players' clients report, on by default
+  (`anticheat = false` turns it off): a hit counts only at a point of
   the way the server's own bullet flew, not beside it or behind a wall, and a
   bullet that does not go through mobs hits one. The mob or player hit must have
   been there when the shooter could see it, up to a second back for a slow
@@ -143,8 +143,6 @@
   no other client draws them, the server builds their body itself (standing,
   crouching, crawling, swimming, gliding, riding, asleep). The host of a world
   opened to the network, and a single player, are believed of themselves.
-  The same file on the server: `guard = off | watch | on`,
-  `pathMargin`, `targetMargin`, `headMargin`, `maxRewindMs`; players are never sent it.
 - Fixed: a player who runs on while a bullet fired point-blank waits for its hit no
   longer has it start from where they are by then.
 - Fixed: a bullet that goes through a player or a mob and enters another part of the

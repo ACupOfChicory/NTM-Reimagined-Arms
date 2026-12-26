@@ -84,8 +84,7 @@ final class BodyStand {
         PlayerBodies.stand = true;
         var server = mc.getSingleplayerServer();
         server.submit(() -> {
-            var d = GuardSettings.DEFAULTS;
-            GuardSettings.fix(new GuardSettings(GuardSettings.Mode.OFF, d.pathMargin(), d.targetMargin(), d.headMargin(), d.maxRewindMs()));
+            GuardSettings.fix(GuardSettings.DEFAULTS.with(false));
             build(server.overworld());
             NeoForge.EVENT_BUS.addListener((CanContinueSleepingEvent e) -> e.setContinueSleeping(true));
             NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {

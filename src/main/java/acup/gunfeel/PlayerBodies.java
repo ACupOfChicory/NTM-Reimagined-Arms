@@ -30,7 +30,7 @@ final class PlayerBodies {
 
     /** the level's tick is over */
     static void tick(ServerLevel level) {
-        if (!GuardSettings.get().refuses()) {
+        if (!GuardSettings.get().on()) {
             if (!stand) WALKS.clear();
             ModelHits.unbuild(level);
             return;

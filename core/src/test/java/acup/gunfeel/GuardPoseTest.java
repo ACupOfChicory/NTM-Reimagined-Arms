@@ -23,7 +23,6 @@ import acup.gunfeel.ModelHitsSameTest.LivingEntity;
 import acup.gunfeel.ModelHitsSameTest.ServerPlayer;
 import acup.gunfeel.guard.Body;
 import acup.gunfeel.guard.GuardSettings;
-import acup.gunfeel.guard.GuardSettings.Mode;
 import acup.gunfeel.guard.PoseCheck;
 
 /**
@@ -67,7 +66,7 @@ class GuardPoseTest {
         PoseCheck.WHY.clear();
     }
 
-    static void mode(Mode m) {
+    static void mode(boolean m) {
         var d = GuardSettings.DEFAULTS;
         GuardSettings.fix(new GuardSettings(m, d.pathMargin(), d.targetMargin(), d.headMargin(), d.maxRewindMs()));
         PoseCheck.WHY.clear();
@@ -102,7 +101,7 @@ class GuardPoseTest {
     }
 
     // poses kept, of the tries
-    int taken(Mode m, LivingEntity of, False pose) {
+    int taken(boolean m, LivingEntity of, False pose) {
         mode(m);
         int n = 0;
         for (int i = 0; i < TRIES; i++) {
@@ -115,16 +114,14 @@ class GuardPoseTest {
     }
 
     void refused(String why, LivingEntity of, False pose) {
-        assertEquals(TRIES, taken(Mode.OFF, of, pose), "as it was");
-        assertEquals(0, taken(Mode.ON, of, pose), why);
-        assertEquals(Map.of(why, TRIES), PoseCheck.WHY);
-        assertEquals(TRIES, taken(Mode.WATCH, of, pose), "only counted");
+        assertEquals(TRIES, taken(false, of, pose), "as it was");
+        assertEquals(0, taken(true, of, pose), why);
         assertEquals(Map.of(why, TRIES), PoseCheck.WHY);
     }
 
     @Test
     void anHonestPoseIsTaken() {
-        assertEquals(TRIES, taken(Mode.ON, zombie, r -> send(zombie, r.nextDouble() * 0.2, 0, body("minecraft:zombie", 1, r, 0.8))));
+        assertEquals(TRIES, taken(true, zombie, r -> send(zombie, r.nextDouble() * 0.2, 0, body("minecraft:zombie", 1, r, 0.8))));
         assertEquals(Map.of(), PoseCheck.WHY);
     }
 
@@ -170,7 +167,7 @@ class GuardPoseTest {
     @Test
     void aBodyAsideStandsWhereItsMobIs() {
         // the server took it up to four blocks from where the mob is
-        for (Mode m : new Mode[] { Mode.OFF, Mode.WATCH, Mode.ON }) {
+        for (boolean m : new boolean[] { false, true }) {
             mode(m);
             double least = 9, most = 0;
             for (int i = 0; i < TRIES; i++) {
@@ -186,8 +183,8 @@ class GuardPoseTest {
                 least = Math.min(least, off);
                 most = Math.max(most, off);
             }
-            assertEquals(m == Mode.OFF ? Map.of() : Map.of("place", TRIES), PoseCheck.WHY);
-            if (m == Mode.ON) assertEquals(0.25, most, 1e-9);
+            assertEquals(!m ? Map.of() : Map.of("place", TRIES), PoseCheck.WHY);
+            if (m) assertEquals(0.25, most, 1e-9);
             else assertTrue(least > 0.25 && most > 3.5, "as it was: " + least + " to " + most);
         }
     }
@@ -195,7 +192,7 @@ class GuardPoseTest {
     @Test
     void twoPlacesDoNotMakeAWayOff() {
         // it was here, then stepped away with a teleport: seen there, then here, a client's poses would send it flying
-        for (Mode m : new Mode[] { Mode.OFF, Mode.ON }) {
+        for (boolean m : new boolean[] { false, true }) {
             mode(m);
             game.clear(level);
             ClientHitsBase.SIGHT.clear();
@@ -217,7 +214,7 @@ class GuardPoseTest {
             var shot = game.beginShot(observer);
             double x = game.standOrigin(zombie).x();
             game.endShot(shot);
-            if (m == Mode.OFF) assertEquals(-14, x, 1e-9, "as it was: 14 blocks off");
+            if (!m) assertEquals(-14, x, 1e-9, "as it was: 14 blocks off");
             else assertEquals(0, x, 1e-9);
         }
     }
@@ -267,7 +264,7 @@ class GuardPoseTest {
     // the server's own body of a player (build): for whom only their own client speaks
     @Test
     void theServersBodyGivesWayToAFreshPoseOfAnother() {
-        mode(Mode.ON);
+        mode(true);
         List<ModelBox> built = body("minecraft:zombie", 1, new Random(1), 0), drawn = body("minecraft:zombie", 1, new Random(2), 0.3);
         game.build(level, zombie, 0, () -> built);
         long put = game.caught(level, zombie);
@@ -292,7 +289,7 @@ class GuardPoseTest {
 
     @Test
     void theHostOfItsOwnWorldIsBelievedOfItself() {
-        mode(Mode.ON);
+        mode(true);
         send(observer, 0, 0, body("minecraft:zombie", 1, new Random(1), 0.3));
         assertFalse(game.hasPose(observer));
         host = true;

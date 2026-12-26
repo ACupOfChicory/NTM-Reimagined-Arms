@@ -349,8 +349,7 @@ final class GuardShotsCheck {
 
     private static void fly(Case c) {
         if (t == 0) {
-            var d = GuardSettings.DEFAULTS;
-            GuardSettings.fix(new GuardSettings(c.guard ? GuardSettings.Mode.ON : GuardSettings.Mode.OFF, d.pathMargin(), d.targetMargin(), d.headMargin(), d.maxRewindMs()));
+            GuardSettings.fix(GuardSettings.DEFAULTS.with(c.guard));
             ModelHits.clear(level);
             PoseCheck.WHY.clear();
             COUNTS.put(c, new Count());

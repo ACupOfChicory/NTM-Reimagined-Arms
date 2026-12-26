@@ -80,7 +80,7 @@ class ClientHitsSameTest {
     void theSameAsTheOldOnRandomWorlds() {
         long ops = 0;
         // the checks the old one did not have are GuardHitsTest's
-        acup.gunfeel.guard.GuardSettings.fix(new acup.gunfeel.guard.GuardSettings(acup.gunfeel.guard.GuardSettings.Mode.OFF, 0, 0, 0, 0));
+        acup.gunfeel.guard.GuardSettings.fix(new acup.gunfeel.guard.GuardSettings(false, 0, 0, 0, 0));
         try {
             for (int seed = 0; seed < 400; seed++) ops += run(seed);
         } finally {

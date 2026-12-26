@@ -282,7 +282,7 @@ final class HonestStand {
         WIRE.halts = f.net.halts;
         WIRE.lie = f.lie == null ? null : c -> lied(f.lie, c);
         var d = GuardSettings.DEFAULTS;
-        GuardSettings.fix(new GuardSettings(f.guard ? GuardSettings.Mode.ON : GuardSettings.Mode.OFF, d.pathMargin(), d.targetMargin(), f.head, d.maxRewindMs()));
+        GuardSettings.fix(new GuardSettings(f.guard, d.pathMargin(), d.targetMargin(), f.head, d.maxRewindMs()));
         ServerPlayer p = level.getServer().getPlayerList().getPlayers().getFirst();
         // the game learns a ping in a minute: this player's has long been so
         var latency = ServerCommonPacketListenerImpl.class.getDeclaredField("latency");

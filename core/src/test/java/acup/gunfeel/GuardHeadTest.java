@@ -16,7 +16,6 @@ import acup.gunfeel.HitFakes.Level;
 import acup.gunfeel.HitFakes.Player;
 import acup.gunfeel.guard.Body;
 import acup.gunfeel.guard.GuardSettings;
-import acup.gunfeel.guard.GuardSettings.Mode;
 import acup.gunfeel.guard.HeadShape;
 
 /** A changed client that says "the head" of every hit gets none it did not have, and loses none of the hits; an honest one's heads stay, on one who runs too. */
@@ -86,7 +85,7 @@ class GuardHeadTest {
         ClientHitsBase.HEADS.clear();
     }
 
-    void mode(Mode m) {
+    void mode(boolean m) {
         var d = GuardSettings.DEFAULTS;
         GuardSettings.fix(new GuardSettings(m, d.pathMargin(), d.targetMargin(), d.headMargin(), d.maxRewindMs()));
         ClientHitsSameTest.reset();
@@ -118,7 +117,7 @@ class GuardHeadTest {
     }
 
     // of the tries: {hits, heads, limbs}
-    int[] shots(Mode m, double from, double to) {
+    int[] shots(boolean m, double from, double to) {
         mode(m);
         Random r = new Random(1);
         int[] n = new int[3];
@@ -134,11 +133,8 @@ class GuardHeadTest {
 
     @Test
     void theLegsSaidToBeTheHead() {
-        assertEquals(TRIES, shots(Mode.OFF, 0, 0.7)[1], "as it was");
-        int[] watched = shots(Mode.WATCH, 0, 0.7);
-        assertEquals(TRIES, watched[1], "watched only");
-        assertEquals(TRIES, ClientHitsBase.WHY.get("head"), "and counted");
-        int[] n = shots(Mode.ON, 0, 0.7);
+        assertEquals(TRIES, shots(false, 0, 0.7)[1], "as it was");
+        int[] n = shots(true, 0, 0.7);
         assertEquals(TRIES, n[0], "the hits stay");
         assertEquals(0, n[1]);
         assertEquals(TRIES, n[2], "and are on the legs");
@@ -147,7 +143,7 @@ class GuardHeadTest {
     @Test
     void theChestUnderTheNeck() {
         // farther from the head than the margin
-        int[] n = shots(Mode.ON, 0.8, 1.3 - GuardSettings.DEFAULTS.headMargin() - 0.01);
+        int[] n = shots(true, 0.8, 1.3 - GuardSettings.DEFAULTS.headMargin() - 0.01);
         assertEquals(TRIES, n[0]);
         assertEquals(0, n[1]);
         assertEquals(0, n[2]);
@@ -156,7 +152,7 @@ class GuardHeadTest {
     /** the chest a hand below the neck, the point said to be a hand higher than the bullet went: no farther off its way than may be */
     @Test
     void thePointLiftedToTheHead() {
-        mode(Mode.ON);
+        mode(true);
         for (double lift = 0; lift < GuardSettings.DEFAULTS.pathMargin(); lift += 0.01) {
             Vec3d way = new Vec3d(0, 101, -0.25);
             var hit = hit(way, way.add(0, lift, 0), ClientHitRules.HEAD);
@@ -166,20 +162,20 @@ class GuardHeadTest {
 
     @Test
     void theHeadStays() {
-        assertEquals(TRIES, shots(Mode.ON, 1.3, 1.8)[1]);
+        assertEquals(TRIES, shots(true, 1.3, 1.8)[1]);
         assertEquals(null, ClientHitsBase.WHY.get("head"));
     }
 
     @Test
     void aHeadNotKnownIsTheClients() {
         known = false;
-        assertEquals(TRIES, shots(Mode.ON, 0, 0.7)[1]);
+        assertEquals(TRIES, shots(true, 0, 0.7)[1]);
     }
 
     /** one who sprints across, hit in the head where the shooter saw them, 200 ms ago; and in the legs there */
     @Test
     void whereTheShooterSawThem() {
-        mode(Mode.ON);
+        mode(true);
         shooter.latency = 150;
         for (int t = 0; t <= 40; t++) {
             now = t * 50L;

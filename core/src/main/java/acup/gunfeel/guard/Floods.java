@@ -41,7 +41,7 @@ public final class Floods {
 
     /** {@code now}: ms. true: the server goes on with it */
     public synchronized boolean allow(Object player, What what, long now, GuardSettings guard) {
-        if (!guard.checks()) return true;
+        if (!guard.on()) return true;
         Left left = players.computeIfAbsent(player, k -> new EnumMap<>(What.class)).computeIfAbsent(what, k -> {
             Left l = new Left();
             l.n = what.once;
@@ -55,6 +55,6 @@ public final class Floods {
             return true;
         }
         OVER.merge(what, 1, Integer::sum);
-        return !guard.refuses();
+        return false;
     }
 }

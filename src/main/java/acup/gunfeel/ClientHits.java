@@ -80,7 +80,7 @@ public final class ClientHits {
         var places = ClientHitsBase.SIGHT.places;
         places.begin(level, GAME.now());
         var players = level.players();
-        if (!players.isEmpty() && on() && acup.gunfeel.guard.GuardSettings.get().checks()) for (Entity e : level.getAllEntities()) {
+        if (!players.isEmpty() && on() && acup.gunfeel.guard.GuardSettings.get().on()) for (Entity e : level.getAllEntities()) {
             if (!(e instanceof LivingEntity living) || !living.isAlive() || !seen(living, players)) continue;
             places.put(e.getId(), body(e));
             // the dragon's parts are hit by ids of their own

@@ -50,7 +50,7 @@ public record ModelMeshPayload(long id, float[] triangles) implements CustomPack
 
     /** from a player's client */
     void take(java.util.UUID from) {
-        if (!acup.gunfeel.guard.GuardSettings.get().refuses()) receive(from);
+        if (!acup.gunfeel.guard.GuardSettings.get().on()) receive(from);
         else if (ModelHits.enabled() && ModelMesh.get(id) == null) {
             long count = triangles.length / 9;
             synchronized (WAITING) { WAITING.add(from, () -> receive(from), count * count, count); }

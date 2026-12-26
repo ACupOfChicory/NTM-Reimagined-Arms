@@ -175,7 +175,7 @@ class BulletRestTest {
 
     // the client's hits are checked against this way as on a server
     @org.junit.jupiter.api.BeforeEach void guard() {
-        GuardHitsTest.mode(acup.gunfeel.guard.GuardSettings.Mode.ON);
+        GuardHitsTest.mode(true);
     }
 
     @org.junit.jupiter.api.AfterEach void done() {

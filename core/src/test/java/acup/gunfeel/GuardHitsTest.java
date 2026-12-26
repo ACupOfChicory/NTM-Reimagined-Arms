@@ -18,7 +18,6 @@ import acup.gunfeel.HitFakes.Ent;
 import acup.gunfeel.HitFakes.Level;
 import acup.gunfeel.HitFakes.Player;
 import acup.gunfeel.guard.GuardSettings;
-import acup.gunfeel.guard.GuardSettings.Mode;
 
 /**
  * False reports of a changed client against the server's bullet, flown as NTM flies it: each taken with the checks off,
@@ -159,7 +158,7 @@ class GuardHitsTest {
         ClientHitsSameTest.reset();
     }
 
-    static void mode(Mode m) {
+    static void mode(boolean m) {
         GuardSettings.fix(new GuardSettings(m, GuardSettings.DEFAULTS.pathMargin(), GuardSettings.DEFAULTS.targetMargin(), GuardSettings.DEFAULTS.headMargin(), GuardSettings.DEFAULTS.maxRewindMs()));
         ClientHitsSameTest.reset();
     }
@@ -190,7 +189,7 @@ class GuardHitsTest {
     }
 
     // hits taken of the tries, with the checks so
-    int taken(Mode m, Shot shot) {
+    int taken(boolean m, Shot shot) {
         mode(m);
         int n = 0;
         for (int i = 0; i < TRIES; i++) {
@@ -219,8 +218,8 @@ class GuardHitsTest {
 
     @Test
     void aHitBesideTheWay() {
-        assertEquals(TRIES, taken(Mode.OFF, this::beside), "as it was: a shot at the sky hits whom the client says");
-        assertEquals(0, taken(Mode.ON, this::beside));
+        assertEquals(TRIES, taken(false, this::beside), "as it was: a shot at the sky hits whom the client says");
+        assertEquals(0, taken(true, this::beside));
         assertEquals(Map.of("path", TRIES), ClientHitsBase.WHY);
     }
 
@@ -236,8 +235,8 @@ class GuardHitsTest {
             report(f, new HitReport.Claim(mob.id, age, p, ClientHitRules.BODY));
             return f;
         };
-        for (Mode m : Mode.values()) assertEquals(TRIES, taken(m, honest), "an honest hit, the guard " + m);
-        assertEquals(0, taken(Mode.ON, r -> {
+        for (boolean m : new boolean[] { false, true }) assertEquals(TRIES, taken(m, honest), "an honest hit, the guard " + m);
+        assertEquals(0, taken(true, r -> {
             Flight f = beside(r);
             f.spectral = true;
             return f;
@@ -256,8 +255,8 @@ class GuardHitsTest {
             report(f, new HitReport.Claim(mob.id, age, p, ClientHitRules.BODY));
             return f;
         };
-        assertEquals(TRIES, taken(Mode.OFF, shot));
-        assertEquals(0, taken(Mode.ON, shot));
+        assertEquals(TRIES, taken(false, shot));
+        assertEquals(0, taken(true, shot));
     }
 
     // a wall 40 blocks off and the hit claimed behind it
@@ -273,9 +272,9 @@ class GuardHitsTest {
 
     @Test
     void aHitBehindAWall() {
-        int was = taken(Mode.OFF, this::behind);
+        int was = taken(false, this::behind);
         assertTrue(was > TRIES / 5, "as it was: through the wall in the tick it is met, " + was);
-        assertEquals(0, taken(Mode.ON, this::behind));
+        assertEquals(0, taken(true, this::behind));
         assertEquals(Map.of("path", TRIES), ClientHitsBase.WHY);
         // and with the hit's time put before the wall
         Shot early = r -> {
@@ -284,8 +283,8 @@ class GuardHitsTest {
             f.b.state.claims.set(0, new HitReport.Claim(c.entity(), Math.max(0, c.age() - 1 - r.nextFloat() * 2), c.point(), c.zone()));
             return f;
         };
-        assertEquals(TRIES, taken(Mode.OFF, early));
-        assertEquals(0, taken(Mode.ON, early));
+        assertEquals(TRIES, taken(false, early));
+        assertEquals(0, taken(true, early));
     }
 
     // bounced off the floor in the middle of tick k, the hit claimed `more` ticks after the bounce: `on` the way it came,
@@ -307,8 +306,8 @@ class GuardHitsTest {
         for (boolean under : new boolean[] { true, false }) for (int k = 1; k <= 3; k++) {
             int tick = k;
             Shot shot = r -> bounced(r, under, tick);
-            assertEquals(TRIES, taken(Mode.OFF, shot));
-            assertEquals(0, taken(Mode.ON, shot), (under ? "under the floor" : "before its time") + ", bounced in tick " + k);
+            assertEquals(TRIES, taken(false, shot));
+            assertEquals(0, taken(true, shot), (under ? "under the floor" : "before its time") + ", bounced in tick " + k);
             assertEquals(Map.of("path", TRIES), ClientHitsBase.WHY);
         }
     }
@@ -336,9 +335,9 @@ class GuardHitsTest {
                 report(f, c);
                 return f;
             };
-            assertEquals(pierces ? TRIES * 8 : TRIES, taken(Mode.OFF, shot));
+            assertEquals(pierces ? TRIES * 8 : TRIES, taken(false, shot));
             // through mobs: the first, then a false one ends the client's say
-            int n = taken(Mode.ON, shot);
+            int n = taken(true, shot);
             assertTrue(n <= TRIES, "taken " + n);
         }
     }
@@ -358,15 +357,15 @@ class GuardHitsTest {
                 report(f, new HitReport.Claim(mob.id, age, p, ClientHitRules.HEAD));
                 return f;
             };
-            assertEquals(TRIES, taken(Mode.OFF, shot), "as it was, " + far + " off");
-            assertEquals(0, taken(Mode.ON, shot), far + " off");
+            assertEquals(TRIES, taken(false, shot), "as it was, " + far + " off");
+            assertEquals(0, taken(true, shot), far + " off");
             assertEquals(Map.of("place", TRIES), ClientHitsBase.WHY);
         }
     }
 
     @Test
     void aRefusedHitLeavesTheTickToTheServer() {
-        mode(Mode.ON);
+        mode(true);
         Flight f = beside(new Random(1));
         var c = f.b.state.claims.getFirst();
         var g = of(f);
@@ -377,17 +376,10 @@ class GuardHitsTest {
         assertFalse(f.gone, "the bullet flies on");
     }
 
-    @Test
-    void watchingOnlyCounts() {
-        assertEquals(TRIES, taken(Mode.WATCH, this::beside));
-        assertEquals(Map.of("path", TRIES), ClientHitsBase.WHY);
-        assertEquals(0, ClientHitsBase.refused);
-    }
-
     // ---------------------------------------------------------------- a client that draws its bullet out
 
     // of its way a tick is reported each time the bullet has waited {@code late} ticks: the ticks it was held in all
-    int drawnOut(Mode m, int late, int flight) {
+    int drawnOut(boolean m, int late, int flight) {
         mode(m);
         Vec3d at = new Vec3d(0, 100, 0), v = new Vec3d(3, 0, 0);
         Flight f = new Flight(at, at, v, 0, false, false, false);
@@ -405,10 +397,8 @@ class GuardHitsTest {
     void aBulletIsNotHeldForLong() {
         // each time less than it is waited for at a stretch: so it hung in the air for as long as its shooter liked
         int late = ClientHitRules.patience(shooter.latency) - 1;
-        assertTrue(drawnOut(Mode.OFF, late, 40) > 100, "as it was");
-        assertTrue(drawnOut(Mode.WATCH, late, 40) > 100, "only counted");
-        assertEquals(Map.of("slow", 1), ClientHitsBase.WHY);
-        assertEquals(ClientHitRules.LIFE, drawnOut(Mode.ON, late, 40));
+        assertTrue(drawnOut(false, late, 40) > 100, "as it was");
+        assertEquals(ClientHitRules.LIFE, drawnOut(true, late, 40));
         assertEquals(Map.of("slow", 1), ClientHitsBase.WHY);
     }
 
@@ -459,7 +449,7 @@ class GuardHitsTest {
 
     @Test
     void anHonestClientIsNeverRefused() {
-        mode(Mode.ON);
+        mode(true);
         int claimed = 0, taken = 0, bounced = 0;
         for (int i = 0; i < 6000; i++) {
             Random r = new Random(i);
@@ -498,14 +488,14 @@ class GuardHitsTest {
     /** the same hit told over and over: the bullet's list grows no longer */
     @Test
     void aFloodOfReports() {
-        for (Mode m : new Mode[] { Mode.OFF, Mode.ON }) {
+        for (boolean m : new boolean[] { false, true }) {
             mode(m);
             Vec3d at = new Vec3d(0, 100, 0);
             Flight f = new Flight(at, at, new Vec3d(5, 0, 0), 0, true, false, false);
             Vec3d p = new Vec3d(10, 100, 0);
             put(mob, p);
             for (int i = 0; i < 5000; i++) report(f, new HitReport.Claim(mob.id, 2, p, ClientHitRules.BODY));
-            assertEquals(m == Mode.OFF ? 5000 : 1, f.b.state.claims.size());
+            assertEquals(!m ? 5000 : 1, f.b.state.claims.size());
             f.fly();
             assertEquals(List.of(mob.id), f.hit, "the hit itself stays");
         }

@@ -214,13 +214,13 @@ public final class ClientHitsBase {
             if (e.tested() > s.tested) s.tested = e.tested();
             for (var c : e.claims()) {
                 // a second word on the same mob: the first is taken, and the list grows no longer than there are mobs
-                if (!s.claimed.add(c.entity()) && GuardSettings.get().checks()) {
+                if (!s.claimed.add(c.entity()) && GuardSettings.get().on()) {
                     why("again");
-                    if (GuardSettings.get().refuses()) continue;
+                    continue;
                 }
                 // one that stops in what it hits has one hit in its life
                 boolean more = !g.penetrates(b) && !(s.claims.isEmpty() && s.used.isEmpty());
-                if (check(g, player, b, s, c) && (!more || !GuardSettings.get().checks() || why("one") || !GuardSettings.get().refuses())) {
+                if (check(g, player, b, s, c) && (!more || !GuardSettings.get().on() || why("one"))) {
                     s.claims.add(c);
                 } else {
                     // a hit it cannot take: the rest of this bullet's way by the server's poses, not through the mob
@@ -250,7 +250,6 @@ public final class ClientHitsBase {
         if (standLog) STAND_OFF.add(new HeadOff(g.bulletId(b), g.id(e), g.kind(e), off));
         if (!(off > guard.headMargin())) return;
         why("head");
-        if (!guard.refuses()) return;
         boolean limb = SIGHT.onLimb(id, ping, g.id(e), g.world(e), g.body(e), shape, at, g.now(), guard);
         s.notHead.put(c, limb ? ClientHitRules.LIMB : ClientHitRules.BODY);
     }
@@ -271,11 +270,7 @@ public final class ClientHitsBase {
         if (s.start.distanceTo(p) > s.reach) return why("reach");
         // the right mob: it was there when the shooter may have seen it
         GuardSettings guard = GuardSettings.get();
-        if (guard.checks()) {
-            boolean there = SIGHT.saw(g.playerId(player), g.ping(player), g.id(e), g.world(e), g.body(e), p, g.now(), guard);
-            if (!there) why("place");
-            if (guard.refuses()) return there;
-        }
+        if (guard.on()) return SIGHT.saw(g.playerId(player), g.ping(player), g.id(e), g.world(e), g.body(e), p, g.now(), guard) || why("place");
         // unchecked: the point within its reach on the server (a running mob is a ping further on)
         return g.within(e, p) || why("far");
     }
@@ -314,12 +309,11 @@ public final class ClientHitsBase {
         return false;
     }
 
-    // it has waited as long as any bullet may: with the guard on its way is the server's from here; watching, counted once
+    // it has waited as long as any bullet may: with the guard on its way is the server's from here
     private static boolean outstayed(State s) {
-        GuardSettings guard = GuardSettings.get();
-        if (!guard.checks() || s.life < ClientHitRules.LIFE) return false;
-        if (guard.refuses() || s.life == ClientHitRules.LIFE) why("slow");
-        return guard.refuses();
+        if (!GuardSettings.get().on() || s.life < ClientHitRules.LIFE) return false;
+        why("slow");
+        return true;
     }
 
     /**
@@ -333,20 +327,18 @@ public final class ClientHitsBase {
         int tick = g.ticksInAir(b);
         s.path.add(tick, from, to, cut);
         GuardSettings guard = GuardSettings.get();
-        if (!guard.checks()) return;
+        if (!guard.on()) return;
         for (var c : s.claims) {
             if (ClientHitRules.later(c.age(), tick) || s.onPath.contains(c)) continue;
             var at = s.path.at(c.point(), c.age(), margin(s, guard, c));
             if (at == BulletPath.At.AHEAD) continue;
             if (at == BulletPath.At.OFF) {
                 why("path");
-                if (guard.refuses()) {
-                    refused++;
-                    if (standLog) STAND_LEFT.putIfAbsent(g.bulletId(b), lastWhy);
-                    s.client = s.decides = false;
-                    s.claims.clear();
-                    return;
-                }
+                refused++;
+                if (standLog) STAND_LEFT.putIfAbsent(g.bulletId(b), lastWhy);
+                s.client = s.decides = false;
+                s.claims.clear();
+                return;
             }
             s.onPath.add(c);
             if (c.zone() == ClientHitRules.HEAD) head(g, b, s, c, s.path.nearest(c.point(), c.age()));
@@ -362,7 +354,7 @@ public final class ClientHitsBase {
 
     // a hit the bullet's tick may take: found on its way, or nothing is checked
     private static boolean open(State s, HitReport.Claim c) {
-        return s.onPath.contains(c) || !GuardSettings.get().checks();
+        return s.onPath.contains(c) || !GuardSettings.get().on();
     }
 
     /** as below, this tick's way being {@code from} to {@code to}: a bullet no block stops has not been told it (flew) */
@@ -418,7 +410,7 @@ public final class ClientHitsBase {
         State s = g.state(b);
         s.decides = false;
         // stopped by a block before what the client says it hit: behind a wall
-        if (s.client && !s.claims.isEmpty() && s.path.cuts() > 0 && GuardSettings.get().checks() && g.gone(b)) {
+        if (s.client && !s.claims.isEmpty() && s.path.cuts() > 0 && GuardSettings.get().on() && g.gone(b)) {
             for (var c : s.claims) if (!s.onPath.contains(c)) {
                 why("path");
                 refused++;

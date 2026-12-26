@@ -21,7 +21,7 @@ class BodyTurnTest {
 
     @BeforeEach
     void noGuard() {
-        GuardPoseTest.mode(GuardSettings.Mode.OFF);
+        GuardPoseTest.mode(false);
     }
 
     final Level level = new Level(1);
