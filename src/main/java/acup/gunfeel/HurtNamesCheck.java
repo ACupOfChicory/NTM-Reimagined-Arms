@@ -32,12 +32,21 @@ final class HurtNamesCheck {
     private static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("ntm-gunfeel");
     private static boolean told;
 
+    // Lines for another version of the game: the guns of X5911's jetpack are 1.7.10's, copper and spears 26.2's.
+    //? if >=26 {
+    private static final Set<String> ELSEWHERE = Set.of("shot jet_lmg", "shot jet_hmg", "shot jet_laser", "shot jet_rocket", "shot jet_bomb");
+    //?} else {
+    /*private static final Set<String> ELSEWHERE = Set.of("shot jet_lmg", "shot jet_hmg", "shot jet_laser", "shot jet_rocket", "shot jet_bomb",
+            "set copper", "blade copper_sword", "blade copper_axe", "blade copper_spear", "blade wooden_spear", "blade stone_spear", "blade iron_spear",
+            "blade golden_spear", "blade diamond_spear", "blade netherite_spear");
+    *///?}
+
     static void register() {
         NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, e -> {
             if (told || !Feature.BALANCE.on()) return;
             told = true;
             try {
-                List<String> lost = HurtNames.lost(rows(), new Game());
+                List<String> lost = HurtNames.lost(rows(), new Game(), ELSEWHERE);
                 if (lost.isEmpty()) LOGGER.info("the balance: this NTM has everything its numbers name");
                 else LOGGER.info("the balance: this NTM lacks {} of what its numbers name: {}", lost.size(), String.join(", ", lost));
             } catch (IOException | RuntimeException ex) {

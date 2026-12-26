@@ -45,8 +45,9 @@ final class HurtNames {
     private static final Set<String> NO_ITEM = Set.of("blade hand", "blade fist", "blade fist_light", "blade bayonet", "mob default",
             "once ncrpa_rocket", "magic harming", "magic poison", "magic wither", "med potion_heal2");
 
-    /** what {@code rows} of the table name and {@code has} lacks, "section name" each, once and in the table's order */
-    static List<String> lost(Iterable<String> rows, Has has) {
+    /** what {@code rows} of the table name and {@code has} lacks, "section name" each, once and in the table's order;
+     * {@code elsewhere}: what this version is known not to have, whose lines are for the others */
+    static List<String> lost(Iterable<String> rows, Has has, Set<String> elsewhere) {
         Set<String> out = new java.util.LinkedHashSet<>();
         for (String row : rows) {
             if (row.isEmpty() || row.startsWith("#")) continue;
@@ -73,6 +74,7 @@ final class HurtNames {
                 }
             }
         }
+        out.removeAll(elsewhere);
         return new ArrayList<>(out);
     }
 

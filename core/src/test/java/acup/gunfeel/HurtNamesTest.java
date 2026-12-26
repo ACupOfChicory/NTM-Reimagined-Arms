@@ -31,12 +31,18 @@ class HurtNamesTest {
     void whatTheGameLacksIsToldOnce() {
         var has = new Fake(Set.of("crowbar", "filling he", "zombie", "gun_g3", "g3.r556_ap", "turret_tauon", "turret_sentry"));
         assertEquals(List.of("blade copper_spear", "once mine_ap", "set t51", "shot g3.r556_new", "shot new", "turret sentry.p9_sp", "turret howard", "weight new"),
-                HurtNames.lost(ROWS, has));
+                HurtNames.lost(ROWS, has, Set.of()));
+    }
+
+    @Test
+    void whatIsAnotherVersionsIsNotTold() {
+        var has = new Fake(Set.of("crowbar", "filling he", "mine_ap", "t51_plate", "zombie", "gun_g3", "g3.r556_ap", "turret_tauon", "turret_sentry", "p9_sp", "turret_howard"));
+        assertEquals(List.of("shot g3.r556_new", "weight new"), HurtNames.lost(ROWS, has, Set.of("blade copper_spear", "shot new")));
     }
 
     @Test
     void nothingIsToldOfTheModsOwnNames() {
-        assertEquals(List.of(), HurtNames.lost(List.of("rule\tK\t1", "rad\tkill\t1000", "heal\tfood\t8", "burn\tblack\t1", "blade\tbayonet\t1", "magic\tpoison\t1"), new Fake(Set.of())));
+        assertEquals(List.of(), HurtNames.lost(List.of("rule\tK\t1", "rad\tkill\t1000", "heal\tfood\t8", "burn\tblack\t1", "blade\tbayonet\t1", "magic\tpoison\t1"), new Fake(Set.of()), Set.of()));
     }
 
     /** a section the check does not know would go unchecked in silence */
