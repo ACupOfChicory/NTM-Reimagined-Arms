@@ -86,7 +86,7 @@ final class RubberStand {
 
     private static final ArrayDeque<Step> STEPS = new ArrayDeque<>();
     private static Step now;
-    private static int since, pending;
+    private static int since, pending, served;
     private static Other shooter, other;
     private static Mob zombie;
     private static String shot;
@@ -152,6 +152,10 @@ final class RubberStand {
     }
 
     private static void tick() {
+        // a client catching up after a long frame ticks many times to the server's one: the steps go by the server's
+        int ticked = Minecraft.getInstance().getSingleplayerServer().getTickCount();
+        if (ticked == served) return;
+        served = ticked;
         if (now == null) {
             now = STEPS.poll();
             if (now == null) {
@@ -305,11 +309,12 @@ final class RubberStand {
         return Minecraft.getInstance().player;
     }
 
-    /** l lying in its box, . standing in its box, ? anything else */
+    /** l lying in its box, . standing in its box, c crouched in its box (the keys pressed as it gets up), ? anything else */
     private static char pose(Player p) {
         if (p == null) return '?';
         double h = p.getBoundingBox().getYsize();
-        return Prone.lying(p) && Math.abs(h - 0.6) < 1e-3 ? 'l' : !Prone.lying(p) && Math.abs(h - 1.8) < 1e-3 ? '.' : '?';
+        return Prone.lying(p) && Math.abs(h - 0.6) < 1e-3 ? 'l' : !Prone.lying(p) && Math.abs(h - 1.8) < 1e-3 ? '.'
+                : !Prone.lying(p) && Math.abs(h - 1.5) < 1e-3 ? 'c' : '?';
     }
 
     private static int count(CharSequence s, char c) {
@@ -443,7 +448,8 @@ final class RubberStand {
             // (its slide from the push is over)
             if (t == 17) server(p -> {
                 had[1] = other.getHealth();
-                shoot(p, XFactory50.bmg50_fmj, other, 0.25);
+                // at several heights: one alone may go by under a chest held up on its arms
+                for (double h : new double[] {0.15, 0.27, 0.39, 0.51}) shoot(p, XFactory50.bmg50_fmj, other, h);
                 return null;
             });
             if (t == 15) check(had[0] == server(p -> other.getHealth()), "пуля на высоте груди проходит над лежащим");
