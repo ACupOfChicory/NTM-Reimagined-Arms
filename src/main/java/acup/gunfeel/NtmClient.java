@@ -200,4 +200,17 @@ public final class NtmClient {
         /*return gun.lastShot == null ? 0 : gun.lastShot.length;
         *///?}
     }
+
+    // ---- a spent case thrown in this client's world
+
+    /** At this place, going this way (blocks a tick), lying as the shooter looks, turning so many degrees a tick; smoking. */
+    public static void casing(net.minecraft.world.phys.Vec3 at, net.minecraft.world.phys.Vec3 go, float yaw, float pitch, float turnPitch, float turnYaw,
+            String kind, int smokeLife, double smokeLift, int nodeLife) {
+        //? if >=26 {
+        com.hbm.client.effect.DetailEffects.casing(at.x, at.y, at.z, go.x, go.y, go.z, yaw, pitch, turnPitch, turnYaw, kind, true, smokeLife, smokeLift, nodeLife);
+        //?} else {
+        /*com.hbm.packet.toclient.CasingEjectPayload.handleClient(new com.hbm.packet.toclient.CasingEjectPayload(at.x, at.y, at.z, go.x, go.y, go.z,
+                yaw, pitch, turnPitch, turnYaw, kind, true, smokeLife, smokeLift, nodeLife), null);
+        *///?}
+    }
 }

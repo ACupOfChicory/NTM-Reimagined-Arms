@@ -8,6 +8,8 @@ import java.nio.charset.StandardCharsets;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import org.joml.Matrix4fc;
+import org.joml.Vector3f;
 
 // The spent case of the GL-54 as the model has it (models/weapons/gl54_casing.json, made by tools/gl54_export.py from
 // the EjectedCase of the .blend): the tick of the shot's animation it comes out in, where it is in the model (metres of
@@ -18,13 +20,6 @@ public record Gl54Casing(boolean present, int tick, double front, double height,
     // How fast the case leaves, blocks a tick: Congo Lake's (0.12 sideways, 0.18 up), the one constant for it. The direction is the
     // model's (its animation); the model's own speed is a tenth of this and is not used.
     public static final double SPEED = Math.hypot(0.12, 0.18);
-
-    // Where the model's origin is from the eye (front, height, side + = left; blocks) and the blocks a model unit comes to along
-    // those three, hip-fired and aimed: measured on the stand through the real render (Gl54Probe: o, ux, uy, uz). Aimed, the
-    // view's field of view is narrower and x and y of a unit shrink (0.345 against 0.5). The port itself is the model's
-    // (gl54_casing.json); these only say where the hand holds the model, and follow ItemRenderGl54's hip and aim places.
-    static final double[] HIP_ORIGIN = {1.625, -1.76, -0.72}, HIP_SCALE = {0.5, 0.5, 0.5};
-    static final double[] AIM_ORIGIN = {1.125, -0.7496, 0.0}, AIM_SCALE = {0.5, 0.3451, 0.3451};
 
     // what the GL-54's animation asks for at a tick of it (the server, Gl54Orchestra), in this order: the muzzle's flash, the
     // spent case (when the model has one, at its tick), the reload's sounds (Gl54Reload): the magazine out, in, the handle
@@ -85,16 +80,10 @@ public record Gl54Casing(boolean present, int tick, double front, double height,
         return new double[] {velFront / n * SPEED, velHeight / n * SPEED, velSide / n * SPEED};
     }
 
-    // Where the case comes out from the eye (blocks: front, height, side with + to the left, as CasingCreator wants it): the port
-    // of the model (units: x left, y up, z forward) put where the hand holds the gun. `origin` is the model's origin from the eye
-    // and `scale` the blocks a model unit comes to along front, height and side, as the stand measures the real render
-    // (Gl54Probe: the origin and the unit axes in the world's view space; aimed, the view's field of view shrinks x and y).
-    // the case's place from the eye where the hand holds the gun hip-fired or aimed
-    public double[] eyeOffset(boolean aiming) {
-        return eyeOffset(aiming ? AIM_ORIGIN : HIP_ORIGIN, aiming ? AIM_SCALE : HIP_SCALE);
-    }
-
-    public double[] eyeOffset(double[] origin, double[] scale) {
-        return new double[] {origin[0] + portZ * scale[0], origin[1] + portY * scale[1], origin[2] + portX * scale[2]};
+    // Where the case comes out: the ejection port (units of the model: x left, y up, z forward) through the matrix the gun is drawn
+    // with, in first person or in a hand seen from the side. The gun's place is not told a second time here, so moving the gun
+    // moves the case with it.
+    public Vector3f port(Matrix4fc gun) {
+        return gun.transformPosition((float) portX, (float) portY, (float) portZ, new Vector3f());
     }
 }

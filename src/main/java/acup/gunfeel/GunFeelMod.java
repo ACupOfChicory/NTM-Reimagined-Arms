@@ -231,6 +231,10 @@ public final class GunFeelMod {
                 acup.gunfeel.smoke.client.SmokeClientSetup.payloads(r);
                 acup.gunfeel.gas.GasSetup.payloads(r, true);
                 acup.gunfeel.gl54.frag.FragNet.payloads(r, true);
+                r.playToClient(acup.gunfeel.gl54.Gl54CasePayload.TYPE, acup.gunfeel.gl54.Gl54CasePayload.CODEC,
+                        (p, ctx) -> ctx.enqueueWork(() -> {
+                            if (Feature.GL54.on()) acup.gunfeel.gl54.Gl54CaseClient.receive(p);
+                        }));
                 r.playToClient(acup.gunfeel.ai.AiCellsPayload.TYPE, acup.gunfeel.ai.AiCellsPayload.CODEC,
                         (p, ctx) -> ctx.enqueueWork(() -> acup.gunfeel.ai.client.AiDebugClient.receive(p)));
                 r.playToClient(acup.gunfeel.ai.AiBotsPayload.TYPE, acup.gunfeel.ai.AiBotsPayload.CODEC,
@@ -245,6 +249,7 @@ public final class GunFeelMod {
                 r.playToClient(ServerSettingsPayload.TYPE, ServerSettingsPayload.CODEC);
                 r.playToClient(ProneStandPayload.TYPE, ProneStandPayload.CODEC);
                 acup.gunfeel.gl54.frag.FragNet.payloads(r, false);
+                r.playToClient(acup.gunfeel.gl54.Gl54CasePayload.TYPE, acup.gunfeel.gl54.Gl54CasePayload.CODEC);
                 r.playToClient(acup.gunfeel.gl54.PressLayoutsPayload.TYPE, acup.gunfeel.gl54.PressLayoutsPayload.CODEC);
                 r.playToClient(acup.gunfeel.water.WaterBlastPayload.TYPE, acup.gunfeel.water.WaterBlastPayload.CODEC);
                 r.playToClient(SuppressionBlastPayload.TYPE, SuppressionBlastPayload.CODEC);

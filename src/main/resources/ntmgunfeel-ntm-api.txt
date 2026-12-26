@@ -442,6 +442,7 @@ CORE method com/hbm/client/HeldItemAnimations getActiveAnimation ()Lcom/hbm/rend
 CORE method com/hbm/client/HeldItemAnimations sampleChannels (Ljava/lang/String;)[D
 CORE method com/hbm/client/Keybinds isGunHeld ()Z
 CORE method com/hbm/client/Keybinds isGunKey (Lnet/minecraft/client/KeyMapping;)Z
+CORE method com/hbm/client/effect/DetailEffects casing (DDDDDDFFFFLjava/lang/String;ZIDI)V
 CORE method com/hbm/client/weapon/GunClientState getAim ()F
 CORE method com/hbm/client/weapon/GunClientState getAnimationAge (I)I
 CORE method com/hbm/client/weapon/GunClientState getLastAnimation (I)Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
@@ -808,7 +809,6 @@ GL54 method com/hbm/packet/PacketWire sendToServer (Lcom/hbm/packet/threading/Th
 GL54 method com/hbm/packet/layout/AmmoPressRecipeLayout encode (II)Lcom/hbm/packet/threading/EncodedPayload;
 GL54 method com/hbm/packet/layout/MuzzleFlashLayout encode (I)Lcom/hbm/packet/threading/EncodedPayload;
 GL54 method com/hbm/particle/casing/Casing name ()Ljava/lang/String;
-GL54 method com/hbm/particle/helper/CasingCreator composeEffect (Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;DDDDDDDFFLjava/lang/String;ZIDI)V
 GL54 method com/hbm/registration/Registrar registerDataComponent (Ljava/lang/String;Lnet/minecraft/core/component/DataComponentType;)Lcom/hbm/registration/RegistryHandle;
 GL54 method com/hbm/registration/Registrar registerItem (Ljava/lang/String;Ljava/util/function/Function;Ljava/util/function/Supplier;)Lcom/hbm/registration/RegistryHandle;
 GL54 method com/hbm/registration/Registrar registerMenu (Ljava/lang/String;Lnet/minecraft/world/inventory/MenuType$MenuSupplier;)Lcom/hbm/registration/RegistryHandle;

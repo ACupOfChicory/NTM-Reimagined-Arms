@@ -69,7 +69,6 @@ final class Gl54Stand {
     private static volatile float[] view;
     private static volatile Object[] blast;
     // the port of the model before a shot, hip and aimed (Gl54Probe): the first frame of the case is set against it
-    private static float[] restHip, restAim;
     private static final List<Object[]> BLASTS = new ArrayList<>();
 
     private Gl54Stand() {
@@ -241,7 +240,6 @@ final class Gl54Stand {
         // a shot while aimed: the case in its first frames
         run(() -> {
             Config.arms = true;
-            restAim = Gl54Probe.POINTS.get("port");
             fireReal(mc);
         });
         for (int i = 0; i < 5; i++) {
@@ -256,7 +254,6 @@ final class Gl54Stand {
         run(() -> shot("bolt-idle.png"));
         TODO.add(() -> pending == 0);
         run(() -> {
-            restHip = Gl54Probe.POINTS.get("port");
             probe("rest-hip");
             fireReal(mc);
             blast = null;
@@ -1367,7 +1364,7 @@ final class Gl54Stand {
 
     // ---------------------------------------------------------------- the case
 
-    private static final boolean[] spawnChecked = new boolean[2];
+    // its speed; that it comes out of the port is Gl54CaseStand's
     private static final Set<Object> SEEN = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
 
     private static void casings(Minecraft mc, int n) {
@@ -1389,7 +1386,6 @@ final class Gl54Stand {
                 Vec3 d = new Vec3(x, y, z).subtract(eye);
                 boolean fresh = SEEN.add(o);
                 line("casing", "frame", n, "new", fresh, "front", d.dot(look), "height", d.y, "side", d.dot(left));
-                boolean first = fresh;
                 if (fresh) {
                     // the case's own speed as the game has it (world axes at yaw 0: x left, y up, z front)
                     double sx = field(o.getClass(), "xd").getDouble(o), sy = field(o.getClass(), "yd").getDouble(o), sz = field(o.getClass(), "zd").getDouble(o);
@@ -1398,30 +1394,6 @@ final class Gl54Stand {
                     line("case speed", "frame", n, "front", front, "height", sy, "side", side, "total", sv.length());
                     ClientSmoke.check(Math.abs(sv.length() - acup.gunfeel.gl54.Gl54Casing.SPEED) < 0.06 && side < 0,
                             "gl54: скорость гильзы " + String.format(Locale.ROOT, "%.3f", sv.length()) + " вправо (" + String.format(Locale.ROOT, "%.3f", side) + "), вверх " + String.format(Locale.ROOT, "%.3f", sy));
-                }
-                if (first && !spawnChecked[n < 100 ? 0 : 1]) {
-                    spawnChecked[n < 100 ? 0 : 1] = true;
-                    float[] rest = n < 100 ? restHip : restAim;
-                    if (rest != null) {
-                        if (n < 100) {
-                            // the view's own field of view effects (flying) are not the gun's: the probe taken at 70 degrees
-                            double f = Math.tan(Math.toRadians(rest[5] * 0.5)) / Math.tan(Math.toRadians(35));
-                            rest = new float[] {(float) (rest[0] / f), (float) (rest[1] / f), rest[2], 0F, 0F, 70F};
-                            rest[3] = (float) (mc.getWindow().getWidth() / 2.0 + rest[0] / -rest[2] * (mc.getWindow().getHeight() / 2.0) / Math.tan(Math.toRadians(35)));
-                            rest[4] = (float) (mc.getWindow().getHeight() / 2.0 - rest[1] / -rest[2] * (mc.getWindow().getHeight() / 2.0) / Math.tan(Math.toRadians(35)));
-                        }
-                        // the spawned case as a point of the view space, set against the port of the model before the shot
-                        double cx = -d.dot(left), cy = d.y, cz = -d.dot(look);
-                        double dBlocks = Math.sqrt(Math.pow(cx - rest[0], 2) + Math.pow(cy - rest[1], 2) + Math.pow(cz - rest[2], 2));
-                        float w = mc.getWindow().getWidth(), h = mc.getWindow().getHeight();
-                        double t = Math.tan(Math.toRadians(n < 100 ? 35 : mc.gameRenderer.mainCamera().getFov() * 0.5));
-                        double px = w / 2 + cx / -cz * (h / 2) / t, py = h / 2 - cy / -cz * (h / 2) / t;
-                        double dpx = Math.hypot(px - rest[3], py - rest[4]);
-                        line("case at the port", n < 100 ? "hip" : "aimed", "case view", cx, cy, cz, "port view", (double) rest[0], (double) rest[1], (double) rest[2],
-                                "apart blocks", dBlocks, "px", dpx, "fov now", mc.gameRenderer.mainCamera().getFov(), "fov at the probe", (double) rest[5]);
-                        ClientSmoke.check(n < 100 ? dBlocks <= 0.03 : dBlocks <= 0.01, "gl54: гильза у окна выброса (" + (n < 100 ? "от бедра" : "в прицеле") + "): "
-                                + String.format(Locale.ROOT, "%.4f бл., %.1f px", dBlocks, dpx));
-                    }
                 }
                 if (n <= 3 || (n >= 100 && n <= 104)) {
                     float[] pt = Gl54Probe.POINTS.get("port");
@@ -1555,47 +1527,54 @@ final class Gl54Stand {
         sleep(20);
         double[] gaps = {0.0, 0.7, 1.4, 2.1, 2.8, 3.5};
         List<Husk> husks = new ArrayList<>();
-        run(() -> {
-            clearRoom(mc);
-            var server = mc.getSingleplayerServer();
-            server.submit(() -> {
-                ServerLevel level = server.overworld();
-                Vec3 h = calibrated[0];
-                for (double g : gaps) {
-                    Husk husk = EntityTypes.HUSK.create(level, EntitySpawnReason.COMMAND);
-                    husk.setNoAi(true);
-                    husk.setPersistenceRequired();
-                    husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
-                    husk.getAttribute(Attributes.ARMOR).setBaseValue(0);
-                    husk.setHealth(1000);
-                    // the gap from the blast to the husk's box along X: the box is 0.6 wide
-                    husk.snapTo(h.x + g + 0.3, Math.floor(h.y) - 0.0, h.z - 0.5, 0F, 0F);
-                    level.addFreshEntity(husk);
-                    husks.add(husk);
-                }
-            }).join();
-            shoot(mc, muzzle, 0F);
-        });
-        TODO.add(Gl54Stand::blastIn);
-        sleep(10);
-        run(() -> {
-            var server = mc.getSingleplayerServer();
-            server.submit(() -> {
-                for (Husk husk : husks) {
-                    AABB box = husk.getBoundingBox();
-                    Vec3 b = lastBlast;
-                    double dx = box.minX <= b.x && box.maxX >= b.x ? 0 : Math.min(Math.abs(box.minX - b.x), Math.abs(box.maxX - b.x));
-                    double dy = box.minY <= b.y && box.maxY >= b.y ? 0 : Math.min(Math.abs(box.minY - b.y), Math.abs(box.maxY - b.y));
-                    double dz = box.minZ <= b.z && box.maxZ >= b.z ? 0 : Math.min(Math.abs(box.minZ - b.z), Math.abs(box.maxZ - b.z));
-                    double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-                    float got = husk.getMaxHealth() - husk.getHealth();
-                    float want = Gl54Grenade.areaDamageAt(d);
-                    line("husk", "gap", d, "damage", got, "expected", want);
-                    ClientSmoke.check(Math.abs(got - want) <= 0.1F * want + 0.5F,
-                            "gl54: зомби на " + String.format(Locale.ROOT, "%.2f", d) + " бл. получил " + got + " (по площади " + want + ")");
-                }
-            }).join();
-        });
+        // the grenade's damage by the distance is NTM's formula: the rule of the body's parts (BlastParts) is off for it; then the
+        // same with the rule on, its numbers only told
+        for (boolean byParts : new boolean[] {false, true}) {
+            run(() -> {
+                BlastParts.stand = byParts ? null : Boolean.FALSE;
+                husks.clear();
+                clearRoom(mc);
+                var server = mc.getSingleplayerServer();
+                server.submit(() -> {
+                    ServerLevel level = server.overworld();
+                    Vec3 h = calibrated[0];
+                    for (double g : gaps) {
+                        Husk husk = EntityTypes.HUSK.create(level, EntitySpawnReason.COMMAND);
+                        husk.setNoAi(true);
+                        husk.setPersistenceRequired();
+                        husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+                        husk.getAttribute(Attributes.ARMOR).setBaseValue(0);
+                        husk.setHealth(1000);
+                        // the gap from the blast to the husk's box along X: the box is 0.6 wide
+                        husk.snapTo(h.x + g + 0.3, Math.floor(h.y) - 0.0, h.z - 0.5, 0F, 0F);
+                        level.addFreshEntity(husk);
+                        husks.add(husk);
+                    }
+                }).join();
+                shoot(mc, muzzle, 0F);
+            });
+            TODO.add(Gl54Stand::blastIn);
+            sleep(10);
+            run(() -> {
+                var server = mc.getSingleplayerServer();
+                server.submit(() -> {
+                    for (Husk husk : husks) {
+                        AABB box = husk.getBoundingBox();
+                        Vec3 b = lastBlast;
+                        double dx = box.minX <= b.x && box.maxX >= b.x ? 0 : Math.min(Math.abs(box.minX - b.x), Math.abs(box.maxX - b.x));
+                        double dy = box.minY <= b.y && box.maxY >= b.y ? 0 : Math.min(Math.abs(box.minY - b.y), Math.abs(box.maxY - b.y));
+                        double dz = box.minZ <= b.z && box.maxZ >= b.z ? 0 : Math.min(Math.abs(box.minZ - b.z), Math.abs(box.maxZ - b.z));
+                        double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                        float got = husk.getMaxHealth() - husk.getHealth();
+                        float want = Gl54Grenade.areaDamageAt(d);
+                        line("husk", byParts ? "by its parts" : "whole", "gap", d, "damage", got, "by the area", want);
+                        if (!byParts) ClientSmoke.check(Math.abs(got - want) <= 0.1F * want + 0.5F,
+                                "gl54: зомби на " + String.format(Locale.ROOT, "%.2f", d) + " бл. получил " + got + " (по площади " + want + ")");
+                    }
+                }).join();
+            });
+        }
+        run(() -> BlastParts.stand = null);
         // 3. glass at gaps from the blast
         run(() -> clearRoom(mc));
         // panes round the blast in different directions (none in another's way), at gaps from half a block to nearly three
@@ -1624,9 +1603,11 @@ final class Gl54Stand {
                     double near = nearest(lastBlast, pos);
                     float damage = Gl54Grenade.damageAt(near);
                     boolean broken = level.getBlockState(pos).isAir();
+                    // in the wall or past it the wall takes the blast
+                    boolean open = pos.getZ() < wall().getZ(), breaks = open && damage >= 10F;
                     line("glass", "gap", near, "damage there", damage, "broken", broken);
-                    ClientSmoke.check(broken == (damage >= 10F), "gl54: стекло на " + String.format(Locale.ROOT, "%.2f", near) + " бл. (урон " + damage + ") "
-                            + (broken ? "разбито" : "цело") + ", ожидалось " + (damage >= 10F ? "разбито" : "цело"));
+                    ClientSmoke.check(broken == breaks, "gl54: стекло на " + String.format(Locale.ROOT, "%.2f", near) + " бл. (урон " + damage + ") "
+                            + (broken ? "разбито" : "цело") + (open ? "" : " за стеной") + ", ожидалось " + (breaks ? "разбито" : "цело"));
                 }
             }).join();
         });

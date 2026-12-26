@@ -161,6 +161,14 @@ public interface ClientChecks {
     default void gl54Drawn(PoseStack pose, Object mesh, String[] names) {
     }
 
+    /** The GL-54's spent case put into the world here (Gl54CaseStand). */
+    default void gl54Case(net.minecraft.world.phys.Vec3 at) {
+    }
+
+    /** A gun's muzzle flash as it is drawn, the pose at its root (Gl54CaseStand). */
+    default void flashDrawn(PoseStack pose) {
+    }
+
     /** The particle stand (ParticleStand): what the particle engine's mixins time and count. */
     default ParticleStandHooks.Probe particles() {
         return ParticleStandHooks.Probe.NONE;

@@ -130,7 +130,7 @@ public final class ClientSmoke {
                 GunFeel.LOGGER.info("[holebench] запуск phase={} screen={} world={}",phase,
                         mc.gui.screen()==null?"null":mc.gui.screen().getClass().getName(),mc.level!=null);
             }
-            if (!MobSmoke.review() && System.nanoTime() - START > (ParticleStand.ENABLED?2_400_000_000_000L:LowAmmoStand.ENABLED?LowAmmoStand.TIMEOUT:GlassStand.ENABLED?GlassStand.timeout():TraceScenario.enabled()?TraceScenario.timeout():FrameStand.ENABLED?FrameStand.TIMEOUT:BotStand.SUIT_HITS?3_600_000_000_000L:ShapesStand.ENABLED?ShapesStand.timeout():MobBenchMetrics.ENABLED || BotStand.ENABLED || FireStand.ENABLED || BlastStand.ENABLED || HoleBenchMetrics.ENABLED || HudShots.ENABLED || Gl54Stand.ENABLED || Gl54ReflexStand.ENABLED || FenceSeamCheck.ENABLED || FenceAirStand.ENABLED || WaterFxStand.ENABLED || SmokeCloudStand.ENABLED || HoleFrameStand.ENABLED || SmokeFrameStand.ENABLED || CasingFrameStand.ENABLED || ChemStand.ENABLED || WpStand.ENABLED || MiniNukeStand.ENABLED || GunWallStand.ENABLED || GasStand.ENABLED || FragStand.ENABLED || LevelLeakStand.ENABLED || HeldKeysStand.ENABLED?900_000_000_000L:GlassBackCheck.ENABLED?900_000_000_000L:MobSmoke.enabled() ? 3_600_000_000_000L : 180_000_000_000L)) {
+            if (!MobSmoke.review() && System.nanoTime() - START > (ParticleStand.ENABLED?2_400_000_000_000L:LowAmmoStand.ENABLED?LowAmmoStand.TIMEOUT:GlassStand.ENABLED?GlassStand.timeout():TraceScenario.enabled()?TraceScenario.timeout():FrameStand.ENABLED?FrameStand.TIMEOUT:BotStand.SUIT_HITS?3_600_000_000_000L:ShapesStand.ENABLED?ShapesStand.timeout():MobBenchMetrics.ENABLED || BotStand.ENABLED || FireStand.ENABLED || BlastStand.ENABLED || HoleBenchMetrics.ENABLED || HudShots.ENABLED || Gl54Stand.ENABLED || Gl54ReflexStand.ENABLED || FenceSeamCheck.ENABLED || FenceAirStand.ENABLED || WaterFxStand.ENABLED || SmokeCloudStand.ENABLED || HoleFrameStand.ENABLED || SmokeFrameStand.ENABLED || CasingFrameStand.ENABLED || ChemStand.ENABLED || WpStand.ENABLED || MiniNukeStand.ENABLED || GunWallStand.ENABLED || GasStand.ENABLED || FragStand.ENABLED || LevelLeakStand.ENABLED || HeldKeysStand.ENABLED || StingerStand.ENABLED || SpectatorStand.ENABLED || Gl54CaseStand.ENABLED?900_000_000_000L:GlassBackCheck.ENABLED?900_000_000_000L:MobSmoke.enabled() ? 3_600_000_000_000L : 180_000_000_000L)) {
                 check(false, "таймаут клиента; экран=" + mc.gui.screen());
                 finish();
                 return;
@@ -164,6 +164,8 @@ public final class ClientSmoke {
                 if(Gl54ReflexStand.ENABLED) { phase=63; mc.gui.setScreen(null); Gl54ReflexStand.start(); return; }
                 if(FragStand.ENABLED) { phase=66; mc.gui.setScreen(null); FragStand.start(); return; }
                 if(SpectatorStand.ENABLED) { phase=19; mc.gui.setScreen(null); SpectatorStand.start(); return; }
+                if(Gl54CaseStand.ENABLED) { phase=96; mc.gui.setScreen(null); Gl54CaseStand.start(); return; }
+                if(StingerStand.ENABLED) { phase=95; mc.gui.setScreen(null); StingerStand.start(); return; }
                 if(LevelLeakStand.ENABLED) { phase=20; mc.gui.setScreen(null); LevelLeakStand.start(); return; }
                 if(ProneStand.ENABLED) { phase=61; mc.gui.setScreen(null); ProneStand.start(); return; }
                 if(GasStand.ENABLED) { phase=65; mc.gui.setScreen(null); GasStand.start(); return; }
@@ -283,6 +285,8 @@ public final class ClientSmoke {
             if (phase == 41) WaterFxStand.frame();
             if (phase == 50) GlassBackCheck.frame();
             if (phase == 19) SpectatorStand.frame();
+            if (phase == 95) StingerStand.frame();
+            if (phase == 96) Gl54CaseStand.frame();
             if (phase == 20) LevelLeakStand.frame();
             if (phase == 61) ProneStand.frame();
             if (phase == 62) ProneFireStand.frame();

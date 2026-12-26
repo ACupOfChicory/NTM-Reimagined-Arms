@@ -490,6 +490,8 @@ neoForge {
             // -Pframes=<folder>: FrameStand's pictures; -PframeScenes=<name,...>, -PframeRuns=<n>, -PframeFault=<name>
             for (key in listOf("frames", "frameScenes", "frameRuns", "frameFault"))
                 providers.gradleProperty(key).orNull?.let { systemProperty("ntmgunfeel.$key", it) }
+            // -Pgl54CaseStand: the GL-54's spent case against the gun's ejection port (Gl54CaseStand)
+            if (providers.gradleProperty("gl54CaseStand").isPresent) systemProperty("ntmgunfeel.gl54CaseStand", "true")
         }
         register("server") {
             server()

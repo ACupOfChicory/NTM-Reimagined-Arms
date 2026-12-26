@@ -49,7 +49,8 @@ public final class ClientSmoke {
     private static Stand pick() {
         for (Stand s : List.of(
                 new Stand(TraceScenario.enabled(), TraceScenario::start, TraceScenario::frame, TraceScenario::timeout),
-                new Stand(FrameStand.ENABLED, FrameStand::start, FrameStand::frame, () -> FrameStand.TIMEOUT)))
+                new Stand(FrameStand.ENABLED, FrameStand::start, FrameStand::frame, () -> FrameStand.TIMEOUT),
+                new Stand(Gl54CaseStand.ENABLED, Gl54CaseStand::start, Gl54CaseStand::frame, () -> Gl54CaseStand.TIMEOUT)))
             if (s.asked) return s;
         return null;
     }
