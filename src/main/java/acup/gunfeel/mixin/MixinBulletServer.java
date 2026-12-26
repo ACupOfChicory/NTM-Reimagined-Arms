@@ -306,12 +306,31 @@ public abstract class MixinBulletServer implements acup.gunfeel.PierceSteps.Hold
         boolean rule = acup.gunfeel.BulletRules.ricochet(acup.gunfeel.Cells.ruleState(self.level(), hit.getBlockPos(), state));
         net.minecraft.core.Direction f = hit.getDirection();
         Vec3 vel = self.getDeltaMovement();
-        if (!acup.gunfeel.PassableClip.moving(hit) && !acup.gunfeel.Ricochet.stopsInstead(rule, f.getStepX(), f.getStepY(), f.getStepZ(), vel.x, vel.y, vel.z, config.ricochetAngle)) return;
+        if (!acup.gunfeel.PassableClip.moving(hit) && !acup.gunfeel.Ricochet.stopsInstead(rule, f.getStepX(), f.getStepY(), f.getStepZ(), vel.x, vel.y, vel.z, config.ricochetAngle)) {
+            if (gunfeel$offSlope(self, hit, vel)) ci.cancel();
+            return;
+        }
         Vec3 at = hit.getLocation();
         if (acup.gunfeel.TestLog.server) acup.gunfeel.TestLog.s(self.getId(), "ricochet", "block", state, "pos", hit.getBlockPos(), "result", "stopped");
         self.setPos(at.x, at.y, at.z);
         self.discard();
         ci.cancel();
+    }
+
+    // a sloping face whose bounce would send it on into what it hit (Ricochet.side): NTM's own ricochet, with all it does to
+    // the block, by the side the bullet met. True: done here
+    @Unique
+    private boolean gunfeel$offSlope(BulletBaseMK4Entity self, net.minecraft.world.phys.BlockHitResult hit, Vec3 vel) {
+        acup.gunfeel.Slope slope = acup.gunfeel.PassableClip.slope(hit);
+        int face = hit.getDirection().ordinal(), side = acup.gunfeel.Ricochet.side(face, slope, vel.x, vel.y, vel.z, config.ricochetAngle);
+        if (slope == null || side == face) return false;
+        config.onRicochet.accept(self, hit.withDirection(net.minecraft.core.Direction.values()[side]));
+        Vec3 now = self.getDeltaMovement();
+        // bounced, and still into it: no ricochet
+        if (!self.isRemoved() && !now.equals(vel) && slope.into(now.x, now.y, now.z)) self.discard();
+        if (acup.gunfeel.TestLog.server) acup.gunfeel.TestLog.s(self.getId(), "ricochet", "block", self.level().getBlockState(hit.getBlockPos()),
+                "pos", hit.getBlockPos(), "result", self.isRemoved() ? "stopped" : "off the slope");
+        return true;
     }
 
     @Unique
