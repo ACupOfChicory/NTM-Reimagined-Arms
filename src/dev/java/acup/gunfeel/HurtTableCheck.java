@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
 
+import com.hbm.entity.effect.FireLingeringEntity;
 import com.hbm.extprop.LivingHazards;
 import com.hbm.items.ModItems;
 import com.hbm.items.armor.ModArmorItem;
@@ -21,6 +22,7 @@ import com.hbm.items.weapon.sedna.factory.XFactory50;
 import com.hbm.items.weapon.sedna.factory.XFactory556mm;
 import com.hbm.items.weapon.sedna.factory.XFactory9mm;
 import com.hbm.items.weapon.sedna.factory.XFactoryEnergy;
+import com.hbm.items.weapon.sedna.factory.XFactoryFlamer;
 import com.hbm.lib.ModDamageTypes;
 import com.hbm.handler.KeybindType;
 import com.mojang.authlib.GameProfile;
@@ -137,6 +139,8 @@ public final class HurtTableCheck {
 
     private static void floor() {
         for (int x = -4; x <= 4; x++) for (int z = -4; z <= 10; z++) level.setBlockAndUpdate(O.offset(x, -1, z), Blocks.STONE.defaultBlockState());
+        // a roof: rain puts NTM's fire out
+        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 10; z++) level.setBlockAndUpdate(O.offset(x, 8, z), Blocks.STONE.defaultBlockState());
     }
 
     private static void place() {
@@ -164,6 +168,7 @@ public final class HurtTableCheck {
             new Kit("iron", () -> Items.IRON_HELMET, () -> Items.IRON_CHESTPLATE, () -> Items.IRON_LEGGINGS, () -> Items.IRON_BOOTS, 0F, 0F, false),
             new Kit("iron+resistance2", () -> Items.IRON_HELMET, () -> Items.IRON_CHESTPLATE, () -> Items.IRON_LEGGINGS, () -> Items.IRON_BOOTS, 0F, 0F, true),
             new Kit("t51", ModItems.T51_HELMET::get, ModItems.T51_PLATE::get, ModItems.T51_LEGS::get, ModItems.T51_BOOTS::get, 0F, 0F, false),
+            new Kit("hev", ModItems.HEV_HELMET::get, ModItems.HEV_PLATE::get, ModItems.HEV_LEGS::get, ModItems.HEV_BOOTS::get, 0F, 0F, false),
             new Kit("rpa", ModItems.RPA_HELMET::get, ModItems.RPA_PLATE::get, ModItems.RPA_LEGS::get, ModItems.RPA_BOOTS::get, 0F, 0F, false),
             new Kit("dns", ModItems.DNS_HELMET::get, ModItems.DNS_PLATE::get, ModItems.DNS_LEGS::get, ModItems.DNS_BOOTS::get, 0F, 0F, false),
             new Kit("euphemium", ModItems.EUPHEMIUM_HELMET::get, ModItems.EUPHEMIUM_PLATE::get, ModItems.EUPHEMIUM_LEGS::get, ModItems.EUPHEMIUM_BOOTS::get, 0F, 0F, false));
@@ -302,7 +307,10 @@ public final class HurtTableCheck {
             new Gun("amat_subtlety.bmg50_sm", ModItems.GUN_AMAT_SUBTLETY::get, () -> XFactory50.bmg50_sm),
             new Gun("laser_pistol.capacitor", ModItems.GUN_LASER_PISTOL::get, () -> XFactoryEnergy.energy_las),
             new Gun("tesla_cannon.capacitor", ModItems.GUN_TESLA_CANNON::get, () -> XFactoryEnergy.energy_tesla),
-            new Gun("congolake.g40_he", ModItems.GUN_CONGOLAKE::get, () -> XFactory40mm.g40_he));
+            new Gun("congolake.g40_he", ModItems.GUN_CONGOLAKE::get, () -> XFactory40mm.g40_he),
+            new Gun("flamer.flame_diesel", ModItems.GUN_FLAMER::get, () -> XFactoryFlamer.flame_diesel),
+            new Gun("flamer_topaz.flame_diesel", ModItems.GUN_FLAMER_TOPAZ::get, () -> XFactoryFlamer.flame_topaz_diesel),
+            new Gun("flamer_daybreaker.flame_diesel", ModItems.GUN_FLAMER_DAYBREAKER::get, () -> XFactoryFlamer.flame_daybreaker_diesel));
 
     private static float health, yellow, shield;
     private static long charge;
@@ -338,6 +346,49 @@ public final class HurtTableCheck {
                 n(shield - NtmApi.player(target).shield), String.valueOf(wear()), String.valueOf(charge - charge()), health > target.getHealth() ? "yes" : "no"));
     }
 
+    private static List<FireLingeringEntity> puddles() {
+        return level.getEntitiesOfClass(FireLingeringEntity.class, new net.minecraft.world.phys.AABB(O).inflate(16));
+    }
+
+    /** the flame at the floor with nobody there, then the target steps into what it has left burning */
+    private static void puddle(String mode, Kit kit, Gun g) {
+        rest(20);
+        STEPS.add(() -> {
+            begin(kit);
+            target.snapTo(target.getX() + 3.5, target.getY(), target.getZ() - 2);
+            gunner.setXRot((float) Math.toDegrees(Math.atan2(gunner.getEyeHeight(), 2)));
+            shoot(g);
+        });
+        rest(8);
+        STEPS.add(() -> {
+            if (puddles().isEmpty()) LINES.add("FAIL\tno puddle of " + g.name() + ", " + mode + ", " + kit.name());
+            begin(kit);
+        });
+        rest(2);
+        STEPS.add(() -> {
+            puddles().forEach(Entity::discard);
+            burnOnce();
+            end(mode, kit, "puddle of " + g.name());
+        });
+    }
+
+    /** one period of NTM's fire: one tick of damage, whatever the age it starts at (nothing else ages the target) */
+    private static void burnOnce() {
+        target.invulnerableTime = 0;
+        for (int i = 0; i < 40; i++) {
+            target.tickCount++;
+            com.hbm.handler.EntityEffectHandler.onUpdate(target);
+        }
+    }
+
+    /** the losses are counted from here */
+    private static void count() {
+        health = target.getHealth();
+        yellow = target.getAbsorptionAmount();
+        shield = NtmApi.player(target).shield;
+        charge = charge();
+    }
+
     private static void armed(String mode, Kit kit) {
         for (Gun g : GUNS) {
             STEPS.add(() -> {
@@ -345,7 +396,16 @@ public final class HurtTableCheck {
                 shoot(g);
             });
             rest(6);
-            STEPS.add(() -> end(mode, kit, "gun " + g.name()));
+            STEPS.add(() -> {
+                end(mode, kit, "gun " + g.name());
+                if (!g.name().startsWith("flamer")) return;
+                // what the flame has set alight burns by itself
+                count();
+                burnOnce();
+                end(mode, kit, "burn after " + g.name());
+                puddles().forEach(Entity::discard);
+            });
+            if (g.name().startsWith("flamer")) puddle(mode, kit, g);
             // a shocked set takes the next shot otherwise, for as long as a shock and its rest last
             rest(g.name().startsWith("tesla") ? 230 : 20);
         }
@@ -375,12 +435,8 @@ public final class HurtTableCheck {
         // NTM's fire: a hurt in 40 ticks
         STEPS.add(() -> {
             begin(kit);
-            // one period of it: one tick of damage, whatever the age it starts at (nothing else ages the target)
             LivingHazards.getOrCreate(target).fire = 40;
-            for (int i = 0; i < 40; i++) {
-                target.tickCount++;
-                com.hbm.handler.EntityEffectHandler.onUpdate(target);
-            }
+            burnOnce();
             end(mode, kit, "burn fire");
         });
         rest(25);
