@@ -53,6 +53,8 @@ class HurtDoorTest {
     @Test
     void whatNoArmourIsForGoesPast() {
         for (String type : HurtDoorBase.PAST) assertEquals(Way.PAST, way(nobody(type)), type);
+        // the blood of a blood bag costs in armour what the bag gives back
+        assertEquals(Way.PAST, way(nobody("hbm:blood_loss")));
         // whoever is behind it
         assertEquals(Way.PAST, way(new Hurt("minecraft:generic_kill", false, false, false, other, other)));
         assertEquals(Way.PAST, way(new Hurt("minecraft:magic", true, false, false, null, other)), "our gas");
