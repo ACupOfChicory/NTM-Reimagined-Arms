@@ -201,6 +201,11 @@ public final class SmokeClouds extends SmokeCloudSet<SmokeClouds.Cloud> {
         return acup.gunfeel.ReaimTimes.flag(SERVER_KEY, true) && acup.gunfeel.ReaimTimes.flag(acup.gunfeel.gas.GasKind.gas(kind) ? GAS_KEY : SMOKE_KEY, true);
     }
 
+    /** Whether this server lets gas out. */
+    public static boolean gas() {
+        return enabled(acup.gunfeel.gas.GasKind.PHOSGENE.smoke());
+    }
+
     /** Whether this server lets smoke out. */
     public static boolean enabled() {
         return enabled(SmokeKind.SMOKE);

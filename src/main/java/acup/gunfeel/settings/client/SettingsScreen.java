@@ -173,9 +173,8 @@ public final class SettingsScreen extends OptionsSubScreen {
 
         @Override
         protected void applyValue() {
-            int place = (int) Math.round(value * setting.steps());
-            value = (double) place / setting.steps();
-            String v = setting.at(place);
+            // the handle stays where it is put: an arrow key moves it by less than a step
+            String v = setting.at((int) Math.round(value * setting.steps()));
             if (v.equals(now)) return;
             now = v;
             moved.put(setting, v);
@@ -203,8 +202,9 @@ public final class SettingsScreen extends OptionsSubScreen {
             return;
         }
         try {
+            // the quality has more to it than its word in the file
             if (s.id.equals("quality")) Quality.choose(Quality.of(value));
-            store().set(s, value);
+            else store().set(s, value);
         } catch (java.io.IOException | RuntimeException e) {
             // it counts till the game ends all the same
             ModLog.LOGGER.warn("Could not write {}", store().name, e);

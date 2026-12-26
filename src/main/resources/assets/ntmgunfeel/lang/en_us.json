@@ -139,7 +139,7 @@
   "ntmgunfeel.settings.tab.player": "Player",
   "ntmgunfeel.settings.tab.server": "Server",
   "ntmgunfeel.settings.default": "Default: %s",
-  "ntmgunfeel.settings.side.own": "For your own worlds and your own server",
+  "ntmgunfeel.settings.side.own": "These count in your own worlds",
   "ntmgunfeel.settings.side.operator": "This server's settings: you are its operator",
   "ntmgunfeel.settings.side.guest": "This server's settings: only an operator changes them",
   "ntmgunfeel.settings.operators": "Only an operator changes the server's settings",

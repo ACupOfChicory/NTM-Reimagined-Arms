@@ -34,12 +34,15 @@ final class OldSettings {
 
     private final Path config, ours;
     private final String main;
-    private final String[] others;
+    private final Map<String, Function<String, @Nullable String>> others;
     // the mod's own value of an old key, null: there was no such key
     private final Function<String, @Nullable String> code;
 
-    /** {@code main}'s keys are looked through, {@code others} are of guns: only copied and named */
-    OldSettings(Path config, Path ours, Function<String, @Nullable String> code, String main, String... others) {
+    /**
+     * {@code main}'s keys are looked through; {@code others}, by the file with the mod's own values of its keys, are of
+     * guns: only copied, and what differs named
+     */
+    OldSettings(Path config, Path ours, Function<String, @Nullable String> code, String main, Map<String, Function<String, @Nullable String>> others) {
         this.config = config;
         this.ours = ours;
         this.code = code;
@@ -79,9 +82,14 @@ final class OldSettings {
             list.add(main + ": fixed in the mod now, or not understood");
             for (String l : left) list.add("  " + l);
         }
-        for (String name : others) {
+        for (Map.Entry<String, Function<String, @Nullable String>> o : others.entrySet()) {
+            String name = o.getKey();
             if (!found.containsKey(name)) continue;
             Map<String, String> gun = read(found.get(name));
+            gun.entrySet().removeIf(e -> {
+                String was = o.getValue().apply(e.getKey());
+                return was != null && same(was, e.getValue());
+            });
             if (gun.isEmpty()) continue;
             n += gun.size();
             list.add(name + ": the guns' own settings are fixed in the mod now");
@@ -97,7 +105,7 @@ final class OldSettings {
     private List<String> names() {
         List<String> out = new ArrayList<>();
         out.add(main);
-        out.addAll(Arrays.asList(others));
+        out.addAll(others.keySet());
         return out;
     }
 
@@ -118,8 +126,12 @@ final class OldSettings {
         if (a.equalsIgnoreCase(b)) return true;
         Boolean x = Setting.bool(a), y = Setting.bool(b);
         if (x != null && x.equals(y)) return true;
+        // numbers, one or several; those left out at the end are 0
+        String[] p = a.split(","), q = b.split(",");
         try {
-            return Float.parseFloat(a) == Float.parseFloat(b);
+            for (int i = 0; i < Math.max(p.length, q.length); i++)
+                if ((i < p.length ? Float.parseFloat(p[i]) : 0F) != (i < q.length ? Float.parseFloat(q[i]) : 0F)) return false;
+            return true;
         } catch (NumberFormatException e) {
             return false;
         }

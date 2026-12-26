@@ -1,9 +1,16 @@
 package acup.gunfeel.settings;
 
 import java.nio.file.Path;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.Function;
+
+import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.Config;
 import acup.gunfeel.GameDirs;
+import acup.gunfeel.Grips;
 import acup.gunfeel.ModLog;
 import acup.gunfeel.ReaimTimes;
 import acup.gunfeel.RecoilPresets;
@@ -52,8 +59,13 @@ public final class GameSettings {
         Path ours = folder.resolve(DIR);
         try {
             // the developer's older files count themselves
-            if (client) PLAYER.open(ours, dev ? null : new OldSettings(folder, ours, Config::codeValue, Config.FILE, "ntm-gunfeel-guns.properties", RecoilPresets.FILE));
-            SERVER.open(ours, dev ? null : new OldSettings(folder, ours, ReaimTimes::codeValue, ReaimTimes.FILE));
+            if (client) {
+                Map<String, Function<String, @Nullable String>> guns = new LinkedHashMap<>();
+                guns.put(Grips.FILE, Grips::codeValue);
+                guns.put(RecoilPresets.FILE, RecoilPresets::codeValue);
+                PLAYER.open(ours, dev ? null : new OldSettings(folder, ours, Config::codeValue, Config.FILE, guns));
+            }
+            SERVER.open(ours, dev ? null : new OldSettings(folder, ours, ReaimTimes::codeValue, ReaimTimes.FILE, Collections.emptyMap()));
         } catch (RuntimeException e) {
             // the defaults count
             ModLog.LOGGER.error("Could not start the settings", e);

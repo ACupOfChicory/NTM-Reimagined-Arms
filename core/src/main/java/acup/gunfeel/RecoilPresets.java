@@ -42,6 +42,11 @@ public final class RecoilPresets {
         return p;
     }
 
+    /** the jar's value of a key ("<preset>.<channel>"), null = none */
+    public static @org.jspecify.annotations.Nullable String codeValue(String key) {
+        return JAR.getProperty(key);
+    }
+
     // the player's file again when it changed (at most once a second)
     private static void poll() {
         // the recoil is the mod's own: a player's file does not count, a developer's does

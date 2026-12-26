@@ -30,7 +30,7 @@ public final class Grips {
     }
 
     public static final Grip DEFAULT = new Grip(new float[] {0.5F, 0F, 0.33F}, new float[] {0.5F, 0F, 0.70F}, null, null);
-    private static final String FILE = "ntm-gunfeel-guns.properties";
+    public static final String FILE = "ntm-gunfeel-guns.properties";
     // what this gun's settings are: the ones shipped in the jar (BUILTIN), with the player's file (USER) on top.
     // The file keeps only what differs from the jar; "" there hides a shipped value.
     private static final Map<String, String> BUILTIN = builtin();
@@ -55,6 +55,11 @@ public final class Grips {
 
     public static int version() {
         return version;
+    }
+
+    /** the jar's value of a key ("<gun id>.<setting>"), null = none */
+    public static @org.jspecify.annotations.Nullable String codeValue(String key) {
+        return BUILTIN.get(key);
     }
 
     private Grips() {

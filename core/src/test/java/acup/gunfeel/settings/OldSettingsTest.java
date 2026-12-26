@@ -171,6 +171,25 @@ class OldSettingsTest {
         assertNotEquals(before.get(gun).get("recoil kickPitch"), SettingsGame.player(gun).get("recoil kickPitch"));
     }
 
+    // files that say what the mod says itself: nothing to tell the player
+    @Test
+    void theModsOwnValuesAreNoNews() throws Exception {
+        write(RECOIL, "levershot.kickPitch = 12,0.05,0.4,0.12,0,0", "levershot.kickPosY = 1,0.045,0.35,0,0,0", "levershot.kickYaw = 4.5,0.05,0.38,0.09,0,4.5");
+        write(GUNS, "hbm\\:gun_maresleg.armScale = 0.80");
+        StringBuilder all = new StringBuilder();
+        for (String k : acup.gunfeel.Config.keys()) all.append(k).append('=').append(acup.gunfeel.Config.codeValue(k).replace("\\", "\\\\")).append('\n');
+        Files.writeString(config.resolve(PLAYER), all);
+        SettingsGame.start(config, false);
+        assertEquals(List.of(), GameSettings.PLAYER.problems());
+        assertEquals(Map.of(), set(GameSettings.PLAYER));
+        assertEquals(List.of(GUNS, RECOIL, PLAYER), names());
+        // one of them changed: that one is named
+        write(RECOIL, "levershot.kickPitch = 12,0.05,0.4,0.12,0,1", "levershot.kickPosY = 1,0.045,0.35,0,0,0");
+        Files.delete(config.resolve("ntmgunfeel/player.properties"));
+        SettingsGame.start(config, false);
+        assertEquals("1", GameSettings.PLAYER.problems().get(0).found());
+    }
+
     // the switches of the server the files do not have any more are the mod's own
     @Test
     void theServersOldFileDoesNotCount() throws Exception {

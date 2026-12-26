@@ -139,7 +139,7 @@
   "ntmgunfeel.settings.tab.player": "Игрок",
   "ntmgunfeel.settings.tab.server": "Сервер",
   "ntmgunfeel.settings.default": "По умолчанию: %s",
-  "ntmgunfeel.settings.side.own": "Для своих миров и своего сервера",
+  "ntmgunfeel.settings.side.own": "Действуют в ваших мирах",
   "ntmgunfeel.settings.side.operator": "Настройки этого сервера: вы оператор",
   "ntmgunfeel.settings.side.guest": "Настройки этого сервера: меняет их только оператор",
   "ntmgunfeel.settings.operators": "Настройки сервера меняет только оператор",

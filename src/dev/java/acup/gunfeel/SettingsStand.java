@@ -11,7 +11,6 @@ import java.util.function.BooleanSupplier;
 
 import com.mojang.blaze3d.platform.NativeImage;
 
-import acup.gunfeel.gas.GasKind;
 import acup.gunfeel.settings.GameSettings;
 import acup.gunfeel.settings.Setting;
 import acup.gunfeel.settings.SettingChangePayload;
@@ -198,7 +197,7 @@ final class SettingsStand {
         does(when, "скорость пуль", ReaimTimes.number("bulletSpeed", 0F) == 1F);
         does(when, "вода NTM", !acup.gunfeel.water.WaterSettings.ballistics() && !ReaimTimes.flag("beamWater", true));
         does(when, "напалм", !ReaimTimes.flag("stickyNapalm", true));
-        does(when, "газ", !SmokeClouds.enabled(GasKind.PHOSGENE.smoke()) && SmokeClouds.enabled(SmokeKind.SMOKE));
+        does(when, "газ", !SmokeClouds.gas() && SmokeClouds.enabled(SmokeKind.SMOKE));
         does(when, "лечь", !ReaimTimes.flag("prone", true));
         does(when, "отброс", ReaimTimes.flag("gunHitKnockback", false));
         does(when, "меткость", acup.gunfeel.ai.AiSkill.current() == acup.gunfeel.ai.AiSkill.VETERAN);
