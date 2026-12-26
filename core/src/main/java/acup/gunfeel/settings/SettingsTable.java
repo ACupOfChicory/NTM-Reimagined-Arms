@@ -69,9 +69,9 @@ public final class SettingsTable {
             new Row(FIGHT, "damageCap", "Damage cap").on().when("off", "damageCap", "false")
                     .about("No single shot or blast takes a player's whole health, but for a slow rifle's headshot."),
 
-            new Row(BULLETS, "bulletSpeed", "Bullet speed").number(1.6F, 0.5F, 3F, 0.1F).as("bulletSpeed")
+            new Row(BULLETS, "bulletSpeed", "Bullet speed").number(1.6F, 0.5F, 3F, 0.1F).times().as("bulletSpeed")
                     .about("Times NTM's bullet speed."),
-            new Row(BULLETS, "spread", "Spread").number(1F, 0F, 3F, 0.1F).as("spreadScale")
+            new Row(BULLETS, "spread", "Spread").number(1F, 0F, 3F, 0.1F).times().as("spreadScale")
                     .about("Times the guns' spread, whatever the shooter does. 0: every shot goes straight."),
             new Row(BULLETS, "bulletsPierceMachines", "Shots through machines").off().when("on", "bulletPierceMachines", "true")
                     .about("Bullets go through machines. Off: a machine stops them."),

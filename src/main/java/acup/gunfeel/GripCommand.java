@@ -100,7 +100,7 @@ public final class GripCommand {
                         c.getSource().sendFailure(Component.literal("Не записалось в конфиг: " + e.getMessage()));
                         return 0;
                     }
-                    c.getSource().sendSuccess(() -> Component.literal("Качество: " + q + " (настройки, изменённые вручную, остаются)"), false);
+                    c.getSource().sendSuccess(() -> Component.literal("Качество: " + q), false);
                     return 1;
                 })))
                 .then(Commands.literal("testlog").executes(c -> TestLogClient.toggle(c.getSource())))

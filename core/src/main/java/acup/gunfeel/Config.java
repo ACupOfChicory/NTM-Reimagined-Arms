@@ -213,7 +213,7 @@ public final class Config {
               scorchSize: the soot mark of explosive / incendiary bullets instead of a hole, blocks
               holes are cut to the hitbox and to the block's visible pixels; blocks drawn without a block model
               (machines) get none; "hole" lines in ntm-gunfeel-bullets.txt choose per block (glass: hitbox only)
-            quality: low, medium, high or realism: sets holeMax, holeMaxMachines, holeLife and particleScale at once
+            quality: minimal, low, medium, high or realism: sets holeMax, holeMaxMachines, holeLife and particleScale at once
               (realism = five times high's holes, kept five times longer); a key changed here by hand keeps its value
             particleScale: share of the particles of bullet hits, 1 = as the rules say
             hipX: gun X position in hip fire, 1 = NTM default; with pistolHold, a pistol moves from its measured hip place
@@ -461,6 +461,11 @@ public final class Config {
         } catch (IOException | RuntimeException e) {
             ModLog.LOGGER.warn("Could not read {}", file, e);
         }
+    }
+
+    /** the files looked at again at the next frame, not up to a second later (the settings' screen changed one) */
+    public static void soon() {
+        nextCheck = 0;
     }
 
     // the settings' file, and in a developer's game the older one on top: a key there at the mod's own value (the file

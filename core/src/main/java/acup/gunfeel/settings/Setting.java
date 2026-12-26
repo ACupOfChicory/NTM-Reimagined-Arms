@@ -39,8 +39,8 @@ public final class Setting {
     /** a switch's or a choice's words, in the order a slider has them */
     public final List<String> values;
     public final float min, max, step;
-    /** the screen shows a number as a percentage */
-    public final boolean percent;
+    /** the screen shows a number as a percentage of the default, or as "x1.6" */
+    public final boolean percent, times;
     /** a choice that goes from less to more: a slider, not a button */
     public final boolean slider;
     /** the code it switches is in the mod; else the row is kept here and shown nowhere */
@@ -64,6 +64,7 @@ public final class Setting {
         max = r.max;
         step = r.step;
         percent = r.percent;
+        times = r.times;
         slider = r.slider;
         ready = r.ready;
         when = r.when;
@@ -113,6 +114,31 @@ public final class Setting {
     static String number(float f) {
         String s = new java.math.BigDecimal(Float.toString(f)).stripTrailingZeros().toPlainString();
         return s.equals("-0") ? "0" : s;
+    }
+
+    /** a number as the screen shows it */
+    public String shown(String value) {
+        if (percent) return Math.round(100F * Float.parseFloat(value) / Float.parseFloat(def)) + "%";
+        return times ? "x" + value : value;
+    }
+
+    // ---- its words on the screen: language keys
+
+    public String nameKey() {
+        return "ntmgunfeel.setting." + id;
+    }
+
+    public String aboutKey() {
+        return nameKey() + ".about";
+    }
+
+    public String groupKey() {
+        return "ntmgunfeel.settings.group." + group.toLowerCase(Locale.ROOT).replaceAll("[^a-z]+", "_");
+    }
+
+    /** a switch's or a choice's word: on, off, arms, ntm the same everywhere */
+    public String valueKey(String value) {
+        return "ntmgunfeel.settings.value." + value;
     }
 
     /** what may stand there: "on or off", "arms or ntm", "0 to 4" */
@@ -205,7 +231,7 @@ public final class Setting {
         private String def = "on";
         private List<String> values = SWITCH;
         private float min, max, step = 1F;
-        private boolean percent, slider, ready = true;
+        private boolean percent, times, slider, ready = true;
         private final Map<String, Map<String, String>> when = new LinkedHashMap<>();
         private @Nullable String wordKey;
         private @Nullable Function<Map<String, String>, @Nullable String> old;
@@ -251,6 +277,11 @@ public final class Setting {
 
         Row percent() {
             percent = true;
+            return this;
+        }
+
+        Row times() {
+            times = true;
             return this;
         }
 

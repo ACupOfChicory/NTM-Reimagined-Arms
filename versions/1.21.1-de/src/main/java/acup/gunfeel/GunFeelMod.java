@@ -34,6 +34,9 @@ public final class GunFeelMod {
         Compat.setModVersion(container.getModInfo().getVersion().toString());
         acup.gunfeel.compat.NodeVersions.read(container);
         DebugLog.setup(!net.neoforged.fml.loading.FMLEnvironment.production);
+        // the settings, before anything reads one; a developer's game goes by the older files too (GameSettings)
+        acup.gunfeel.settings.SettingsServer.start(!net.neoforged.fml.loading.FMLEnvironment.production, dist.isClient());
+        if (dist.isClient()) acup.gunfeel.settings.client.SettingsClient.init(container);
         // the one line of the mod's in the game's log at start (a logger of its own, past DebugLog's)
         org.slf4j.LoggerFactory.getLogger("NTM Reimagined Arms").info("NTM Reimagined Arms {}: its own log in {}", Compat.modVersion(), DebugLog.FILE);
         if (!Compat.inRange()) {
@@ -122,6 +125,7 @@ public final class GunFeelMod {
                 e -> {
                     if (Feature.BULLETS.on()) BulletServer.tick();
                     ServerSettingsPayload.tick(e.getServer());
+                    acup.gunfeel.settings.SettingsServer.tick(e.getServer());
                     if (Feature.BALANCE.on()) BalanceGuns.sync();
                     acup.gunfeel.ai.imitation.Imitation.tick(e.getServer());
                 });
@@ -146,7 +150,10 @@ public final class GunFeelMod {
         BalanceLog.register();
         BalanceKit.register();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class,
-                e -> acup.gunfeel.ai.imitation.Imitation.started(e.getServer()));
+                e -> {
+                    acup.gunfeel.settings.SettingsServer.started();
+                    acup.gunfeel.ai.imitation.Imitation.started(e.getServer());
+                });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppingEvent.class,
                 e -> acup.gunfeel.ai.imitation.Imitation.stopping());
         // the AI's tactical map: what it copied of a chunk goes with the chunk, comes back with it
@@ -187,6 +194,7 @@ public final class GunFeelMod {
                     if (e.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) {
                         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, HelloPayload.ours());
                         ServerSettingsPayload.join(sp);
+                        acup.gunfeel.settings.SettingsServer.join(sp);
                     }
                 });
         if (Feature.PRONE.on()) Prone.registerServer();
@@ -293,6 +301,9 @@ public final class GunFeelMod {
             });
             r.playToServer(ModelMeshPayload.TYPE, ModelMeshPayload.CODEC, (p, ctx) -> {
                 if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp) p.receive(sp.getUUID());
+            });
+            r.playToServer(acup.gunfeel.settings.SettingChangePayload.TYPE, acup.gunfeel.settings.SettingChangePayload.CODEC, (p, ctx) -> {
+                if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp) ctx.enqueueWork(() -> acup.gunfeel.settings.SettingChangePayload.handle(sp, p));
             });
             r.playToServer(TestLogPayload.TYPE, TestLogPayload.CODEC, (p, ctx) -> {
                 if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp) TestLogPayload.handle(sp, p);
