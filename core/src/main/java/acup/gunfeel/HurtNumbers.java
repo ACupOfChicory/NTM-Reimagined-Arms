@@ -54,18 +54,23 @@ public final class HurtNumbers {
      * {@code radius}: where the blast ends, in blocks, {@code shrink}: that as a share of NTM's; {@code full}, {@code till},
      * {@code left}: the distance it is whole to, the one it falls till and what is left there; {@code shell}: an explosive
      * shotgun shell or a bullet, its blast falls with the shooter's distance too; {@code ticks}: a press with its share of
-     * the reloads; {@code delay}: the least pause between two
+     * the reloads; {@code delay}: the least pause between two; {@code blasts}: how many blasts the press is, each hurting on
+     * its own (two barrels, a cluster of small nukes), {@code blast} being all of them together
      */
     public record Shot(String gun, String ammo, String role, Force hit, Force blast, double radius, double shrink, double full, double till,
-            double left, boolean shell, double ticks, int delay) {
+            double left, boolean shell, double ticks, int delay, int blasts) {
         /** the share of the force left at {@code blocks} from the shooter */
         public double reach(double blocks) {
             return blocks <= full ? 1 : Math.max(left, 1 - (1 - left) * (blocks - full) / (till - full));
         }
 
-        /** the share of the blast where NTM's own brings {@code arrived}: NTM's fades to nothing at its edge, this one nearer */
+        /**
+         * the share of the press's blast one of its blasts brings where NTM's own brings {@code arrived}: NTM's fades to
+         * nothing at its edge, this one nearer
+         */
         public double blastShare(double arrived) {
-            return blast == null ? 0 : fallen(blast, arrived, shrink);
+            // how near it is, is told by what one blast has in its middle, not by the whole press
+            return blast == null ? 0 : fallen(blast, arrived * blasts, shrink) / blasts;
         }
 
         /** HP off a bare body, the whole press */
@@ -335,7 +340,8 @@ public final class HurtNumbers {
         Force hit = num(c, 8) > 0 ? new Force(num(c, 8), num(c, 9), labor, pen, HurtKind.valueOf(c[4])) : null;
         Force blast = num(c, 10) > 0 ? new Force(num(c, 10), num(c, 11), labor, pen, HurtKind.valueOf(c[5])) : null;
         if (hit == null && blast == null) throw new IllegalArgumentException("a shot of nothing");
-        return new Shot(c[1], c[2], c[3], hit, blast, num(c, 12), num(c, 13), num(c, 14), num(c, 15), num(c, 16), num(c, 17) != 0, num(c, 18), (int) num(c, 19));
+        return new Shot(c[1], c[2], c[3], hit, blast, num(c, 12), num(c, 13), num(c, 14), num(c, 15), num(c, 16), num(c, 17) != 0, num(c, 18), (int) num(c, 19),
+                c.length > 20 ? Math.max(1, (int) num(c, 20)) : 1);
     }
 
     // the columns of a set after its name, labor and free
@@ -392,7 +398,7 @@ public final class HurtNumbers {
         // as strong a second as the one it is taken for: a press rarer than its hits harder
         double by = ticks > 0 && s.ticks() > 0 ? Math.max(0.25, Math.min(4, ticks / s.ticks())) : 1, ntm = damage > 0 ? damage / s.ntm() : 1;
         return new Shot(gun, ammo, s.role(), scaled(s.hit(), by, ntm), scaled(s.blast(), by, ntm), s.radius(), s.shrink(), s.full(), s.till(), s.left(), s.shell(),
-                ticks > 0 ? ticks : s.ticks(), s.delay());
+                ticks > 0 ? ticks : s.ticks(), s.delay(), damage > 0 ? 1 : s.blasts());
     }
 
     private static Force scaled(Force f, double hp, double ntm) {
