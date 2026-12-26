@@ -91,6 +91,8 @@ public final class BlastParts extends BlastPartsBase {
         var runs = RUNS.get();
         Run run = runs.peek();
         if (run == null || !run.plain || level.isClientSide() || !(entity instanceof LivingEntity living) || size <= 0) return whole;
+        // a turret's hit on a mob is NTM's from end to end
+        if (BalanceFinalBase.turretOnMob(EntityBody.of(living), null)) return whole;
         List<Part> parts = parts(living);
         if (parts.isEmpty()) return whole;
         if (run.nuclear == null) run.nuclear = nuclear();
