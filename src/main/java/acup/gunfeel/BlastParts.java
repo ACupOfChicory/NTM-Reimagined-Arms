@@ -53,11 +53,17 @@ public final class BlastParts extends BlastPartsBase {
     /** one processor's run: the mobs' multipliers, whether it is a plain blast (found when first needed) */
     private static final class Run {
         final boolean plain;
-        Boolean nuclear;
+        private Boolean nuclear;
         final Map<Entity, Float> multiplier = new IdentityHashMap<>();
+        final Map<Entity, Double> uncovered = new IdentityHashMap<>();
 
         Run(boolean plain) {
             this.plain = plain;
+        }
+
+        boolean nuclear() {
+            if (nuclear == null) nuclear = BlastParts.nuclear();
+            return nuclear;
         }
     }
 
@@ -92,12 +98,17 @@ public final class BlastParts extends BlastPartsBase {
         var runs = RUNS.get();
         Run run = runs.peek();
         if (run == null || !run.plain || level.isClientSide() || !(entity instanceof LivingEntity living) || size <= 0) return whole;
-        // the one door's numbers are of NTM's damage: its distance to the body and what it sees of it, whatever the body's pose
-        if (HurtDoorBase.wholeBlast(EntityBody.of(entity))) return whole;
+        // the one door's numbers are of NTM's damage, its distance to the body, whatever the body's pose; the cover goes to the door
+        if (HurtDoorBase.wholeBlast(EntityBody.of(entity))) {
+            if (density < 1 && !run.nuclear()) {
+                double scaled = scale.applyAsDouble(Math.sqrt(entity.getBoundingBox().distanceToSqr(centre)) / size);
+                run.uncovered.put(entity, uncovered(whole, density, scaled, calc, push));
+            }
+            return whole;
+        }
         List<Part> parts = parts(living);
         if (parts.isEmpty()) return whole;
-        if (run.nuclear == null) run.nuclear = nuclear();
-        if (run.nuclear) return whole;
+        if (run.nuclear()) return whole;
         int rays = rays();
         List<Counted> counted = stand != null && !standQuiet ? new ArrayList<>() : null;
         float[] m = {Float.NaN, 0F};
@@ -128,6 +139,13 @@ public final class BlastParts extends BlastPartsBase {
         if (run == null) return 1F;
         Float m = run.multiplier.get(entity);
         return m == null ? 1F : m;
+    }
+
+    /** what the cover of {@code entity} leaves of the running blast where its damage does not say it, 1 if there is none */
+    static double uncovered(Entity entity) {
+        Run run = RUNS.get().peek();
+        Double left = run == null ? null : run.uncovered.get(entity);
+        return left == null ? 1 : left;
     }
 
     /** the mob's parts as the blast takes them */

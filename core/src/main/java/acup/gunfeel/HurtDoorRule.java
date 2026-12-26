@@ -66,6 +66,9 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
         /** {@code target} has lost something to a hurt: {@code shocks} its set, {@code attack}: by one who strikes */
         void struck(Body target, boolean shocks, boolean attack);
 
+        /** what the cover of {@code target} leaves of the blast under way, where NTM's damage of it does not say so; else 1 */
+        double uncovered(Body target);
+
         /** what is left of a fall by the inserts made against falls alone (NTM's pads) */
         float pads(Body target, Object hurt);
     }
@@ -105,11 +108,12 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
         };
         double extra = HurtRule.extra(n, set, kind, worn.protection(), own, target.effectAmplifier(Body.EFFECT_RESISTANCE) + 1, worn.inserts());
         boolean shocked = reads.shocked(target);
+        double uncovered = reads.uncovered(target);
         if (b.world) {
-            double hp = HurtRule.world(n, kind, b.force.hp(), set, worn.on(), shocked, extra);
+            double hp = HurtRule.world(n, kind, b.force.hp() * uncovered, set, worn.on(), shocked, extra);
             return (float) (kind == HurtKind.FALL ? hp * reads.pads(target, hurt) : hp);
         }
-        return (float) HurtRule.hurt(n, b.force, b.share, set, worn.on(), worn.flying(), shocked, extra);
+        return (float) HurtRule.hurt(n, b.force, b.share * uncovered, set, worn.on(), worn.flying(), shocked, extra);
     }
 
     @Override

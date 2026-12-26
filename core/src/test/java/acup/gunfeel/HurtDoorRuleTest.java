@@ -59,6 +59,7 @@ class HurtDoorRuleTest {
     private final List<String> struck = new java.util.ArrayList<>();
     private double blocks, swing = 1;
     private float pads = 1;
+    private double uncovered = 1;
     private boolean owned;
 
     private final HurtDoorRule rule = new HurtDoorRule(new HurtDoorRule.Reads() {
@@ -106,6 +107,11 @@ class HurtDoorRuleTest {
         @Override
         public void struck(Body target, boolean shocks, boolean attack) {
             struck.add(shocks + " " + attack);
+        }
+
+        @Override
+        public double uncovered(Body target) {
+            return uncovered;
         }
 
         @Override
@@ -236,6 +242,18 @@ class HurtDoorRuleTest {
         near(whole, sum[0]);
         worn.clear();
         HurtBurst.of(() -> near(4.79869 * 2, hp(shot("g3.r556_ap", false), 12.5)));
+    }
+
+    /** the cover's share that NTM's damage does not tell: of a blast's line and of a nameless one, as linear as the line is */
+    @Test
+    void aBlastBehindCoverTakesItsShare() {
+        Told blast = shot("panzerschreck.rocket_heat", true);
+        double open = hp(blast, 12.5), nobodys = hp(world("minecraft:explosion"), 10);
+        uncovered = 0.4;
+        near(open * 0.4, hp(blast, 12.5));
+        near(nobodys * 0.4, hp(world("minecraft:explosion"), 10));
+        uncovered = 0;
+        assertEquals(0, hp(blast, 12.5));
     }
 
     private boolean shocks(Object hurt, Strike strike) {

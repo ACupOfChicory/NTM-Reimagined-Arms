@@ -68,6 +68,11 @@ final class HurtDoorReads implements HurtDoorRule.Reads {
     }
 
     @Override
+    public double uncovered(Body target) {
+        return BlastParts.uncovered(EntityBody.entity(target));
+    }
+
+    @Override
     public float pads(Body target, Object hurt) {
         float left = 1F;
         LivingEntity e = (LivingEntity) EntityBody.entity(target);

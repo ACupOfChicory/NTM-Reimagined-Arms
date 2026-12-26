@@ -88,6 +88,17 @@ public class BlastPartsBase {
         return (float) total;
     }
 
+    /**
+     * What is left of a blast by the cover of a body taken whole, 0 to 1, where its damage {@code whole} does not say it: a
+     * weapon's blast of NTM's takes all of its damage off whoever it sees an eighth of. {@code density}: the share of the
+     * body the blast sees; {@code scaled}: the body's distance over the range. 1 for a damage that has the cover in it.
+     */
+    static double uncovered(float whole, double density, double scaled, Damage calc, DoubleUnaryOperator push) {
+        if (!(density < 1) || !(whole > 0)) return 1;
+        double left = Math.max(0, density) * calc.of(scaled, 1, push.applyAsDouble(1 - scaled)) / whole;
+        return left < 1 ? Math.max(0, left) : 1;
+    }
+
     /** the most boxes a mob's pose may have for the blast to take it by its parts, and how far past its box they may go */
     static final int MAX_PARTS = 48;
     static final double REACH = 1.5;
