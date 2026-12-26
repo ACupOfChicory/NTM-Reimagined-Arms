@@ -11,8 +11,6 @@ import com.hbm.entity.projectile.BulletBaseMK4Entity;
 import com.hbm.entity.projectile.BulletBeamBaseEntity;
 import com.hbm.explosion.vanillant.ComposableExplosion;
 import com.hbm.explosion.vanillant.standard.WeaponExplosionEntityProcessor;
-import com.hbm.items.weapon.sedna.factory.XFactory9mm;
-import com.hbm.items.weapon.sedna.factory.XFactoryEnergy;
 import com.hbm.lib.ModDamageTypes;
 
 import acup.gunfeel.gl54.frag.FragBurst;
@@ -99,13 +97,13 @@ final class GunHitStand {
         }).join();
         String[] old = {"gunHitKnockback", "true", "gunHitTilt", "true"};
         CASES.clear();
-        CASES.add(new Case("пуля 9 мм, отброс и наклон вернули, подавление вкл", old, GunHitStand::round, true, true));
-        CASES.add(new Case("пуля 9 мм, отброс и наклон вернули, подавление выкл", new String[] {"gunHitKnockback", "true", "gunHitTilt", "true",
+        CASES.add(new Case("пуля " + BULLET + ", отброс и наклон вернули, подавление вкл", old, GunHitStand::round, true, true));
+        CASES.add(new Case("пуля " + BULLET + ", отброс и наклон вернули, подавление выкл", new String[] {"gunHitKnockback", "true", "gunHitTilt", "true",
                 "suppression", "false"}, GunHitStand::round, true, true));
-        CASES.add(new Case("пуля 9 мм, по умолчанию", new String[0], GunHitStand::round, false, false));
-        CASES.add(new Case("луч лазера, по умолчанию", new String[0], GunHitStand::beam, false, false));
+        CASES.add(new Case("пуля " + BULLET + ", по умолчанию", new String[0], GunHitStand::round, false, false));
+        CASES.add(new Case("луч " + BEAM + ", по умолчанию", new String[0], GunHitStand::beam, false, false));
         CASES.add(new Case("удар рукой, по умолчанию", new String[0], GunHitStand::melee, true, true));
-        CASES.add(new Case("пуля 9 мм, вернули только наклон", new String[] {"gunHitTilt", "true"}, GunHitStand::round, true, false));
+        CASES.add(new Case("пуля " + BULLET + ", вернули только наклон", new String[] {"gunHitTilt", "true"}, GunHitStand::round, true, false));
         // after the bullet's invulnerability (the game's 20 ticks: a hit in them has no side effects at all)
         CASES.add(new Case("удар рукой через секунду после пули, по умолчанию", new String[0], () -> {
             round();
@@ -121,10 +119,12 @@ final class GunHitStand {
 
     // ---- the hits
 
+    private static final String BULLET = "XFactory9mm.p9_fmj", BEAM = "XFactoryEnergy.energy_las";
+
     private static void round() {
         onServer(p -> {
             ServerLevel level = (ServerLevel) p.level();
-            var r = XFactory9mm.p9_fmj;
+            var r = StandRound.of(BULLET);
             level.addFreshEntity(new BulletBaseMK4Entity(level, shooter, r, 1F, -r.spread, EX, O.getY() + 1.2, EZ + 4, 0, 0, -1));
             return null;
         });
@@ -134,7 +134,7 @@ final class GunHitStand {
         onServer(p -> {
             shooter.snapTo(EX, O.getY(), EZ + 6, 180F, 0F);
             shooter.setYHeadRot(180F);
-            ((ServerLevel) p.level()).addFreshEntity(new BulletBeamBaseEntity(shooter, XFactoryEnergy.energy_las, 0.3F, 0F, 0, 0, 0));
+            ((ServerLevel) p.level()).addFreshEntity(new BulletBeamBaseEntity(shooter, StandRound.of(BEAM), 0.3F, 0F, 0, 0, 0));
             return null;
         });
     }

@@ -85,11 +85,11 @@ public final class WaterCheck {
             BulletConfig c = pick(wc);
             if (c == null) {
                 ok = false;
-                lines.add("FAIL\tno config for " + wc);
+                lines.add("FAIL\t" + ROUNDS.get(wc) + " is no plain round of " + wc);
                 continue;
             }
             String ammo = ammoName(c);
-            lines.add("#\t" + wc + "\t" + ammo + "\tvelocity " + c.velocity + " gravity " + c.gravity);
+            lines.add("#\t" + wc + "\t" + ammo + "\t" + StandRound.name(c) + "\tvelocity " + c.velocity + " gravity " + c.gravity);
             downStop(wc, c, ammo);
             golem(wc, c, ammo, 0.5);
             golem(wc, c, ammo, 1.0);
@@ -100,14 +100,14 @@ public final class WaterCheck {
         }
         // expanding bullets: the opening lowers L (WaterClass.Expansion)
         for (String name : new String[] {"ammo_standard_p9_jhp", "ammo_standard_p9_sp", "ammo_standard_r556_sp"}) {
-            BulletConfig c = byAmmo(name);
-            if (c == null) {
+            BulletConfig c = StandRound.ammo(name);
+            if (c == null || c.velocity < 5F || c.onImpact != null) {
                 ok = false;
-                lines.add("FAIL\tno config " + name);
+                lines.add("FAIL\tno plain round " + name);
                 continue;
             }
             WaterClass wc = WaterClasses.of(c);
-            lines.add("#\t" + wc + "\t" + name + "\texpansion " + WaterClass.Expansion.of(name));
+            lines.add("#\t" + wc + "\t" + name + "\t" + StandRound.name(c) + "\texpansion " + WaterClass.Expansion.of(name));
             downStop(wc, c, name);
             twoTicks(wc, c, name, !name.startsWith("ammo_standard_r556"));
             if (!name.startsWith("ammo_standard_r556")) {
@@ -116,12 +116,6 @@ public final class WaterCheck {
             }
         }
         return ok;
-    }
-
-    private static BulletConfig byAmmo(String name) {
-        for (BulletConfig c : BulletConfig.configs)
-            if (c != null && c.velocity >= 5F && c.onImpact == null && ammoName(c).equals(name)) return c;
-        return null;
     }
 
     private static void basin() {
@@ -136,30 +130,20 @@ public final class WaterCheck {
         }
     }
 
-    // a plain single bullet of the class: speed 5 and over, no impact lambda; the ammo wanted by name first
-    private static final java.util.Map<WaterClass, String[]> WANT = java.util.Map.of(
-            WaterClass.PISTOL, new String[] {"p9_fmj", "p9"},
-            WaterClass.RIFLE, new String[] {"r556_fmj", "r556"},
-            WaterClass.HEAVY, new String[] {"bmg50_fmj", "bmg50"},
-            WaterClass.AP, new String[] {"r762_ap", "ap"},
-            WaterClass.SLUG, new String[] {"g12_slug", "slug"},
-            WaterClass.SHOT, new String[] {"g12_", "g12"},
-            WaterClass.DART, new String[] {"flechette"});
+    // the classes' rounds: plain, of speed 5 and over, no impact lambda (checked in pick)
+    private static final java.util.Map<WaterClass, String> ROUNDS = java.util.Map.of(
+            WaterClass.PISTOL, "XFactory9mm.p9_fmj",
+            WaterClass.RIFLE, "XFactory556mm.r556_fmj",
+            WaterClass.HEAVY, "XFactory50.bmg50_fmj",
+            WaterClass.AP, "XFactory762mm.r762_ap",
+            WaterClass.SLUG, "XFactory12ga.g12_slug",
+            WaterClass.SHOT, "XFactory12ga.g12_bp",
+            WaterClass.DART, "XFactory12ga.g12_flechette");
 
+    // null: no longer a plain round of the class
     private static BulletConfig pick(WaterClass wc) {
-        List<BulletConfig> all = candidates(wc);
-        return all.isEmpty() ? null : all.get(0);
-    }
-
-    // the class's plain bullets, the wanted ammo first
-    private static List<BulletConfig> candidates(WaterClass wc) {
-        List<BulletConfig> all = new ArrayList<>();
-        for (BulletConfig c : BulletConfig.configs)
-            if (c != null && c.velocity >= 5F && c.onImpact == null && WaterClasses.of(c) == wc) all.add(c);
-        List<BulletConfig> sorted = new ArrayList<>();
-        for (String w : WANT.get(wc)) for (BulletConfig c : all) if (ammoName(c).contains(w) && !sorted.contains(c)) sorted.add(c);
-        for (BulletConfig c : all) if (!sorted.contains(c)) sorted.add(c);
-        return sorted;
+        BulletConfig c = StandRound.of(ROUNDS.get(wc));
+        return c.velocity >= 5F && c.onImpact == null && WaterClasses.of(c) == wc ? c : null;
     }
 
     private static String ammoName(BulletConfig c) {
@@ -219,7 +203,7 @@ public final class WaterCheck {
         if (depth <= 0.3) return; // stops before a golem under 0.3 of water would be in the second tick
         var type = net.minecraft.world.entity.EntityTypes.IRON_GOLEM;
         var probe = type.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
-        double top = probe.getBbHeight() + 0.3; // NTM inflates the hitbox by 0.3
+        double top = probe.getBbHeight() + margin(c);
         probe.discard();
         double feet = surface - depth - top;
         double air = bodyTook(type, c, feet, DAMAGE, false, above);
@@ -227,6 +211,16 @@ public final class WaterCheck {
         double share = air > 0 ? wet / air : Double.NaN;
         row("b2: golem share at depth " + fmt(depth) + " in the 2nd tick", wc, ammo, Math.exp(-2 * WaterPath.drag(wc.length, ex, depth)), share, .01,
                 "air=" + fmt(air) + " wet=" + fmt(wet));
+    }
+
+    // How far past its box a mob is met. NTM's own was 0.3 until 1.0.4, since then it is Minecraft's: nothing in a
+    // bullet's first two ticks, which is all these shots last. The golem stands with that edge at the row's depth: stood for
+    // 0.3, it was met 0.3 deeper and rightly took less than the row wanted.
+    private static double margin(BulletConfig c) {
+        BulletBaseMK4Entity b = bullet(c, new Vec3(CX, surface + 3, CZ), new Vec3(0, -1, 0));
+        double margin = net.minecraft.world.entity.projectile.ProjectileUtil.computeMargin(b);
+        b.discard();
+        return margin;
     }
 
     private static double f(BulletBaseMK4Entity b) {
@@ -249,7 +243,7 @@ public final class WaterCheck {
     private static void golem(WaterClass wc, BulletConfig c, String ammo, double depth) {
         var type = net.minecraft.world.entity.EntityTypes.IRON_GOLEM;
         var probe = type.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
-        double top = probe.getBbHeight() + 0.3; // NTM inflates the hitbox by 0.3
+        double top = probe.getBbHeight() + margin(c);
         probe.discard();
         double feet = surface - depth - top;
         double air = bodyTook(type, c, feet, DAMAGE, false, 3);

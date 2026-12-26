@@ -240,6 +240,6 @@ final class MachineGlassCheck {
             ClientSmoke.check(false, name + ": пуля на сервере: " + e);
             return;
         }
-        ClientSmoke.check(got[0] < 30F, name + ": пуля NTM на сервере теряет урон в окне: 30 -> " + got[0] + (alive[0] ? ", летит дальше" : ", остановлена корпусом за окном"));
+        ClientSmoke.check(got[0] < 30F, name + ": пуля NTM (" + BulletCheck.ROUND + ") на сервере теряет урон в окне: 30 -> " + got[0] + (alive[0] ? ", летит дальше" : ", остановлена корпусом за окном"));
     }
 }
