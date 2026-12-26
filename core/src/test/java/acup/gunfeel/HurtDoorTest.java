@@ -238,6 +238,10 @@ class HurtDoorTest {
         assertEquals(By.MOB, HurtDoorBase.by(mark(true, HurtWhat.mob("entity_radiation_blaze")), nobody("hbm:radiation"), player), "names nobody");
         assertEquals(By.THING, HurtDoorBase.by(mark(true, mine), nobody("minecraft:explosion"), player));
         assertEquals(By.WORLD, HurtDoorBase.by(mark(false, null), nobody("minecraft:fall"), player));
+        // a burning's source names nobody: whoever has lit it
+        HurtWhat burn = HurtWhat.burn("fire");
+        assertEquals(By.PLAYER, HurtDoorBase.by(new HurtDoorBase.Mark(true, burn, false, HurtFires.Behind.of(person)), nobody("minecraft:on_fire"), player));
+        assertEquals(By.WORLD, HurtDoorBase.by(mark(false, burn), nobody("minecraft:on_fire"), player), "lava");
     }
 
     @Test

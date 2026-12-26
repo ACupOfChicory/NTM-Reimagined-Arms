@@ -120,11 +120,19 @@ public final class HurtDoor extends HurtDoorBase {
         var in = enter(way, rule, EntityBody.of(target), source, e.getAmount(), HeadDamage.part(target), strikeBy(source.getDirectEntity()));
         if (in == null) return;
         MARKS.put(e.getContainer(), in.mark());
+        // a burning is no new touch: whoever has lit it, once
+        if (way == Way.CAPPED && (in.mark().what == null || in.mark().what.of() != HurtWhat.Of.BURN)) touch(target, behind(in.mark(), new Source(source, 0F)));
         e.setAmount(in.health());
         // the rule has counted all three; of a fall it knows the set alone, Feather Falling is the game's still
         e.addReductionModifier(DamageContainer.Reduction.ARMOR, (hurt, taken) -> 0F);
         if (!source.is(net.minecraft.tags.DamageTypeTags.IS_FALL)) e.addReductionModifier(DamageContainer.Reduction.ENCHANTMENTS, (hurt, taken) -> 0F);
         e.addReductionModifier(DamageContainer.Reduction.MOB_EFFECTS, (hurt, taken) -> 0F);
+    }
+
+    private static HurtFires.Behind behind(Mark mark, Source hurt) {
+        if (hurt.turret()) return HurtFires.Behind.TURRET;
+        Body striker = hurt.strikerBody();
+        return striker != null ? HurtFires.Behind.of(striker) : mark.behind != null ? mark.behind : HurtFires.Behind.THING;
     }
 
     private static void damage(LivingDamageEvent.Pre e) {
@@ -150,18 +158,80 @@ public final class HurtDoor extends HurtDoorBase {
      * NTM's burning of one kind (its Burn: FIRE, PHOSPHORUS, BALEFIRE, BLACK_FIRE) hurts within {@code hurt}, once in
      * {@code period} ticks: its source is the game's own fire, all four the same. What lit it is a weapon's.
      */
-    public static void burning(String kind, int period, Runnable hurt) {
+    public static void burning(LivingEntity target, String kind, int period, Runnable hurt) {
         String fire = kind.toLowerCase(java.util.Locale.ROOT);
-        during(new Strike(HurtWhat.burn(fire.equals("black_fire") ? "black" : fire), true, period / 20.0), hurt);
+        var lit = HurtFires.lit(target.getUUID(), BURNS.indexOf(kind));
+        during(new Strike(HurtWhat.burn(fire.equals("black_fire") ? "black" : fire), lit != null, period / 20.0, null, lit), hurt);
+    }
+
+    private static final java.util.List<String> BURNS = java.util.List.of("FIRE", "PHOSPHORUS", "BALEFIRE", "BLACK_FIRE");
+
+    private static int[] left(com.hbm.extprop.LivingHazards props) {
+        return new int[] {props.fire, props.phosphorus, props.balefire, props.blackFire};
+    }
+
+    /** NTM is about to deal {@code target}'s burnings: what has grown since the last time has been lit by whoever struck last */
+    public static void beforeBurns(LivingEntity target, com.hbm.extprop.LivingHazards props) {
+        if (burns(target)) HurtFires.before(target.getUUID(), left(props), target.level().getGameTime());
+    }
+
+    public static void afterBurns(LivingEntity target, com.hbm.extprop.LivingHazards props) {
+        HurtFires.after(target.getUUID(), left(props), target.level().getGameTime());
+    }
+
+    private static void touch(LivingEntity target, HurtFires.@Nullable Behind who) {
+        if (who != null && target.level() instanceof ServerLevel level && burns(target)) HurtFires.touch(target.getUUID(), who, level.getGameTime());
+    }
+
+    /** {@code bullet} has hit {@code target}: it may set them on fire */
+    public static void touched(LivingEntity target, com.hbm.entity.projectile.BulletBaseMK4Entity bullet) {
+        touch(target, behind(bullet));
+    }
+
+    /** {@code target} is in a flame of the one of the id {@code shooter}, below 0: a turret's */
+    public static void inFlame(LivingEntity target, int shooter) {
+        touch(target, behind(target.level(), shooter));
+    }
+
+    /** {@code target} is in a fire on the ground: nobody's lights them for nobody */
+    public static void inPuddle(LivingEntity target, net.minecraft.world.entity.Entity fire) {
+        touch(target, HurtFires.puddleOf(fire));
+    }
+
+    /** the fire on the ground is of the one of the id {@code shooter}, below 0: a turret's */
+    public static void puddle(net.minecraft.world.entity.Entity fire, int shooter) {
+        if (on()) HurtFires.puddle(fire, behind(fire.level(), shooter));
+    }
+
+    private static HurtFires.Behind behind(net.minecraft.world.level.Level level, int shooter) {
+        var who = shooter < 0 ? null : level.getEntity(shooter);
+        return shooter < 0 ? HurtFires.Behind.TURRET : who instanceof LivingEntity ? HurtFires.Behind.of(EntityBody.of(who)) : HurtFires.Behind.THING;
+    }
+
+    private static HurtFires.Behind behind(Object bullet) {
+        if (BalanceFinalBase.turretsNow(bullet)) return HurtFires.Behind.TURRET;
+        Strike strike = strikeOf(bullet);
+        if (strike != null && strike.behind() != null) return strike.behind();
+        Body striker = CapPort.BULLETS.shooter(bullet);
+        return striker == null ? HurtFires.Behind.THING : HurtFires.Behind.of(striker);
+    }
+
+    /** whoever's shot or blast is under way, or null */
+    private static HurtFires.@Nullable Behind behindNow() {
+        Strike strike = strikeNow();
+        if (strike != null) return strike.behind() != null ? strike.behind() : strike.attack() ? HurtFires.Behind.THING : null;
+        Object bullet = ExplosiveDamageBase.bulletNow();
+        if (bullet != null) return behind(bullet);
+        return BalanceFinalBase.turretsNow(null) ? HurtFires.Behind.TURRET : null;
     }
 
     /** {@code item} goes off: all its blast hurts and all it lets out is its own, and the cap holds it whoever has set it */
     public static void goesOff(String item, Runnable blast) {
-        goesOff(HurtWhat.once(item), blast);
+        goesOff(HurtWhat.once(item), null, blast);
     }
 
-    static void goesOff(HurtWhat what, Runnable blast) {
-        if (on()) during(new Strike(what, true), blast);
+    private static void goesOff(HurtWhat what, net.minecraft.world.entity.@Nullable Entity by, Runnable blast) {
+        if (on()) during(new Strike(what, true, 1, null, by instanceof LivingEntity ? HurtFires.Behind.of(EntityBody.of(by)) : null), blast);
         else blast.run();
     }
 
@@ -170,17 +240,18 @@ public final class HurtDoor extends HurtDoorBase {
         return on() ? Math.max(pause, 80) : pause;
     }
 
-    public static void shoulderRocket(Runnable shot) {
-        goesOff(HurtWhat.SHOULDER_ROCKET, shot);
+    public static void shoulderRocket(@Nullable LivingEntity owner, Runnable shot) {
+        goesOff(HurtWhat.once(HurtWhat.SHOULDER_ROCKET), owner, shot);
     }
 
-    public static void grenade(String filling, boolean sleeve, Runnable blast) {
-        goesOff(HurtWhat.grenade(filling, sleeve), blast);
+    /** a grenade of {@code by}'s goes off: its bomblets and its fire name nobody by themselves */
+    public static void grenade(String filling, boolean sleeve, net.minecraft.world.entity.@Nullable Entity by, Runnable blast) {
+        goesOff(HurtWhat.grenade(filling, sleeve), by, blast);
     }
 
     /** a grenade's sleeve lets its fragments out */
-    public static void sleeve(Runnable fragments) {
-        goesOff(HurtWhat.SLEEVE, fragments);
+    public static void sleeve(net.minecraft.world.entity.@Nullable Entity by, Runnable fragments) {
+        goesOff(HurtWhat.once(HurtWhat.SLEEVE), by, fragments);
     }
 
     /** {@code thing}, let out by a strike, hurts from its own code: the source it makes names nobody */
@@ -192,8 +263,10 @@ public final class HurtDoor extends HurtDoorBase {
 
     /** what a strike under way puts into the world: fragments and bomblets fly, a wave stays and hurts every tick */
     private static void joined(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) {
-        if (strikeNow() == null || e.getLevel().isClientSide()) return;
+        if (e.getLevel().isClientSide() || !on()) return;
         var thing = e.getEntity();
+        if (thing instanceof com.hbm.entity.effect.FireLingeringEntity) HurtFires.puddle(thing, behindNow());
+        if (strikeNow() == null) return;
         //? if >=26 {
         boolean wave = thing instanceof com.hbm.entity.logic.NukeExplosionMK3Entity;
         //?} else {

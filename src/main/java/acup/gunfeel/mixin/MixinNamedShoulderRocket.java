@@ -18,7 +18,7 @@ import net.minecraft.world.item.ItemStack;
 public abstract class MixinNamedShoulderRocket {
     @WrapMethod(method = "fireRocket", require = 1)
     private static void gunfeel$named(ItemStack stack, LambdaContext ctx, boolean steer, Operation<Void> original) {
-        HurtDoor.shoulderRocket(() -> original.call(stack, ctx, steer));
+        HurtDoor.shoulderRocket(ctx.getPlayer(), () -> original.call(stack, ctx, steer));
     }
 
     // an empty launcher clicks as often as NTM's

@@ -18,13 +18,13 @@ public abstract class MixinNamedGrenade {
             target = "Lcom/hbm/items/weapon/grenade/GrenadeFillingItem;explode(Lcom/hbm/entity/grenade/GrenadeUniversalEntity;)V"), require = 1)
     private void gunfeel$filling(GrenadeUniversalEntity grenade, Operation<Void> original) {
         String filling = NtmApi.filling(grenade);
-        HurtDoor.grenade(filling, grenade.getExtra() == GrenadeExtraItem.EnumGrenadeExtra.FRAG_SLEEVE, () -> original.call(grenade));
+        HurtDoor.grenade(filling, grenade.getExtra() == GrenadeExtraItem.EnumGrenadeExtra.FRAG_SLEEVE, grenade.getOwner(), () -> original.call(grenade));
     }
 
     @WrapOperation(method = "explode", at = @At(value = "INVOKE",
             target = "Lcom/hbm/items/weapon/grenade/GrenadeExtraItem;onExplode(Lcom/hbm/entity/grenade/GrenadeUniversalEntity;)V"), require = 1)
     private void gunfeel$sleeve(GrenadeUniversalEntity grenade, Operation<Void> original) {
-        if (grenade.getExtra() == GrenadeExtraItem.EnumGrenadeExtra.FRAG_SLEEVE) HurtDoor.sleeve(() -> original.call(grenade));
+        if (grenade.getExtra() == GrenadeExtraItem.EnumGrenadeExtra.FRAG_SLEEVE) HurtDoor.sleeve(grenade.getOwner(), () -> original.call(grenade));
         else original.call(grenade);
     }
 }

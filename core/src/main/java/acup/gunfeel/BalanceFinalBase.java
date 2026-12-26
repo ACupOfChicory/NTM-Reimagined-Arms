@@ -634,6 +634,11 @@ public class BalanceFinalBase {
      * The hurt under way of {@code source} is a turret's, of a round of the table or not, on anyone: its bullet, its beam,
      * its shell or rocket going off, its fire.
      */
+    /** a turret's shell goes off, or {@code bullet} is a turret's */
+    static boolean turretsNow(@org.jspecify.annotations.Nullable Object bullet) {
+        return SHELL_NOW.get() || bullet != null && ofTurret(bullet);
+    }
+
     static boolean turretStrikes(Object source) {
         return SHELL_NOW.get() || turretHit(source) != null || ofTurret(source) || ofTurret(ExplosiveDamageBase.bulletNow());
     }

@@ -19,6 +19,7 @@ public abstract class MixinFlamerImpact {
     private void gunfeel$streamHit(HitResult hit, CallbackInfo ci) {
         BulletBaseMK4Entity self = (BulletBaseMK4Entity) (Object) this;
         if (self.level().isClientSide() || !(hit instanceof EntityHitResult e) || !(e.getEntity() instanceof LivingEntity living)) return;
+        acup.gunfeel.HurtDoor.touched(living, self);
         if (FlamerHits.pairs(self)) FlamerHits.impact(self, living);
     }
 }

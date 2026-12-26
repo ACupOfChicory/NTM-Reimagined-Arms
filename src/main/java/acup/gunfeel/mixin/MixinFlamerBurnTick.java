@@ -29,7 +29,7 @@ public abstract class MixinFlamerBurnTick {
         if (!(e instanceof Player)) return gunfeel$dealt(kind, e, level, source, hp, hurt);
         // the source is the game's fire for all four kinds: the door is told which
         boolean[] done = {false};
-        HurtDoor.burning(kind, damagePeriod, () -> done[0] = gunfeel$dealt(kind, e, level, source, hp, hurt));
+        HurtDoor.burning(e, kind, damagePeriod, () -> done[0] = gunfeel$dealt(kind, e, level, source, hp, hurt));
         return done[0];
     }
 
