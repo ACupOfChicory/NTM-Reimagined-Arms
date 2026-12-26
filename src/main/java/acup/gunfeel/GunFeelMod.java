@@ -138,6 +138,7 @@ public final class GunFeelMod {
         DamageCap.register();
         HurtDoor.register(new HurtDoorReads());
         SuitShock.register();
+        MobHurts.register();
         BalanceLog.register();
         BalanceKit.register();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class,

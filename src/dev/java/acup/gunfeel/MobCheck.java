@@ -1,0 +1,541 @@
+package acup.gunfeel;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+import com.hbm.entity.mob.RADBeastEntity;
+import com.hbm.handler.radiation.RadiationSystemNT;
+import com.hbm.items.ModItems;
+import com.hbm.items.weapon.sedna.factory.XFactory40mm;
+import com.hbm.items.weapon.sedna.factory.XFactory9mm;
+import com.hbm.items.weapon.sedna.factory.XFactoryFlamer;
+import com.hbm.lib.ModDamageTypes;
+import com.mojang.authlib.GameProfile;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+// The one balance's mobs (MobHurts, MobHealth) on a real server with the real NTM: what their blows take off a player in
+// iron and in T-51b, what gets through to them, the bosses' health with one player near and with two, through a change of
+// the switch and through a save, the RAD Beast through a wall; and that at ntm all of it is NTM's. PASS or FAIL a line.
+// The players, the armour and the guns are HurtTableCheck's.
+public final class MobCheck {
+    public static final String PROPERTY = "ntmgunfeel.checkMobBalance";
+    private static final BlockPos O = new BlockPos(0, 120, 0);
+
+    private MobCheck() {
+    }
+
+    private static final List<Runnable> STEPS = new ArrayList<>();
+    private static final List<String> OUT = new ArrayList<>();
+    private static int fails;
+    private static ServerLevel level;
+    private static FakePlayer target, gunner, second;
+    /** the damage of the last hurt of each side as it came, before anybody's hand in it */
+    private static float onPlayer, onMob;
+
+    public static void registerIfAsked() {
+        String file = System.getProperty(PROPERTY);
+        if (file == null || file.isBlank()) return;
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, LivingIncomingDamageEvent.class, e -> {
+            if (e.getEntity() == target) onPlayer = e.getAmount();
+            else onMob = e.getAmount();
+        });
+        NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, started -> {
+            level = started.getServer().overworld();
+            StandSprint.start(started.getServer());
+            int[] at = {0};
+            try {
+                setup();
+                plan();
+            } catch (Throwable t) {
+                crashed(file, t);
+            }
+            NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> {
+                try {
+                    if (at[0] < STEPS.size()) {
+                        STEPS.get(at[0]++).run();
+                        return;
+                    }
+                    StandSprint.stop(level.getServer());
+                    HurtTableCheck.keys(Map.of());
+                    BulletCheck.finish(file, OUT, fails == 0 ? 0 : 1);
+                } catch (Throwable t) {
+                    crashed(file, t);
+                }
+            });
+        });
+    }
+
+    private static void crashed(String file, Throwable t) {
+        OUT.add("FAIL\tcrashed: " + t);
+        for (StackTraceElement s : t.getStackTrace()) OUT.add("    at " + s);
+        BulletCheck.finish(file, OUT, 1);
+    }
+
+    private static void check(String what, boolean ok, String got) {
+        if (!ok) fails++;
+        OUT.add((ok ? "PASS\t" : "FAIL\t") + what + "\t" + got);
+    }
+
+    private static void near(String what, double want, double got) {
+        check(what, Math.abs(want - got) <= 0.01 * Math.abs(want) + 0.01, String.format(Locale.ROOT, "want %.3f, got %.3f", want, got));
+    }
+
+    private static void rest(int ticks) {
+        for (int i = 0; i < ticks; i++) STEPS.add(() -> {
+        });
+    }
+
+    private static FakePlayer player(String name) {
+        var p = new FakePlayer(level, new GameProfile(UUID.nameUUIDFromBytes(name.getBytes()), name)) {
+            @Override
+            public boolean canHarmPlayer(net.minecraft.world.entity.player.Player other) {
+                return true;
+            }
+        };
+        p.setGameMode(GameType.SURVIVAL);
+        p.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
+        p.setHealth(100F);
+        p.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 4.5, 180F, 0F);
+        level.addNewPlayer(p);
+        p.connection.markClientLoaded();
+        p.setInvulnerable(false);
+        return p;
+    }
+
+    private static void setup() {
+        level.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) level.setChunkForced(x, z, true);
+        target = player("mobsTarget");
+        second = player("mobsSecond");
+        gunner = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new GameProfile(UUID.nameUUIDFromBytes("mobsGunner".getBytes()), "mobsGunner"));
+        gunner.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+        HurtTableCheck.level = level;
+        HurtTableCheck.target = target;
+        HurtTableCheck.gunner = gunner;
+        away(second);
+    }
+
+    /** out of any boss's hundred blocks */
+    private static void away(FakePlayer p) {
+        p.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 160.5, 0F, 0F);
+    }
+
+    /** thirty blocks from where the mobs are */
+    private static void aside(FakePlayer p) {
+        p.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 34.5, 0F, 0F);
+        p.setHealth(p.getMaxHealth());
+    }
+
+    private static void wear(LivingEntity who, HurtTableCheck.Kit kit) {
+        for (EquipmentSlot slot : HurtTableCheck.WORN) {
+            var stack = kit.of(slot);
+            HurtTableCheck.full(stack);
+            who.setItemSlot(slot, stack);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static LivingEntity mob(String id, double x, double z, boolean still) {
+        var type = (EntityType<? extends LivingEntity>) BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(id));
+        LivingEntity mob = type.create(level, EntitySpawnReason.COMMAND);
+        mob.snapTo(O.getX() + x, O.getY(), O.getZ() + z, 0F, 0F);
+        if (still && mob instanceof Mob m) m.setNoAi(true);
+        level.addFreshEntity(mob);
+        return mob;
+    }
+
+    private static void clear() {
+        var all = new ArrayList<Entity>();
+        level.getAllEntities().forEach(all::add);
+        for (Entity e : all) if (e != null && !(e instanceof net.minecraft.world.entity.player.Player)) e.discard();
+    }
+
+    private static DamageSource source(ResourceKey<DamageType> type, Entity direct, Entity by) {
+        var holder = level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(type);
+        return by == null ? new DamageSource(holder) : new DamageSource(holder, direct, by);
+    }
+
+    private static void keys(String mode) {
+        STEPS.add(() -> HurtTableCheck.keys(mode.equals("ntm") ? Map.of("balance", "ntm") : Map.of("balance", "arms", "balance.door", "true")));
+        rest(3);
+    }
+
+    // ---------------------------------------------------------------- a mob strikes a player
+
+    /** {@code share}: of the blow as it came, what is left; the blow off a bare body on the table */
+    private static void blow(String id, String kit, double bare, double left) {
+        STEPS.add(() -> {
+            clear();
+            wear(target, HurtTableCheck.kit(kit));
+        });
+        // the armour's points come with the wearer's tick
+        rest(5);
+        STEPS.add(() -> {
+            HurtDoorBase.forgetLedgers();
+            HurtTableCheck.begin(HurtTableCheck.kit(kit));
+            LivingEntity mob = mob(id, 0.5, 3.5, true);
+            ((Mob) mob).doHurtTarget(level, target);
+            near(id + " on " + kit + " (" + onPlayer + " came)", Math.min(17, left), 100 - target.getHealth());
+            if (kit.equals("bare")) near(id + ": the table's blow", bare, onPlayer * HurtNumbers.get().mob(MobHurts.type(mob)).damage());
+        });
+        rest(20);
+    }
+
+    /** a creeper that goes off by itself, a block and a half from the player: the table's shares of what comes */
+    private static void creeper(String kit, double share) {
+        STEPS.add(() -> {
+            clear();
+            wear(target, HurtTableCheck.kit(kit));
+        });
+        rest(5);
+        STEPS.add(() -> {
+            HurtDoorBase.forgetLedgers();
+            HurtTableCheck.begin(HurtTableCheck.kit(kit));
+            onPlayer = 0;
+            ((Creeper) mob("minecraft:creeper", 0.5, 2.5, true)).ignite();
+        });
+        rest(35);
+        STEPS.add(() -> {
+            check("the creeper went off at " + kit, onPlayer > 10, "" + onPlayer);
+            near("creeper on " + kit + " (" + onPlayer + " came)", Math.min(17, onPlayer * 0.6 * share), 100 - target.getHealth());
+        });
+        rest(20);
+    }
+
+    // ---------------------------------------------------------------- the RAD Beast
+
+    private static Goal pulse(LivingEntity beast) {
+        try {
+            var type = Class.forName("com.hbm.entity.mob.RADBeastEntity$RadiationAttackGoal");
+            var made = type.getDeclaredConstructor(RADBeastEntity.class);
+            made.setAccessible(true);
+            return (Goal) made.newInstance(beast);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void wall(boolean there) {
+        for (int x = -4; x <= 4; x++) for (int y = 0; y < 8; y++) level.setBlockAndUpdate(O.offset(x, y, 1), (there ? Blocks.STONE : Blocks.AIR).defaultBlockState());
+    }
+
+    private static void beasts(String mode, String kit, boolean wall, double want) {
+        STEPS.add(() -> {
+            clear();
+            wear(target, HurtTableCheck.kit(kit));
+        });
+        rest(5);
+        STEPS.add(() -> {
+            HurtDoorBase.forgetLedgers();
+            HurtTableCheck.begin(HurtTableCheck.kit(kit));
+            wall(wall);
+            var beast = (Mob) mob("hbm:entity_radiation_blaze", 0.5, -2.5, true);
+            beast.setTarget(target);
+            pulse(beast).tick();
+            near(mode + ": RAD Beast on " + kit + (wall ? " through a wall" : "") + " (" + onPlayer + " came)", want, 100 - target.getHealth());
+            wall(false);
+        });
+        rest(20);
+    }
+
+    /** six of them beat for ten seconds in a closed room: the most radiation there was */
+    private static void radiation(String mode, Consumer<Double> then) {
+        double[] most = {0};
+        BlockPos at = O.offset(0, 0, -2);
+        STEPS.add(() -> {
+            clear();
+            HurtTableCheck.begin(HurtTableCheck.kit("bare"));
+            RadiationSystemNT.setRadForCoord(level, at, 0);
+            for (int i = 0; i < 6; i++) ((Mob) mob("hbm:entity_radiation_blaze", 0.5, -1.5, true)).setTarget(target);
+        });
+        rest(25);
+        for (int t = 0; t < 200; t++) {
+            boolean beats = t % 20 == 0;
+            STEPS.add(() -> {
+                target.setHealth(100F);
+                if (beats) for (var beast : level.getEntitiesOfClass(RADBeastEntity.class, new net.minecraft.world.phys.AABB(O).inflate(20))) {
+                    beast.setTarget(target);
+                    pulse(beast).tick();
+                }
+                most[0] = Math.max(most[0], RadiationSystemNT.getRadForCoord(level, at));
+            });
+        }
+        STEPS.add(() -> then.accept(most[0]));
+        STEPS.add(() -> RadiationSystemNT.setRadForCoord(level, at, 0));
+        rest(5);
+    }
+
+    // ---------------------------------------------------------------- health
+
+    private static LivingEntity boss;
+
+    private static void healthIs(String what, double most, double health) {
+        STEPS.add(() -> {
+            near(what + ": the most", most, boss.getMaxHealth());
+            near(what + ": now", health, boss.getHealth());
+        });
+    }
+
+    private static void reload() {
+        STEPS.add(() -> {
+            var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+            boss.saveWithoutId(out);
+            var type = boss.getType();
+            boss.discard();
+            LivingEntity read = (LivingEntity) type.create(level, EntitySpawnReason.LOAD);
+            read.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), out.buildResult()));
+            boss = read;
+        });
+        rest(2);
+        STEPS.add(() -> level.addFreshEntity(boss));
+        rest(25);
+    }
+
+    private static void health(String id, double ntm, double ours, boolean crowd) {
+        STEPS.add(() -> {
+            clear();
+            wear(target, HurtTableCheck.kit("bare"));
+            aside(target);
+            away(second);
+        });
+        rest(2);
+        STEPS.add(() -> boss = mob(id, 0.5, 0.5, true));
+        rest(25);
+        healthIs(id + ", one player", ours, ours);
+        STEPS.add(() -> {
+            boss.setHealth(boss.getMaxHealth() / 2);
+            aside(second);
+        });
+        rest(25);
+        double two = crowd ? ours * 1.6 : ours;
+        healthIs(id + " at half, two players", two, two / 2);
+        STEPS.add(() -> second.setGameMode(GameType.CREATIVE));
+        rest(25);
+        healthIs(id + ", the second in creative", ours, ours / 2);
+        STEPS.add(() -> second.setGameMode(GameType.SURVIVAL));
+        rest(25);
+        reload();
+        healthIs(id + " saved and read, two players", two, two / 2);
+        keys("ntm");
+        rest(25);
+        healthIs(id + " at ntm", ntm, ntm / 2);
+        reload();
+        healthIs(id + " at ntm, saved and read", ntm, ntm / 2);
+        keys("arms");
+        rest(25);
+        healthIs(id + " at arms again", two, two / 2);
+    }
+
+    private static void summoned(String mode, double most) {
+        STEPS.add(() -> {
+            clear();
+            aside(target);
+            away(second);
+            // it neither sees nor breaks anything while it fills up
+            WitherBoss wither = (WitherBoss) BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("minecraft:wither")).create(level, EntitySpawnReason.TRIGGERED);
+            wither.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 0.5, 0F, 0F);
+            wither.makeInvulnerable();
+            level.addFreshEntity(wither);
+            boss = wither;
+        });
+        rest(2);
+        STEPS.add(() -> near(mode + ": a summoned Wither starts at a third", most / 3, boss.getHealth()));
+        int[] left = {0};
+        rest(210);
+        STEPS.add(() -> left[0] = ((WitherBoss) boss).getInvulnerableTicks());
+        STEPS.add(() -> check(mode + ": it fills up by the end", left[0] > 0 && left[0] < 12 && boss.getHealth() >= most * 0.97, left[0] + " ticks left, " + boss.getHealth()));
+        STEPS.add(MobCheck::clear);
+        rest(3);
+    }
+
+    // ---------------------------------------------------------------- a mob is hurt
+
+    private interface Strike {
+        void on(LivingEntity mob);
+    }
+
+    private static final Map<String, Float> AT_NTM = new java.util.HashMap<>();
+
+    /** the same hurt at ntm and at arms: {@code floor}: at arms never less than a fifth of what came */
+    private static void hurt(String mode, String name, String id, Consumer<LivingEntity> ready, int wait, boolean floor, Strike strike) {
+        float[] before = {0};
+        LivingEntity[] m = {null};
+        STEPS.add(() -> {
+            clear();
+            HurtTableCheck.begin(HurtTableCheck.kit("bare"));
+            aside(target);
+            m[0] = mob(id, 0.5, 4.5, true);
+            ready.accept(m[0]);
+        });
+        rest(25);
+        STEPS.add(() -> {
+            // the same health in both: what counts is the hurt
+            m[0].getAttribute(Attributes.MAX_HEALTH).setBaseValue(500);
+            m[0].setHealth(m[0].getMaxHealth());
+            m[0].invulnerableTime = 0;
+            before[0] = m[0].getHealth();
+            onMob = 0;
+            strike.on(m[0]);
+        });
+        rest(wait);
+        STEPS.add(() -> {
+            float lost = before[0] - m[0].getHealth();
+            String what = name + " on " + id;
+            if (mode.equals("ntm")) {
+                AT_NTM.put(what, lost);
+                OUT.add("ntm\t" + what + "\t" + onMob + " came, " + lost + " lost");
+                return;
+            }
+            double want = Math.max(AT_NTM.get(what), floor ? 0.2 * onMob : 0);
+            near(what + " (" + onMob + " came, at ntm " + AT_NTM.get(what) + ")", want, lost);
+        });
+        rest(3);
+    }
+
+    private static final HurtTableCheck.Gun PISTOL = new HurtTableCheck.Gun("", ModItems.GUN_GREASEGUN::get, () -> XFactory9mm.p9_fmj);
+    private static final HurtTableCheck.Gun SHELL = new HurtTableCheck.Gun("", ModItems.GUN_CONGOLAKE::get, () -> XFactory40mm.g40_he);
+    private static final HurtTableCheck.Gun FLAME = new HurtTableCheck.Gun("", ModItems.GUN_FLAMER::get, () -> XFactoryFlamer.flame_diesel);
+
+    private static void hurts(String mode) {
+        Consumer<LivingEntity> bare = m -> {
+        };
+        for (String id : List.of("hbm:entity_glyphid_behemoth", "hbm:entity_glyphid_brenda", "minecraft:iron_golem", "minecraft:zombie")) {
+            for (float damage : new float[] {2F, 10F, 60F})
+                hurt(mode, "a player's " + damage, id, bare, 1, true, m -> m.hurtServer(level, source(ModDamageTypes.PHYSICAL, gunner, gunner), damage));
+            hurt(mode, "nobody's 10", id, bare, 1, false, m -> m.hurtServer(level, source(ModDamageTypes.PHYSICAL, null, null), 10F));
+            hurt(mode, "a pistol", id, bare, 5, true, m -> HurtTableCheck.shoot(PISTOL));
+        }
+        hurt(mode, "a zombie's 10", "hbm:entity_glyphid_behemoth", bare, 1, false, m -> {
+            var zombie = mob("minecraft:zombie", 0.5, 7.5, true);
+            m.hurtServer(level, source(DamageTypes.MOB_ATTACK, zombie, zombie), 10F);
+        });
+        hurt(mode, "a player's 10", "hbm:entity_mob_hunter_chopper", bare, 1, false, m -> m.hurtServer(level, source(ModDamageTypes.PHYSICAL, gunner, gunner), 10F));
+        // a set of the balance's table on a mob is NTM's too
+        var t51 = HurtTableCheck.kit("t51");
+        for (String id : List.of("hbm:entity_fbi", "minecraft:zombie")) {
+            Consumer<LivingEntity> dressed = m -> {
+                if (id.endsWith("zombie")) wear(m, t51);
+            };
+            String in = id.endsWith("zombie") ? " in T-51b" : " in Security";
+            hurt(mode, "a pistol, one" + in, id, dressed, 5, true, m -> HurtTableCheck.shoot(PISTOL));
+            hurt(mode, "a 40 mm shell, one" + in, id, dressed, 6, true, m -> HurtTableCheck.shoot(SHELL));
+            hurt(mode, "a flame and its fire, one" + in, id, dressed, 60, false, m -> HurtTableCheck.shoot(FLAME));
+            hurt(mode, "a sword's 12, one" + in, id, dressed, 1, true, m -> m.hurtServer(level, source(DamageTypes.PLAYER_ATTACK, gunner, gunner), 12F));
+        }
+    }
+
+    /** the owner's set, by how much more the same shot takes off a golem, which has no armour */
+    private static void boost(String mode, String set, double times) {
+        float[] lost = new float[2];
+        for (int i = 0; i < 2; i++) {
+            int n = i;
+            LivingEntity[] m = {null};
+            STEPS.add(() -> {
+                clear();
+                HurtTableCheck.begin(HurtTableCheck.kit("bare"));
+                aside(target);
+                wear(gunner, HurtTableCheck.kit(n == 0 ? "bare" : set));
+                m[0] = mob("minecraft:iron_golem", 0.5, 4.5, true);
+            });
+            rest(25);
+            STEPS.add(() -> HurtTableCheck.shoot(PISTOL));
+            rest(5);
+            STEPS.add(() -> lost[n] = m[0].getMaxHealth() - m[0].getHealth());
+        }
+        STEPS.add(() -> {
+            near(mode + ": a pistol of one in " + set + " on a golem, times", times, lost[1] / lost[0]);
+            wear(gunner, HurtTableCheck.kit("bare"));
+        });
+    }
+
+    private static void plan() {
+        keys("arms");
+        blow("minecraft:zombie", "bare", 3, 3);
+        blow("minecraft:zombie", "iron", 3, 0.87);
+        blow("minecraft:zombie", "t51", 3, 0.05);
+        blow("hbm:entity_glyphid_behemoth", "bare", 30, 30);
+        blow("hbm:entity_glyphid_behemoth", "iron", 30, 12.87);
+        blow("hbm:entity_glyphid_behemoth", "t51", 30, 5.11);
+        blow("hbm:entity_glyphid_brenda", "bare", 55, 55);
+        blow("hbm:entity_glyphid_brenda", "iron", 55, 17);
+        blow("hbm:entity_glyphid_brenda", "t51", 55, 9.37);
+        creeper("bare", 1);
+        creeper("iron", 9.20 / 19.9);
+        creeper("t51", 0.71 / 19.9);
+        beasts("arms", "bare", false, 16);
+        beasts("arms", "iron", false, 7.41);
+        beasts("arms", "t51", false, 3.37);
+        beasts("arms", "bare", true, 16 / 3.0);
+        beasts("arms", "t51", true, 3.37 / 3);
+        double[] rad = {0};
+        radiation("arms", most -> {
+            rad[0] = most;
+            check("arms: six RAD Beasts leave some radiation, 100 at most", most > 1 && most <= 100.01, "" + most);
+        });
+        keys("ntm");
+        radiation("ntm", most -> check("ntm: they leave more", most > 100 && most > rad[0], "" + most));
+        beasts("ntm", "bare", true, 16);
+        keys("arms");
+
+        health("minecraft:wither", 300, 1200, true);
+        health("hbm:entity_mob_mask_man", 1000, 2000, true);
+        health("minecraft:warden", 500, 1500, true);
+        health("minecraft:ender_dragon", 200, 400, true);
+        health("hbm:entity_radiation_blaze", 120, 480, true);
+        health("hbm:entity_glyphid_behemoth", 125, 500, true);
+        health("hbm:entity_glyphid_brenda", 250, 750, true);
+        health("hbm:entity_mob_hunter_chopper", 750, 750, true);
+        health("hbm:entity_balls_o_tron", 1024, 4500, true);
+        health("hbm:entity_ufo", 1024, 6000, true);
+        health("minecraft:ravager", 100, 150, false);
+        health("minecraft:zombie", 20, 20, false);
+        summoned("arms", 1200);
+        STEPS.add(() -> {
+            target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(5000);
+            near("arms: a player's health has the game's limit", 1024, target.getMaxHealth());
+            target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
+        });
+        keys("ntm");
+        summoned("ntm", 300);
+
+        hurts("ntm");
+        boost("ntm", "dns", 1);
+        keys("arms");
+        hurts("arms");
+        boost("arms", "dns", 1.5);
+    }
+}
