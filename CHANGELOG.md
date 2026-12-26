@@ -23,6 +23,8 @@
   some packs threw away their pale parts, others made them a blinding white. Tracers, beams and
   the gun's own flash in front of a cloud are seen over it. Glass in front of a cloud is seen
   under the smoke there. Minecraft 26.2 and 1.21.1.
+- Minecraft 1.21.1 with "Fabulous!" graphics: smoke and gas clouds cover the dropped items, the
+  particles, the rain and the sky's clouds behind them. They were drawn over the smoke.
 - The simplest smoke (`smokeQuality = slices`, far clouds) has the lighter and darker spots and
   the shadows of the full one, and a man behind several clouds of gas no longer shows through it.
   Minecraft 26.2 and 1.21.1.
