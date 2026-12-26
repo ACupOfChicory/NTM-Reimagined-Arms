@@ -42,6 +42,9 @@
 - Many guns needed one shot more to kill than the balance's tables say: three hits of a
   third of the health left a sliver of it by rounding. Now they kill with
   the table's number of shots, never with fewer. Flamethrowers are unchanged.
+- Fixed: a bullet that struck a sloping part of a machine at a shallow angle, such as those
+  of the chemical plant and the oil refinery, bounced on into it and flew through it. It now
+  stops there or bounces back. Minecraft 26.2 and 1.21.1.
 - The left hand folds the barrel of the Break-Action Revolver and the Atlas down as they are opened, in a
   reload, a look over and a jam, and spins the Pepperbox's barrels as it is looked over: they
   used to move by themselves.
