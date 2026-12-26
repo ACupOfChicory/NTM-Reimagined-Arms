@@ -19,9 +19,12 @@ final class MobHurtRule {
     /** NTM's helicopter lets in what is made against it and nothing else: that is its fight */
     private static final String CHOPPER = "entity_mob_hunter_chopper";
 
-    /** what has more health for every player who came to fight it */
-    static final Set<String> BOSSES = Set.of("warden", "wither", "ender_dragon", "entity_radiation_blaze", "entity_glyphid_behemoth", "entity_glyphid_brenda",
-            "entity_mob_mask_man", CHOPPER, "entity_balls_o_tron", "entity_ufo");
+    /**
+     * What has more health for every player who came to fight it. NTM's UFO has not: it takes one hurt in five ticks,
+     * whoever deals it, so more players do it no more harm.
+     */
+    static final Set<String> CROWDED = Set.of("warden", "wither", "ender_dragon", "entity_radiation_blaze", "entity_glyphid_behemoth", "entity_glyphid_brenda",
+            "entity_mob_mask_man", CHOPPER, "entity_balls_o_tron");
 
     /** how near to a boss a player counts as one who fights it, blocks */
     static final double NEAR = 100;
@@ -43,10 +46,15 @@ final class MobHurtRule {
         return HurtRule.boost(HurtDoorRule.set(n, owner), owner.on(), shocked, blade);
     }
 
+    /** the balance has a health of its own for a mob of {@code type}, always or with more players near it */
+    static boolean keeps(HurtNumbers n, String type) {
+        return CROWDED.contains(type) || n.mob(type).health() != 1;
+    }
+
     /** the health of a mob of {@code type} against NTM's, {@code players} of them near it */
     static double health(HurtNumbers n, String type, int players) {
         double[] crowd = n.row("rule", "MOB_CROWD");
-        double more = crowd == null || !BOSSES.contains(type) ? 0 : crowd[0] * Math.max(0, players - 1);
+        double more = crowd == null || !CROWDED.contains(type) ? 0 : crowd[0] * Math.max(0, players - 1);
         return n.mob(type).health() * (1 + more);
     }
 

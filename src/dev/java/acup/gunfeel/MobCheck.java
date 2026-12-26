@@ -482,6 +482,61 @@ public final class MobCheck {
         });
     }
 
+    private static final java.util.Set<String> UFO_HURTS = new java.util.TreeSet<>();
+
+    /** what NTM's UFO shoots is a UFO's blow to the door, with the table's share of its damage */
+    private static void ufo(String attack, boolean once) {
+        LivingEntity[] it = {null};
+        int[] hits = {0}, wrong = {0};
+        java.util.function.Consumer<LivingIncomingDamageEvent> ear = e -> {
+            if (e.getEntity() == target && it[0] != null && e.getSource().getEntity() == it[0]) {
+                var what = HurtWhat.of(new HurtDoor.Source(e.getSource(), e.getAmount()), HurtDoorBase.strikeNow());
+                UFO_HURTS.add(what.of() + " " + what.name());
+            }
+        };
+        STEPS.add(() -> {
+            clear();
+            UFO_HURTS.clear();
+            NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, LivingIncomingDamageEvent.class, ear);
+            wear(target, HurtTableCheck.kit("bare"));
+            it[0] = mob("hbm:entity_ufo", 0, 0, true);
+            it[0].snapTo(28.5, -40, 8.5, 0F, 0F);
+        });
+        rest(5);
+        for (int i = 0; i < 12; i++) {
+            STEPS.add(() -> {
+                HurtDoorBase.forgetLedgers();
+                target.snapTo(8.5, -60, 8.5, 0F, 0F);
+                target.setHealth(100F);
+                target.invulnerableTime = 0;
+                onPlayer = 0;
+                try {
+                    var shoot = it[0].getClass().getDeclaredMethod(attack, Entity.class);
+                    shoot.setAccessible(true);
+                    shoot.invoke(it[0], target);
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException(e);
+                }
+            });
+            rest(40);
+            STEPS.add(() -> {
+                if (!(onPlayer > 0)) return;
+                hits[0]++;
+                double want = Math.min(17, onPlayer * HurtNumbers.get().mob("entity_ufo").damage()), lost = 100 - target.getHealth();
+                OUT.add("ufo\t" + attack + "\t" + onPlayer + " came, " + lost + " lost, the table's " + want);
+                if (Math.abs(want - lost) > 0.02) wrong[0]++;
+            });
+        }
+        STEPS.add(() -> {
+            NeoForge.EVENT_BUS.unregister(ear);
+            check("arms: a UFO's " + attack + " hits and is a UFO's blow", hits[0] > 0 && UFO_HURTS.equals(java.util.Set.of("MOB entity_ufo")), hits[0] + " of 12, " + UFO_HURTS);
+            // a rocket hurts twice, by itself and by its blast
+            if (once) check("arms: and takes the table's share", hits[0] > 0 && wrong[0] == 0, wrong[0] + " wrong of " + hits[0]);
+            clear();
+        });
+        rest(3);
+    }
+
     private static void plan() {
         keys("arms");
         blow("minecraft:zombie", "bare", 3, 3);
@@ -519,8 +574,9 @@ public final class MobCheck {
         health("hbm:entity_glyphid_behemoth", 125, 500, true);
         health("hbm:entity_glyphid_brenda", 250, 750, true);
         health("hbm:entity_mob_hunter_chopper", 750, 750, true);
-        health("hbm:entity_balls_o_tron", 1024, 4500, true);
-        health("hbm:entity_ufo", 1024, 6000, true);
+        // NTM's own health over the game's limit
+        health("hbm:entity_balls_o_tron", 1024, 15000 * HurtNumbers.get().mob("entity_balls_o_tron").health(), true);
+        health("hbm:entity_ufo", 1024, 20000 * HurtNumbers.get().mob("entity_ufo").health(), false);
         health("minecraft:ravager", 100, 150, false);
         health("minecraft:zombie", 20, 20, false);
         summoned("arms", 1200);
@@ -537,5 +593,7 @@ public final class MobCheck {
         keys("arms");
         hurts("arms");
         boost("arms", "dns", 1.5);
+        ufo("laserAttack", true);
+        ufo("rocketAttack", false);
     }
 }

@@ -39,7 +39,7 @@ public final class MobHealth {
         NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, e -> {
             if (!(e.getLevel() instanceof ServerLevel) || !(e.getEntity() instanceof LivingEntity mob) || mob instanceof Player) return;
             String type = MobHurts.type(mob);
-            if (!MobHurtRule.BOSSES.contains(type) && HurtNumbers.get().mob(type).health() == 1) return;
+            if (!MobHurtRule.keeps(HurtNumbers.get(), type)) return;
             KEPT.add(mob);
             refresh(mob);
         });

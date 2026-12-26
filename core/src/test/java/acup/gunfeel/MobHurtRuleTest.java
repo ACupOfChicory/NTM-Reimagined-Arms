@@ -40,13 +40,16 @@ class MobHurtRuleTest {
     void theHealthIsTheTables() {
         Map<String, double[]> ntmAndOurs = Map.of("wither", new double[] {300, 1200}, "warden", new double[] {500, 1500}, "ender_dragon", new double[] {200, 400},
                 "entity_radiation_blaze", new double[] {120, 480}, "entity_mob_mask_man", new double[] {1000, 2000}, "entity_mob_hunter_chopper", new double[] {750, 750},
-                "entity_balls_o_tron", new double[] {15000, 4500}, "entity_ufo", new double[] {20000, 6000}, "ravager", new double[] {100, 150}, "zombie", new double[] {20, 20});
+                "ravager", new double[] {100, 150}, "zombie", new double[] {20, 20});
         ntmAndOurs.forEach((mob, hp) -> {
             assertEquals(hp[1], hp[0] * MobHurtRule.health(N, mob, 1), 0.01, mob);
             assertEquals(hp[1], hp[0] * MobHurtRule.health(N, mob, 0), 0.01, mob + ", nobody near");
-            double crowd = MobHurtRule.BOSSES.contains(mob) ? 1.6 : 1;
+            double crowd = MobHurtRule.CROWDED.contains(mob) ? 1.6 : 1;
             assertEquals(hp[1] * crowd, hp[0] * MobHurtRule.health(N, mob, 2), 0.01, mob + ", two");
         });
+        assertEquals(1.6 * MobHurtRule.health(N, "entity_balls_o_tron", 1), MobHurtRule.health(N, "entity_balls_o_tron", 2), 1e-6);
+        assertEquals(MobHurtRule.health(N, "entity_ufo", 1), MobHurtRule.health(N, "entity_ufo", 4), 1e-9, "it takes one hurt in five ticks from all of them together");
+        assertTrue(MobHurtRule.keeps(N, "entity_ufo") && MobHurtRule.keeps(N, "entity_mob_hunter_chopper") && !MobHurtRule.keeps(N, "zombie"));
         assertEquals(4 * 2.8, MobHurtRule.health(N, "wither", 4), 1e-6);
     }
 
