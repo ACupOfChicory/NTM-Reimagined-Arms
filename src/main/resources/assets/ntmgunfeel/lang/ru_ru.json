@@ -58,6 +58,7 @@
   "ntmgunfeel.feature.prone_fire": "Нет выстрела ползком",
   "ntmgunfeel.feature.mob_ai": "ИИ мобов",
   "ntmgunfeel.feature.balance": "Баланс брони",
+  "ntmgunfeel.feature.gpu_flashes": "Вспышки чужого оружия не тускнеют от дыма за ними",
   "ntmgunfeel.feature.gun_mechanisms": "Оружейные механизмы",
   "item.hbm.part_mechanism_steel": "Оружейный механизм (Сталь)",
   "item.hbm.part_mechanism_dura_steel": "Оружейный механизм (Быстрорежущая сталь)",

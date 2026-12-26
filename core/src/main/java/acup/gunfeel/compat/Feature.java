@@ -55,7 +55,9 @@ public enum Feature {
     STICKY_FUEL("sticky_fuel", List.of("MixinStickyFuelHit", "MixinDaybreakerFire"), List.of("StickyFuel", "FireLumps")),
     // its mixin is the HUD's (MixinClientRegistry): not listed here, so the crosshair going off leaves the HUD on
     DYNAMIC_CROSSHAIR("dynamic_crosshair", List.of(), List.of("DynamicCrosshair", "CrosshairSpread", "CrosshairClass", "CrosshairStyle", "CrosshairStand")),
-    OVERHEAT("overheat", List.of("MixinOverheat", "MixinOverheatDecider", "MixinOverheatTick"), List.of("Overheat", "OverheatServer", "OverheatSmoke", "OverheatClient", "AiCheckOverheat"));
+    OVERHEAT("overheat", List.of("MixinOverheat", "MixinOverheatDecider", "MixinOverheatTick"), List.of("Overheat", "OverheatServer", "OverheatSmoke", "OverheatClient", "AiCheckOverheat")),
+    // the flashes Flywheel draws: NTM's classes for that change more often than its guns, and nothing else goes with them
+    GPU_FLASHES("gpu_flashes", List.of("MixinGpuFlash", "MixinItemVisualFlash"), List.of("GpuFlashes"));
 
     public final String id;
     // simple names: mixins in acup.gunfeel.mixin, classes in acup.gunfeel

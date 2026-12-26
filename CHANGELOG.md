@@ -6,8 +6,8 @@
   together with the mod. NTM 1.1.0 needs NeoForge 26.2.0.90 and CrankShaft 1.7.2 or newer,
   and newer Sodium, Iris and Sophisticated mods if you have them: the README lists the
   versions. With another NTM the mod warns, and what does not fit is turned off.
-- Laser and tau beams, Tesla arcs and the flare gun's glow in front of smoke are no longer
-  dimmed by the smoke behind them. Minecraft 26.2 and 1.21.1.
+- Laser and tau beams, Tesla arcs, the flare gun's glow and the muzzle flashes of others in
+  front of smoke are no longer dimmed by the smoke behind them. Minecraft 26.2 and 1.21.1.
 - A gun whose ammo was chosen in the ammo wheel can be reloaded when empty after an NTM
   update that adds or moves ammo: the game crashed if the kept choice had come to mean
   something that is no ammo. A choice the gun does not take now counts as none.

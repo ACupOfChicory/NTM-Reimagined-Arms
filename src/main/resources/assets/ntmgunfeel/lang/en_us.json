@@ -58,6 +58,7 @@
   "ntmgunfeel.feature.prone_fire": "No shot while crawling",
   "ntmgunfeel.feature.mob_ai": "Mob AI",
   "ntmgunfeel.feature.balance": "Armour balance",
+  "ntmgunfeel.feature.gpu_flashes": "Others' muzzle flashes are not dimmed by the smoke behind them",
   "ntmgunfeel.feature.gun_mechanisms": "Gun mechanisms",
   "item.hbm.part_mechanism_steel": "Steel Mechanism",
   "item.hbm.part_mechanism_dura_steel": "High-Speed Steel Mechanism",
