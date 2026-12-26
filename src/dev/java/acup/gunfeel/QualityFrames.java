@@ -9,6 +9,7 @@ import java.util.Locale;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.factory.XFactory762mm;
 
+import acup.gunfeel.gas.GasKind;
 import acup.gunfeel.gl54.GrenadeKind;
 import acup.gunfeel.gl54.frag.FragFx;
 import acup.gunfeel.gl54.frag.FragPayload;
@@ -26,14 +27,14 @@ import net.minecraft.world.phys.Vec3;
 /**
  * FrameStand's scenes ql-minimal to ql-realism: one place with all that the quality setting thins out, the same events
  * of the same seeds at every step, the step chosen as in game ({@link Quality#choose}). From the left of the picture:
- * smoke, a fire, holes in a slab with the tracers of the shots that make them, a pool shot at, casings on the floor
+ * smoke with chlorine before it, a fire, holes in a slab with the tracers of the shots that make them, a pool shot at, casings on the floor
  * near and far, a GL-54 airburst over the floor, a white phosphorus grenade's cloud with its sparks. What there was of
  * each on the picture's frame goes to [dir]/quality.tsv.
  */
 final class QualityFrames {
-    private static final int Y = FrameStand.Y, HALF = 20, NEAR = -6, END = 26, TOP = 14, SLAB = 12, PICTURE = 500;
+    private static final int Y = FrameStand.Y, HALF = 24, NEAR = -6, END = 32, TOP = 14, SLAB = 12, PICTURE = 500;
     private static final FrameStand.View ALL = new FrameStand.View("all", 0.5, Y + 4, -3, 0F, 13F);
-    private static final List<String> ROWS = new ArrayList<>(List.of("step\tholes\tfragment_holes\twater_bits\tcasings_drawn\tcasings\tsparks_a_tick\tparticles"));
+    private static final List<String> ROWS = new ArrayList<>(List.of("step\thits\tholes\tfragment_holes\twater_bits\tcasings_drawn\tcasings\tsparks_a_tick\tparticles"));
     private static int shot = -500_000, waterBits;
 
     private QualityFrames() {
@@ -48,9 +49,10 @@ final class QualityFrames {
                 waterBits = waterBits();
             }));
             acts.add(new FrameStand.Act(0, l -> {
-                FrameStand.smoke(l, 13.5, Y + 1.5, 19.5);
-                FrameStand.fire(l, 7.5, Y, 8.5);
-                FrameStand.cloud(l, SmokeKind.WP, -13.5, Y + 1, 19.5);
+                FrameStand.smoke(l, 13.5, Y + 1.5, 24.5);
+                FrameStand.cloud(l, GasKind.CHLORINE.smoke(), 14.5, Y + 1, 15.5);
+                FrameStand.fire(l, 6.5, Y, 6.5);
+                FrameStand.cloud(l, SmokeKind.WP, -14.5, Y + 1, 21.5);
             }));
             acts.add(FrameStand.Act.here(300, () -> FragFx.handle(new FragPayload(GrenadeKind.AIRBURST, new Vec3(-9.5, Y + 3.5, 9.5), new Vec3(0, -1, 0), 71294L))));
             acts.add(FrameStand.Act.here(380, QualityFrames::casings));
@@ -128,13 +130,17 @@ final class QualityFrames {
             clouds++;
             if (c.kind() == SmokeKind.WP) sparks += acup.gunfeel.gas.client.WpSparks.sparks(c.grid);
         }
+        // the limit is of hits, as HoleLimits counts them: one by a block's edge makes a hole on each of the blocks
+        int hits = (int) HoleDecals.HOLES.stream().filter(d -> !d.machine).mapToLong(d -> d.born).distinct().count();
         int holes = Tracers.holeCount(), water = waterBits() - waterBits, drawn = CasingCull.drawn();
-        ROWS.add(String.format(Locale.ROOT, "%s\t%d\t%d\t%d\t%d\t%d\t%d\t%s", q.id, holes, FragFx.lastHoles, water, drawn, CasingCull.alive(), sparks,
+        ROWS.add(String.format(Locale.ROOT, "%s\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%s", q.id, hits, holes, FragFx.lastHoles, water, drawn, CasingCull.alive(), sparks,
                 Minecraft.getInstance().particleEngine.countParticles()));
         String at = "качество " + q.id + ": ";
         ClientSmoke.check(Quality.now() == q, at + "ступень держится до снимка");
-        ClientSmoke.check(clouds == 2, at + "облаков " + clouds);
-        ClientSmoke.check(holes > 0 && holes <= QualityTable.HOLES.at(q), at + "дырок " + holes);
+        ClientSmoke.check(clouds == 3, at + "облаков " + clouds + " из 3");
+        // some four hundred shots by now: the limits of the lower steps are full, the upper two are not reached
+        int most = (int) QualityTable.HOLES.at(q);
+        ClientSmoke.check(hits == most || hits < most && hits > QualityTable.HOLES.at(Quality.MEDIUM), at + "попаданий с дырками " + hits + " при пределе " + most + ", дырок " + holes);
         ClientSmoke.check(FragFx.lastHoles > 0 && FragFx.lastHoles <= QualityTable.FRAG_HOLES.at(q), at + "дырок от осколков " + FragFx.lastHoles);
         ClientSmoke.check(water > 0, at + "брызг " + water);
         ClientSmoke.check(drawn > 0 && drawn <= QualityTable.CASINGS.at(q), at + "гильз нарисовано " + drawn);
