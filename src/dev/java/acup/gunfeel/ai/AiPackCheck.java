@@ -83,7 +83,26 @@ public final class AiPackCheck {
             AiPackCheck check = new AiPackCheck(e.getServer(), Path.of(file));
             check.plan();
             NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, t -> check.tick());
+            NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent.class, h -> {
+                if (h.getEntity() instanceof Mob m && AiBots.get(m) != null) check.hits.merge(m.getUUID(), 1, Integer::sum);
+            });
+            NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post.class, h -> {
+                //? if >=26 {
+                double lost = h.getHealthDamage();
+                //?} else {
+                /*double lost = h.getNewDamage();
+                *///?}
+                if (h.getEntity() instanceof Mob m && AiBots.get(m) != null) check.harm.merge(m.getUUID(), lost, Double::sum);
+            });
         });
+    }
+
+    /** of the AI's mobs since the two sides met: how many times each was hit, what it lost by it, the rounds it had */
+    private final Map<UUID, Integer> hits = new LinkedHashMap<>(), rounds = new LinkedHashMap<>();
+    private final Map<UUID, Double> harm = new LinkedHashMap<>();
+
+    private static int rounds(AiBot b) {
+        return b.gunner.ammo.reserve() + b.gunner.loaded();
     }
 
     // ------------------------------------------------------------------ the steps
@@ -309,7 +328,7 @@ public final class AiPackCheck {
 
     // ------------------------------------------------------------------ the plan
 
-    private int before, number;
+    private int before, number, met;
     private final Map<String, List<String>> was = new LinkedHashMap<>();
     private final List<UUID> ids = new ArrayList<>();
     private String magazines = "", gear = "";
@@ -863,14 +882,22 @@ public final class AiPackCheck {
             check("friends of the player's and foes of the undead, who are foes of both", guards.size() == 2 && dead.size() >= 4 && !AiTeams.enemy(guards.get(0).mob, player)
                     && AiTeams.enemy(guards.get(0).mob, dead.get(0).mob) && AiTeams.enemy(dead.get(0).mob, guards.get(0).mob) && AiTeams.enemy(dead.get(0).mob, player));
             before = bots().size();
+            hits.clear();
+            harm.clear();
+            met = server.getTickCount();
+            for (AiBot b : bots()) rounds.put(b.mob.getUUID(), rounds(b));
         });
         until("the two sides fight: somebody falls", 2400, () -> bots().size() < before);
         then("the end of it", () -> {
             for (AiBot b : bots()) {
                 double foe = bots().stream().filter(o -> AiTeams.enemy(b.mob, o.mob)).mapToDouble(o -> o.mob.distanceTo(b.mob)).min().orElse(Double.NaN);
-                note(String.format(Locale.ROOT, "%s of %s at %s: %.0f of %.0f health, a foe %.0f blocks off, spare %d, in the gun %d of %d", kind(b.mob), b.side, b.mob.blockPosition().toShortString(),
-                        b.mob.getHealth(), b.mob.getMaxHealth(), foe, b.gunner.ammo.reserve(), b.gunner.loaded(), b.gunner.capacity()));
+                UUID id = b.mob.getUUID();
+                note(String.format(Locale.ROOT, "%s of %s at %s: %.1f of %.0f health, a foe %.0f blocks off, shot %d rounds of %d, was hit %d times and lost %.1f", kind(b.mob), b.side,
+                        b.mob.blockPosition().toShortString(), b.mob.getHealth(), b.mob.getMaxHealth(), foe, rounds.getOrDefault(id, 0) - rounds(b), rounds.getOrDefault(id, 0),
+                        hits.getOrDefault(id, 0), harm.getOrDefault(id, 0.0)));
             }
+            note(String.format(Locale.ROOT, "in all, the fallen too: hit %d times, lost %.1f, the fight was %d ticks", hits.values().stream().mapToInt(i -> i).sum(),
+                    harm.values().stream().mapToDouble(d -> d).sum(), server.getTickCount() - met));
             clear();
             clock(1, 6000);
         });
