@@ -24,11 +24,23 @@ public class BalanceKitBase {
         return Float.isFinite(v) && v >= min && v <= max ? v : def;
     }
 
+    /**
+     * The shield with the door open: the mod alone fills the most of all the bonuses (HealRule.bonus), four flasks do too.
+     * It comes back {@code rate} HP a tick, not faster and faster.
+     */
+    static final Shield DOOR = new Shield(4F, 1F, 4F, 100, 0.02F);
+
     public static Shield shield() {
+        if (HurtDoorBase.on()) return DOOR;
         Shield d = Shield.DEFAULT;
         return new Shield(number("balance.shield.mod", d.mod(), 0F, 1000F), number("balance.shield.flask", d.flask(), 0F, 1000F),
                 number("balance.shield.cap", d.cap(), 0F, 1000F), Math.round(number("balance.shield.delay", d.delay(), 0F, 72000F)),
                 number("balance.shield.rate", d.rate(), 0F, 100F));
+    }
+
+    /** what comes back of the shield in a tick, {@code grown} by the ticks since the last hit */
+    public static float shieldGrows(float grown) {
+        return HurtDoorBase.on() ? DOOR.rate() : grown;
     }
 
     /**

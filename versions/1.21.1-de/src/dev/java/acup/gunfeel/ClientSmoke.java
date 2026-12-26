@@ -51,7 +51,8 @@ public final class ClientSmoke {
                 new Stand(TraceScenario.enabled(), TraceScenario::start, TraceScenario::frame, TraceScenario::timeout),
                 new Stand(FrameStand.ENABLED, FrameStand::start, FrameStand::frame, () -> FrameStand.TIMEOUT),
                 new Stand(Gl54CaseStand.ENABLED, Gl54CaseStand::start, Gl54CaseStand::frame, () -> Gl54CaseStand.TIMEOUT),
-                new Stand(UniversalBagStand.ENABLED, UniversalBagStand::start, UniversalBagStand::frame, () -> UniversalBagStand.TIMEOUT)))
+                new Stand(UniversalBagStand.ENABLED, UniversalBagStand::start, UniversalBagStand::frame, () -> UniversalBagStand.TIMEOUT),
+                new Stand(HeldKeysStand.ENABLED, HeldKeysStand::start, HeldKeysStand::frame, () -> 900_000_000_000L)))
             if (s.asked) return s;
         return null;
     }

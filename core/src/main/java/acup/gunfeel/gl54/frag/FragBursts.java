@@ -6,6 +6,7 @@ import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
 import acup.gunfeel.CoreServices;
+import acup.gunfeel.HurtBurst;
 import acup.gunfeel.gl54.GrenadeKind;
 import acup.gunfeel.host.ExplosiveShots;
 import acup.gunfeel.host.FragWorld;
@@ -113,12 +114,24 @@ public final class FragBursts {
         int[] hits = new int[n];
         Object source = p.source(level, projectile, owner);
         int id = projectile != null ? p.id(projectile) : -1;
+        // for the lambda
+        double ux = dx, uy = dy, uz = dz;
+        HurtBurst.of(() -> fly(spec, level, owner, source, id, px, py, pz, ux, uy, uz, seed, rays, near, box, hits, p, s));
+        if (spec.igniteTicks() > 0) ground(level, owner, px, py, pz, p, worlds);
+        p.sound(level, px, py, pz);
+        p.send(level, spec.kind(), px, py, pz, dx, dy, dz, seed);
+        p.watch(spec.kind(), px, py, pz, t0, near, hits, rays);
+    }
+
+    // the rays, one after another, and what each of them meets
+    private static void fly(FragSpec spec, Object level, @Nullable Object owner, Object source, int id, double px, double py, double pz,
+            double dx, double dy, double dz, long seed, int rays, List<?> near, double[] box, int[] hits, FragWorld p, ExplosiveShots s) {
         double[] d = new double[3];
         double[] at = new double[3];
         for (int ray = 0; ray < rays; ray++) {
             FragPattern.direction(spec, seed, ray, dx, dy, dz, d);
             double reach = reach(level, owner, spec, id, px, py, pz, d, at, p);
-            for (int i = 0; i < n; i++) {
+            for (int i = 0; i < hits.length; i++) {
                 if (!crosses(px, py, pz, d[0], d[1], d[2], box, i * 6, reach)) continue;
                 Object target = near.get(i);
                 if (!s.alive(target)) continue;
@@ -127,10 +140,6 @@ public final class FragBursts {
                 if (spec.igniteTicks() > 0 && s.alive(target)) p.ignite(target, spec.igniteTicks() / 20F);
             }
         }
-        if (spec.igniteTicks() > 0) ground(level, owner, px, py, pz, p, worlds);
-        p.sound(level, px, py, pz);
-        p.send(level, spec.kind(), px, py, pz, dx, dy, dz, seed);
-        p.watch(spec.kind(), px, py, pz, t0, near, hits, rays);
     }
 
     // how far the ray flies: to the first block it does not pass, else the whole range. Blocks it meets are worn by the

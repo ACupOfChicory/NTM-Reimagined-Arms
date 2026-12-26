@@ -13,9 +13,23 @@ final class ModelSurface extends ModelSurfaceBase {
     }
 
     // a bullet met a machine's window: it pierces it as glass (PassableClip)
-    static final class GlassHit extends BlockHitResult {
+    static final class GlassHit extends FaceHit {
         GlassHit(Vec3 at, Direction face, BlockPos pos) {
+            this(at, face, pos, null);
+        }
+
+        GlassHit(Vec3 at, Direction face, BlockPos pos, @Nullable Slope slope) {
+            super(at, face, pos, slope);
+        }
+    }
+
+    // a bullet met a model's face: its side is the nearest of six, the surface itself is kept with it (Ricochet.side)
+    static class FaceHit extends BlockHitResult {
+        final @Nullable Slope slope;
+
+        FaceHit(Vec3 at, Direction face, BlockPos pos, @Nullable Slope slope) {
             super(at, face, pos, false);
+            this.slope = slope;
         }
     }
 
@@ -52,6 +66,7 @@ final class ModelSurface extends ModelSurfaceBase {
         /*Direction face = Direction.getNearest(hit.nx(), hit.ny(), hit.nz());
         *///?}
         double best = hit.best();
-        return hit.metGlass() ? new GlassHit(from.add(d.scale(best)), face, pos) : new BlockHitResult(from.add(d.scale(best)), face, pos, false);
+        Slope slope = Slope.of(hit.nx(), hit.ny(), hit.nz());
+        return hit.metGlass() ? new GlassHit(from.add(d.scale(best)), face, pos, slope) : new FaceHit(from.add(d.scale(best)), face, pos, slope);
     }
 }

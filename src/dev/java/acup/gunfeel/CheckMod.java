@@ -17,6 +17,7 @@ public final class CheckMod {
         SpreadCheck.registerIfAsked();
         DamageCapCheck.registerIfAsked();
         HurtTableCheck.registerIfAsked();
+        HealCheck.registerIfAsked();
         MeleeCheck.registerIfAsked();
         BalanceCheck.registerIfAsked();
         SchemeCheck.registerIfAsked();
@@ -25,6 +26,7 @@ public final class CheckMod {
         ExplosiveCheck.registerIfAsked();
         DoorSmokeCheck.registerIfAsked();
         CraterCheck.registerIfAsked();
+        SlopeCheck.registerIfAsked();
         acup.gunfeel.ai.AiCheck.registerIfAsked();
         acup.gunfeel.ai.AiPackCheck.registerIfAsked();
         acup.gunfeel.ai.bench.AiBench.registerIfAsked();

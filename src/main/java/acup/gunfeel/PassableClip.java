@@ -180,6 +180,11 @@ public final class PassableClip extends ClipContext {
         return BulletClip.elsewhere(at.x, at.y, at.z, pos.getX(), pos.getY(), pos.getZ());
     }
 
+    // the surface the hit is on where that is no side of a block: a model's sloping face (Ricochet.side); null: its side says it
+    public static @Nullable Slope slope(BlockHitResult hit) {
+        return hit instanceof ModelSurface.FaceHit f ? f.slope : null;
+    }
+
     // a bullet that pierces the block it hit (bullet rules "pierce"): where it comes out of the block's shape, going
     // along `dir` (unit), as a hit on that far face from outside; null when its shape gives no way out
     public static @Nullable BlockHitResult exit(Level level, BlockHitResult in, Vec3 dir) {
