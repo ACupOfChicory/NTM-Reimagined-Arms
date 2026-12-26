@@ -508,6 +508,14 @@ neoForge {
             jvmArgument("-Xmx2G")
             systemProperty("ntmgunfeel.checkSlope", layout.buildDirectory.file("slopecheck/result.txt").get().asFile.absolutePath)
         }
+        // hits on mobs that go by this node's own files (MobHitsCheck); its folder's files as checkSlope's
+        register("checkMobHits") {
+            server()
+            gameDirectory = root.resolve("run-mobhits-1.21.1-de")
+            programArgument("--nogui")
+            jvmArgument("-Xmx2G")
+            systemProperty("ntmgunfeel.checkMobHits", layout.buildDirectory.file("mobhits/result.txt").get().asFile.absolutePath)
+        }
         register("server") {
             server()
             gameDirectory = root.resolve("run-1.21.1-de-server")
