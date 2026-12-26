@@ -103,4 +103,111 @@ class HealRuleTest {
         assertFalse(own.fighting(A, 300));
         assertEquals(0.4F, own.restored(A, 20, 5F), 1e-6F);
     }
+
+    // ---- medicines, food, revivals, the most of the bonuses
+
+    private final HealRule own = new HealRule(HurtNumbers.get());
+
+    private static float all(HealRule rule, UUID who) {
+        float got = 0F;
+        for (float now = rule.step(who); now > 0F; now = rule.step(who)) got += now;
+        return got;
+    }
+
+    @Test void aMedicineComesOverItsTimeAndPausesThemAll() {
+        own.struck(A, 0);
+        var bag = own.dose(HealRule.MED_BAG);
+        assertEquals(new HealRule.Dose(16F, 240, 600), bag);
+        assertTrue(own.take(A, 10, bag));
+        assertEquals(16F / 240, own.step(A), 1e-5F);
+        assertFalse(own.take(A, 11, own.dose(HealRule.STIMPAK)));
+        assertEquals(599, own.waits(A, 11));
+        assertEquals(16F - 16F / 240, all(own, A), 1e-3F);
+        own.struck(A, 250);
+        own.struck(A, 500);
+        assertFalse(own.take(A, 609, own.dose(HealRule.STIMPAK)));
+        assertTrue(own.take(A, 610, own.dose(HealRule.STIMPAK)));
+        assertEquals(5F, all(own, A), 1e-4F);
+    }
+
+    @Test void thePauseIsOfTheFightAlone() {
+        assertFalse(own.take(A, 0, own.dose(HealRule.STIMPAK)));
+        own.struck(A, 0);
+        assertTrue(own.take(A, 290, own.dose(HealRule.MED_BAG)));
+        assertEquals(0, own.waits(A, 300));
+        own.struck(A, 310);
+        assertEquals(580, own.waits(A, 310));
+    }
+
+    @Test void unknownHealsAndPotions() {
+        assertEquals(5F, own.unknown(20F).hp());
+        assertEquals(3F, own.unknown(3F).hp());
+        assertEquals(6F, own.potion(8F).hp(), 1e-6F);
+        assertEquals(3F, own.potion(4F).hp(), 1e-6F);
+        assertEquals(6F, own.potion(16F).hp(), 1e-6F);
+    }
+
+    @Test void foodWaitsEightSecondsAndForAWholeHp() {
+        assertTrue(own.feeds(A, 0));
+        own.struck(A, 0);
+        assertFalse(own.feeds(A, 159));
+        assertTrue(own.feeds(A, 160));
+        assertEquals(1F, own.restored(A, 160, 1F), 1e-6F);
+        assertFalse(own.feeds(A, 161));
+        own.hurt(A, 200);
+        assertFalse(own.feeds(A, 299));
+        assertTrue(own.feeds(A, 300));
+    }
+
+    @Test void aSetsRegenerationIsHalfOfTheAllowance() {
+        assertEquals(0.5F, own.share("bismuth"), 1e-6F);
+        own.struck(A, 0);
+        float got = 0F;
+        for (int t = 0; t < 290; t++) got += own.restored(A, t, 1F, own.share("bismuth"));
+        assertEquals(0.2F * 14.45F, got, 0.05F);
+    }
+
+    @Test void oneRevivalInFiveMinutesOfFighting() {
+        assertTrue(own.revives(A, 0));
+        own.struck(A, 0);
+        assertTrue(own.revives(A, 1));
+        own.revived(A, 1);
+        assertFalse(own.revives(A, 2));
+        // death does not end the pause, the end of the fight lets NTM's work again
+        own.forget(A);
+        assertTrue(own.revives(A, 3));
+        own.struck(A, 4);
+        assertFalse(own.revives(A, 5));
+        own.sweep(5000);
+        own.struck(A, 6000);
+        assertFalse(own.revives(A, 6000));
+        assertTrue(own.revives(A, 6001));
+    }
+
+    @Test void noRevivalInAFightWithZero() {
+        HealRule none = new HealRule(HurtNumbers.parse(List.of("heal\tfight\t15", "heal\trevive_hp\t0"), "the test"));
+        assertTrue(none.revives(A, 0));
+        none.struck(A, 0);
+        assertFalse(none.revives(A, 1));
+        assertTrue(none.revives(A, 300));
+        assertEquals(10F, rule.revivedHp());
+    }
+
+    @Test void theBonusesTogether() {
+        assertEquals(4F, own.shield(0F, 25F));
+        assertEquals(1F, own.shield(3F, 25F));
+        assertEquals(0F, own.shield(60F, 25F));
+        assertEquals(4F, own.shield(-6F, 25F));
+        assertEquals(4F, own.yellow(0F, 0F));
+        assertEquals(1F, own.yellow(1F, 2F));
+        assertEquals(0F, own.yellow(4F, 4F));
+    }
+
+    @Test void aShieldOfTheGameHoldsAShare() {
+        var n = HurtNumbers.get();
+        assertEquals(null, HealRule.blocks(n, null));
+        assertEquals(null, HealRule.blocks(n, HurtWhat.burn("fire")));
+        Float strong = HealRule.blocks(n, HurtWhat.shot("amat_subtlety.bmg50_sm", false, false));
+        assertTrue(strong != null && strong > 0F && strong < 0.5F, "" + strong);
+    }
 }
