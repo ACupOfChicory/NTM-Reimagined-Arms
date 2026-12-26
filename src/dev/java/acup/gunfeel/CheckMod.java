@@ -13,6 +13,7 @@ public final class CheckMod {
         // the one line that tells a run its checks are in (they are not in the jar)
         org.slf4j.LoggerFactory.getLogger("NTM Reimagined Arms").info("NTM Reimagined Arms: checks and stands loaded (src/dev)");
         SettingsCheck.registerIfAsked();
+        SettingsServerStand.registerIfAsked();
         BulletCheck.registerIfAsked();
         SpreadCheck.registerIfAsked();
         DamageCapCheck.registerIfAsked();

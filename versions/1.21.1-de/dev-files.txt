@@ -15,3 +15,4 @@ TurretBlastCheck.java
 UniversalBagStand.java
 ai/AiPackCheck.java
 SlowWire.java
+SettingsStand.java

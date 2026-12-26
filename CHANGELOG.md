@@ -610,6 +610,24 @@
   rounds, the secret ones and full GL-54 magazines too: the ammo wheel shows them all, a
   reload takes the chosen one and nothing is used up. Nothing has to be put into it. It has
   no recipe. Minecraft 26.2 and 1.21.1.
+- New settings, few and plain, in the game: Mods, NTM Reimagined Arms, Config. One tab has the
+  player's own settings, the other the server's, for your worlds and for a server's operators
+  (other players see them there). Each has a line on what it does, in English and Russian. The
+  same settings are in `config/ntmgunfeel/player.properties` and `server.properties`, which the
+  mod makes by itself. `on`, `true`, `yes` and `1` mean the same everywhere, and a value that
+  does not fit is named in the log and in the chat with what was expected.
+- New switches. The player's: the voxel fire (off: NTM's own flames) and the particles of
+  hits (the sounds stay). The server's: one multiplier for the spread, sticky napalm, gas
+  clouds and smoke clouds, each by itself, and NTM's water for shots.
+- ⚠ Breaks compatibility: `ntm-gunfeel.properties`, `ntm-gunfeel-guns.properties`,
+  `ntm-gunfeel-recoil.properties`, `ntm-gunfeel-server.properties` and
+  `ntmgunfeel-fire-tune.txt` are not read any more. The values of the settings that are left
+  are carried over at the first start, and a copy of the old files is kept in
+  `config/ntmgunfeel/old/` with a list of the values that do not count any more. The hands,
+  the hold, the recoil, the keys of single guns, the limits of holes, casings, smoke and
+  water effects and the numbers behind the server's switches are fixed in the mod.
+- ⚠ Breaks compatibility: `/gunfeel botrungait` and `/gunfeel botstrafe` count until the game
+  ends, and `smokeQuality` is gone: smoke goes by the one quality setting.
 
 ## X2775
 

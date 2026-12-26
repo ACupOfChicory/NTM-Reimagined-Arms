@@ -264,6 +264,19 @@ neoForge {
             // -PframeScenes=<name,...>, -PframeRuns=<n>, -PframeFault=<key>=<value>,... (a setting changed on purpose)
             for (key in listOf("frames", "frameScenes", "frameRuns", "frameFault"))
                 providers.gradleProperty(key).orNull?.let { systemProperty("ntmgunfeel.$key", it) }
+            // -PsettingsStand=<dir>: the settings clicked in their screen, as a player's game has them (SettingsStand);
+            // -PsettingsAgain: another start of the same folder, everything as it was left
+            providers.gradleProperty("settingsStand").orNull?.let {
+                systemProperty("ntmgunfeel.settingsStand", it)
+                systemProperty("ntmgunfeel.playerSettings", "true")
+                systemProperty("ntmgunfeel.settingsAgain", providers.gradleProperty("settingsAgain").isPresent.toString())
+            }
+            // -PsettingsJoin=<dir>: the server's settings from a player's game, on runCheckSettingsServer (SettingsJoinStand)
+            providers.gradleProperty("settingsJoin").orNull?.let {
+                systemProperty("ntmgunfeel.settingsJoin", it)
+                systemProperty("ntmgunfeel.settingsServerAt", "localhost:" + providers.gradleProperty("serverPort").getOrElse("25652"))
+                systemProperty("ntmgunfeel.playerSettings", "true")
+            }
             // -PscopeJitter (with -PscopeSmoke): the frame rate jumping frame to frame and a thousand particles about
             systemProperty("ntmgunfeel.scopeJitter",providers.gradleProperty("scopeJitter").isPresent.toString())
             // -PscopeBots (with -PscopeSmoke): AI bots shooting at the player instead of smoke
@@ -515,6 +528,16 @@ neoForge {
             systemProperty("ntmgunfeel.checkSettings", layout.buildDirectory.file("settingscheck/result.txt").get().asFile.path)
             // the stand sets the balance's keys in its file (BalanceKeys.dev): for players they are fixed in the mod
             systemProperty("ntmgunfeel.balanceKeys", "true")
+        }
+        // a dedicated server for a client of its own (runCheckClient -PsettingsJoin=<dir>, SettingsJoinStand): its settings
+        // seen, clicked and forged from there (SettingsServerStand); it runs until the client says stop
+        register("checkSettingsServer") {
+            server()
+            gameDirectory = root.resolve("run-settings")
+            programArgument("--nogui")
+            jvmArgument("-Xmx1600M")
+            systemProperty("ntmgunfeel.settingsServer", providers.gradleProperty("settingsJoin").getOrElse(""))
+            systemProperty("ntmgunfeel.playerSettings", "true")
         }
         // bullets on real blocks in a small flat world (BulletCheck)
         register("checkBullets") {
@@ -866,11 +889,11 @@ val mixinCheck = tasks.register<JavaExec>("mixinCheck") {
 tasks.check { dependsOn(mixinCheck) }
 
 // the dump server needs the EULA accepted in its own folder
-val checkRuns = mapOf("runDumpBlocks" to "run-dump", "runCheckSettings" to "run-check", "runCheckBullets" to "run-bullets", "runCheckWater" to "run-water", "runCheckBoom" to "run-boom", "runCheckDoors" to "run-doors", "runCheckCrater" to "run-crater", "runCheckSlope" to "run-slope", "runCheckTurretBlast" to "run-turretblast", "runCheckSpread" to "run-spread", "runCheckAi" to "run-aicheck", "runCheckCap" to "run-cap", "runCheckBalance" to "run-balance", "runCheckScheme" to "run-scheme", "runCheckGuard" to "run-guard")
+val checkRuns = mapOf("runDumpBlocks" to "run-dump", "runCheckSettings" to "run-check", "runCheckBullets" to "run-bullets", "runCheckWater" to "run-water", "runCheckBoom" to "run-boom", "runCheckDoors" to "run-doors", "runCheckCrater" to "run-crater", "runCheckSlope" to "run-slope", "runCheckTurretBlast" to "run-turretblast", "runCheckSpread" to "run-spread", "runCheckAi" to "run-aicheck", "runCheckCap" to "run-cap", "runCheckBalance" to "run-balance", "runCheckScheme" to "run-scheme", "runCheckGuard" to "run-guard", "runCheckSettingsServer" to "run-settings")
 // Every stand server opens its port before it stops or makes its world, each on one of its own: 25565 is where the real
 // servers are (one running there would leave the stand without a port, the stand would not start). -PserverPort=<n>
 // sets another, 25565 included.
-val checkPorts = mapOf("runCheckBullets" to 25640, "runCheckWater" to 25641, "runCheckBoom" to 25642, "runCheckDoors" to 25648, "runCheckCrater" to 25650, "runCheckSlope" to 25651, "runCheckTurretBlast" to 25677, "runCheckSettings" to 25643, "runDumpBlocks" to 25644, "runCheckSpread" to 25645, "runCheckAi" to 25662, "runCheckCap" to 25646, "runCheckBalance" to 25647, "runCheckScheme" to 25649, "runCheckGuard" to 25654)
+val checkPorts = mapOf("runCheckBullets" to 25640, "runCheckWater" to 25641, "runCheckBoom" to 25642, "runCheckDoors" to 25648, "runCheckCrater" to 25650, "runCheckSlope" to 25651, "runCheckTurretBlast" to 25677, "runCheckSettings" to 25643, "runDumpBlocks" to 25644, "runCheckSpread" to 25645, "runCheckAi" to 25662, "runCheckCap" to 25646, "runCheckBalance" to 25647, "runCheckScheme" to 25649, "runCheckGuard" to 25654, "runCheckSettingsServer" to 25652)
 tasks.matching { it.name in checkRuns }.configureEach {
     val dir = root.resolve(checkRuns.getValue(name))
     val port = providers.gradleProperty("serverPort").orNull?.takeIf { it.isNotBlank() } ?: checkPorts.getValue(name).toString()
@@ -892,6 +915,11 @@ tasks.matching { it.name in checkRuns }.configureEach {
             "max-tick-time=-1\n" +
             // these checks run on with nobody on the server: it must not pause
             (if (name == "runCheckDoors" || name == "runCheckCrater" || name == "runCheckSlope" || name == "runCheckTurretBlast" || name == "runCheckSpread" || name == "runCheckAi" || name == "runCheckCap" || name == "runCheckBalance" || name == "runCheckScheme" || name == "runCheckGuard") "pause-when-empty-seconds=0\n" else ""))
+        // a player joins this one
+        else if (name == "runCheckSettingsServer") properties.writeText(
+            "level-type=minecraft\\:flat\ngenerate-structures=false\nview-distance=8\nsimulation-distance=8\ngamemode=creative\n" +
+            "spawn-protection=0\nonline-mode=false\nspawn-monsters=false\nspawn-animals=false\nmax-players=2\n" +
+            "server-port=$port\nmax-tick-time=-1\npause-when-empty-seconds=0\n")
         // the dump and the settings check make no world: only the port is set, the rest of the file left as the server wrote it
         else properties.writeText((if (properties.exists()) properties.readLines().filter { !it.startsWith("server-port=") && !it.startsWith("max-tick-time=") } else emptyList())
             .joinToString("") { it + "\n" } + "server-port=$port\nmax-tick-time=-1\n")

@@ -500,6 +500,13 @@ neoForge {
             providers.gradleProperty("honestStand").orNull?.let { systemProperty("ntmgunfeel.honestStand", it) }
             // -PskinStand=<file>: what a shot at the outer layer of a skin counts as (SkinLayerStand)
             providers.gradleProperty("skinStand").orNull?.let { systemProperty("ntmgunfeel.skinStand", it) }
+            // -PsettingsStand=<dir>: the settings clicked in their screen, as a player's game has them (SettingsStand);
+            // -PsettingsAgain: another start of the same folder, everything as it was left
+            providers.gradleProperty("settingsStand").orNull?.let {
+                systemProperty("ntmgunfeel.settingsStand", it)
+                systemProperty("ntmgunfeel.playerSettings", "true")
+                systemProperty("ntmgunfeel.settingsAgain", providers.gradleProperty("settingsAgain").isPresent.toString())
+            }
         }
         // bullets at the sloping faces of NTM's machines (SlopeCheck), as 26.2's runCheckSlope. Its folder takes eula.txt and
         // server.properties from who starts it

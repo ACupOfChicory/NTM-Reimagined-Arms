@@ -43,6 +43,11 @@ public record ServerSettingsPayload(byte[] data) implements CustomPacketPayload 
         if (now != null) PacketDistributor.sendToPlayer(player, new ServerSettingsPayload(now));
     }
 
+    /** looked at in the next tick, not in two seconds: a setting was changed in the game */
+    public static void soon() {
+        ticks = 40;
+    }
+
     public static void tick(MinecraftServer server) {
         if (++ticks < 40) return;
         ticks = 0;
