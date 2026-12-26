@@ -51,13 +51,14 @@ final class HurtTips {
     }
 
     static Press press(HurtNumbers n, Shot s, double strong, @Nullable Body reader, HurtDoorRule.Reads reads) {
-        double hit = s.hit() == null ? 0 : s.hit().ntm() * strong, blast = s.blast() == null ? 0 : s.blast().ntm() * strong;
-        double bare = Math.min(n.capHp(), (s.hit() == null ? 0 : s.hit().hp() * s.hit().share(hit)) + (s.blast() == null ? 0 : s.blast().hp() * s.blastShare(blast)));
+        // each blast of a press hurts on its own and brings its part; the tooltip tells of the whole press
+        double hit = s.hit() == null ? 0 : s.hit().ntm() * strong, blast = s.blast() == null ? 0 : s.blast().ntm() * strong / s.blasts();
+        double bare = Math.min(n.capHp(), (s.hit() == null ? 0 : s.hit().hp() * s.hit().share(hit)) + (s.blast() == null ? 0 : s.blast().hp() * s.blastShare(blast) * s.blasts()));
         if (reader == null) return new Press(s, bare, bare, null);
         HurtDoorRule rule = new HurtDoorRule(new Asked(reads, null), n);
         double me = 0;
         if (hit > 0) me += rule.health(reader, s, (float) hit, Part.BODY, strike(s, false));
-        if (blast > 0) me += rule.health(reader, s, (float) blast, Part.BODY, strike(s, true));
+        if (blast > 0) me += s.blasts() * rule.health(reader, s, (float) blast, Part.BODY, strike(s, true));
         return new Press(s, bare, capped(n, rule, reader, me), null);
     }
 
