@@ -20,7 +20,7 @@ final class PackLayers {
         } catch (ClassNotFoundException e) {
             return false;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-            GunFeel.LOGGER.warn("[iris] does not take the layer {}: a shader pack may leave out what is drawn through it", layer.getLocation(), e);
+            DebugLog.LOGGER.warn("[iris] does not take the layer {}: a shader pack may leave out what is drawn through it", layer.getLocation(), e);
             return false;
         }
     }
