@@ -116,6 +116,10 @@ class HurtRuleTest {
         }
         assertNull(set("bj").apex());
         assertEquals(1, HurtRule.boost(set("bj"), true, false, false));
+        // the blade has its own number: none for FAU, a price for DNS that a shock does not lift
+        assertEquals(1, HurtRule.boost(set("fau"), true, false, true));
+        assertEquals(0.8, HurtRule.boost(set("dns"), true, false, true));
+        assertEquals(0.8, HurtRule.boost(set("dns"), false, true, true));
         assertEquals(1, HurtRule.boost(null, true, false, false));
     }
 

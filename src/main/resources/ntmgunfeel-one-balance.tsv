@@ -73,8 +73,8 @@ set	cmb	121.342	0.894324	8.03527	6.50474	7.65264	4.20895	9.94843	11.0963	7.78979
 set	schrabidium	123.101	0.858909	7.72711	13.2465	4.78345	9.5669	7.35915	7.35915	7.54457	1	1	1.2	1	0	0.001	speed,jump,strong,haste,rad,sealed	-	-	-	-	-	1
 set	ncrpa	164	0.867495	9.74149	7.08472	8.8559	15.9406	5.31354	8.8559	9.01228	1	1	1	0	0	0.001	fist,rocket,strong,sealed,rad	-	-	-	-	-	1
 set	bj	172.445	0.858643	9.9147	11.7174	9.46403	9.01336	5.40802	7.66136	9.18623	1	1	1.2	0	0	0.0625	speed,jump,glide,thermal,rad	-	-	-	-	-	1
-set	fau	819.114	0.867495	20.8276	20.8276	23.9517	inf	20.8276	18.7448	23.0918	1	1	1	0	0	0.001	thermal,jump,sealed,rad,nofire	1.5	1.5	8	60	0.7	1
-set	dns	819.114	0.710874	17.7918	16.9446	16.9446	inf	15.2501	18.639	18.9227	1	1	1.25	0	0	0.001	fly,strong,speed,bigjump,thermal,sealed,rad,nofire	1.5	1.5	8	60	0.7	0.85
+set	fau	819.114	0.867495	20.8276	20.8276	23.9517	inf	20.8276	18.7448	23.0918	1	1	1	0	0	0.001	thermal,jump,sealed,rad,nofire	1.5	1	8	60	0.7	1
+set	dns	819.114	0.710874	17.7918	16.9446	16.9446	inf	15.2501	18.639	18.9227	1	1	1.25	0	0	0.001	fly,strong,speed,bigjump,thermal,sealed,rad,nofire	1.5	0.8	8	60	0.7	0.85
 set	dnt	2.8022	1	0.967067	0.967067	0.967067	0.773654	0.967067	1.06377	0.960884	1	1	1	1	0	0.968	-	-	-	-	-	-	1
 
 # shot	name	ammo	role	kind of the hit	kind of the blast	labor	pen	hit hp	hit ntm	blast hp	blast ntm	blast reach, blocks	its share of NTM's	full to	falls till	left there	shell	ticks a press	least pause
@@ -410,17 +410,17 @@ shot	spas12	g12_anthrax	shotgun	BULLET	-	50.2039	0.3	25.9888	16	0	0	0	1	7	28	0.2
 shot	autoshotgun	g12_anthrax	shotgun	BULLET	-	64.9362	0.3	14.2167	24	0	0	0	1	7	28	0.25	0	9.41176	10
 shot	autoshotgun_shredder	g12_anthrax	shotgun	BULLET	-	80.9197	0.45	18.0395	25	0	0	0	1	7	28	0.25	0	10	10
 shot	liberator	g12_anthrax	shotgun	BULLET	-	19.0501	0.3	37.912	32	0	0	0	1	7	28	0.25	0	80	40
-shot	maresleg	g12_shock	shotgun	SHOCK	-	13.7032	0.5	14.1274	2	0	0	0	1	7	28	0.25	0	26.6667	20
+shot	maresleg	g12_shock	shotgun	SHOCK	-	13.7032	0.5	6.27884	2	0	0	0	1	7	28	0.25	0	26.6667	20
 shot	maresleg	g12_rubber_slug	shotgun	BULLET	-	12.9504	0.5	3	6	0	0	0	1	7	28	0.25	0	26.6667	20
-shot	maresleg_akimbo	g12_shock	shotgun	SHOCK	-	39.0408	0.5	24.7619	4	0	0	0	1	7	28	0.25	0	26.6667	20
+shot	maresleg_akimbo	g12_shock	shotgun	SHOCK	-	39.0408	0.5	11.0053	4	0	0	0	1	7	28	0.25	0	26.6667	20
 shot	maresleg_akimbo	g12_rubber_slug	shotgun	BULLET	-	36.896	0.5	6	12	0	0	0	1	7	28	0.25	0	26.6667	20
-shot	maresleg_broken	g12_shock	shotgun	SHOCK	-	47.7255	0.6	32.2465	6	0	0	0	1	7	28	0.25	0	26.6667	20
+shot	maresleg_broken	g12_shock	shotgun	SHOCK	-	47.7255	0.6	14.3318	6	0	0	0	1	7	28	0.25	0	26.6667	20
 shot	maresleg_broken	g12_rubber_slug	shotgun	BULLET	-	45.1036	0.5	3	6	0	0	0	1	7	28	0.25	0	26.6667	20
-shot	spas12	g12_shock	shotgun	SHOCK	-	39.182	0.5	20.2326	4	0	0	0	1	7	28	0.25	0	20	20
+shot	spas12	g12_shock	shotgun	SHOCK	-	39.182	0.5	8.99228	4	0	0	0	1	7	28	0.25	0	20	20
 shot	spas12	g12_rubber_slug	shotgun	BULLET	-	37.0294	0.5	3	6	0	0	0	1	7	28	0.25	0	20	20
-shot	autoshotgun	g12_shock	shotgun	SHOCK	-	50.6799	0.5	11.0679	6	0	0	0	1	7	28	0.25	0	9.41176	10
+shot	autoshotgun	g12_shock	shotgun	SHOCK	-	50.6799	0.5	4.91908	6	0	0	0	1	7	28	0.25	0	9.41176	10
 shot	autoshotgun	g12_rubber_slug	shotgun	BULLET	-	47.8957	0.5	3	6	0	0	0	1	7	28	0.25	0	9.41176	10
-shot	autoshotgun_sexy	g12_shock	shotgun	SHOCK	-	113.413	0.8	8.08674	8	0	0	0	1	7	28	0.25	0	3.90244	4
+shot	autoshotgun_sexy	g12_shock	shotgun	SHOCK	-	113.413	0.8	3.59411	8	0	0	0	1	7	28	0.25	0	3.90244	4
 shot	autoshotgun_sexy	g12_rubber_slug	shotgun	BULLET	-	107.183	0.5	3	6	0	0	0	1	7	28	0.25	0	3.90244	4
 
 # turret	name	ammo	role	kind of the hit	kind of the blast	labor	pen	hit hp	hit ntm	blast hp	blast ntm	blast reach, blocks	its share of NTM's	full to	falls till	left there	shell	ticks a press	least pause
