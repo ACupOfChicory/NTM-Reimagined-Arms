@@ -508,6 +508,7 @@ public final class RenderedMesh {
                 ps.last().pose().set(pose.pose());
                 ps.last().normal().set(pose.normal());
                 model.setupAnim(state);
+                acup.gunfeel.ai.client.BotAnimation.again(model, state);
                 Capture c = new Capture(type, sprite != null ? spriteTex(sprite) : texOf(type), o, out);
                 model.renderToBuffer(ps, c, light, overlay, tint);
                 c.finish();

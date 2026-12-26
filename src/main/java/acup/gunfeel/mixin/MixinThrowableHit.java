@@ -155,7 +155,7 @@ public abstract class MixinThrowableHit {
         var list = level.getEntities(bullet, area, may);
         // a player's bullet: the mobs its client hit too, wherever they are here (ClientHits)
         if (acup.gunfeel.ClientHits.decides(bullet))
-            list = acup.gunfeel.ClientHits.candidates(bullet, list).stream().filter(may).toList();
+            list = acup.gunfeel.ClientHits.candidates(bullet, list, gunfeel$start(from), end).stream().filter(may).toList();
         return acup.gunfeel.ModelHits.candidates(level, bullet, list, area, may);
     }
     //?} else {
@@ -177,7 +177,11 @@ public abstract class MixinThrowableHit {
         }
         var list = level.getEntities(except, area);
         // a player's bullet: the mobs its client hit too, wherever they are here (ClientHits)
-        if (acup.gunfeel.ClientHits.decides(this)) list = acup.gunfeel.ClientHits.candidates((BulletBaseMK4Entity) (Object) this, list);
+        if (acup.gunfeel.ClientHits.decides(this)) {
+            BulletBaseMK4Entity bullet = (BulletBaseMK4Entity) (Object) this;
+            Vec3 at = bullet.position();
+            list = acup.gunfeel.ClientHits.candidates(bullet, list, gunfeel$start(at), at.add(bullet.getDeltaMovement().scale(motionMult())));
+        }
         LivingEntity shooter = gunfeel$inShooter();
         if (shooter == null) return acup.gunfeel.ModelHits.candidates(level, except, list, area, e -> true);
         list = new java.util.ArrayList<>(list);
@@ -234,7 +238,10 @@ public abstract class MixinThrowableHit {
                 gunfeel$pierced.forEach(pos -> acup.gunfeel.ClientHits.standPierced(bullet, net.minecraft.core.BlockPos.of(pos), start));
             }
         }
-        return acup.gunfeel.water.WaterTick.blocks(bullet, hit);
+        hit = acup.gunfeel.water.WaterTick.blocks(bullet, hit);
+        // a player's bullet: what its client says it hit must lie on this way (ClientHits)
+        if (!level.isClientSide()) acup.gunfeel.ClientHits.flew(bullet, start, to, hit);
+        return hit;
     }
 
     @Unique
@@ -245,6 +252,9 @@ public abstract class MixinThrowableHit {
         if ((Object) this instanceof acup.gunfeel.RestingBullet b && b.gunfeel$rest().goesOn()) return from; // from a block, not from the gun
         ProjectileEntity self = (ProjectileEntity) (Object) this;
         if (self.ticksInAir != 1) return from;
+        // a player's bullet that waited for its report: the eyes it was fired from
+        Vec3 fired = self instanceof BulletBaseMK4Entity bullet ? acup.gunfeel.ClientHits.eye(bullet) : null;
+        if (fired != null) return fired;
         LivingEntity shooter = self.getThrower();
         if (shooter == null) return from;
         // only a bullet fired from the shooter's gun; one spawned elsewhere (Shredder's plasma drops at the beam's

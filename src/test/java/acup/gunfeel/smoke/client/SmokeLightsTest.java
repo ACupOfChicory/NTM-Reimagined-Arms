@@ -28,6 +28,7 @@ import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import net.minecraft.client.renderer.RenderPipelines;
 
@@ -98,6 +99,43 @@ class SmokeLightsTest {
 
     private static Boolean flag(AbstractInsnNode i, Boolean param) {
         return i.getOpcode() == Opcodes.ILOAD ? param : i.getOpcode() == Opcodes.ICONST_1 ? Boolean.TRUE : i.getOpcode() == Opcodes.ICONST_0 ? Boolean.FALSE : null;
+    }
+
+    // Iris with a shader pack: the game's vertices with more after each
+    @Test
+    void longerVerticesAreCutToOurs() {
+        VertexFormat ours = DefaultVertexFormat.ENTITY;
+        var b = VertexFormat.builder(0);
+        for (var e : ours.getElements()) b.addAttribute(e.name(), e.format());
+        VertexFormat longer = b.addAttribute("at_tangent", ours.getElement("Normal").format()).addAttribute("mc_midTexCoord", ours.getElement("UV0").format()).build();
+        int from = longer.getVertexSize(), to = ours.getVertexSize(), n = 8;
+        assertTrue(from > to);
+        for (int start : new int[] {0, 16}) {
+            var data = java.nio.ByteBuffer.allocateDirect(start + n * from);
+            for (int i = 0; i < n; i++) for (int k = 0; k < from; k++) data.put(start + i * from + k, (byte) (k < to ? i * 31 + k : -1));
+            data.position(start);
+            var cut = SmokeLights.rows(data, longer, ours);
+            assertEquals(n * to, cut.remaining());
+            for (int i = 0; i < n; i++) for (int k = 0; k < to; k++) assertEquals((byte) (i * 31 + k), cut.get(cut.position() + i * to + k), "vertex " + i + ", byte " + k);
+        }
+        var same = java.nio.ByteBuffer.allocateDirect(2 * to);
+        assertEquals(2 * to, SmokeLights.rows(same, ours, ours).remaining());
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () -> SmokeLights.rows(same, DefaultVertexFormat.BLOCK, ours), "another order of things is not ours to read");
+    }
+
+    // each thing a pipeline is made with is a bit of its own: two on one bit, and a light is drawn as another kind of it
+    @Test
+    void noTwoShareABit() throws IllegalAccessException {
+        int all = 0, n = 0;
+        for (var f : SmokeLights.class.getDeclaredFields()) {
+            if (f.getType() != int.class || !java.lang.reflect.Modifier.isFinal(f.getModifiers()) || !java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+            int bit = f.getInt(null);
+            assertEquals(1, Integer.bitCount(bit), f.getName() + " is " + bit);
+            assertEquals(0, all & bit, f.getName() + " has the bit of another: " + bit);
+            all |= bit;
+            n++;
+        }
+        assertTrue(n >= 9, "found only " + n);
     }
 
     @Test
@@ -192,14 +230,80 @@ class SmokeLightsTest {
         }
     }
 
+    // over a shader pack's picture: the same light with a define more, the hand's by its own projection, the ribbons blended
+    @Test
+    void overAShaderPack() throws IOException {
+        for (RenderPipeline p : SmokeLights.AGAIN.values()) for (boolean held : new boolean[] {false, true}) {
+            RenderPipeline over = (held ? SmokeLights.IN_HAND : SmokeLights.OVER_PACK).get(p);
+            assertNotNull(over, p.getLocation().toString());
+            var flags = new java.util.HashSet<>(p.getShaderDefines().flags());
+            flags.add("PACK");
+            if (held) flags.add("HELD");
+            assertEquals(flags, new java.util.HashSet<>(over.getShaderDefines().flags()));
+            assertEquals(p.getColorTargetState(), over.getColorTargetState());
+            assertEquals(p.getVertexFormatBinding(0), over.getVertexFormatBinding(0));
+            assertEquals(p.isCull(), over.isCull());
+        }
+        assertEquals(java.util.Set.of("PACK", "SOLID"), new java.util.HashSet<>(SmokeLights.RIBBONS.getShaderDefines().flags()));
+        assertEquals(BlendFunction.TRANSLUCENT, SmokeLights.RIBBONS.getColorTargetState().blendFunction().orElseThrow());
+        assertEquals(DefaultVertexFormat.POSITION_COLOR, SmokeLights.RIBBONS.getVertexFormatBinding(0));
+        // where the hand is no smoke is laid, and no light is given back: one bound in both
+        String hand = "const float HAND = 0.43;";
+        assertTrue(text("core/light_over_smoke.fsh").contains(hand) && text("core/smoke_composite.fsh").contains(hand));
+        assertTrue(calls("acup/gunfeel/RibbonPasses26", null).contains("SmokeLights.ribbons"));
+    }
+
+    // a ribbon is in the frame under all the smoke; blended again it is as if laid between the smoke before it and behind it
+    @Test
+    void aRibbonLiesOverTheSmokeBehindIt() throws IOException {
+        assertTrue(text("core/light_over_smoke.fsh").contains("light.a * laid * share / ((1.0 - laid) * (1.0 - light.a) + laid)"));
+        double ribbon = 0.9, world = 0.2, cloud = 0.5;
+        for (double cover : new double[] {0.1, 0.5, 1}) for (double front : new double[] {0, 0.4}) for (double back : new double[] {0.1, 0.3, 0.7, 1}) {
+            double laid = 1 - (1 - front) * (1 - back), share = (1 - front) * back / laid;
+            double frame = (ribbon * cover + world * (1 - cover)) * (1 - laid) + cloud * laid;
+            double over = cover * laid * share / ((1 - laid) * (1 - cover) + laid);
+            double got = frame * (1 - over) + ribbon * over;
+            double behind = world * (1 - back) + cloud * back;
+            double right = (ribbon * cover + behind * (1 - cover)) * (1 - front) + cloud * front;
+            String at = cover + " " + front + " " + back;
+            // exact for an opaque ribbon and before a dense cloud
+            assertEquals(right, got, cover == 1 || front == 0 && back == 1 ? 1e-12 : 0.05, at);
+            assertTrue(Math.abs(right - got) <= Math.abs(right - frame) + 1e-12, "nearer than without it: " + at);
+        }
+    }
+
     @Test
     void theyComeRightAfterTheSmoke() throws IOException {
         var lay = calls("acup/gunfeel/smoke/client/SmokeRender", "marchAndLay");
         int lights = lay.indexOf("SmokeLights.lay");
         assertTrue(lights >= 0 && lights < lay.indexOf("RenderPort26.rotate"), "before the frame's smoke info is let go");
-        assertTrue(calls("acup/gunfeel/smoke/client/SmokeRender", "afterWeather").contains("SmokeLights.drop"), "a frame's lights are not kept past it");
+        assertTrue(calls("acup/gunfeel/smoke/client/SmokeRender", "lay").contains("SmokeLights.drop"), "a frame's lights are not kept past it");
+        for (String at : new String[] {"afterWeather", "afterLevel"})
+            assertTrue(calls("acup/gunfeel/smoke/client/SmokeRender", at).contains("SmokeRender.lay"), at);
         var submit = calls("acup/gunfeel/mixin/mc/MixinSubmitNodeCollection", "gunfeel$mesh");
         assertTrue(submit.indexOf("NtmMeshHits.wrap") < submit.indexOf("SmokeLights.wrap"));
         assertTrue(calls("acup/gunfeel/GunFeelMod", null).contains("SmokeLights.register"));
+    }
+
+    // a pack's shadow map draws the lights too, by the sun's view, and a frame may end with no smoke laid
+    @Test
+    void whatWasNotLaidIsNotDrawnWithTheNextLights() {
+        var kept = new SmokeLights.Kept(null, SmokeLights.AGAIN.values().stream().filter(p -> p.getVertexFormatBinding(0) == DefaultVertexFormat.POSITION_COLOR).findFirst().orElseThrow());
+        try (var bytes = kept.bytes) {
+            for (int frame = 0; frame < 3; frame++) {
+                for (int i = 0; i < 4 * (3 - frame); i++) kept.written().addVertex(-7F, i, 0F).setColor(1, 2, 3, 4);
+                kept.drop();
+            }
+            // broken off within a vertex
+            kept.written().addVertex(-8F, 0F, 0F);
+            kept.drop();
+            for (int i = 0; i < 4; i++) kept.written().addVertex(5F, i, 0F).setColor(1, 2, 3, 4);
+            try (var mesh = Objects.requireNonNull(kept.written().build())) {
+                var data = mesh.vertexBuffer();
+                assertEquals(4, mesh.drawState().vertexCount());
+                assertEquals(4 * DefaultVertexFormat.POSITION_COLOR.getVertexSize(), data.remaining(), "of this frame alone");
+                assertEquals(5F, data.getFloat(data.position()));
+            }
+        }
     }
 }

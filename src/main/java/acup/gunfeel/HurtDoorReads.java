@@ -61,6 +61,13 @@ final class HurtDoorReads implements HurtDoorRule.Reads {
                 && !(by.getMainHandItem().getItem() instanceof com.hbm.items.weapon.sedna.GunBaseNTItem) ? by.getAttackStrengthScale(0.5F) : 1;
     }
 
+    // NTM takes the charge of a blow after its hurt, so the one asked here is the one it strikes with
+    @Override
+    public boolean powered(Object hurt) {
+        ItemStack weapon = ((DamageSource) hurt).getWeaponItem();
+        return weapon == null || !(weapon.getItem() instanceof com.hbm.items.tool.SwordAbilityItem sword) || sword.canOperate(weapon);
+    }
+
     @Override
     public @Nullable Body owner(Object hurt) {
         Body by = striker(hurt);

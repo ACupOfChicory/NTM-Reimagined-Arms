@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
+import acup.gunfeel.QualityTable;
 import acup.gunfeel.gl54.GrenadeKind;
 
 /**
@@ -17,7 +18,10 @@ public final class FragStreaks {
     // the colours of the streak's head and tail (RGB) per kind, by the grenade's tint
     private static final int[] PLAIN = {0xFFF0B0, 0xFF9020}, AP = {0xCFE0FF, 0x4468FF}, INCENDIARY = {0xFFC060, 0xFF3000};
 
-    /** most holes one burst leaves, and every how-many-th of them has the hit's particles and sound (a burst costs its holes) */
+    /**
+     * most stops of one burst taken for holes, and every how-many-th of them has the hit's particles and sound; how many
+     * are made of those taken is the quality's (QualityTable.FRAG_HOLES: a burst costs its holes)
+     */
     static final int MAX_HOLES = 24, FX_EVERY = 8;
     /** the scale of a bullet's hole they are made at */
     public static final float HOLE_SCALE = 0.4F;
@@ -46,6 +50,10 @@ public final class FragStreaks {
 
     /** a burst at (px, py, pz) of a grenade flying along (dx, dy, dz); the holes handed over */
     public int burst(FragSpec spec, long seed, double px, double py, double pz, double dx, double dy, double dz, long now, Host host) {
+        return burst(spec, seed, px, py, pz, dx, dy, dz, now, QualityTable.FRAG_HOLES.count(), host);
+    }
+
+    int burst(FragSpec spec, long seed, double px, double py, double pz, double dx, double dy, double dz, long now, int most, Host host) {
         int n = Math.min(spec.rays(), FragSpec.MAX_RAYS), stopped = 0;
         float[] dir = new float[n * 3], len = new float[n];
         boolean[] stops = new boolean[n];
@@ -61,10 +69,13 @@ public final class FragStreaks {
         int made = 0;
         if (stopped > 0 && host.holes()) {
             // more stops than MAX_HOLES: every k-th, so cone and ring both leave marks
-            int every = (stopped + MAX_HOLES - 1) / MAX_HOLES, seen = 0;
+            int every = (stopped + MAX_HOLES - 1) / MAX_HOLES, seen = 0, taken = 0;
+            int all = (stopped + every - 1) / every;
             for (int i = 0; i < n; i++) {
                 if (!stops[i] || seen++ % every != 0) continue;
-                host.hole(i, dir[i * 3], dir[i * 3 + 1], dir[i * 3 + 2], made % FX_EVERY == 0);
+                int at = taken++;
+                if (!made(at, all, most)) continue;
+                host.hole(i, dir[i * 3], dir[i * 3 + 1], dir[i * 3 + 2], at % FX_EVERY == 0);
                 made++;
             }
         }
@@ -72,6 +83,17 @@ public final class FragStreaks {
             live.add(new Burst(colors(spec.kind()), now, dir, len, px, py, pz));
         }
         return made;
+    }
+
+    /**
+     * Whether hole {@code at} of the {@code all} taken is made when at most {@code most} are: the ones with the sound
+     * always, so a burst sounds the same whatever the quality, and of the others as many as are left, spread evenly.
+     */
+    static boolean made(int at, int all, int most) {
+        if (all <= most || at % FX_EVERY == 0) return true;
+        int loud = (all + FX_EVERY - 1) / FX_EVERY, quiet = all - loud, left = Math.max(0, most - loud);
+        int k = at - at / FX_EVERY - 1;
+        return (k + 1) * left / quiet > k * left / quiet;
     }
 
     public void clear() {

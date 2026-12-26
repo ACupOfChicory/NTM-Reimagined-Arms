@@ -2,11 +2,51 @@
 
 ## Unreleased
 
+- Smoke and gas under an Iris shader pack look as they do without one and hide just as much:
+  some packs threw away their pale parts, others made them a blinding white. Tracers, beams and
+  the gun's own flash in front of a cloud are seen over it. Glass in front of a cloud is seen
+  under the smoke there. Minecraft 26.2 and 1.21.1.
+- The simplest smoke (far clouds) has the lighter and darker spots and
+  the shadows of the full one, and a man behind several clouds of gas no longer shows through it.
+  Minecraft 26.2 and 1.21.1.
+- Fixed: Minecraft 26.2: with an Iris shader pack the tracers, the laser beam and the GL-54's
+  fragments, and the streak of a bullet in water, were not drawn at all, nor were the
+  bullet holes and the dot of the GL-54's sight.
+- Fixed: 1.21.1: with an Iris shader pack bullet holes were not drawn, and tracers, the laser
+  beam and the GL-54's fragments could be bright at the wrong end (BSL).
+- A tracer that cannot be drawn is left out and named once in the log, the game goes on.
+- Fixed: Minecraft 26.2: with an Iris shader pack smoke and gas clouds were not drawn at all, and
+  one could see right through a smoke grenade.
+- Fixed: Minecraft 1.21.1: a shot at a cargo elevator two sections high or more could hang the
+  server or the game for good.
+- Chlorine in the lungs no longer ends a fast swim: whoever swims fast goes on. On land
+  it stops a run, and it keeps a new sprint from starting, as before.
+- Fixed: where the shapes of blocks were renewed at the very moment a bullet met a block, that block
+  could keep its old shape for bullets until the next change.
+- A shot at the outer layer of a skin counts as the part of the body under it: the hat and
+  hair are the head, a sleeve the arm, a trouser leg the leg. A player or an FBI agent with
+  a second skin layer used to take a shot in the forehead as one in the body.
+- One quality setting for weak PCs, `quality`, now has five steps: `minimal`, `low`,
+  `medium`, `high` (the default, looks as before) and `realism`. Lower steps draw fewer
+  and shorter-lived holes, hit particles, casings, water splashes, phosphorus sparks and
+  fragment holes. No step gives an advantage: smoke hides the same at every step.
+  It changes in game, at once: `/gunfeel quality <step>`. Minecraft 26.2 and 1.21.1.
+- Minecraft 1.21.1: the radial menu's text no longer flashes as the menu opens and closes.
+- Minecraft 1.21.1: the crumbs a bullet knocks out of a block take the picture of the block at
+  that very place, as on 26.2: a block that wears another one's look used to give its own.
+- NTM's turrets no longer hurt a mob more or less for the part of its body they hit: their
+  bullets, beams, flames, shells and rockets, and the blasts of these, take off a mob just
+  what they take without the mod. Players, and players' own guns, are as before.
+- Minecraft 1.21.1: NTM's MASS, which vanishes at the first hit, now gives its shooter the
+  hit marker of a kill.
+- Minecraft 1.21.1: the heads of the FBI agents and of other mobs with the mod's AI no longer
+  fly off as they are shot. One mob hit was enough for all of its kind to lose the head till
+  the game was restarted, and the part of the body a bullet hit was judged by that model.
 - The view of a player hit by an NTM gun tilts again, as with any other hit and by the
   Damage Tilt slider; bullets still do not throw the player back. A shot's pellets tilt it
   once, a burst no more often than Minecraft's own hits would, and a flamethrower's
   burning no more often than ordinary fire. The tilt now goes from the turret when a
-  turret shoots. `gunHitTilt = false` in the server's file takes the tilt away.
+  turret shoots. `hitTilt = off` among the server's settings takes the tilt away.
 - Minecraft 26.2: this build is made for NTM NEXT 1.1.0 and tested with it, so update NTM
   together with the mod. NTM 1.1.0 needs NeoForge 26.2.0.90 and CrankShaft 1.7.2 or newer,
   and newer Sodium, Iris and Sophisticated mods if you have them: the README lists the
@@ -28,6 +68,7 @@
 - A gun whose ammo was chosen in the ammo wheel can be reloaded when empty after an NTM
   update that adds or moves ammo: the game crashed if the kept choice had come to mean
   something that is no ammo. A choice the gun does not take now counts as none.
+- Fixed: 26.2: the guns of others no longer flash under water, as yours does not.
 - A mob in a whole set of armour takes from NTM's turrets just what it takes without the
   mod: its armour used to stop some five sixths of a cannon shell. Bullets, beams,
   blasts, fire and artillery alike; players are hurt by the balance's tables as before.
@@ -168,6 +209,28 @@
   Atlas, the Comically Long Pistol, the Laser Pistol, the Pew Pew and the Morning
   Glory, and on the last three the hands no longer slip along the gun in a reload
   or an inspection.
+- Anti-cheat: servers check the hits players' clients report, on by default
+  (`anticheat = off` among the server's settings turns it off): a hit counts only at a point of
+  the way the server's own bullet flew, not beside it or behind a wall, and a
+  bullet that does not go through mobs hits one. The mob or player hit must have
+  been there when the shooter could see it, up to a second back for a slow
+  connection. A refused hit does not take the shot away: the server decides it.
+  A hit reported on the head that was not on it on the server stays a hit, on the
+  part the server finds.
+  A client that floods the server with reports, models, ammo choices or lying down
+  and getting up has what is over dropped.
+  A bullet waits for its shooter's reports no longer than a second and a half in all;
+  from there the server flies it.
+  The body poses clients send, by which the server decides its own hits (bots,
+  turrets, lasers), must be the size and shape of the mob they are of, and stand
+  where it was; a player's own client no longer tells how that player stands: while
+  no other client draws them, the server builds their body itself (standing,
+  crouching, crawling, swimming, gliding, riding, asleep). The host of a world
+  opened to the network, and a single player, are believed of themselves.
+- Fixed: a player who runs on while a bullet fired point-blank waits for its hit no
+  longer has it start from where they are by then.
+- Fixed: a bullet that goes through a player or a mob and enters another part of the
+  same one no longer loses its shooter's own hits on the ones behind.
 - The arm on the MK108, the light revolver and the flamethrower has the length of
   any other arm again. It was drawn out, most of all on the MK108.
 - The arms are no longer drawn out by a tenth to reach a far part of the gun on the
@@ -242,6 +305,8 @@
   trails under water out of the smoke. In front of water, glass, clouds and fire they
   are seen whole. Known: over water, ice, stained glass and slime a tracer's faint
   tail is a little brighter than in the open.
+- Fixed: 1.21.1: a bullet hole in a window no longer vanishes when there is smoke behind
+  the window. In front of the window or around it the smoke covers it as before.
 - Known: 1.21.1: fire in front of water, ice, slime or stained glass still cuts them
   out behind its half gone cubes.
 - Fixed: 1.21.1: spent casings are seen under water and behind glass
@@ -534,11 +599,34 @@
 - Fixed: Minecraft 26.2: smoke no longer lies over the tracers, the laser beam and the GL-54's
   fragments that are in front of it, and a bullet hole in a window no longer vanishes when there
   is smoke behind the window. What is inside the smoke or behind it is hidden as before.
+- Smoke and gas clouds far away, or past the most drawn at once, are drawn in a
+  simpler way instead of not at all, and with an Iris shader pack a cloud seen at a slant
+  no longer hides less than it should.
+- The lower steps of `quality` draw voxel fire far away with fewer, bigger cubes and fewer
+  sparks. The fire covers as much of the screen as before, and `high` looks as it did.
 - New item for creative mode, next to NTM's ammo bags: the Universal Ammo Bag. While it
   lies in the inventory, every gun has all the ammo it takes without end, the mod's own
   rounds, the secret ones and full GL-54 magazines too: the ammo wheel shows them all, a
   reload takes the chosen one and nothing is used up. Nothing has to be put into it. It has
   no recipe. Minecraft 26.2 and 1.21.1.
+- New settings, few and plain, in the game: Mods, NTM Reimagined Arms, Config. One tab has the
+  player's own settings, the other the server's, for your worlds and for a server's operators
+  (other players see them there). Each has a line on what it does, in English and Russian. The
+  same settings are in `config/ntmgunfeel/player.properties` and `server.properties`, which the
+  mod makes by itself. `on`, `true`, `yes` and `1` mean the same everywhere, and a value that
+  does not fit is named in the log and in the chat with what was expected.
+- New switches. The player's: the voxel fire (off: NTM's own flames) and the particles of
+  hits (the sounds stay). The server's: one multiplier for the spread, sticky napalm, gas
+  clouds and smoke clouds, each by itself, and NTM's water for shots.
+- ⚠ Breaks compatibility: `ntm-gunfeel.properties`, `ntm-gunfeel-guns.properties`,
+  `ntm-gunfeel-recoil.properties`, `ntm-gunfeel-server.properties` and
+  `ntmgunfeel-fire-tune.txt` are not read any more. The values of the settings that are left
+  are carried over at the first start, and a copy of the old files is kept in
+  `config/ntmgunfeel/old/` with a list of the values that do not count any more. The hands,
+  the hold, the recoil, the keys of single guns, the limits of holes, casings, smoke and
+  water effects and the numbers behind the server's switches are fixed in the mod.
+- ⚠ Breaks compatibility: `/gunfeel botrungait` and `/gunfeel botstrafe` count until the game
+  ends, and `smokeQuality` is gone: smoke goes by the one quality setting.
 - Minecraft 26.2: while the mod's one balance is on, tooltips speak of health instead of
   NTM's damage and thresholds. A gun tells what a shot takes off a bare player and off you
   in what you wear now, its role and the distance it is whole to. The Shredder's beam hurts

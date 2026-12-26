@@ -1,6 +1,10 @@
 package acup.gunfeel;
 
 import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.ArrayList;
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 import acup.gunfeel.host.render.*;
 
@@ -73,6 +77,32 @@ class TracerGeometryTest {
         assertEquals(1, warnings[0]);
         p.drain();
         assertEquals(TracerRibbons.SLOTS, p.parts());
+    }
+
+    // a fault in drawing one tracer leaves it out and is named once; the ones after it are drawn
+    @Test void aTracerThatCannotBeDrawnIsLeftOut() {
+        RecordingRenderPort p = new RecordingRenderPort();
+        p.defer = true;
+        List<String> said = new ArrayList<>();
+        boolean[] broken = {false};
+        TracerRibbons ribbons = new TracerRibbons(p, new TracerRibbons.Host() {
+            public float width() { if (broken[0]) throw new IllegalStateException("broken"); return HOST.width(); }
+            public long start() { return 0; }
+            public void drawn(int count, long started) {}
+            public void overflow() {}
+            public void failed(RuntimeException x) { said.add(x.getMessage()); }
+        });
+        for (boolean now : new boolean[] {true, false, true}) {
+            broken[0] = now;
+            p.vertices.clear();
+            var b = ribbons.begin();
+            b.add(new Vec3d(1, 2, 3), new Vec3d(3, 1, 4), Vec3d.ZERO, 1, 2, .001F);
+            b.draw(p);
+            if (!now) b.draw(p);
+            p.drain();
+            assertEquals(now ? 0 : 8, p.vertices.size());
+        }
+        assertEquals(List.of("broken"), said);
     }
 
     @Test void grownSlotIsRefilledWithoutStaleRibbons() {

@@ -171,6 +171,12 @@ final class HurtTips {
             return 1;
         }
 
+        // asked only for the shock of a hit that has landed
+        @Override
+        public boolean powered(Object hurt) {
+            return true;
+        }
+
         @Override
         public @Nullable Body owner(Object hurt) {
             return null;

@@ -72,6 +72,8 @@ class BulletRestTest {
                 }
             }
             double nx = block < 0 ? x + mx : x + mx * k, ny = block < 0 ? y + my : y + my * k;
+            // MixinThrowableHit: the way found by blocks, on which the client's hits must lie
+            ClientHitsBase.flew(GAME, this, new Vec3d(x, y, 0), new Vec3d(nx, ny, 0), block >= 0);
             double mob = Double.isNaN(w.mob) ? -1 : hits.decides ? ClientHitsBase.claim(hits, MOB, ticks) != null ? 0 : -1 : met(x, y, nx, ny, w.mob);
             if (mob >= 0) {
                 hurt = true;
@@ -149,6 +151,13 @@ class BulletRestTest {
         @Override public int selfDamageDelay(Shot b) { return 2; }
         @Override public int ticksInAir(Shot b) { return b.ticks; }
         @Override public boolean within(Object e, Vec3d p) { return true; }
+        @Override public acup.gunfeel.guard.Body body(Object e) { return new acup.gunfeel.guard.Body(WORLD.mob - .3, 0, -.3, WORLD.mob + .3, 1.8, .3, 0); }
+        @Override public Object world(Object e) { return WORLD; }
+        @Override public int playerId(Object p) { return 0; }
+        @Override public int ping(Object p) { return WORLD.ping; }
+        @Override public long now() { return 0; }
+        @Override public boolean penetrates(Shot b) { return false; }
+        @Override public boolean gone(Shot b) { return b.gone; }
         @Override public boolean shooterGone(Shot b, Object shooter) { return false; }
         @Override public int patience(Object shooter) { return ClientHitRules.patience(WORLD.ping); }
         @Override public boolean near(Shot b) {
@@ -163,6 +172,16 @@ class BulletRestTest {
         @Override public void timedOutLog(Shot b, ClientHitsBase.State s) { }
     };
     private static World WORLD;
+
+    // the client's hits are checked against this way as on a server
+    @org.junit.jupiter.api.BeforeEach void guard() {
+        GuardHitsTest.mode(true);
+    }
+
+    @org.junit.jupiter.api.AfterEach void done() {
+        acup.gunfeel.guard.GuardSettings.fix(null);
+        ClientHitsSameTest.reset();
+    }
 
     private static Shot shot(World w, boolean rested, double degrees, double toBounce) {
         WORLD = w;

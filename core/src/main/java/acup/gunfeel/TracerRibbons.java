@@ -15,12 +15,16 @@ public final class TracerRibbons {
         void drawn(int ribbons, long started);
         /** Called once per renderer on its first skipped submission. */
         void overflow();
+        /** Called once per renderer when a submission could not be drawn: it is left out, the game goes on. */
+        default void failed(RuntimeException x) {
+            org.slf4j.LoggerFactory.getLogger("ntm-gunfeel").error("[tracers] a tracer could not be drawn and is left out; the next ones will not be named", x);
+        }
     }
 
     private final Batch[] slots = new Batch[SLOTS];
     private final Host host;
     private final int material;
-    private boolean overflowed;
+    private boolean overflowed, failed;
     private long frame;
 
     public TracerRibbons(RenderPort port, Host host) {
@@ -31,7 +35,7 @@ public final class TracerRibbons {
 
     /**
      * Returns older frames' slots; repeated collection in the same rendered frame keeps its queued Parts alive.
-     * A callback arriving after its slot was released remains an error (not possible in vanilla).
+     * A callback arriving after its slot was released draws nothing (not possible in vanilla).
      */
     public void beginFrame(long frame) {
         this.frame = frame;
@@ -51,6 +55,12 @@ public final class TracerRibbons {
             host.overflow();
         }
         return null;
+    }
+
+    private void failed(RuntimeException x) {
+        if (failed) return;
+        failed = true;
+        host.failed(x);
     }
 
     public final class Batch implements Part, Drawer {
@@ -79,19 +89,28 @@ public final class TracerRibbons {
         }
 
         @Override public void draw(RenderSink sink) {
-            if (!busy || queued) throw new IllegalStateException("tracer slot submitted twice");
+            if (!busy || queued) {
+                failed(new IllegalStateException("tracer slot submitted twice"));
+                return;
+            }
             if (count == 0) { busy = false; return; }
             queued = true;
             try { sink.queue(material, part, count * 8); }
-            catch (Throwable t) { release(); throw t; }
+            catch (RuntimeException x) { release(); failed(x); }
+            catch (Error e) { release(); throw e; }
         }
 
         @Override public void write(VertexWriter out) {
-            if (!queued) throw new IllegalStateException("tracer part without submission");
+            if (!queued) {
+                failed(new IllegalStateException("tracer part without submission"));
+                return;
+            }
             try {
                 long started = host.start();
                 for (int i = 0; i < count; i++) TracerGeometry.streak(out, ribbons[i], host.width(), scratch);
                 host.drawn(count, started);
+            } catch (RuntimeException x) {
+                failed(x);
             } finally { release(); }
         }
 

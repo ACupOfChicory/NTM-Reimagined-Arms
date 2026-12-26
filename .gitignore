@@ -13,6 +13,7 @@ run-1.21.1-de-server/
 !gradle/wrapper/gradle-wrapper.jar
 run-dump/
 run-check/
+run-settings/
 run-bullets/
 run-water/
 run-spread/
@@ -21,6 +22,7 @@ run-hurts/
 run-heals/
 run-balance/
 run-scheme/
+run-guard/
 run-pack/
 run-pack-1.21.1-de/
 run-mechanisms/
@@ -29,6 +31,9 @@ run-doors/
 run-crater/
 run-slope/
 run-slope-1.21.1-de/
+run-mobhits-1.21.1-de/
+run-turretblast/
+run-turretblast-1.21.1-de/
 run-ai/
 run-fire-stand/
 run-client-check/

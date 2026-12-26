@@ -14,4 +14,7 @@ ntmgunfeel-ntm-api.txt
 # read from the resources as they are, so they are not here (they were, under shaders/**: the jar had none of them)
 assets/ntmgunfeel/shaders/core/{bullet_hole,casing_instances,fire_cubes,fire_cubes_depth}.*
 assets/ntmgunfeel/shaders/core/model_hit_*
+# smoke_alpha: not needed, 1.21.1 clears the frame's alpha and puts it back by a masked clear (FrameCover). smoke_fold: not
+# ported, it is for Fabulous graphics alone: there 1.21.1's smoke goes by smoke_composite's CHAIN_MAIN and CHAIN_GLASS, and
+# the dropped items, particles, rain and clouds behind it are laid over it by the game (the other graphics are as 26.2's)
 assets/ntmgunfeel/shaders/core/{ribbons_over,smoke_alpha,smoke_fold,smoke_front}.fsh

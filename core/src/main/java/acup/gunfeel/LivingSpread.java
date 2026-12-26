@@ -77,7 +77,7 @@ public final class LivingSpread {
         float live = parts[0], stance = parts[1];
         float air = inAir(b) ? key(gun, "spreadAir", 0F) * armor : 0F;
         float bloom = bloom(b, gun, s) * armor;
-        float total = SpreadModel.total(spread, mult, key(gun, "spreadSpeed", 0F), live, air, bloom, stance);
+        float total = SpreadModel.total(spread, mult, key(gun, "spreadSpeed", 0F), live, air, bloom, stance) * scale();
         if (log != null) {
             log[0] = spread;
             log[1] = pace;
@@ -88,6 +88,11 @@ public final class LivingSpread {
             log[6] = sneak ? 1F : 0F;
         }
         return total;
+    }
+
+    /** the server's spread setting (spreadScale): times the whole of it, 1 as the mod has it */
+    public static float scale() {
+        return Math.max(0F, ReaimTimes.number("spreadScale", 1F));
     }
 
     /** in the air for the spread (spreadAir): not on the ground, riding, climbing, in water, gliding or flying */

@@ -204,6 +204,9 @@ class RaidRulesTest {
         BotPack few = PackFixture.with("bot_raid", "x", "{ \"groups\": [ { \"group\": \"example:night_patrol\", \"chance\": 0 } ] }");
         assertEquals(1, RaidRules.roll(few, few.raids.get("mypack:x"), rng).size());
         assertEquals(4, RaidRules.most(PACK, RAID));
+        // two guards of 4 to 6 and a patrol of 4: more in all than in the biggest of them
+        assertEquals(6, RaidRules.biggest(p, r));
+        assertTrue(RaidRules.most(p, r) > 6);
     }
 
     @Test
