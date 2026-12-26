@@ -1,14 +1,11 @@
 package acup.gunfeel;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
-import java.util.function.DoubleSupplier;
 
 import com.hbm.extprop.PlayerState;
 import com.hbm.handler.ArmorModHandler;
@@ -328,7 +325,7 @@ public final class HealCheck {
         });
         rest(60);
         step(() -> check(where + "a full bar heals fast", target.getHealth() - before >= 4.9F, target.getHealth() - before));
-        revival(where, by, () -> 1, () -> 100);
+        revival(where, by);
     }
 
     // ---------------------------------------------------------------- revivals
@@ -353,90 +350,59 @@ public final class HealCheck {
         return ArmorModHandler.pryMod(target.getItemBySlot(EquipmentSlot.CHEST), ArmorModHandler.EXTRA).getDamageValue();
     }
 
-    private static void revival(String where, int by, DoubleSupplier byTotem, DoubleSupplier byNtm) {
+    private static void revival(String where, int by) {
         struck(by);
         step(() -> {
             target.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TOTEM_OF_UNDYING));
             check(where + "a totem works", totem() && target.getOffhandItem().isEmpty(), target.getOffhandItem());
-            near(where + "a totem's health", byTotem.getAsDouble(), target.getHealth(), 0.01);
+            near(where + "a totem's health", 1, target.getHealth(), 0.01);
         });
         struck(by);
         step(() -> {
             scrumpy();
             target.setHealth(1F);
             check(where + "NTM's revival works", ArmorModHandler.tryRevive(target) && spent() == 1, spent());
-            near(where + "NTM's revival's health", byNtm.getAsDouble(), target.getHealth(), 0.01);
+            near(where + "NTM's revival's health", 100, target.getHealth(), 0.01);
         });
     }
 
-    private static void refused(String what) {
-        target.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TOTEM_OF_UNDYING));
-        check(what + ": a totem is refused and kept", !totem() && !target.getOffhandItem().isEmpty(), target.getOffhandItem());
-        scrumpy();
-        check(what + ": NTM's revival is refused and kept", !ArmorModHandler.tryRevive(target) && spent() == 0, spent());
-    }
-
-    /** the mod's numbers with {@code revive_hp} of the stand's */
-    private static HealRule with(int hp) {
-        List<String> lines = new ArrayList<>();
-        try (var in = HurtNumbers.class.getResourceAsStream("/ntmgunfeel-one-balance.tsv")) {
-            for (String l : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n")) if (!l.startsWith("heal\trevive_hp\t")) lines.add(l);
-        } catch (IOException e) {
-            throw new java.io.UncheckedIOException(e);
-        }
-        lines.add("heal\trevive_hp\t" + hp);
-        return new HealRule(HurtNumbers.parse(lines, "the stand's"));
-    }
-
-    private static void revivals() {
-        HealRule[] own = {null};
-        step(() -> {
-            own[0] = BalanceKit.Fights.RULE;
-            BalanceKit.Fights.RULE = with(10);
-        });
-        revival("in a fight, 10: ", 1, () -> 10, () -> 10);
-        rest(5);
-        step(() -> refused("in a fight, 10, the second one"));
-        for (int t = 0; t < 6000; t += 200) {
-            step(() -> {
-                target.setHealth(60F);
-                hurt(blow(), 1F);
-            });
-            rest(199);
-        }
-        step(() -> {
-            target.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TOTEM_OF_UNDYING));
-            check("in a fight, 10: after five minutes a totem works again", totem(), target.getHealth());
-        });
-        // the whole way: a blow that kills
-        struck(1);
-        step(() -> {
-            target.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TOTEM_OF_UNDYING));
-            // a fist takes a quarter of an HP
-            target.setHealth(0.1F);
-            hurt(blow(), 30F);
-            near("a killing blow, 10: up again", 10, target.getHealth(), 0.01);
-        });
-        // the same by the first blow of a fight, both ways of coming back
-        for (boolean ntm : new boolean[] {false, true}) {
-            struck(0);
+    /** killed by a player at the first blow and in the midst of a fight, by a totem and by NTM's revival: all that came of it */
+    private static void killedAndBack(List<String> all) {
+        for (int by : new int[] {0, 1}) for (boolean ntm : new boolean[] {false, true}) {
+            struck(by);
             step(() -> {
                 if (ntm) scrumpy();
                 else target.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TOTEM_OF_UNDYING));
+                // a fist takes a quarter of an HP
                 target.setHealth(0.1F);
                 hurt(blow(), 30F);
-                near("killed by the first blow, 10, " + (ntm ? "NTM's revival" : "a totem") + ": up again", 10, target.getHealth(), 0.01);
+                all.add((ntm ? "NTM's, spent " + spent() : "a totem, left " + target.getOffhandItem().getCount()) + ", HP " + target.getHealth()
+                        + ", " + target.getActiveEffects().stream().map(Object::toString).sorted().toList());
             });
         }
-        step(() -> BalanceKit.Fights.RULE = with(0));
+    }
+
+    private static final List<String> BACK = new ArrayList<>();
+
+    // the way back is the game's, the limits of the fight hold after it
+    private static void revivals() {
+        killedAndBack(BACK);
         struck(1);
-        step(() -> refused("in a fight, 0"));
-        revival("against a mob, 0: ", 2, () -> 1, () -> 100);
-        revival("out of a fight, 0: ", 0, () -> 1, () -> 100);
         step(() -> {
-            BalanceKit.Fights.RULE = own[0];
-            fresh(100F, 60F);
+            target.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TOTEM_OF_UNDYING));
+            target.setHealth(0.1F);
+            hurt(blow(), 30F);
+            before = target.getHealth();
         });
+        rest(100);
+        gained("after a totem in a fight: 0.4 HP a second", 2, 0.5);
+        step(() -> check("after a totem in a fight: yellow hearts within +4", target.getAbsorptionAmount() > 0F && target.getAbsorptionAmount() <= 4F, target.getAbsorptionAmount()));
+    }
+
+    private static void revivalsAsNtm() {
+        List<String> ntm = new ArrayList<>();
+        killedAndBack(ntm);
+        step(() -> check("a revival in a fight is the same with the balance's door open", BACK.size() == 4 && BACK.equals(ntm) && target.getHealth() > 0F, BACK + " / " + ntm));
     }
 
     // ---------------------------------------------------------------- little by little
@@ -691,6 +657,7 @@ public final class HealCheck {
             mode = "balance = ntm: ";
         });
         ntmMedicines("", 1);
+        revivalsAsNtm();
         bonuses(60, 8, 8, 25, 25);
         inserts();
         killed();

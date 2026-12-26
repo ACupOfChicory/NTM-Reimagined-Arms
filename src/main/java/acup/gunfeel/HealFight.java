@@ -5,7 +5,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.HashMap;
 import java.util.Objects;
-import java.util.function.BooleanSupplier;
 
 import org.jspecify.annotations.Nullable;
 
@@ -112,8 +111,7 @@ public final class HealFight {
         wornBy = null;
     }
 
-    // The game tells of a loss when a killing hurt is all over: the totem has worked or the armour has dropped by then.
-    // What must come before either asks for the hurt under way.
+    // The game tells of a loss when a killing hurt is all over: the armour has dropped by then, so it wears before the death
 
     /** the killing hurt whose wear is done; the server's thread alone */
     private static @Nullable DamageContainer wornBy;
@@ -121,14 +119,6 @@ public final class HealFight {
     private static @Nullable DamageContainer hurtNow(ServerPlayer p) {
         var hurts = ((LivingEntityAccess) p).gunfeel$hurts();
         return hurts == null || hurts.isEmpty() ? null : hurts.peek();
-    }
-
-    /** the hurt that is killing {@code p} puts it into the fight */
-    private static void killing(ServerPlayer p) {
-        DamageContainer hurt = hurtNow(p);
-        HurtDoorBase.Mark mark = hurt == null ? null : HurtDoor.mark(hurt);
-        if (mark != null && HealRule.fights(HurtDoorBase.by(mark, new HurtDoor.Source(hurt.getSource(), 0F), EntityBody.of(p)), mark.what))
-            rule().struck(p.getUUID(), now(p));
     }
 
     private static void dies(LivingDeathEvent e) {
@@ -247,19 +237,6 @@ public final class HealFight {
 
     public static void potion(Runnable heal) {
         from(HealRule.Source.POTION, heal);
-    }
-
-    // ---------------------------------------------------------------- revivals
-
-    /** {@code ntm}: a totem or NTM's revival brings {@code who} back; in a fight not again for minutes, and not whole */
-    public static boolean revives(LivingEntity who, BooleanSupplier ntm) {
-        if (HurtDoorBase.on() && who instanceof ServerPlayer hurt) killing(hurt);
-        ServerPlayer p = fighter(who);
-        if (p == null) return ntm.getAsBoolean();
-        if (!rule().revives(p.getUUID(), now(p)) || !ntm.getAsBoolean()) return false;
-        rule().revived(p.getUUID(), now(p));
-        p.setHealth(Math.min(rule().revivedHp(), p.getMaxHealth()));
-        return true;
     }
 
     // ---------------------------------------------------------------- the game's shield, the inserts

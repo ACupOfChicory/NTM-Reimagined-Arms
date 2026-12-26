@@ -104,7 +104,7 @@ class HealRuleTest {
         assertEquals(0.4F, own.restored(A, 20, 5F), 1e-6F);
     }
 
-    // ---- medicines, food, revivals, the most of the bonuses
+    // ---- medicines, food, the most of the bonuses
 
     private final HealRule own = new HealRule(HurtNumbers.get());
 
@@ -165,32 +165,6 @@ class HealRuleTest {
         float got = 0F;
         for (int t = 20; t < 300; t += 20) got += own.restored(A, t, own.regen("bismuth"));
         assertEquals(0.2F * 14, got, 1e-3F);
-    }
-
-    @Test void oneRevivalInFiveMinutesOfFighting() {
-        assertTrue(own.revives(A, 0));
-        own.struck(A, 0);
-        assertTrue(own.revives(A, 1));
-        own.revived(A, 1);
-        assertFalse(own.revives(A, 2));
-        // death does not end the pause, the end of the fight lets NTM's work again
-        own.forget(A);
-        assertTrue(own.revives(A, 3));
-        own.struck(A, 4);
-        assertFalse(own.revives(A, 5));
-        own.sweep(5000);
-        own.struck(A, 6000);
-        assertFalse(own.revives(A, 6000));
-        assertTrue(own.revives(A, 6001));
-    }
-
-    @Test void noRevivalInAFightWithZero() {
-        HealRule none = new HealRule(HurtNumbers.parse(List.of("heal\tfight\t15", "heal\trevive_hp\t0"), "the test"));
-        assertTrue(none.revives(A, 0));
-        none.struck(A, 0);
-        assertFalse(none.revives(A, 1));
-        assertTrue(none.revives(A, 300));
-        assertEquals(10F, rule.revivedHp());
     }
 
     @Test void theBonusesTogether() {

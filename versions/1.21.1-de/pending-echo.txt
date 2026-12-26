@@ -6,9 +6,7 @@
 HealFight.java	NTM: DE has its own PlayerState, ArmorModHandler and medicines; the balance's door is shut there, no fight is ever told
 mixin/MixinHealSyringe.java	with HealFight; the balance's door is shut there
 mixin/MixinHealBlood.java	with HealFight; the balance's door is shut there
-mixin/MixinHealRevive.java	with HealFight; the balance's door is shut there
 mixin/mc/MixinHealFood.java	with HealFight; the balance's door is shut there
 mixin/mc/MixinHealPotion.java	with HealFight; the balance's door is shut there
-mixin/mc/MixinHealTotem.java	with HealFight; the balance's door is shut there
 mixin/mc/MixinHealthCap.java	with HealFight; the balance's door is shut there
 HealthCap.java	with HealFight; the balance's door is shut there

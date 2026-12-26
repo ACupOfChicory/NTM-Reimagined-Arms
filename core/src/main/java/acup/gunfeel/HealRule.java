@@ -15,9 +15,8 @@ import org.jspecify.annotations.Nullable;
  * <li>a medicine, a healing apple or potion gives its HP over some seconds and starts one pause for them all;
  * <li>whatever gives health back little by little (regeneration, food, a set, a vampire's blade) gives no more than a
  * share a second, all of it together, and food only to one not hurt for a while;
- * <li>a revival gives a part of the health, and the next one is refused for minutes; or, by the numbers, none works at all.
  * </ul>
- * Against mobs and out of the fight none of it holds. The hearts, NTM's shield and the yellow hearts together have one
+ * Against mobs and out of the fight none of it holds. Totems and NTM's revivals work as they are everywhere. The hearts, NTM's shield and the yellow hearts together have one
  * most at all times ({@link #bonus}).
  *
  * <p>Times are the game's ticks. The server's thread alone.
@@ -61,15 +60,15 @@ final class HealRule {
     }
 
     private final HurtNumbers numbers;
-    private final int fightTicks, foodTicks, revivePause;
+    private final int fightTicks, foodTicks;
     private final double aTick;
-    private final float most, revivedHp;
+    private final float most;
 
     private static final class One {
         // ticks no world's clock has: long ago
         private static final long NEVER = Long.MIN_VALUE / 2;
 
-        long fight = NEVER, hurt = NEVER, revived = NEVER, counted, pausedTo = NEVER;
+        long fight = NEVER, hurt = NEVER, counted, pausedTo = NEVER;
         double left;
         float dose;
         int doseTicks;
@@ -81,8 +80,6 @@ final class HealRule {
         this.numbers = numbers;
         fightTicks = ticks(number("heal", "fight", 0, 15));
         foodTicks = ticks(number("heal", "food", 0, 8));
-        revivePause = ticks(number("heal", "revive_pause", 0, 300));
-        revivedHp = (float) number("heal", "revive_hp", 0, 10);
         aTick = number("heal", "regen_max", 0, 0.4) / 20;
         most = (float) number("rule", "HP_BONUS", 0, 4);
     }
@@ -100,11 +97,8 @@ final class HealRule {
 
     /** the loss puts its target into the fight; one's own folly, mobs, the world and burning do not, nor does a syringe that heals */
     static boolean fights(HurtDoorBase.Loss loss) {
-        return fights(loss.by(), loss.what());
-    }
-
-    static boolean fights(HurtDoorBase.By by, @Nullable HurtWhat what) {
-        return switch (by) {
+        HurtWhat what = loss.what();
+        return switch (loss.by()) {
             case PLAYER -> what == null || what.of() != HurtWhat.Of.BLADE || !what.name().startsWith("syringe_");
             case TURRET -> true;
             case THING -> what != null && what.of() == HurtWhat.Of.ONCE;
@@ -223,26 +217,6 @@ final class HealRule {
         return now;
     }
 
-    // ---------------------------------------------------------------- revivals
-
-    /** a totem or NTM's revival works for {@code who} now; in a fight never with {@code revive_hp} 0 */
-    boolean revives(UUID who, long now) {
-        One one = fight(who, now);
-        return one == null || revivedHp > 0F && !within(one.revived, now, revivePause);
-    }
-
-    /** what one revived in a fight has, HP */
-    float revivedHp() {
-        return revivedHp;
-    }
-
-    void revived(UUID who, long now) {
-        One one = fight(who, now);
-        if (one == null) return;
-        one.revived = now;
-        one.doseTicks = 0;
-    }
-
     // ---------------------------------------------------------------- the most of the bonuses
 
     /** HP over a body's own, by hearts, NTM's shield and the yellow hearts together */
@@ -291,18 +265,13 @@ final class HealRule {
 
     // ---------------------------------------------------------------- the end
 
-    /** died and came back: the fight is over, the pause between revivals is not */
+    /** died and came back: the fight is over */
     void forget(UUID who) {
-        One one = all.get(who);
-        if (one == null) return;
-        long revived = one.revived;
-        One anew = new One();
-        anew.revived = revived;
-        all.put(who, anew);
+        all.remove(who);
     }
 
     void sweep(long now) {
-        all.values().removeIf(one -> !lasts(one, now) && one.pausedTo <= now && one.doseTicks <= 0 && !within(one.revived, now, revivePause));
+        all.values().removeIf(one -> !lasts(one, now) && one.pausedTo <= now && one.doseTicks <= 0);
     }
 
     void clear() {
