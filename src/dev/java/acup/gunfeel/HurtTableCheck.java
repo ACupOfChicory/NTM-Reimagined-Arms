@@ -338,6 +338,8 @@ public final class HurtTableCheck {
         target.clearFire();
         var burns = LivingHazards.getOrCreate(target);
         burns.fire = burns.phosphorus = burns.balefire = burns.blackFire = 0;
+        // whoever has it is hurt half as much again by everything at ntm
+        burns.anthrax = 0;
         target.setHealth(100F);
         target.getAttribute(Attributes.MAX_ABSORPTION).setBaseValue(kit.yellow());
         target.setAbsorptionAmount(kit.yellow());
