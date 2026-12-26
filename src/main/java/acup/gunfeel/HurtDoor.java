@@ -240,6 +240,22 @@ public final class HurtDoor extends HurtDoorBase {
         return on() ? Math.max(pause, 80) : pause;
     }
 
+    /** the least pause of a press of {@code gun} with the round it has now, by the table; 0: none known */
+    public static int pressPause(net.minecraft.world.item.ItemStack gun, @Nullable LivingEntity owner, Object round) {
+        if (!(owner instanceof Player) || owner.level().isClientSide() || !on() || !(round instanceof com.hbm.items.weapon.sedna.BulletConfig ammo)) return 0;
+        String name = BalanceFinal.gunName(gun.getItem()), pair = name == null ? null : BalanceFinal.ammoName(ammo);
+        return pair == null ? 0 : HurtNumbers.get().shot(name, pair, null).delay();
+    }
+
+    /** the press has to wait for the one-press gun fired before it */
+    public static boolean pressHeld(LivingEntity owner, int pause) {
+        return pause > 0 && HurtPause.held(owner.getUUID(), pause, owner.level().getGameTime());
+    }
+
+    public static void pressed(LivingEntity owner, int pause) {
+        if (pause > 0) HurtPause.fired(owner.getUUID(), pause, owner.level().getGameTime());
+    }
+
     public static void shoulderRocket(@Nullable LivingEntity owner, Runnable shot) {
         goesOff(HurtWhat.once(HurtWhat.SHOULDER_ROCKET), owner, shot);
     }

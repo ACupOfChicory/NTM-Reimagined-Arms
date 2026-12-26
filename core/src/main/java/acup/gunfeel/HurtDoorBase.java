@@ -173,6 +173,17 @@ class HurtDoorBase {
         else STRIKE.set(strike);
     }
 
+    /** a round is the Tau Cannon's charged shot: told by the version that has the door, nobody else asks */
+    private static volatile java.util.function.Predicate<Object> charged = round -> false;
+
+    static void charged(java.util.function.Predicate<Object> is) {
+        charged = is;
+    }
+
+    static boolean isCharged(@Nullable Object round) {
+        return round != null && charged.test(round);
+    }
+
     // ---------------------------------------------------------------- the rule and the mark
 
     /** The health a hurt takes, everything of the target's counted. */
@@ -282,11 +293,13 @@ class HurtDoorBase {
     static void sweepLedgers(long now) {
         LEDGERS.values().removeIf(l -> l.idle(now));
         HurtFires.sweep(now);
+        HurtPause.sweep(now);
     }
 
     static void forgetLedgers() {
         LEDGERS.clear();
         HurtFires.forget();
+        HurtPause.forget();
     }
 
     // ---------------------------------------------------------------- what was lost, for the rest of the balance

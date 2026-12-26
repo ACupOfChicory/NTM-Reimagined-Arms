@@ -17,3 +17,4 @@ mixin/MixinNamedShrapnel.java	NTM: a blast named for HurtDoor, shut there
 mixin/MixinNamedWave.java	NTM: a blast named for HurtDoor, shut there
 mixin/MixinNamedBackTesla.java	NTM: a blast named for HurtDoor, shut there
 mixin/MixinNamedShoulderRocket.java	NTM: a blast named for HurtDoor, shut there
+mixin/MixinHurtPause.java	NTM: the pause of HurtDoor's table, shut there
