@@ -7,12 +7,28 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 
+import com.hbm.blockentity.turret.TurretBaseNTBlockEntity;
+import com.hbm.blockentity.turret.TurretHowardBlockEntity;
+import com.hbm.blockentity.turret.TurretSentryBlockEntity;
+import com.hbm.blocks.ModBlocks;
+import com.hbm.entity.grenade.GrenadeUniversalEntity;
+import com.hbm.entity.mob.HunterChopperEntity;
 import com.hbm.entity.mob.RADBeastEntity;
 import com.hbm.handler.radiation.RadiationSystemNT;
 import com.hbm.items.ModItems;
+import com.hbm.items.weapon.grenade.GrenadeFillingItem;
+import com.hbm.items.weapon.grenade.GrenadeFuzeItem;
+import com.hbm.items.weapon.grenade.GrenadeShellItem;
+import com.hbm.items.weapon.grenade.GrenadeUniversalItem;
+import com.hbm.items.weapon.sedna.BulletConfig;
+import com.hbm.items.weapon.sedna.factory.XFactory12ga;
 import com.hbm.items.weapon.sedna.factory.XFactory40mm;
+import com.hbm.items.weapon.sedna.factory.XFactory762mm;
 import com.hbm.items.weapon.sedna.factory.XFactory9mm;
+import com.hbm.items.weapon.sedna.factory.XFactoryAccelerator;
+import com.hbm.items.weapon.sedna.factory.XFactoryEnergy;
 import com.hbm.items.weapon.sedna.factory.XFactoryFlamer;
+import com.hbm.items.weapon.sedna.factory.XFactoryRocket;
 import com.hbm.lib.ModDamageTypes;
 import com.mojang.authlib.GameProfile;
 
@@ -36,10 +52,12 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -65,13 +83,19 @@ public final class MobCheck {
     private static FakePlayer target, gunner, second;
     /** the damage of the last hurt of each side as it came, before anybody's hand in it */
     private static float onPlayer, onMob;
+    /** the multiplier of the part of the mob it hit, taken after the armour (HeadDamage) */
+    private static float part = 1F;
 
     public static void registerIfAsked() {
         String file = System.getProperty(PROPERTY);
         if (file == null || file.isBlank()) return;
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, LivingIncomingDamageEvent.class, e -> {
             if (e.getEntity() == target) onPlayer = e.getAmount();
-            else onMob = e.getAmount();
+            else {
+                onMob = e.getAmount();
+                if (e.getEntity() == chopper) LET_IN.add(String.format(Locale.ROOT, "%s %.2f", e.getSource().getMsgId(), e.getAmount()));
+                part = HeadDamage.part(e.getEntity()) == HurtNumbers.Part.HEAD ? ModelHeads.multiplier(true, false) : 1F;
+            }
         });
         NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, started -> {
             level = started.getServer().overworld();
@@ -430,7 +454,7 @@ public final class MobCheck {
                 OUT.add("ntm\t" + what + "\t" + onMob + " came, " + lost + " lost");
                 return;
             }
-            double want = Math.max(AT_NTM.get(what), floor ? HurtNumbers.get().row("rule", "MOB_MIN")[0] * onMob : 0);
+            double want = Math.max(AT_NTM.get(what), floor ? HurtNumbers.get().row("rule", "MOB_MIN")[0] * onMob * part : 0);
             near(what + " (" + onMob + " came, at ntm " + AT_NTM.get(what) + ")", want, lost);
         });
         rest(3);
@@ -453,12 +477,18 @@ public final class MobCheck {
             var zombie = mob("minecraft:zombie", 0.5, 7.5, true);
             m.hurtServer(level, source(DamageTypes.MOB_ATTACK, zombie, zombie), 10F);
         });
-        hurt(mode, "a player's 10", "hbm:entity_mob_hunter_chopper", bare, 1, false, m -> m.hurtServer(level, source(ModDamageTypes.PHYSICAL, gunner, gunner), 10F));
         // a set of the balance's table on a mob is NTM's too
         var t51 = HurtTableCheck.kit("t51");
         for (String id : List.of("hbm:entity_fbi", "minecraft:zombie")) {
             Consumer<LivingEntity> dressed = m -> {
                 if (id.endsWith("zombie")) wear(m, t51);
+                else {
+                    // one in five of them comes in it
+                    m.setItemSlot(EquipmentSlot.HEAD, new ItemStack(ModItems.SECURITY_HELMET.get()));
+                    m.setItemSlot(EquipmentSlot.CHEST, new ItemStack(ModItems.SECURITY_PLATE.get()));
+                    m.setItemSlot(EquipmentSlot.LEGS, new ItemStack(ModItems.SECURITY_LEGS.get()));
+                    m.setItemSlot(EquipmentSlot.FEET, new ItemStack(ModItems.SECURITY_BOOTS.get()));
+                }
             };
             String in = id.endsWith("zombie") ? " in T-51b" : " in Security";
             hurt(mode, "a pistol, one" + in, id, dressed, 5, true, m -> HurtTableCheck.shoot(PISTOL));
@@ -495,11 +525,11 @@ public final class MobCheck {
     private static final java.util.Set<String> UFO_HURTS = new java.util.TreeSet<>();
 
     /** what NTM's UFO shoots is a UFO's blow to the door, with the table's share of its damage */
-    private static void ufo(String attack, boolean once) {
+    private static void ufo(String attack) {
         LivingEntity[] it = {null};
         int[] hits = {0}, wrong = {0};
         java.util.function.Consumer<LivingIncomingDamageEvent> ear = e -> {
-            if (e.getEntity() == target && it[0] != null && e.getSource().getEntity() == it[0]) {
+            if (e.getEntity() == target && it[0] != null) {
                 var what = HurtWhat.of(new HurtDoor.Source(e.getSource(), e.getAmount()), HurtDoorBase.strikeNow());
                 UFO_HURTS.add(what.of() + " " + what.name());
             }
@@ -540,10 +570,149 @@ public final class MobCheck {
         STEPS.add(() -> {
             NeoForge.EVENT_BUS.unregister(ear);
             check("arms: a UFO's " + attack + " hits and is a UFO's blow", hits[0] > 0 && UFO_HURTS.equals(java.util.Set.of("MOB entity_ufo")), hits[0] + " of 12, " + UFO_HURTS);
-            // a rocket hurts twice, by itself and by its blast
-            if (once) check("arms: and takes the table's share", hits[0] > 0 && wrong[0] == 0, wrong[0] + " wrong of " + hits[0]);
+            check("arms: and takes the table's share", hits[0] > 0 && wrong[0] == 0, wrong[0] + " wrong of " + hits[0]);
             clear();
         });
+        rest(3);
+    }
+
+    // ---------------------------------------------------------------- the Hunter Chopper: what takes it
+
+    private static final String CHOPPER = "hbm:entity_mob_hunter_chopper";
+    private static HunterChopperEntity chopper;
+    /** the hurts the helicopter has let in of the last strike, before the armour */
+    private static final List<String> LET_IN = new ArrayList<>();
+    /** what each strike took off it at ntm */
+    private static final Map<String, Float> CHOPPER_AT_NTM = new java.util.HashMap<>();
+
+    private static void chopperStands() {
+        clear();
+        HurtTableCheck.begin(HurtTableCheck.kit("bare"));
+        aside(target);
+        chopper = (HunterChopperEntity) mob(CHOPPER, 0.5, 9.5, true);
+        chopper.snapTo(O.getX() + 0.5, O.getY() + 3, O.getZ() + 9.5, 0F, 0F);
+        gunner.snapTo(O.getX() + 0.5, O.getY(), O.getZ() - 3.5, 0F, 0F);
+    }
+
+    private static Vec3 middle() {
+        return chopper.getBoundingBox().getCenter();
+    }
+
+    private static void aim(Vec3 at) {
+        Vec3 d = at.subtract(gunner.getEyePosition());
+        gunner.snapTo(gunner.getX(), gunner.getY(), gunner.getZ(), (float) Math.toDegrees(Math.atan2(-d.x, d.z)), (float) -Math.toDegrees(Math.asin(d.y / d.length())));
+        gunner.setYHeadRot(gunner.getYRot());
+        gunner.setYBodyRot(gunner.getYRot());
+    }
+
+    /** nothing: what NTM says of it by its code is that it takes nothing (true), something (false), or it is not known (null) */
+    private static void chopper(String mode, String name, int wait, Boolean nothing, Runnable strike) {
+        STEPS.add(MobCheck::chopperStands);
+        rest(5);
+        STEPS.add(() -> {
+            LET_IN.clear();
+            strike.run();
+        });
+        rest(wait);
+        STEPS.add(() -> {
+            float lost = chopper.getMaxHealth() - chopper.getHealth();
+            OUT.add("chopper\t" + mode + "\t" + name + "\t" + String.format(Locale.ROOT, "%.2f HP off", lost) + "\t" + LET_IN);
+            if (nothing != null) check(mode + ": the Hunter Chopper takes " + (nothing ? "nothing" : "something") + " of " + name, nothing == (lost == 0), "" + lost);
+            if (mode.equals("ntm")) CHOPPER_AT_NTM.put(name, lost);
+            else {
+                // a turret's rounds and what flies by chance are not the same twice
+                float was = CHOPPER_AT_NTM.get(name);
+                check("arms: as at ntm, " + name, Math.abs(was - lost) <= 0.25 * was + 0.01, was + " and " + lost);
+            }
+        });
+        rest(3);
+    }
+
+    private static HurtTableCheck.Gun gun(java.util.function.Supplier<net.minecraft.world.item.Item> gun, java.util.function.Supplier<BulletConfig> round) {
+        return new HurtTableCheck.Gun("", gun, round);
+    }
+
+    private static void shootAt(HurtTableCheck.Gun gun, boolean near) {
+        // near: the floor before it, a block short of it
+        aim(near ? new Vec3(O.getX() + 0.5, O.getY(), O.getZ() + 4.5) : middle());
+        HurtTableCheck.shoot(gun);
+    }
+
+    private static java.lang.reflect.Field turretField(Class<?> of, String name) throws NoSuchFieldException {
+        for (Class<?> c = of; c != null; c = c.getSuperclass()) {
+            for (var f : c.getDeclaredFields()) if (f.getName().equals(name)) {
+                f.setAccessible(true);
+                return f;
+            }
+        }
+        throw new NoSuchFieldException(name);
+    }
+
+    /** NTM's own turret, aimed at the helicopter, its firing ticks run */
+    private static void turret(TurretBaseNTBlockEntity t, int ticks) {
+        try {
+            t.setLevel(level);
+            Vec3 d = middle().subtract(t.getTurretPos());
+            turretField(t.getClass(), "rotationYaw").setDouble(t, -Math.atan2(d.x, d.z));
+            turretField(t.getClass(), "rotationPitch").setDouble(t, Math.asin(d.y / d.length()));
+            t.target = chopper;
+            turretField(t.getClass(), "tPos").set(t, middle());
+            if (t instanceof TurretHowardBlockEntity) turretField(t.getClass(), "loaded").setInt(t, 100);
+            else t.setItem(1, XFactory9mm.p9_fmj.ammoStack().copyWithCount(64));
+            for (int i = 0; i < ticks; i++) t.updateFiringTick();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void chopper(String mode) {
+        BlockPos at = O.offset(0, 0, -3);
+        var quadro = gun(ModItems.GUN_QUADRO::get, () -> XFactoryRocket.rocket_qd[0]);
+        var panzer = gun(ModItems.GUN_PANZERSCHRECK::get, () -> XFactoryRocket.rocket_rpzb[0]);
+        chopper(mode, "carbine r762_fmj", 8, true, () -> shootAt(gun(ModItems.GUN_CARBINE::get, () -> XFactory762mm.r762_fmj), false));
+        chopper(mode, "spas12 g12", 8, true, () -> shootAt(gun(ModItems.GUN_SPAS12::get, () -> XFactory12ga.g12), false));
+        chopper(mode, "a sword's 12", 2, true, () -> chopper.hurtServer(level, source(DamageTypes.PLAYER_ATTACK, gunner, gunner), 12F));
+        chopper(mode, "a rocket's own hit of 40", 2, true, () -> chopper.hurtServer(level, source(ModDamageTypes.EXPLOSIVE, gunner, gunner), 40F));
+        chopper(mode, "a player's blast of 40", 2, false, () -> chopper.hurtServer(level, source(ModDamageTypes.EXPLOSIVE, null, gunner), 40F));
+        chopper(mode, "panzerschreck rocket_rpzb_he", 30, false, () -> shootAt(panzer, false));
+        chopper(mode, "panzerschreck rocket_rpzb_he on the floor near", 30, null, () -> shootAt(panzer, true));
+        chopper(mode, "quadro rocket_qd_he", 30, false, () -> shootAt(quadro, false));
+        chopper(mode, "quadro rocket_qd_he on the floor near", 30, null, () -> shootAt(quadro, true));
+        chopper(mode, "congolake g40_he", 30, false, () -> shootAt(SHELL, false));
+        chopper(mode, "congolake g40_he on the floor near", 30, null, () -> shootAt(SHELL, true));
+        chopper(mode, "tau tau_uranium", 5, null, () -> shootAt(gun(ModItems.GUN_TAU::get, () -> XFactoryAccelerator.tau_uranium), false));
+        chopper(mode, "lasrifle capacitor", 5, null, () -> shootAt(gun(ModItems.GUN_LASRIFLE::get, () -> XFactoryEnergy.energy_las), false));
+        chopper(mode, "a hand grenade HE a block under it", 5, null, () -> {
+            var grenade = new GrenadeUniversalEntity(level, GrenadeUniversalItem.make(GrenadeShellItem.EnumGrenadeShell.STICK,
+                    GrenadeFillingItem.EnumGrenadeFilling.HE, GrenadeFuzeItem.EnumGrenadeFuze.IMPACT));
+            grenade.setThrower(gunner);
+            grenade.setPos(chopper.getX(), chopper.getY() - 1, chopper.getZ());
+            grenade.explode();
+        });
+        chopper(mode, "a Sentry's round p9_fmj", 10, null, () -> turret(new TurretSentryBlockEntity(at, ModBlocks.TURRET_SENTRY.get().defaultBlockState()), 10));
+        chopper(mode, "a Howard's 40 ticks", 3, null, () -> turret(new TurretHowardBlockEntity(at, ModBlocks.TURRET_HOWARD.get().defaultBlockState()), 40));
+
+        // the whole fight
+        int[] shots = {0};
+        STEPS.add(MobCheck::chopperStands);
+        rest(5);
+        STEPS.add(() -> near(mode + ": the Hunter Chopper's health", 750 * (mode.equals("ntm") ? 1 : HurtNumbers.get().mob("entity_mob_hunter_chopper").health()), chopper.getHealth()));
+        for (int i = 0; i < 40; i++) {
+            STEPS.add(() -> {
+                if (chopper.isDying()) return;
+                shots[0]++;
+                shootAt(quadro, false);
+            });
+            rest(24);
+        }
+        STEPS.add(() -> {
+            check(mode + ": rockets of the Quadro bring the Hunter Chopper down", chopper.isDying(), shots[0] + " rockets, " + chopper.getHealth() + " HP left");
+            gunner.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 60.5, 0F, 0F);
+            chopper.setNoAi(false);
+        });
+        rest(200);
+        STEPS.add(() -> check(mode + ": it falls and is gone", chopper.isRemoved(), "at " + chopper.position()));
+        STEPS.add(MobCheck::clear);
         rest(3);
     }
 
@@ -568,7 +737,7 @@ public final class MobCheck {
         health("hbm:entity_mob_mask_man", 1000, true);
         health("minecraft:warden", 500, true);
         health("minecraft:ender_dragon", 200, true);
-        health("hbm:entity_radiation_blaze", 120, true);
+        health("hbm:entity_radiation_blaze", 120, false);
         health("hbm:entity_glyphid_behemoth", 125, true);
         health("hbm:entity_glyphid_brenda", 250, true);
         health("hbm:entity_mob_hunter_chopper", 750, true);
@@ -590,7 +759,12 @@ public final class MobCheck {
         keys("arms");
         hurts("arms");
         boost("arms", "dns", HurtNumbers.get().set("dns", null).apex().hit());
-        ufo("laserAttack", true);
-        ufo("rocketAttack", false);
+        ufo("laserAttack");
+        ufo("rocketAttack");
+        // last: it breaks the floor as it falls
+        keys("ntm");
+        chopper("ntm");
+        keys("arms");
+        chopper("arms");
     }
 }

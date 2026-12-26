@@ -25,7 +25,7 @@ class MobHurtRuleTest {
             double one = N.mob(mob).health();
             assertEquals(one, MobHurtRule.health(N, mob, 1), 1e-9, mob);
             assertEquals(one, MobHurtRule.health(N, mob, 0), 1e-9, mob + ", nobody near");
-            boolean crowd = !List.of("ravager", "zombie", "entity_ufo").contains(mob);
+            boolean crowd = !List.of("ravager", "zombie", "entity_radiation_blaze", "entity_ufo").contains(mob);
             assertEquals(crowd ? one * (1 + each) : one, MobHurtRule.health(N, mob, 2), 1e-9, mob + ", two");
             assertEquals(crowd ? one * (1 + 3 * each) : one, MobHurtRule.health(N, mob, 4), 1e-9, mob + ", four");
             assertEquals(crowd || one != 1, MobHurtRule.keeps(N, mob), mob);

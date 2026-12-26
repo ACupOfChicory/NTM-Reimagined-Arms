@@ -3,16 +3,22 @@ package acup.gunfeel;
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.BiConsumer;
+
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.items.weapon.sedna.factory.XFactoryNPC;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.HitResult;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 
 /**
  * A mob hurt under the one balance (MobHurtRule), there while the door (HurtDoor) is open. The damage as it comes is taken
@@ -31,6 +37,20 @@ public final class MobHurts {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, LivingIncomingDamageEvent.class, MobHurts::incoming);
         NeoForge.EVENT_BUS.addListener(LivingDamageEvent.Pre.class, MobHurts::damage);
         MobHealth.register();
+        NeoForge.EVENT_BUS.addListener(ServerAboutToStartEvent.class, starting -> ufoRocket());
+    }
+
+    private static BiConsumer<BulletBaseMK4Entity, HitResult> ufoBlast;
+
+    /** NTM's UFO's rocket does its harm by a shock wave whose source names nobody: under the balance it is the UFO's blow */
+    private static void ufoRocket() {
+        var original = XFactoryNPC.ufo_rocket.onImpact;
+        if (original == null || original == ufoBlast) return;
+        ufoBlast = (bullet, hit) -> {
+            if (HurtDoorBase.on()) HurtDoorBase.during(new HurtDoorBase.Strike(HurtWhat.mob("entity_ufo"), true), () -> original.accept(bullet, hit));
+            else original.accept(bullet, hit);
+        };
+        XFactoryNPC.ufo_rocket.onImpact = ufoBlast;
     }
 
     private static boolean ours(LivingEntity target) {

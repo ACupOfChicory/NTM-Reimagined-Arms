@@ -21,9 +21,10 @@ final class MobHurtRule {
 
     /**
      * What has more health for every player who came to fight it. NTM's UFO has not: it takes one hurt in five ticks,
-     * whoever deals it, so more players do it no more harm.
+     * whoever deals it, so more players do it no more harm. Nor have the RAD Beasts: ten of them come at once, and each
+     * would have it.
      */
-    static final Set<String> CROWDED = Set.of("warden", "wither", "ender_dragon", "entity_radiation_blaze", "entity_glyphid_behemoth", "entity_glyphid_brenda",
+    static final Set<String> CROWDED = Set.of("warden", "wither", "ender_dragon", "entity_glyphid_behemoth", "entity_glyphid_brenda",
             "entity_mob_mask_man", CHOPPER, "entity_balls_o_tron");
 
     /** how near to a boss a player counts as one who fights it, blocks */
