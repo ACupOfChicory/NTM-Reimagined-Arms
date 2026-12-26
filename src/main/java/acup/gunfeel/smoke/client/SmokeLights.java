@@ -29,6 +29,7 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.hbm.render.item.weapon.sedna.WeaponItemRenderer;
 
 import acup.gunfeel.GunFeel;
+import acup.gunfeel.compat.Feature;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -191,7 +192,8 @@ public final class SmokeLights {
     static void lay(Matrix4fc view) {
         if (broken) return;
         try {
-            if (GpuFlashes.any()) GpuFlashes.write(Minecraft.getInstance().gameRenderer.mainCamera().position(), WeaponItemRenderer.FLASH_LIGHT,
+            // the system off: its class is not touched, NTM's classes in it may not be there
+            if (Feature.GPU_FLASHES.on() && GpuFlashes.any()) GpuFlashes.write(Minecraft.getInstance().gameRenderer.mainCamera().position(), WeaponItemRenderer.FLASH_LIGHT,
                     type -> written(type, onGpu(type.pipeline())));
             boolean any = false;
             for (Kept k : KEPT.values()) any |= k.written != null;
