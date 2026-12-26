@@ -1,0 +1,3 @@
+# A gun's round whose shot, hurt or tooltip does not go by its own line of the balance's table, and why it may (NameCheck, in
+# runCheckHurts). A line that is true no more fails there.
+# gun.round	what is seen	why

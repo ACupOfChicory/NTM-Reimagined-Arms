@@ -86,6 +86,7 @@ public final class HurtTableCheck {
                 plan();
                 SuitCheck.plan(STEPS);
                 TipCheck.plan(STEPS);
+                NameCheck.plan(STEPS);
             } catch (Throwable t) {
                 crashed(file, t);
             }
@@ -99,7 +100,7 @@ public final class HurtTableCheck {
                     keys(Map.of());
                     // a clean copy has no such folder yet
                     java.nio.file.Files.createDirectories(java.nio.file.Path.of(file).getParent());
-                    int fails = SuitCheck.write(file) + TipCheck.write(file);
+                    int fails = SuitCheck.write(file) + TipCheck.write(file) + NameCheck.write(file);
                     BulletCheck.finish(file, LINES, fails == 0 ? 0 : 1);
                 } catch (Throwable t) {
                     crashed(file, t);
@@ -114,6 +115,7 @@ public final class HurtTableCheck {
             // what the sets' part has told before it
             SuitCheck.write(file);
             TipCheck.write(file);
+            NameCheck.write(file);
         } catch (java.io.IOException e) {
             LINES.add("    the sets' lines are lost: " + e);
         }
