@@ -161,9 +161,12 @@ public final class SlopeCheck {
         }
         judge(blocks > 0 && shaped == blocks, name + ": placed (" + result + "), " + shaped + " of " + blocks + " blocks with their shape");
         if (blocks == 0) return;
+        // it stands without the floor: a bullet that went through the machine downwards meets nothing past it
+        for (int x = -8; x <= 8; x++) for (int z = -8; z <= 8; z++) level.setBlock(floor.offset(x, 0, z), Blocks.AIR.defaultBlockState(), 2);
         int slopes = 0, slopesHeld = 0, across = 0, acrossHeld = 0, walls = 0, wallsBounced = 0;
         List<String> through = new ArrayList<>();
-        List<Pair> pairs = new ArrayList<>();
+        List<OnSlope> met = new ArrayList<>();
+        List<OnWall> flat = new ArrayList<>();
         for (Direction way : WAYS) {
             BlockHitResult[] hits = new BlockHitResult[GRID * GRID];
             Vec3[] starts = new Vec3[GRID * GRID];
@@ -184,8 +187,9 @@ public final class SlopeCheck {
             }
             int straight = 0, sloping = 0;
             for (BlockHitResult h : hits) if (sloping(h, way)) sloping++;
-            // not downwards: past the machine there is the floor
-            if (way != Direction.DOWN) pairs(pairs, hits, starts, way, length, sloping);
+            if (way != Direction.DOWN) slopes(met, hits, starts, way, length, sloping);
+            for (int i = GRID + 1; i < GRID * (GRID - 1) - 1; i++)
+                if (i % GRID != 0 && i % GRID != GRID - 1 && flat(hits, starts, i, way)) flat.add(new OnWall(way, length, starts[i], hits[i].getLocation()));
             for (int i = 0; i < hits.length; i++) {
                 if (hits[i].getType() == HitResult.Type.MISS) continue;
                 boolean slope = sloping(hits[i], way);
@@ -216,27 +220,37 @@ public final class SlopeCheck {
         judge(across > 0 && acrossHeld == across, name + ": of " + across + " bullets at faces across their way " + (across - acrossHeld) + " did not end where the ray does");
         judge(walls > 0 && wallsBounced == walls, name + ": " + wallsBounced + " of " + walls + " bullets grazing its flat walls bounced");
         OUT.addAll(through);
-        for (boolean pierce : new boolean[] {false, true}) strong(level, name, pairs, pierce);
+        for (boolean pierce : new boolean[] {false, true}) strong(level, name, pairs(met, flat), pierce);
     }
 
-    /** a ray that ends on a slope and the nearest one that ends on a flat wall across it */
-    private record Pair(Direction way, double length, Vec3 slope, Vec3 wall) {
+    /** a ray that ends on a slope, and where */
+    private record OnSlope(Direction way, double length, Vec3 from, Vec3 at) {
+    }
+
+    /** a ray that ends on a flat wall across it, and where */
+    private record OnWall(Direction way, double length, Vec3 from, Vec3 at) {
+    }
+
+    private record Pair(OnSlope slope, OnWall wall) {
     }
 
     /** ten slopes a way at most, spread over all of them */
-    private static void pairs(List<Pair> out, BlockHitResult[] hits, Vec3[] starts, Direction way, double length, int slopes) {
+    private static void slopes(List<OnSlope> out, BlockHitResult[] hits, Vec3[] starts, Direction way, double length, int slopes) {
         int every = Math.max(1, slopes / 10), met = 0;
-        for (int i = 0; i < hits.length; i++) {
-            if (!sloping(hits[i], way) || met++ % every != 0) continue;
-            int best = -1, nearest = Integer.MAX_VALUE;
-            for (int j = GRID + 1; j < GRID * (GRID - 1) - 1; j++) {
-                int x = j % GRID - i % GRID, y = j / GRID - i / GRID;
-                if (j % GRID == 0 || j % GRID == GRID - 1 || x * x + y * y >= nearest || !flat(hits, starts, j, way)) continue;
-                nearest = x * x + y * y;
-                best = j;
-            }
-            if (best >= 0) out.add(new Pair(way, length, starts[i], starts[best]));
+        for (int i = 0; i < hits.length; i++)
+            if (sloping(hits[i], way) && met++ % every == 0) out.add(new OnSlope(way, length, starts[i], hits[i].getLocation()));
+    }
+
+    /** each slope with the nearest flat wall met the same way; a machine with none that way (the refinery): its nearest of all */
+    private static List<Pair> pairs(List<OnSlope> slopes, List<OnWall> walls) {
+        List<Pair> out = new ArrayList<>();
+        for (OnSlope s : slopes) {
+            OnWall best = null;
+            for (OnWall w : walls) if (w.way == s.way && (best == null || w.from.distanceToSqr(s.from) < best.from.distanceToSqr(s.from))) best = w;
+            if (best == null) for (OnWall w : walls) if (best == null || w.at.distanceToSqr(s.at) < best.at.distanceToSqr(s.at)) best = w;
+            if (best != null) out.add(new Pair(s, best));
         }
+        return out;
     }
 
     /** what the rules say of the strong round on one ray, and what became of the bullet */
@@ -258,19 +272,18 @@ public final class SlopeCheck {
         BlockHitResult in = PassableClip.clip(level, from, to), out = PassableClip.exit(level, in, d);
         BlockHitResult wall = new BlockHitResult(in.getLocation(), way.getOpposite(), in.getBlockPos(), false);
         float first = out == null ? -1 : PassableClip.pierced(level, in, out, STRONG, round), asWall = out == null ? -1 : PassableClip.pierced(level, wall, out, STRONG, round);
-        BulletBaseMK4Entity b = shot(level, round, from, d, STRONG);
+        Shot b = shot(level, round, from, d, STRONG);
         BlockHitResult end = BulletServer.clip(b, level, from, to, new PaidBlocks());
         double at = end.getType() == HitResult.Type.MISS ? -1 : end.getLocation().distanceTo(from);
         float left = b.damage;
         b.discard();
         b = shot(level, round, from, d, STRONG);
         for (int i = 0; i < 3 && !b.isRemoved() && b.position().distanceTo(from) < length; i++) b.tick();
-        double got = b.position().distanceTo(from);
-        boolean stopped = b.isRemoved();
+        double got = b.stopped(from);
         b.discard();
         BulletServer.forgetWear();
         return new Strong(WorldLog.material(level, in), !PassableClip.paidOnce(in), out == null ? -1 : in.getLocation().distanceTo(out.getLocation()),
-                first, asWall, at, left, stopped && got < length ? got : -1, b.damage);
+                first, asWall, at, left, got < length ? got : -1, b.damage);
     }
 
     private static void strong(ServerLevel level, String name, List<Pair> pairs, boolean pierce) throws InterruptedException, IOException {
@@ -280,15 +293,15 @@ public final class SlopeCheck {
         Thread.sleep(2100); // the file is looked at every two seconds
         int casings = 0, asWall = 0, held = 0, pierced = 0, done = 0, n = 0;
         for (Pair p : pairs) {
-            Strong s = strong(level, round, p.slope, p.way, p.length), w = strong(level, round, p.wall, p.way, p.length);
+            Strong s = strong(level, round, p.slope.from, p.slope.way, p.slope.length), w = strong(level, round, p.wall.from, p.wall.way, p.wall.length);
             // the part before the bullet's own is the same with and without a change of the ricochet
-            OUT.add("STRONG\t" + name + " " + p.way + " " + n++ + " pierce " + pierce + "\tslope " + s + "; wall " + w + String.format(Locale.ROOT,
+            OUT.add("STRONG\t" + name + " " + p.slope.way + " " + n++ + " pierce " + pierce + "\tslope " + s + "; wall " + (p.wall.way == p.slope.way ? "" : p.wall.way + " ") + w + String.format(Locale.ROOT,
                     "\tbullets: %.3f damage %.4f; %.3f damage %.4f", s.flew, s.kept, w.flew, w.kept));
             if (s.done()) done++;
             if (w.done()) done++;
             if (s.glass) continue;
             casings++;
-            if (s.first == s.asWall && (w.glass || !w.material.equals(s.material) || Math.signum(s.first) == Math.signum(w.first))) asWall++;
+            if (s.first == s.asWall && (w.glass || p.wall.way != p.slope.way || !w.material.equals(s.material) || Math.signum(s.first) == Math.signum(w.first))) asWall++;
             if (s.first < 0) held++;
             else pierced++;
         }
@@ -312,9 +325,29 @@ public final class SlopeCheck {
         return true;
     }
 
-    private static BulletBaseMK4Entity shot(ServerLevel level, BulletConfig round, Vec3 from, Vec3 way, float damage) {
+    /** a bullet that keeps where it was taken away: on 1.21.1 NTM's tick goes on after that and moves it past the block it hit */
+    private static final class Shot extends BulletBaseMK4Entity {
+        private Vec3 gone;
+
+        Shot(ServerLevel level, BulletConfig round) {
+            super(level, round, 1F, 0F, 0F, 0F);
+        }
+
+        @Override
+        public void remove(RemovalReason reason) {
+            if (gone == null) gone = position();
+            super.remove(reason);
+        }
+
+        /** how far it got before it was stopped, or -1: it flies on */
+        double stopped(Vec3 from) {
+            return gone == null ? -1 : gone.distanceTo(from);
+        }
+    }
+
+    private static Shot shot(ServerLevel level, BulletConfig round, Vec3 from, Vec3 way, float damage) {
         BulletServer.forgetWear();
-        BulletBaseMK4Entity b = new BulletBaseMK4Entity(level, round, 1F, 0F, 0F, 0F);
+        Shot b = new Shot(level, round);
         b.setPos(from.x, from.y, from.z);
         b.setThrowableHeading(way.x, way.y, way.z, round.velocity, 0F);
         b.damage = damage;
@@ -323,12 +356,11 @@ public final class SlopeCheck {
 
     /** how far it got before it stopped, or -1: past the end */
     private static double fly(ServerLevel level, BulletConfig round, Vec3 from, Direction way, double length) {
-        BulletBaseMK4Entity b = shot(level, round, from, Vec3.atLowerCornerOf(vec(way)), 1F);
+        Shot b = shot(level, round, from, Vec3.atLowerCornerOf(vec(way)), 1F);
         for (int i = 0; i < 3 && !b.isRemoved(); i++) b.tick();
-        double got = b.position().distanceTo(from);
-        boolean stopped = b.isRemoved();
+        double got = b.stopped(from);
         b.discard();
-        return stopped && got < length ? got : -1;
+        return got < length ? got : -1;
     }
 
     /** a bullet at the point, going into the wall by a few degrees: 1 it bounced, 0 it did not, -1 something else is in its way */
@@ -337,7 +369,7 @@ public final class SlopeCheck {
         Vec3 from = at.subtract(way);
         BlockHitResult hit = PassableClip.clip(level, from, at.add(way.scale(.5)));
         if (hit.getType() == HitResult.Type.MISS || hit.getDirection() != into.getOpposite() || hit.getLocation().distanceTo(at) > 1e-3) return -1;
-        BulletBaseMK4Entity b = shot(level, round, from, way, 1F);
+        Shot b = shot(level, round, from, way, 1F);
         b.tick();
         int bounced = b.ricochets > 0 ? 1 : 0;
         b.discard();
