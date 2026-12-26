@@ -118,7 +118,7 @@ public final class ChemClouds extends ChemCloudsBase {
 
         @Override public boolean on() {
             // NTM's gas switch is core's (ChemCloudsBase)
-            return SmokeClouds.enabled();
+            return SmokeClouds.enabled(acup.gunfeel.gas.GasKind.PHOSGENE.smoke());
         }
 
         @Override public boolean feed(Object level, int id, double x, double y, double z, double dx, double dy, double dz, float scale) {
