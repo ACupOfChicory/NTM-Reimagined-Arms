@@ -657,7 +657,7 @@ public final class TurretCheck {
             if (type.name.endsWith("_multi")) lands(type.name + " opened", "arty", ammo, () -> shell(type, true));
         }
         for (HIMARSRocketType type : HIMARSRocketType.VALUES) lands("himars_" + type.name, "himars", "himars_" + type.name, () -> rocket(type));
-        // the last: nothing of the stand is left after it
-        lands("ammo_arty_nuke", "arty", null, () -> shell(ArtilleryShellType.NUKE, false));
+        // the last: nothing of the stand is left after it. Its wave hurts for it, a person once
+        lands("ammo_arty_nuke", "arty", "arty_nuke", () -> shell(ArtilleryShellType.NUKE, false));
     }
 }

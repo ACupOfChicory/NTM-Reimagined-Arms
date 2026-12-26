@@ -125,6 +125,7 @@ BALANCE class com/hbm/entity/effect/FireLingeringEntity
 BALANCE class com/hbm/entity/grenade/GrenadeBouncyGenericEntity
 BALANCE class com/hbm/entity/grenade/GrenadeUniversalEntity
 BALANCE class com/hbm/entity/logic/NukeExplosionMK3Entity
+BALANCE class com/hbm/entity/logic/NukeExplosionMK5Entity
 BALANCE class com/hbm/entity/projectile/BulletBaseMK4Entity
 BALANCE class com/hbm/entity/projectile/BulletBeamBaseEntity
 BALANCE class com/hbm/entity/projectile/ProjectileEntity

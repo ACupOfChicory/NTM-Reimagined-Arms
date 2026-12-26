@@ -64,8 +64,8 @@ class TurretNamesTest {
     }
 
     @Test
-    void theBombAndTheCrateAreNoShells() {
-        assertNull(TurretNames.siege("turret_arty", "ammo_arty_nuke"));
+    void theCrateIsNoShell() {
+        assertEquals("turret_arty.arty_nuke", TurretNames.siege("turret_arty", "ammo_arty_nuke"));
         assertNull(TurretNames.siege("turret_arty", "ammo_arty_cargo"));
         assertNull(TurretNames.siege("turret_other", "ammo_arty_he"));
         assertEquals("turret_arty.arty_mini_nuke", TurretNames.siege("turret_arty", "ammo_arty_mini_nuke_multi"));
