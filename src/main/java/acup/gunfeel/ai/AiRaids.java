@@ -52,8 +52,8 @@ public final class AiRaids {
     static final int WORLD = 48, PLAYER = 24;
     /** ticks between two looks at a player for the raids that come by themselves */
     static final int LOOK = 100;
-    /** mobs of a raid that is over leave where nobody sees them, or this far from everyone, blocks */
-    static final double LEAVE_FAR = 96;
+    /** mobs of a raid that is over leave where nobody sees them, or this far from everyone; past the near one, blocks, behind a back will do */
+    static final double LEAVE_FAR = 96, LEAVE_NEAR = 24;
 
     private static @Nullable MinecraftServer server;
     private static @Nullable RaidSave save;
@@ -318,7 +318,8 @@ public final class AiRaids {
             boolean seen = false;
             for (Iterator<ServerPlayer> it = l.players().iterator(); it.hasNext() && !seen;) {
                 ServerPlayer p = it.next();
-                seen = !p.isSpectator() && p.distanceToSqr(b.mob) < LEAVE_FAR * LEAVE_FAR && AiRaidPlace.sees(l, p, b.mob.getEyePosition(), false);
+                double d = p.distanceToSqr(b.mob);
+                seen = !p.isSpectator() && d < LEAVE_FAR * LEAVE_FAR && AiRaidPlace.sees(l, p, b.mob.getEyePosition(), d > LEAVE_NEAR * LEAVE_NEAR);
             }
             if (!seen) b.mob.discard();
         }
