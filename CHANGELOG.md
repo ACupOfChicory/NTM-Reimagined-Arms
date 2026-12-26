@@ -55,6 +55,9 @@
   lever and the latch of the Laser Pistol, the Pew Pew and the Morning Glory, holds the
   Comically Long Pistol's magazine, and draws the slide of the Target Pistol, after a dry
   shot too.
+- The left hand unfolds what used to unfold by itself as the gun is drawn: the bipod of the
+  anti-materiel rifles (Anti-Materiel Rifle, Subtlety, Penance) and the stock of the South
+  Star. Minecraft 26.2 and 1.21.1.
 - The right hand works the bolt of the South Star and of the anti-materiel rifles
   (Anti-Materiel Rifle, Subtlety, Penance) after every shot, also the last one and a dry
   one. Aimed with the South Star it stays at the trigger: the bolt comes back to the
