@@ -138,6 +138,7 @@ public final class GunFeelMod {
         DamageCap.register();
         HurtDoor.register(new HurtDoorReads());
         SuitShock.register();
+        SuitWear.register();
         BalanceLog.register();
         BalanceKit.register();
         HealFight.register();
