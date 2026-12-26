@@ -127,6 +127,7 @@ BALANCE class com/hbm/entity/grenade/GrenadeUniversalEntity
 BALANCE class com/hbm/entity/logic/NukeExplosionMK3Entity
 BALANCE class com/hbm/entity/projectile/BulletBaseMK4Entity
 BALANCE class com/hbm/entity/projectile/BulletBeamBaseEntity
+BALANCE class com/hbm/explosion/vanillant/ComposableExplosion
 BALANCE class com/hbm/extprop/LivingHazards
 BALANCE class com/hbm/extprop/PlayerState
 BALANCE class com/hbm/interfaces/TriggerResult
@@ -139,6 +140,7 @@ BALANCE class com/hbm/items/armor/ModInsertItem
 BALANCE class com/hbm/items/armor/ModPadsItem
 BALANCE class com/hbm/items/armor/ModShieldItem
 BALANCE class com/hbm/items/food/MedicalSyringeItem$Type
+BALANCE class com/hbm/items/tool/SwordAbilityItem
 BALANCE class com/hbm/items/weapon/sedna/BulletConfig
 BALANCE class com/hbm/items/weapon/sedna/GunBaseNTItem
 BALANCE class com/hbm/items/weapon/sedna/GunBaseNTItem$LambdaContext
@@ -220,6 +222,7 @@ BALANCE method com/hbm/items/armor/ModInsertItem modDamage (Lnet/minecraft/world
 BALANCE method com/hbm/items/armor/ModPadsItem modDamage (Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;FLnet/minecraft/world/item/ItemStack;)F
 BALANCE method com/hbm/items/food/MedicalSyringeItem$Type ordinal ()I
 BALANCE method com/hbm/items/food/MedicalSyringeItem$Type values ()[Lcom/hbm/items/food/MedicalSyringeItem$Type;
+BALANCE method com/hbm/items/tool/SwordAbilityItem canOperate (Lnet/minecraft/world/item/ItemStack;)Z
 BALANCE method com/hbm/items/weapon/sedna/BulletConfig ammoStack ()Lnet/minecraft/world/item/ItemStack;
 BALANCE method com/hbm/items/weapon/sedna/GunBaseNTItem getConfig (Lnet/minecraft/world/item/ItemStack;I)Lcom/hbm/items/weapon/sedna/GunConfig;
 BALANCE method com/hbm/items/weapon/sedna/GunBaseNTItem getConfigCount ()I
@@ -238,6 +241,7 @@ BALANCE method com/hbm/items/weapon/sedna/Receiver getReloadEndDuration (Lnet/mi
 BALANCE method com/hbm/items/weapon/sedna/Receiver getSplitProjectiles (Lnet/minecraft/world/item/ItemStack;)F
 BALANCE method com/hbm/items/weapon/sedna/mags/Magazine getCapacity (Lnet/minecraft/world/item/ItemStack;)I
 BALANCE method com/hbm/items/weapon/sedna/mags/Magazine getType (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/Container;)Ljava/lang/Object;
+BALANCE method com/hbm/lib/ModifiedDamageSource of (Lnet/minecraft/world/damagesource/DamageSource;ZDFF)Lcom/hbm/lib/ModifiedDamageSource;
 BULLETS class com/hbm/blockentity/door/BlastDoorBlockEntity
 BULLETS class com/hbm/blockentity/door/DoorBlockEntity
 BULLETS class com/hbm/blockentity/machine/CargoElevatorBlockEntity
