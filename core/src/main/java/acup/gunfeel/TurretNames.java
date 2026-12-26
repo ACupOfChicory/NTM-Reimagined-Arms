@@ -49,6 +49,15 @@ public final class TurretNames {
         return turret + "." + (round.endsWith(CLUSTER) ? round.substring(0, round.length() - CLUSTER.length()) : round);
     }
 
+    // a warhead that is the bomb's own matter, and a crate
+    private static final Set<String> NO_SHELLS = Set.of("arty_nuke", "arty_cargo");
+
+    /** the name of what goes off where a siege turret's shell {@code ammo} lands; null: none of the balance's */
+    public static String siege(String turret, String ammo) {
+        String name = shot(turret, ammo);
+        return name == null || NO_SHELLS.contains(name.substring(name.indexOf('.') + 1)) ? null : name;
+    }
+
     /** the round in the table: the turrets that burn, shock or fire one thing only have none, whatever fuel or upgrade is in */
     static String round(String turret, String ammo) {
         return ammo == null || ROUNDLESS.contains(plain(turret)) ? "-" : ammo;

@@ -544,6 +544,8 @@ neoForge {
             jvmArgument("-Xmx1200M")
             // -Pmelee: the blows between players in its place (MeleeCheck)
             if (providers.gradleProperty("melee").isPresent) systemProperty("ntmgunfeel.checkMelee", layout.buildDirectory.file("hurtscheck/melee.tsv").get().asFile.path)
+            // -Pturrets: NTM's turrets, what they do and what they stand (TurretCheck)
+            else if (providers.gradleProperty("turrets").isPresent) systemProperty("ntmgunfeel.checkTurrets", layout.buildDirectory.file("hurtscheck/turrets.tsv").get().asFile.path)
             else systemProperty("ntmgunfeel.checkHurts", layout.buildDirectory.file("hurtscheck/result.tsv").get().asFile.path)
             // the stand sets the balance's keys in its file (BalanceKeys.dev): for players they are fixed in the mod
             systemProperty("ntmgunfeel.balanceKeys", "true")

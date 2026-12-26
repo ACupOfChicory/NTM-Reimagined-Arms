@@ -64,6 +64,15 @@ class TurretNamesTest {
     }
 
     @Test
+    void theBombAndTheCrateAreNoShells() {
+        assertNull(TurretNames.siege("turret_arty", "ammo_arty_nuke"));
+        assertNull(TurretNames.siege("turret_arty", "ammo_arty_cargo"));
+        assertNull(TurretNames.siege("turret_other", "ammo_arty_he"));
+        assertEquals("turret_arty.arty_mini_nuke", TurretNames.siege("turret_arty", "ammo_arty_mini_nuke_multi"));
+        assertEquals("turret_himars.himars_single_tb", TurretNames.siege("turret_himars", "himars_single_tb"));
+    }
+
+    @Test
     void whatIsNotNtmsHasNoName() {
         assertNull(TurretNames.shot("turret_of_another_mod", "p9_fmj"));
         assertNull(TurretNames.shot(null, "p9_fmj"));

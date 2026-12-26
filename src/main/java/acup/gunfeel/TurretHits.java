@@ -5,6 +5,9 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import org.jspecify.annotations.Nullable;
 
+import com.hbm.entity.projectile.ArtilleryRocketEntity;
+import com.hbm.entity.projectile.ArtilleryShellEntity;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -116,6 +119,14 @@ public final class TurretHits {
         // NTM's own removal takes the cells and spills what is in it
         level.destroyBlock(pos, false, by);
         return true;
+    }
+
+    /** a siege turret's shell or rocket goes off: all it hurts is by its name and by a turret (HurtDoor) */
+    public static void lands(Object shell, Runnable impact) {
+        String name = !HurtDoorBase.on() ? null : shell instanceof ArtilleryShellEntity arty ? TurretNames.siege("turret_arty", arty.getShell().name)
+                : shell instanceof ArtilleryRocketEntity rocket ? TurretNames.siege("turret_himars", "himars_" + rocket.getRocket().name) : null;
+        if (name == null) impact.run();
+        else HurtDoorBase.during(new HurtDoorBase.Strike(HurtWhat.turret(name, true), true, 1, null, HurtFires.Behind.TURRET), impact);
     }
 
     static void register() {
