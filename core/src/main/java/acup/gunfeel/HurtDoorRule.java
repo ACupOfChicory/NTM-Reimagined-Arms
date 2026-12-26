@@ -223,7 +223,9 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
     // what burns or pricks without the game's tag of a fire
     private static final Set<String> FIRES = Set.of("hbm:flamethrower", "minecraft:cactus", "minecraft:sweet_berry_bush", "minecraft:freeze", "hbm:ice", "hbm:boil");
     private static final Set<String> BULLETS = Set.of("minecraft:arrow", "minecraft:mob_projectile", "minecraft:spit", "minecraft:thrown", "minecraft:trident",
-            "hbm:physical", "hbm:revolver_bullet", "hbm:shrapnel", "hbm:lethal_projectile", "hbm:emplacer");
+            "hbm:physical", "hbm:revolver_bullet", "hbm:shrapnel", "hbm:lethal_projectile", "hbm:emplacer",
+            // the RAD Beast's strike from afar: any other radiation is PAST the door
+            "hbm:radiation");
     // no armour is made against these: its middle
     private static final Set<String> INSIDE = Set.of("minecraft:magic", "minecraft:indirect_magic", "minecraft:wither", "minecraft:dragon_breath",
             "minecraft:sonic_boom", "minecraft:wither_skull", "hbm:taint", "hbm:euthanized", "hbm:acid", "hbm:acid_player", "hbm:mud_poisoning", "hbm:blackhole",
