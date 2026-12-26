@@ -4,7 +4,7 @@ import java.util.Set;
 
 /**
  * NTM's turrets by the names of the one balance's table. A turret is named by its block, {@code turret_sentry}, a shot of
- * it by the turret and NTM's name of the round, {@code turret_sentry.p9_ap}. Whether the table has a line for the round is
+ * it by the turret and NTM's name of the round, {@code turret_sentry.p9_ap}, {@code turret_arty.arty_he}. Whether the table has a line for the round is
  * the table's matter ({@link HurtNumbers#turret} takes the turret's nearest): a round is never nameless here, or its hit
  * would be nobody's.
  */
@@ -14,11 +14,16 @@ public final class TurretNames {
 
     private static final Set<String> KNOWN = Set.of("sentry", "friendly", "chekhov", "jeremy", "richard", "fritz", "howard", "tauon", "maxwell", "arty", "himars");
     private static final Set<String> ROUNDLESS = Set.of("fritz", "howard", "tauon", "maxwell");
-    private static final String BLOCK = "turret_", RUIN = "_damaged";
+    private static final String BLOCK = "turret_", RUIN = "_damaged", ITEM = "ammo_";
 
-    /** the table's name: a ruin's is its whole one's */
+    /** the block's name in the table, a ruin's its own */
+    static String block(String turret) {
+        return turret.startsWith(BLOCK) ? turret.substring(BLOCK.length()) : turret;
+    }
+
+    /** the name its shots have in the table: a ruin's is its whole one's */
     static String plain(String turret) {
-        String name = turret.startsWith(BLOCK) ? turret.substring(BLOCK.length()) : turret;
+        String name = block(turret);
         return name.endsWith(RUIN) ? name.substring(0, name.length() - RUIN.length()) : name;
     }
 
@@ -27,14 +32,14 @@ public final class TurretNames {
         return turret != null && KNOWN.contains(plain(turret));
     }
 
-    /** the one found broken in the world: no power needed, no block dropped */
-    static boolean ruin(String turret) {
-        return turret.endsWith(RUIN);
-    }
-
-    /** the shot's name; {@code ammo} null: a turret without rounds. null: no turret of NTM's */
+    /**
+     * The shot's name; {@code ammo}: the round's name or its item's ({@code ammo_arty_he}, the siege turrets' shells are
+     * named by it), null: a turret without rounds. null: no turret of NTM's.
+     */
     public static String shot(String turret, String ammo) {
-        return known(turret) ? turret + "." + (ammo == null || ammo.isEmpty() ? "-" : ammo) : null;
+        if (!known(turret)) return null;
+        if (ammo == null || ammo.isEmpty()) return turret + ".-";
+        return turret + "." + (ammo.startsWith(ITEM) ? ammo.substring(ITEM.length()) : ammo);
     }
 
     /** the round in the table: the turrets that burn, shock or fire one thing only have none, whatever fuel or upgrade is in */

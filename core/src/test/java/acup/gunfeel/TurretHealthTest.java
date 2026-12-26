@@ -39,7 +39,7 @@ class TurretHealthTest {
     @Test
     void aRuinStandsHalf() {
         for (String turret : new String[] {"turret_sentry", "turret_howard"})
-            assertEquals(TurretHealth.whole(N, turret) / 2, TurretHealth.whole(N, turret + "_damaged"), 1e-9, turret);
+            assertEquals(TurretHealth.whole(N, turret) / 2, TurretHealth.whole(N, turret + "_damaged"), 1e-3, turret);
     }
 
     @Test

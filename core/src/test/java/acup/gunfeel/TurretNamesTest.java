@@ -23,6 +23,7 @@ class TurretNamesTest {
             boolean shot = c[0].equals("turret");
             if (!shot && !c[0].equals("turrethp")) continue;
             assertTrue(TurretNames.known("turret_" + c[1]), line);
+            if (!shot) assertEquals(c[1], TurretNames.block("turret_" + c[1]), line);
             if (shot) assertEquals(c[2], TurretNames.round("turret_" + c[1], c[2]), line);
             lines++;
         }
@@ -32,7 +33,7 @@ class TurretNamesTest {
     @Test
     void theDoorNamesThemTheSame() {
         String[][] shots = {{"turret_sentry_damaged", "p9_fmj"}, {"turret_jeremy", "shell_w9"}, {"turret_fritz", "flame_diesel"}, {"turret_howard_damaged", null},
-                {"turret_tauon", "tau_uranium"}, {"turret_maxwell", null}, {"turret_richard", "rocket_he"}, {"turret_arty", "he"}};
+                {"turret_tauon", "tau_uranium"}, {"turret_maxwell", null}, {"turret_richard", "rocket_he"}, {"turret_arty", "arty_he"}};
         for (String[] s : shots) {
             HurtWhat what = HurtWhat.turret(TurretNames.shot(s[0], s[1]), false);
             assertEquals(TurretNames.plain(s[0]), what.name(), s[0]);
@@ -46,6 +47,19 @@ class TurretNamesTest {
         HurtWhat what = HurtWhat.turret(TurretNames.shot("turret_jeremy", "shell_w9"), true);
         assertNotNull(N.turret(what.name(), what.ammo(), null).blast());
         assertTrue(N.missing().stream().noneMatch(m -> m.contains("shell_w9")));
+    }
+
+    @Test
+    void theSiegeShellsAreNamedByTheirItems() {
+        String[][] shells = {{"turret_arty", "ammo_arty", "arty"}, {"turret_arty", "ammo_arty_he", "arty_he"}, {"turret_arty", "ammo_arty_mini_nuke", "arty_mini_nuke"},
+                {"turret_himars", "ammo_himars_standard_tb", "himars_standard_tb"}, {"turret_himars", "ammo_himars_single", "himars_single"}};
+        for (String[] s : shells) {
+            HurtWhat what = HurtWhat.turret(TurretNames.shot(s[0], s[1]), true);
+            assertEquals(s[2], what.ammo(), s[1]);
+            HurtNumbers.Shot shell = N.turret(what.name(), what.ammo(), null);
+            assertTrue(shell.blastShare(1) < 0.01, s[1] + " at the edge of its blast");
+            assertTrue(N.missing().stream().noneMatch(m -> m.contains(" with " + s[2])), s[1]);
+        }
     }
 
     @Test

@@ -44,20 +44,16 @@ public record TurretHealth(double whole, double lost, long hitAt) {
     /** the ticks without a hit before it can be mended: under fire one with a torch would hold it for ever */
     public static final int QUIET = 200;
 
-    /** a damaged one of NTM's ruins against its whole one */
-    private static final double RUIN = 0.5;
-
     public TurretHealth {
         if (!(whole > 0) || !(lost >= 0)) throw new IllegalArgumentException("a turret of " + whole + " that lost " + lost);
         lost = Math.min(lost, whole);
     }
 
-    /** What a sound {@code turret} stands (NTM's name of it), 0: the balance gives it no health. */
+    /** What a sound {@code turret} stands (NTM's name of it), 0: the balance gives it no health. A ruin has a line of its own. */
     public static double whole(HurtNumbers numbers, String turret) {
         if (!TurretNames.known(turret)) return 0;
-        double[] row = numbers.row("turrethp", TurretNames.plain(turret));
-        if (row == null || row.length == 0 || !(row[0] > 0)) return 0;
-        return TurretNames.ruin(turret) ? row[0] * RUIN : row[0];
+        double[] row = numbers.row("turrethp", TurretNames.block(turret));
+        return row == null || row.length == 0 || !(row[0] > 0) ? 0 : row[0];
     }
 
     public static TurretHealth sound(double whole) {
