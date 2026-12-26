@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Minecraft 1.21.1: NTM's MASS, which vanishes at the first hit, now gives its shooter the
+  hit marker of a kill.
 - Minecraft 1.21.1: the heads of the FBI agents and of other mobs with the mod's AI no longer
   fly off as they are shot. One mob hit was enough for all of its kind to lose the head till
   the game was restarted, and the part of the body a bullet hit was judged by that model.
