@@ -279,11 +279,12 @@ public final class SlopeCheck {
         b.discard();
         b = shot(level, round, from, d, STRONG);
         for (int i = 0; i < 3 && !b.isRemoved() && b.position().distanceTo(from) < length; i++) b.tick();
+        // downwards the ray ends right on the underside of the machine: that is an end too, as it is to the rules
         double got = b.stopped(from);
         b.discard();
         BulletServer.forgetWear();
         return new Strong(WorldLog.material(level, in), !PassableClip.paidOnce(in), out == null ? -1 : in.getLocation().distanceTo(out.getLocation()),
-                first, asWall, at, left, got < length ? got : -1, b.damage);
+                first, asWall, at, left, got < length + 1e-3 ? got : -1, b.damage);
     }
 
     private static void strong(ServerLevel level, String name, List<Pair> pairs, boolean pierce) throws InterruptedException, IOException {
