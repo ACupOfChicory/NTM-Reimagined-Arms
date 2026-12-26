@@ -351,7 +351,7 @@ class HurtRuleTest {
             assertEquals(0, shell.blastShare(1), 0.01, s);
         }
         assertEquals(List.of(), n.missing());
-        assertEquals(new HurtNumbers.Mob(400, 1, 1), n.mob("entity_balls_o_tron_seg"));
+        assertEquals(new HurtNumbers.Mob(105, 1, 1), n.mob("entity_balls_o_tron_seg"));
         // the charge: a unit of it every half a second, each an equal share of the whole. NTM's unit is 5, the gun's 25 is not in it
         Shot charge = n.shot("tau", "tau_uranium_charge", null), quick = n.shot("tau", "tau_uranium", null);
         assertEquals(13 * 5, charge.hit().ntm());
