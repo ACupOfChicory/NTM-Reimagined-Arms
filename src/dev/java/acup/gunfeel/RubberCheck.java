@@ -108,6 +108,7 @@ final class RubberCheck {
             return false;
         }
         now.each.accept(++since);
+        trace();
         if (since >= now.ticks) now = null;
         return false;
     }
@@ -180,6 +181,25 @@ final class RubberCheck {
         var b = TurretBlastCheck.bullet(null, RubberSlug.config(), eye, 180F, pitch);
         b.setThrower(shooter);
         level.addFreshEntity(b);
+        shot = b;
+        shotAt = at;
+        had = at.getHealth();
+        path.setLength(0);
+    }
+
+    private static com.hbm.entity.projectile.BulletBaseMK4Entity shot;
+    private static LivingEntity shotAt;
+    private static float had;
+    private static final StringBuilder path = new StringBuilder();
+
+    /** the last shot's way and what it did, to the log once it is gone */
+    private static void trace() {
+        if (shot == null) return;
+        path.append(String.format(Locale.ROOT, " (%.2f %.2f %.2f)", shot.getX(), shot.getY(), shot.getZ()));
+        if (!shot.isRemoved() && shot.tickCount < 40) return;
+        GunFeel.LOGGER.info("[rubber] shot at {} standing at {}: it lost {}, part {}, the way{}", shotAt.getType(), shotAt.position(), had - shotAt.getHealth(),
+                HeadDamage.last(shot, shotAt, shot.position()), path);
+        shot = null;
     }
 
     private static boolean slowed(LivingEntity e) {
