@@ -1,6 +1,8 @@
 package acup.gunfeel;
 
-import java.lang.reflect.Method;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -568,22 +570,24 @@ public final class MeleeCheck {
     }
 
     private static void fist(boolean light) {
-        try {
-            Method hit = ArmorPAMeleeBase.class.getDeclaredMethod("hitEntity", Player.class, LivingEntity.class, net.minecraft.world.entity.Entity.class, boolean.class);
-            hit.setAccessible(true);
-            hit.invoke(ArmorPAWeapons.melee(BY[0]), BY[0], BY[0], target, light);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
+        hidden(ArmorPAMeleeBase.class, "hitEntity", false, ArmorPAWeapons.melee(BY[0]), new Class<?>[]{Player.class, LivingEntity.class, net.minecraft.world.entity.Entity.class, boolean.class},
+                BY[0], BY[0], target, light);
     }
 
     private static void whip() {
+        hidden(GunAnimationActions.class, "pistolWhip", true, null, new Class<?>[]{ItemStack.class, GunBaseNTItem.LambdaContext.class},
+                BY[0].getMainHandItem(), new GunBaseNTItem.LambdaContext(null, BY[0], BY[0].getInventory(), 0));
+    }
+
+    /** calls NTM's private method. Not by reflection: that looks at every method of the class, and the client's have no types on a server */
+    private static void hidden(Class<?> owner, String name, boolean ofClass, Object on, Class<?>[] takes, Object... with) {
         try {
-            Method whip = GunAnimationActions.class.getDeclaredMethod("pistolWhip", ItemStack.class, GunBaseNTItem.LambdaContext.class);
-            whip.setAccessible(true);
-            whip.invoke(null, BY[0].getMainHandItem(), new GunBaseNTItem.LambdaContext(null, BY[0], BY[0].getInventory(), 0));
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
+            MethodHandles.Lookup in = MethodHandles.privateLookupIn(owner, MethodHandles.lookup());
+            MethodType type = MethodType.methodType(void.class, takes);
+            MethodHandle method = ofClass ? in.findStatic(owner, name, type) : in.findVirtual(owner, name, type).bindTo(on);
+            method.invokeWithArguments(with);
+        } catch (Throwable e) {
+            throw new IllegalStateException(owner.getSimpleName() + "." + name, e);
         }
     }
 
