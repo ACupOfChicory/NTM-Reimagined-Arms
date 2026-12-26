@@ -121,6 +121,11 @@ public record Trigger(String event, Map<String, List<String>> only) {
             }
             o.done(true);
         }
+        // (which quests are done is asked by their ids: of all of them at once there is no telling)
+        if (event.equals("quest") && only.isEmpty() && !sink.failed) {
+            sink.error(at, "expected { \"event\": \"quest\", \"quest\": \"<the quest's id>\" }");
+            return null;
+        }
         return new Trigger(event, java.util.Collections.unmodifiableMap(only));
     }
 }

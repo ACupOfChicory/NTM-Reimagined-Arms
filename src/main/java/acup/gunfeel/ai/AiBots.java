@@ -172,6 +172,9 @@ public final class AiBots {
         if (level.getGameTime() % 20 != 0) return;
         for (AiBot b : l.bots.values()) if (b.mob.isRemoved()) {
             claimGone(l, b.mob.getId());
+            // (not one whose chunk was unloaded: it comes back)
+            Entity.RemovalReason how = b.mob.getRemovalReason();
+            if (how != null && how.shouldDestroy()) AiRaids.gone(b, how == Entity.RemovalReason.KILLED);
             // its pool of DNS, FAU or euphemium
             acup.gunfeel.EuphImmunity.forget(b.mob);
         }

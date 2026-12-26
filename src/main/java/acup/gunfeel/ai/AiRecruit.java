@@ -121,6 +121,7 @@ public final class AiRecruit {
         AiBot before = AiBots.get(mob);
         if (before != null) {
             before.gunner.dropKeys();
+            AiRaids.gone(before, false);
             mindBack(before);
         }
         CompoundTag data = mob.getPersistentData();
@@ -210,6 +211,7 @@ public final class AiRecruit {
         AiBot bot = AiBots.get(mob);
         if (bot == null) return false;
         bot.gunner.dropKeys();
+        AiRaids.gone(bot, false);
         mindBack(bot);
         AiPose.remove(mob);
         mob.setPose(Pose.STANDING);

@@ -46,7 +46,10 @@ class RaidFieldsTest {
         assertFalse(r.at(new Did("kill", Map.of("entity", Set.of("#minecraft:raiders")))), "its other field too");
         assertFalse(r.at(new Did("kill", Map.of("entity", Set.of("minecraft:cow"), "faction", Set.of("mypack:rangers")))));
         // each event has its fields, any id will do where none is named
-        for (String e : Trigger.names()) if (!e.equals(Trigger.INTERVAL)) assertTrue(raid("\"on\": \"" + e + "\"").at(new Did(e, Map.of())), e);
+        for (String e : Trigger.names()) if (!e.equals(Trigger.INTERVAL) && !e.equals("quest")) assertTrue(raid("\"on\": \"" + e + "\"").at(new Did(e, Map.of())), e);
+        r = raid("\"on\": { \"event\": \"quest\", \"quest\": \"0A1B2C3D4E5F6071\" }");
+        assertTrue(r.at(new Did("quest", Map.of("quest", Set.of("0A1B2C3D4E5F6071")))));
+        assertEquals("error: bot_raid/x.json, on: expected { \"event\": \"quest\", \"quest\": \"<the quest's id>\" }", bad("\"on\": \"quest\""));
         r = raid("\"on\": { \"event\": \"raid_won\", \"raid\": \"first_wave\" }");
         assertTrue(r.at(new Did("raid_won", Map.of("raid", Set.of("mypack:first_wave")))));
     }

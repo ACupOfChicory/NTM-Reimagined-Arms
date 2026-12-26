@@ -15,6 +15,7 @@ import acup.gunfeel.GameRandom;
 import acup.gunfeel.ai.pack.PackFixture.Now;
 import acup.gunfeel.ai.pack.RaidRules.Asked;
 import acup.gunfeel.ai.pack.RaidRules.Room;
+import acup.gunfeel.ai.pack.RaidRules.Throw;
 
 // When a raid may come: its conditions, its cooldown, its limits, the server's room and its chance, each alone enough to
 // keep it away; what the world remembers of it over a save; and when it is over.
@@ -42,7 +43,7 @@ class RaidRulesTest {
     }
 
     private static boolean may(RaidBook b, Asked a) {
-        boolean may = RaidRules.may(PACK, RAID, b, a, PackFixture.random(1), true);
+        boolean may = RaidRules.may(PACK, RAID, b, a, PackFixture.random(1), Throw.DAILY);
         List<When.Line> out = new ArrayList<>();
         assertEquals(may, RaidRules.explain(PACK, RAID, b, a, out), "what is told says the same: " + out);
         assertEquals(may, out.stream().filter(l -> l.depth() == 0).allMatch(When.Line::ok));
@@ -68,7 +69,7 @@ class RaidRulesTest {
         assertFalse(may(new RaidBook(), asked(ANN, null, steel(), new Room(48, 24, 0, 21), now)), "the player has enough");
         // as shipped it is off
         BotPack off = PackFixture.pack(PackFixture.examples());
-        assertFalse(RaidRules.may(off, off.raids.get("example:steel_hunters"), new RaidBook(), asked(ANN, null, steel(), FREE, now), PackFixture.random(1), true));
+        assertFalse(RaidRules.may(off, off.raids.get("example:steel_hunters"), new RaidBook(), asked(ANN, null, steel(), FREE, now), PackFixture.random(1), Throw.DAILY));
     }
 
     @Test
@@ -107,15 +108,15 @@ class RaidRulesTest {
         GameRandom rng = PackFixture.random(3);
         int lucky = 0;
         for (int day = 0; day < 400; day++) {
-            boolean first = RaidRules.may(p, r, b, asked(ANN, null, new Now(), FREE, day * DAY), rng, true);
+            boolean first = RaidRules.may(p, r, b, asked(ANN, null, new Now(), FREE, day * DAY), rng, Throw.DAILY);
             // looked at every few seconds, the day keeps its throw
-            for (int i = 1; i < 5; i++) assertEquals(first, RaidRules.may(p, r, b, asked(ANN, null, new Now(), FREE, day * DAY + i * 100), rng, true));
+            for (int i = 1; i < 5; i++) assertEquals(first, RaidRules.may(p, r, b, asked(ANN, null, new Now(), FREE, day * DAY + i * 100), rng, Throw.DAILY));
             if (first) lucky++;
         }
         assertEquals(200, lucky, 40);
         // at an event it is thrown each time
         int came = 0;
-        for (int i = 0; i < 400; i++) if (RaidRules.may(p, r, b, asked(ANN, null, new Now(), FREE, 0), rng, false)) came++;
+        for (int i = 0; i < 400; i++) if (RaidRules.may(p, r, b, asked(ANN, null, new Now(), FREE, 0), rng, Throw.NOW)) came++;
         assertEquals(200, came, 40);
     }
 
@@ -126,7 +127,7 @@ class RaidRulesTest {
         b.ended(b.came(b.number(), RAID, ANN, "minecraft:overworld", 10, DAY, 4), RaidBook.Over.WON);
         b.ended(b.came(b.number(), RAID, ANN, "minecraft:overworld", 20, 2 * DAY, 4), RaidBook.Over.GONE);
         RaidBook.Active on = b.came(b.number(), RAID, BOB, "minecraft:the_nether", 30, 3 * DAY, 4);
-        b.fell(on.number);
+        b.fell(on.number, true);
         b.luck("example:fallout_siege", BOB, 3, false);
         b.send(new RaidBook.Due("example:fallout_siege", ANN, 900, 2100, true));
         assertTrue(b.changed());
@@ -149,6 +150,11 @@ class RaidRulesTest {
         assertEquals(List.of(), c.due(899));
         assertEquals(1, c.due(900).size());
         assertEquals(List.of(), c.due(900));
+        // one that found no place is tried again for a minute
+        RaidBook.Due d = new RaidBook.Due(id, ANN, 100, 0, true);
+        int tries = 0;
+        for (RaidBook.Due n = d; n != null; n = n.again(n.at())) tries++;
+        assertEquals(1 + RaidBook.Due.TRIES / RaidBook.Due.AGAIN, tries);
         assertEquals(0, RaidBook.read("{ broken").active().size());
     }
 
@@ -157,9 +163,9 @@ class RaidRulesTest {
         RaidBook b = new RaidBook();
         RaidBook.Active a = b.came(b.number(), RAID, ANN, "minecraft:overworld", 1000, 0, 2);
         assertNull(b.over(a, 1100, 60));
-        b.fell(a.number);
+        b.fell(a.number, true);
         assertNull(b.over(a, 1200, 60));
-        b.fell(a.number);
+        b.fell(a.number, true);
         assertEquals(RaidBook.Over.WON, b.over(a, 1300, Double.NaN));
         a = b.came(b.number(), RAID, ANN, "minecraft:overworld", 1000, 0, 2);
         assertEquals(RaidBook.Over.TIME, b.over(a, 1000 + 20 * 1200, 5));
@@ -170,6 +176,10 @@ class RaidRulesTest {
         assertNull(b.over(a, 2600, 500));
         assertNull(b.over(a, 2600 + RaidBook.AWAY - 1, 500));
         assertEquals(RaidBook.Over.GONE, b.over(a, 2600 + RaidBook.AWAY, 500));
+        // taken away by a command, not beaten
+        b.fell(a.number, false);
+        b.fell(a.number, false);
+        assertEquals(RaidBook.Over.GONE, b.over(a, 2600, 5));
     }
 
     @Test
@@ -184,6 +194,9 @@ class RaidRulesTest {
             patrols += g.size() - 2;
         }
         assertEquals(500, patrols, 60);
+        // every chance failed: a raid of nobody is none
+        BotPack few = PackFixture.with("bot_raid", "x", "{ \"groups\": [ { \"group\": \"example:night_patrol\", \"chance\": 0 } ] }");
+        assertEquals(1, RaidRules.roll(few, few.raids.get("mypack:x"), rng).size());
         assertEquals(4, RaidRules.most(PACK, RAID));
     }
 

@@ -27,6 +27,8 @@ public final class BotPack {
     public final Map<String, BotGroup> groups;
     public final Map<String, BotRaid> raids;
     public final List<PackProblem> problems;
+    /** whether any raid is enabled: without one nothing is looked at */
+    public final boolean live;
 
     private BotPack(Map<String, BotTier> tiers, Map<String, BotFaction> factions, Map<String, BotGroup> groups, Map<String, BotRaid> raids,
             List<PackProblem> problems) {
@@ -35,6 +37,7 @@ public final class BotPack {
         this.groups = groups;
         this.raids = raids;
         this.problems = problems;
+        this.live = raids.values().stream().anyMatch(BotRaid::enabled);
     }
 
     /** the one in force; none read yet: {@link #EMPTY} */

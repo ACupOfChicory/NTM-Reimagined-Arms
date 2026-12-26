@@ -32,6 +32,11 @@ public final class RaidRules {
         }
     }
 
+    /** when a raid's chance is thrown: once a day (looked at from time to time), now (something happened), or it was already */
+    public enum Throw {
+        DAILY, NOW, DONE
+    }
+
     private RaidRules() {
     }
 
@@ -51,16 +56,14 @@ public final class RaidRules {
         return Math.max(1, Math.min(most(pack, r), Math.min(room.world, room.player)));
     }
 
-    /**
-     * Whether it may come now by all but a place to come in at. timed: looked at from time to time, so its chance is
-     * thrown once a day; else something happened, and it is thrown now.
-     */
-    public static boolean may(BotPack pack, BotRaid r, RaidBook book, Asked a, GameRandom rng, boolean timed) {
+    /** whether it may come now by all but a place to come in at */
+    public static boolean may(BotPack pack, BotRaid r, RaidBook book, Asked a, GameRandom rng, Throw when) {
         if (!r.enabled() || a.out != null || book.count(r.id()) >= r.limit().alive() || !cooled(r, book, a) || a.room.left() < wants(pack, r, a.room)) return false;
         // a day already thrown away: nothing more to ask of it
+        boolean timed = when == Throw.DAILY;
         Boolean luck = timed && r.chance() < 1 ? book.luck(r.id(), a.player, a.day()) : null;
         if (Boolean.FALSE.equals(luck) || !r.when().test(a.facts)) return false;
-        if (r.chance() >= 1 || Boolean.TRUE.equals(luck)) return true;
+        if (r.chance() >= 1 || when == Throw.DONE || Boolean.TRUE.equals(luck)) return true;
         boolean lucky = rng.nextDouble() < r.chance();
         if (timed) book.luck(r.id(), a.player, a.day(), lucky);
         return lucky;
@@ -101,7 +104,7 @@ public final class RaidRules {
         return ok;
     }
 
-    /** its groups for one coming: each as many times over as rolled, those whose chance fails left out */
+    /** its groups for one coming: each as many times over as rolled, those whose chance fails left out (all of them: the first comes) */
     public static List<BotGroup> roll(BotPack pack, BotRaid r, GameRandom rng) {
         List<BotGroup> out = new ArrayList<>();
         for (BotRaid.Part p : r.groups()) {
@@ -110,6 +113,7 @@ public final class RaidRules {
             int times = p.times().roll(rng);
             for (int i = 0; i < times; i++) out.add(g);
         }
+        if (out.isEmpty()) out.add(pack.groups.get(r.groups().get(0).group()));
         return out;
     }
 }

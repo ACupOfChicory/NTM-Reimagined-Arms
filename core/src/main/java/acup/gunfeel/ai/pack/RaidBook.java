@@ -34,7 +34,7 @@ public final class RaidBook {
         public final long start, end;
         public final double distance;
         public final int total;
-        int left;
+        int left, killed;
         long away;
 
         Active(int number, String raid, String player, String dimension, long start, long end, double distance, int total) {
@@ -53,8 +53,20 @@ public final class RaidBook {
         }
     }
 
-    /** a raid sent for: by another's end (after a while), or by an event that found no place for it (tried again till a tick) */
+    /**
+     * A raid sent for: by another's end (after a while), by an event.
+     *
+     * @param till 0: not tried yet; else it found no place to come in at (or its player was dead) and is tried again till then
+     */
     public record Due(String raid, String player, long at, long till, boolean check) {
+        /** ticks between two tries, and how long it is tried */
+        static final int AGAIN = 100, TRIES = 1200;
+
+        /** the same tried again a little later; null: it was tried long enough */
+        public @Nullable Due again(long tick) {
+            long last = till == 0 ? tick + TRIES : till;
+            return tick + AGAIN > last ? null : new Due(raid, player, tick + AGAIN, last, check);
+        }
     }
 
     /** how a raid ended */
@@ -174,17 +186,19 @@ public final class RaidBook {
         return a;
     }
 
-    /** one of a raid's is down or let go; over with the last of them */
-    public void fell(int number) {
+    /** one of a raid's is no more: down, or (not killed) let go or taken away by a command */
+    public void fell(int number, boolean killed) {
         Active a = active(number);
         if (a == null || a.left == 0) return;
         a.left--;
+        if (killed) a.killed++;
         changed = true;
     }
 
     /** whether it is over now, and how; near: how far its nearest mob is from the player (NaN: none is loaded, or the player is not there) */
     public @Nullable Over over(Active a, long tick, double near) {
-        if (a.left <= 0) return Over.WON;
+        // (taken away to the last by a command: nobody's victory)
+        if (a.left <= 0) return a.killed > 0 ? Over.WON : Over.GONE;
         if (tick >= a.end) return Over.TIME;
         if (near <= a.distance) {
             a.away = 0;
@@ -267,6 +281,7 @@ public final class RaidBook {
             x.addProperty("distance", a.distance);
             x.addProperty("total", a.total);
             x.addProperty("left", a.left);
+            x.addProperty("killed", a.killed);
             on.add(x);
         }
         o.add("active", on);
@@ -307,6 +322,7 @@ public final class RaidBook {
                 Active a = new Active(x.get("number").getAsInt(), x.get("raid").getAsString(), x.get("player").getAsString(), x.get("dimension").getAsString(),
                         x.get("start").getAsLong(), x.get("end").getAsLong(), x.get("distance").getAsDouble(), x.get("total").getAsInt());
                 a.left = x.get("left").getAsInt();
+                a.killed = x.get("killed").getAsInt();
                 b.active.add(a);
             }
             for (JsonElement e : o.getAsJsonArray("due")) {
