@@ -1,0 +1,7 @@
+{
+  "name": "Undead Army",
+  "relations": {
+    "players": "hostile"
+  },
+  "default_relation": "neutral"
+}

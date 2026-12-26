@@ -1,0 +1,9 @@
+{
+  "danger": 1,
+  "skill": "recruit",
+  "weapons": [
+    { "item": "hbm:gun_g3", "weight": 1 }
+  ],
+  "magazines": 3,
+  "grenades": 0
+}

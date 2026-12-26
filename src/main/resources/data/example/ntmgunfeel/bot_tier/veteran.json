@@ -1,0 +1,12 @@
+{
+  "danger": 3,
+  "skill": "veteran",
+  "weapons": [
+    { "item": "hbm:gun_g3", "weight": 3 },
+    { "item": "hbm:gun_stg77", "weight": 1 }
+  ],
+  "armor": "steel",
+  "magazines": 5,
+  "grenades": 2,
+  "health_multiplier": 1.5
+}

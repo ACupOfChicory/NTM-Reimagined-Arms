@@ -88,7 +88,10 @@ final class AiBotsBase {
             if (!e.player() && e.alive()) addTarget(l, e);
         }
         java.util.Arrays.fill(TAGGED, 0, n, null);
-        for (AiBotBase b : l.bots.values()) if (b.body.alive() && b.body.team() != null && !hasTarget(l, b.body)) addTarget(l, b.body);
+        // (a side may fight the AI mobs of no team and no side too: BotPack)
+        boolean sides = false;
+        for (AiBotBase b : l.bots.values()) sides |= b.side != null;
+        for (AiBotBase b : l.bots.values()) if (b.body.alive() && (sides || b.body.team() != null) && !hasTarget(l, b.body)) addTarget(l, b.body);
     }
 
     private static void addTarget(PerLevelBase<?> l, Body b) {
@@ -127,6 +130,7 @@ final class AiBotsBase {
             double r2 = r * r;
             for (B b : l.bots.values()) {
                 rest.strip(b);
+                AiTeamsBase.forgive(b, tick);
                 boolean near = awake;
                 double bx = b.body.x(), bz = b.body.z();
                 for (int i = 0; i < np && !near; i++) {
@@ -316,14 +320,14 @@ final class AiBotsBase {
         lines.begin(fromX, fromY, fromZ, fromX + ux * s, fromY + uy * s, fromZ + uz * s);
         double tan = Math.tan(Math.toRadians(coneDegrees));
         // its bullets' speed: one of its own is kept clear where it will be when the bullet gets there (leadLine)
-        AiBotBase sb = leadLine ? of(level, shooter) : null;
-        AiGunnerBase lead = sb != null ? sb.gunner() : null;
+        AiBotBase sb = of(level, shooter);
+        AiGunnerBase lead = leadLine && sb != null ? sb.gunner() : null;
         for (AiBotBase b : l.bots.values()) {
             Body m = b.body;
             if (m == shooter || m.removed() || !m.alive() || !AiTeamsBase.own(shooter, m)) continue;
             if (lines.crosses(m, ux, uy, uz, len, tan, wideLine, leadLine, lead) || wideLine && beside(m, fromX, fromY, fromZ, lookX, lookZ)) return true;
         }
-        if (shooter.team() != null) {
+        if (shooter.team() != null || sb != null && sb.side != null) {
             int n = lines.players(level, PLAYERS);
             Body[] ps = PLAYERS[0];
             boolean hit = false;
@@ -664,7 +668,10 @@ final class AiBotsBase {
      */
     public static boolean hurt(AiBotBase b, @Nullable Body from, boolean direct, boolean sourceAt, double sx, double sy, double sz, float amount) {
         Body mob = b.body;
-        if (from != null && from.living() && from != mob && AiTeamsBase.own(mob, from)) return true;
+        if (from != null && from.living() && from != mob && AiTeamsBase.own(mob, from)) {
+            if (amount > 0) AiTeamsBase.wronged(b, from, Worlds.of(mob.level()).gameTime());
+            if (AiTeamsBase.own(mob, from)) return true;
+        }
         long tick = Worlds.of(mob.level()).gameTime();
         // hurt by someone or something that went off, not by fire or a fall
         if (from != null || direct || sourceAt) b.confidence.hurt(amount / Math.max(1F, mob.maxHealth()), tick);
@@ -731,7 +738,9 @@ final class AiBotsBase {
             double dx = m.x() - victim.x(), dy = m.y() - victim.y(), dz = m.z() - victim.z();
             double d2 = dx * dx + dy * dy + dz * dz;
             if (d2 > r2) continue;
-            boolean own = AiTeamsBase.own(m, victim);
+            boolean own = AiTeamsBase.mate(m, victim);
+            // one its side is only neutral to: no loss and no gain
+            if (!own && AiTeamsBase.own(m, victim)) continue;
             b.confidence.add(own ? -AiConfidence.FRIEND_DOWN : AiConfidence.FOE_DOWN, tick);
             if (own && d2 < best) {
                 best = d2;
@@ -811,7 +820,7 @@ final class AiBotsBase {
         if (by == null || by == victim || !by.alive() || !AiTeamsBase.enemy(victim, by)) return;
         for (AiBotBase b : l.bots.values()) {
             Body m = b.body;
-            if (m == victim || m == by || !m.alive() || !AiTeamsBase.own(m, victim) || !AiTeamsBase.enemy(m, by)) continue;
+            if (m == victim || m == by || !m.alive() || !AiTeamsBase.mate(m, victim) || !AiTeamsBase.enemy(m, by)) continue;
             double d = distanceTo(m, victim);
             if (d > MATE_SEEN || d > MATE_HEARD && !control.sees(m, victim)) continue;
             double sigma = Math.max(2, 0.15 * distanceTo(m, by));

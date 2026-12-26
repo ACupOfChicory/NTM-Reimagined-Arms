@@ -379,6 +379,10 @@ CORE field com/hbm/entity/projectile/BulletBeamBaseEntity damage F
 CORE field com/hbm/extprop/LivingHazards balefire I
 CORE field com/hbm/extprop/LivingHazards fire I
 CORE field com/hbm/extprop/PlayerState shield F
+CORE field com/hbm/handler/pollution/PollutionType FALLOUT Lcom/hbm/handler/pollution/PollutionType;
+CORE field com/hbm/handler/pollution/PollutionType HEAVYMETAL Lcom/hbm/handler/pollution/PollutionType;
+CORE field com/hbm/handler/pollution/PollutionType POISON Lcom/hbm/handler/pollution/PollutionType;
+CORE field com/hbm/handler/pollution/PollutionType SOOT Lcom/hbm/handler/pollution/PollutionType;
 CORE field com/hbm/hazard/Exposure GAS_BLISTERING Lcom/hbm/hazard/Exposure;
 CORE field com/hbm/hazard/Exposure GAS_LUNG Lcom/hbm/hazard/Exposure;
 CORE field com/hbm/inventory/material/Materials DURA_STEEL Lcom/hbm/inventory/material/Material;
@@ -530,6 +534,8 @@ CORE method com/hbm/handler/ArmorUtil damageGasMaskFilter (Lnet/minecraft/world/
 CORE method com/hbm/handler/ArmorUtil getGasMaskFilter (Lnet/minecraft/world/item/ItemInstance;)Lnet/minecraft/world/item/ItemStack;
 CORE method com/hbm/handler/EquipmentProtections isMask (Lnet/minecraft/world/item/ItemInstance;)Z
 CORE method com/hbm/handler/HazmatRegistry getResistance (Lnet/minecraft/world/entity/LivingEntity;)F
+CORE method com/hbm/handler/pollution/PollutionHandler read (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lcom/hbm/handler/pollution/PollutionType;)F
+CORE method com/hbm/handler/radiation/RadiationSystemNT getRadForCoord (Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)D
 CORE method com/hbm/handler/resistance/DamageCategory name ()Ljava/lang/String;
 CORE method com/hbm/handler/resistance/DamageCategory of (Lnet/minecraft/world/damagesource/DamageSource;)Lcom/hbm/handler/resistance/DamageCategory;
 CORE method com/hbm/inventory/material/Material addAutoShapes ([Lcom/hbm/inventory/material/MaterialShape;)Lcom/hbm/inventory/material/Material;
@@ -582,6 +588,7 @@ CORE method com/hbm/render/anim/AnimationSequence sample (ID[D)[D
 CORE method com/hbm/render/anim/BusAnimation getDuration ()I
 CORE method com/hbm/render/item/weapon/sedna/WeaponItemRenderer get (Lnet/minecraft/world/item/ItemStack;)Lcom/hbm/render/item/weapon/sedna/WeaponItemRenderer;
 CORE method com/hbm/util/ArmorRegistry hasProtection (Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/EquipmentSlot;Lcom/hbm/hazard/Exposure;)Z
+CORE method com/hbm/util/ContaminationUtil getRads (Lnet/minecraft/world/entity/Entity;)D
 CORE method com/hbm/util/GameTime now ()J
 DUPLEX class com/hbm/entity/projectile/BulletBaseMK4Entity
 DUPLEX class com/hbm/items/weapon/sedna/BulletConfig

@@ -671,6 +671,14 @@ neoForge {
             // -PaiLegs=<file>: the fighters' moves, tick by tick, for the legs' replay (AiLegsLog, BotLegsReplayTest)
             providers.gradleProperty("aiLegs").orNull?.let { systemProperty("ntmgunfeel.checkAiLegs", it) }
         }
+        // a modpack author's bots: groups, sides, raids (AiPackCheck): ./gradlew runCheckPack -PnoAssets
+        register("checkPack") {
+            server()
+            gameDirectory = root.resolve("run-pack")
+            programArgument("--nogui")
+            jvmArgument("-Xmx1600M")
+            systemProperty("ntmgunfeel.checkAiPack", layout.buildDirectory.file("packcheck/result.txt").get().asFile.path)
+        }
         // the mob AI's server stand (acup.gunfeel.ai.bench.AiBench): MSPT of an arena with no player, empty and with
         // mobs, phase by phase. ./gradlew runBenchAi -PnoAssets [-PbenchAi=<tsv>] [-PbenchAiLithium] [-PbenchAiSim=<n>]
         // [-PbenchAiPhases=empty,fbi100] [-PbenchAiRounds=<n>] [-PserverPort=<25661..25670>]; the run's folder below
@@ -846,6 +854,21 @@ tasks.matching { it.name in checkRuns }.configureEach {
         // the dump and the settings check make no world: only the port is set, the rest of the file left as the server wrote it
         else properties.writeText((if (properties.exists()) properties.readLines().filter { !it.startsWith("server-port=") && !it.startsWith("max-tick-time=") } else emptyList())
             .joinToString("") { it + "\n" } + "server-port=$port\nmax-tick-time=-1\n")
+    }
+}
+
+// The bots' files (AiPackCheck): a fresh flat world wide enough for a raid to come from afar, the last run's files gone
+tasks.matching { it.name == "runCheckPack" }.configureEach {
+    val dir = root.resolve("run-pack")
+    val port = providers.gradleProperty("serverPort").orNull?.takeIf { it.isNotBlank() } ?: "25651"
+    doFirst {
+        dir.resolve("world").deleteRecursively()
+        dir.resolve("config/ntmgunfeel").deleteRecursively()
+        dir.mkdirs()
+        dir.resolve("eula.txt").writeText("eula=true\n")
+        dir.resolve("server.properties").writeText("level-type=minecraft\\:flat\ngenerate-structures=false\nview-distance=8\nsimulation-distance=8\n" +
+            "spawn-protection=0\nonline-mode=false\nspawn-monsters=false\nspawn-animals=false\nmax-players=2\nenable-command-block=true\n" +
+            "server-port=$port\nmax-tick-time=-1\npause-when-empty-seconds=0\n")
     }
 }
 

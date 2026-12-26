@@ -11,6 +11,15 @@
   together with the mod. NTM 1.1.0 needs NeoForge 26.2.0.90 and CrankShaft 1.7.2 or newer,
   and newer Sodium, Iris and Sophisticated mods if you have them: the README lists the
   versions. With another NTM the mod warns, and what does not fit is turned off.
+- Modpack authors can make their own bots with JSON files, in a data pack or in
+  `config/ntmgunfeel/pack`: any mob of a person's size (zombies, skeletons, piglins, other
+  mods' mobs) in groups, with tiers of gear and skill, factions that fight or help each
+  other, and raids that come to a player under the conditions you choose: armour, time,
+  place, radiation, advancements, FTB Quests, scores, functions and more. Mobs that come
+  by themselves can join a group as they appear: an example, switched off, gives the mod's
+  AI to the agents of NTM's FBI raid. Commands start a raid, tell why one does not come
+  and turn mobs into bots and back. Nothing changes until such files are added. How to:
+  `docs/modpack-bots.md`. Minecraft 26.2 and 1.21.1.
 - Laser and tau beams, Tesla arcs, the flare gun's glow and the muzzle flashes of others in
   front of smoke are no longer dimmed by the smoke behind them. Minecraft 26.2 and 1.21.1.
 - The glowing cubes now take the place of NTM's own fire only. A mob, an arrow or an item

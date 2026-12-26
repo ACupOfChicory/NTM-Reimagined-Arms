@@ -1,0 +1,21 @@
+{
+  "_comment": "Two groups in one raid: the same zombies are recruits in one and veterans in the other.",
+  "enabled": false,
+  "groups": [
+    { "group": "example:zombie_guard", "times": 2 },
+    { "group": "example:night_patrol", "chance": 0.5 }
+  ],
+  "when": {
+    "day": { "min": 20 },
+    "radiation": { "min": 200 },
+    "any_of": [
+      { "thundering": true },
+      { "time": "night" }
+    ]
+  },
+  "chance": 0.25,
+  "cooldown": { "days": 7, "per": "world" },
+  "spawn": { "distance": { "min": 64, "max": 96 }, "hidden": true },
+  "limit": { "alive": 1, "bots": 24 },
+  "end": { "after_minutes": 30 }
+}
