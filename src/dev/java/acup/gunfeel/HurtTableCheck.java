@@ -87,8 +87,10 @@ public final class HurtTableCheck {
                 setup();
                 plan();
                 SuitCheck.plan(STEPS);
+                TipCheck.plan(STEPS);
                 WearCheck.plan(STEPS, file);
                 BlastCheck.plan(STEPS);
+                NameCheck.plan(STEPS);
             } catch (Throwable t) {
                 crashed(file, t);
             }
@@ -100,7 +102,7 @@ public final class HurtTableCheck {
                     }
                     StandSprint.stop(level.getServer());
                     keys(Map.of());
-                    int fails = SuitCheck.write(file) + BlastCheck.write(file);
+                    int fails = SuitCheck.write(file) + TipCheck.write(file) + BlastCheck.write(file) + NameCheck.write(file);
                     BulletCheck.finish(file, LINES, fails == 0 ? 0 : 1);
                 } catch (Throwable t) {
                     crashed(file, t);
@@ -114,7 +116,9 @@ public final class HurtTableCheck {
         try {
             // what the sets' part has told before it
             SuitCheck.write(file);
+            TipCheck.write(file);
             BlastCheck.write(file);
+            NameCheck.write(file);
         } catch (java.io.IOException e) {
             LINES.add("    the sets' lines are lost: " + e);
         }
@@ -311,7 +315,7 @@ public final class HurtTableCheck {
     record Gun(String name, Supplier<Item> gun, Supplier<BulletConfig> round) {
     }
 
-    private static final List<Gun> GUNS = List.of(
+    static final List<Gun> GUNS = List.of(
             new Gun("g3.r556_ap", ModItems.GUN_G3::get, () -> XFactory556mm.r556_ap),
             new Gun("greasegun.p9_fmj", ModItems.GUN_GREASEGUN::get, () -> XFactory9mm.p9_fmj),
             new Gun("spas12.g12", ModItems.GUN_SPAS12::get, () -> XFactory12ga.g12),
@@ -456,11 +460,12 @@ public final class HurtTableCheck {
         rest(25);
     }
 
+    /** one round of it in the gunner's hand, ready; {@code made}: what is done to the gun first */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    /** one round of it in the gunner's hand, ready */
-    static ItemStack loaded(Gun g) {
+    static ItemStack loaded(Gun g, java.util.function.Consumer<ItemStack> made) {
         BulletConfig round = g.round().get();
         ItemStack stack = new ItemStack(g.gun().get());
+        made.accept(stack);
         GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
         for (int i = 0; i < gun.getConfigCount(); i++) {
             for (var receiver : NtmApi.receivers(gun.getConfig(stack, i), stack)) {
@@ -478,9 +483,19 @@ public final class HurtTableCheck {
         return stack;
     }
 
+    static ItemStack loaded(Gun g) {
+        return loaded(g, stack -> {
+        });
+    }
+
     static void shoot(Gun g) {
+        shoot(g, stack -> {
+        });
+    }
+
+    static void shoot(Gun g, java.util.function.Consumer<ItemStack> made) {
         BulletConfig round = g.round().get();
-        ItemStack stack = loaded(g);
+        ItemStack stack = loaded(g, made);
         GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
         var inv = new net.minecraft.world.SimpleContainer(1);
         if (round.ammoItem != null) inv.setItem(0, new ItemStack(round.ammoItem.get(), 64));

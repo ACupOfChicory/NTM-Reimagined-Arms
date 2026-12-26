@@ -235,6 +235,95 @@ final class BlastCheck {
                 new GunBaseNTItem.LambdaContext(((GunBaseNTItem) stack.getItem()).getConfig(stack, 0), gunner, gunner.getInventory(), 0));
     }
 
+    private static final HurtTableCheck.Gun LASER = new HurtTableCheck.Gun("missile_launcher_laser.redstone", ModItems.GUN_MISSILE_LAUNCHER_LASER::get, () -> XFactoryRocket.laser);
+    private static final HurtTableCheck.Gun FATMAN = new HurtTableCheck.Gun("fatman.nuke_high", ModItems.GUN_FATMAN::get, () -> com.hbm.items.weapon.sedna.factory.XFactoryCatapult.nuke_high);
+    private static final HurtTableCheck.Gun FOLLY = new HurtTableCheck.Gun("folly.secret_folly_nuke", ModItems.GUN_FOLLY::get, () -> com.hbm.items.weapon.sedna.factory.XFactoryFolly.folly_nuke);
+
+    private static final HurtTableCheck.Gun TOTS = new HurtTableCheck.Gun("fatman.nuke_tots", ModItems.GUN_FATMAN::get, () -> com.hbm.items.weapon.sedna.factory.XFactoryCatapult.nuke_tots);
+    private static final HurtTableCheck.Gun HIVE = new HurtTableCheck.Gun("fatman.nuke_hive", ModItems.GUN_FATMAN::get, () -> com.hbm.items.weapon.sedna.factory.XFactoryCatapult.nuke_hive);
+
+    // every pellet of it goes off
+    private static final HurtTableCheck.Gun TENS = new HurtTableCheck.Gun("double_barrel.g10_explosive", ModItems.GUN_DOUBLE_BARREL::get, () -> com.hbm.items.weapon.sedna.factory.XFactory10ga.g10_explosive);
+
+    private static final HurtTableCheck.Gun FOUR_BARRELS = new HurtTableCheck.Gun("liberator.g12_explosive", ModItems.GUN_LIBERATOR::get, () -> com.hbm.items.weapon.sedna.factory.XFactory12ga.g12_explosive);
+
+    /**
+     * a grenade of the GL-54 bursts in the target's chest, as one that has struck them does: all its fragments meet them
+     * and take the round's line, no more
+     */
+    private static void fragments(acup.gunfeel.gl54.frag.FragSpec spec, String worn, boolean on) {
+        String name = "a GL-54's " + spec.kind().key + " in the chest at " + worn;
+        steps.add(() -> {
+            begin(HurtTableCheck.kit(worn));
+            var level = HurtTableCheck.level;
+            var target = HurtTableCheck.target;
+            var gunner = HurtTableCheck.gunner;
+            var type = acup.gunfeel.gl54.Gl54Ammo.type(spec.kind().key);
+            var grenade = new com.hbm.entity.projectile.BulletBaseMK4Entity(level, gunner, type, 45F, 0F, target.getX(), target.getY() + 1.2, target.getZ() - 1.3, 0, 0, 1);
+            BalanceFinal.fired(grenade, gunner, acup.gunfeel.gl54.Gl54Items.GUN.get(), type);
+            acup.gunfeel.gl54.frag.FragBurst.burst(spec, level, gunner, grenade, target.position().add(0, 1.2, 0), new net.minecraft.world.phys.Vec3(0, 0, 1), 54L);
+            var n = HurtNumbers.get();
+            double line = HurtRule.hurt(n, n.shot("gl54", "gl54_grenade_" + spec.kind().key, null).blast(), 1, n.set(worn.equals("bare") ? null : worn, null), on, false, false, 0);
+            double sum = LOSSES.stream().filter(l -> l.what() != null && l.what().name().equals("gl54") && l.by() == By.PLAYER).mapToDouble(HurtDoorBase.Loss::health).sum();
+            check(name + ": its line and no more", sum <= line + 0.01 && sum > line * 0.9, "lost " + sum + " of " + line + ", " + told().substring(0, Math.min(200, told().length())));
+            tidy();
+        });
+        rest(25);
+    }
+
+    /** the B92 with {@code charges} is let go at the target */
+    private static void b92(int charges) {
+        ItemStack stack = new ItemStack(ModItems.GUN_B92.get());
+        com.hbm.items.weapon.GunB92Item.setPower(stack, charges);
+        var gunner = HurtTableCheck.gunner;
+        gunner.setItemSlot(EquipmentSlot.MAINHAND, stack);
+        stack.getItem().releaseUsing(stack, HurtTableCheck.level, gunner, stack.getUseDuration(gunner) - 20);
+    }
+
+    /** one with all its charges is cocked once more by {@code holder} */
+    private static void overload(net.minecraft.world.entity.LivingEntity holder) {
+        ItemStack stack = new ItemStack(ModItems.GUN_B92.get());
+        com.hbm.items.weapon.GunB92Item.setPower(stack, com.hbm.items.weapon.GunB92Item.MAX_POWER);
+        com.hbm.items.weapon.GunB92Item.setAnimation(stack, com.hbm.items.weapon.GunB92Item.RELOAD_FRAME);
+        stack.getItem().inventoryTick(stack, HurtTableCheck.level, holder, EquipmentSlot.MAINHAND);
+    }
+
+    /** {@code g} is fired from seven blocks: the laser and the shot at the target's body, a shell at the floor a block before it (a Folly's flies through whoever is too near) */
+    private static void afar(HurtTableCheck.Gun g) {
+        var target = HurtTableCheck.target;
+        target.snapTo(target.getX(), target.getY(), target.getZ() + 5, 180F, 0F);
+        ItemStack stack = HurtTableCheck.loaded(g);
+        var gunner = HurtTableCheck.gunner;
+        gunner.setXRot((float) Math.toDegrees(g == LASER || g == TENS || g == FOUR_BARRELS ? Math.atan2(gunner.getEyeHeight() - 1.1, 7) : Math.atan2(gunner.getEyeHeight(), 6)));
+        if (g == FOLLY) {
+            // it fires for a player who has aimed it for five seconds
+            GunBaseNTItem.setIsAiming(stack, true);
+            GunBaseNTItem.setLastAnim(stack, 0, com.hbm.render.anim.AnimationEnums.GunAnimation.SPINUP);
+            GunBaseNTItem.setAnimTimer(stack, 0, 100);
+        }
+        var round = g.round().get();
+        var inv = new net.minecraft.world.SimpleContainer(1);
+        if (round.ammoItem != null) inv.setItem(0, new ItemStack(round.ammoItem.get(), 64));
+        var gun = (GunBaseNTItem) stack.getItem();
+        gun.handleKeybind(gunner, inv, stack, com.hbm.handler.KeybindType.GUN_PRIMARY, true);
+        gun.handleKeybind(gunner, inv, stack, com.hbm.handler.KeybindType.GUN_PRIMARY, false);
+    }
+
+    /** a round whose blast NTM leaves to a wave or a beam: told by the gun and the round, of the player's, under the cap */
+    private static void rounds() {
+        for (var g : List.of(LASER, TENS, FOUR_BARRELS, TOTS, HIVE, FATMAN, FOLLY)) for (String worn : List.of("bare", "t51", "hev")) {
+            String gun = g.name().substring(0, g.name().indexOf('.')), round = g.name().substring(gun.length() + 1);
+            goes(HurtTableCheck.kit(worn), g.name() + " at " + worn, gun, By.PLAYER, Double.NaN, 15, () -> afar(g));
+            steps.add(() -> check(g.name() + " at " + worn + ": its round", !LOSSES.isEmpty() && LOSSES.stream().allMatch(l -> l.what() != null && round.equals(l.what().ammo())),
+                    LOSSES.isEmpty() ? "" : String.valueOf(LOSSES.getFirst().what())));
+            if (worn.equals("bare")) steps.add(() -> {
+                var line = HurtNumbers.get().shot(gun, round, null);
+                double one = line.blast().hp() / line.blasts();
+                check(g.name() + ": one of its " + line.blasts() + " blasts takes no more than its part, " + one, LOSSES.stream().filter(l -> l.what() != null && l.what().blast()).allMatch(l -> l.health() <= one + 0.01), told());
+            });
+        }
+    }
+
     /** {@code part} of a shot of {@code round} by the table, on the DNS suit */
     private static double tauAtDns(String round, double part) {
         var n = HurtNumbers.get();
@@ -270,6 +359,97 @@ final class BlastCheck {
         rest(10);
         steps.add(BlastCheck::tidy);
         rest(25);
+    }
+
+    // ---------------------------------------------------------------- the crabs' discharge
+
+    private static final Map<String, float[]> ZAPS = new java.util.LinkedHashMap<>();
+
+    /**
+     * A crab stands by a player of 20 HP for a second and a tick, nobody else near: NTM shares the discharge among all who
+     * are, the crab too, and takes it from the player's own health. Remembered: the first discharge's HP and the whole second's.
+     */
+    private static void crab(String mode, HurtTableCheck.Kit kit, boolean taint) {
+        var crab = new net.minecraft.world.entity.Mob[1];
+        String key = mode + (taint ? " a Taint Crab" : " a Tesla Crab") + " at " + kit.name();
+        var target = HurtTableCheck.target;
+        steps.add(() -> {
+            target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(20);
+            begin(kit);
+            target.setHealth(20F);
+            // away from the stand's shooter: its share would be taken off the player's
+            crab[0] = taint ? mob(com.hbm.entity.ModEntities.TAINT_CRAB::get, -8) : mob(com.hbm.entity.ModEntities.TESLA_CRAB::get, -2);
+            crab[0].setNoAi(true);
+            crab[0].setNoGravity(true);
+            HurtTableCheck.level.addFreshEntity(crab[0]);
+            ZAPS.put(key, new float[2]);
+        });
+        for (int i = 0; i <= 20; i++) {
+            boolean first = i == 0;
+            steps.add(() -> {
+                // nothing ticks a player without a client: the pause between two hurts passes here
+                if (!first && target.invulnerableTime > 0) target.invulnerableTime--;
+                crab[0].tick();
+                float[] zap = ZAPS.get(key);
+                zap[1] = 20F - target.getHealth();
+                if (first) zap[0] = zap[1];
+            });
+        }
+        steps.add(() -> {
+            crab[0].discard();
+            target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(100);
+            tidy();
+        });
+        rest(25);
+    }
+
+    /**
+     * What a UFO's end three blocks away and a touch of MASS take, off a player of 20 HP and off one of 1024: the first is
+     * what a player lives through, the second shows NTM's whole damage and whether it asks for the target's health
+     */
+    private static void ends(String mode, HurtTableCheck.Kit kit, boolean ufo, int health) {
+        var target = HurtTableCheck.target;
+        steps.add(() -> {
+            target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(health);
+            begin(kit);
+            target.setHealth(health);
+            if (ufo) ufo();
+            else mass();
+        });
+        rest(4);
+        steps.add(() -> {
+            float lost = health - target.getHealth();
+            ZAPS.put(mode + (ufo ? " a UFO shot down" : " a touch of MASS") + " at " + kit.name() + ", " + health + " HP", new float[]{lost, lost});
+            target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(100);
+            tidy();
+        });
+        rest(25);
+    }
+
+    // NTM's discharge passes by iron, T-51b and HEV (its faraday_armor); diamond and DNS are not of those
+    private static void mobsBeside(String mode) {
+        var diamond = new HurtTableCheck.Kit("diamond", () -> net.minecraft.world.item.Items.DIAMOND_HELMET, () -> net.minecraft.world.item.Items.DIAMOND_CHESTPLATE,
+                () -> net.minecraft.world.item.Items.DIAMOND_LEGGINGS, () -> net.minecraft.world.item.Items.DIAMOND_BOOTS, 0F, 0F, false);
+        for (boolean taint : new boolean[]{false, true}) {
+            for (String worn : List.of("bare", "iron", "t51", "hev", "dns")) crab(mode, HurtTableCheck.kit(worn), taint);
+            crab(mode, diamond, taint);
+        }
+        for (boolean ufo : new boolean[]{false, true}) for (int health : new int[]{20, 1024}) {
+            for (String worn : List.of("bare", "iron", "t51", "hev", "dns")) ends(mode, HurtTableCheck.kit(worn), ufo, health);
+            ends(mode, diamond, ufo, health);
+        }
+    }
+
+    /** a mob without a line of its own hurts nobody more than NTM has it */
+    private static void noStronger() {
+        ZAPS.forEach((key, ours) -> {
+            if (!key.startsWith("arms")) return;
+            String name = key.substring(4).trim();
+            float[] ntm = ZAPS.get("ntm " + name);
+            check(name + ": no stronger than NTM's", ours[0] <= ntm[0] + 0.05 && ours[1] <= ntm[1] + 0.05,
+                    String.format(Locale.ROOT, "the first %.2f, NTM's %.2f; in all %.2f, NTM's %.2f", ours[0], ntm[0], ours[1], ntm[1]));
+        });
+        check("NTM's crabs do hurt a bare player", ZAPS.get("ntm a Tesla Crab at bare")[0] > 0 && ZAPS.get("ntm a Taint Crab at bare")[0] > 0, "");
     }
 
     // ---------------------------------------------------------------- the fires
@@ -367,6 +547,18 @@ final class BlastCheck {
             goes(HurtTableCheck.kit(worn), "a charged one that breaks nothing at " + worn, "entity_mob_nuclear_creeper", By.MOB, Double.NaN, 4, () -> creeper(true, false));
             goes(HurtTableCheck.kit(worn), "a charged Nuclear Creeper at " + worn, "entity_mob_nuclear_creeper", By.MOB, Double.NaN, 15, () -> creeper(true, true));
         }
+        for (var spec : List.of(acup.gunfeel.gl54.frag.FragSpec.AIRBURST, acup.gunfeel.gl54.frag.FragSpec.AP, acup.gunfeel.gl54.frag.FragSpec.INCENDIARY)) {
+            fragments(spec, "bare", false);
+            fragments(spec, "t51", true);
+        }
+        mobsBeside("arms");
+        rounds();
+        for (String worn : List.of("bare", "t51", "hev")) {
+            goes(HurtTableCheck.kit(worn), "a B92 at " + worn, "b92", By.PLAYER, Double.NaN, 15, () -> b92(1));
+            goes(HurtTableCheck.kit(worn), "ten charges of a B92 at " + worn, "b92", By.PLAYER, Double.NaN, 15, () -> b92(10));
+            goes(HurtTableCheck.kit(worn), "another's B92 cocked too often at " + worn, "b92_overload", By.PLAYER, Double.NaN, 15, () -> overload(HurtTableCheck.gunner));
+            goes(HurtTableCheck.kit(worn), "one's own B92 cocked too often at " + worn, "b92_overload", By.SELF, Double.NaN, 15, () -> overload(HurtTableCheck.target));
+        }
         goes(bare, "grenade_schrab", "grenade_schrab", By.PLAYER, once("grenade_schrab"), 30,
                 () -> grenade(EnumGrenadeShell.NUKE, EnumGrenadeFilling.SCHRAB, null, gunner));
 
@@ -391,6 +583,33 @@ final class BlastCheck {
             });
             rest(25);
         }
+        mobsBeside("ntm");
+        for (boolean overload : new boolean[]{false, true}) {
+            steps.add(() -> {
+                begin(bare);
+                if (overload) overload(HurtTableCheck.gunner);
+                else b92(1);
+            });
+            rest(15);
+            steps.add(() -> {
+                check("ntm: a B92" + (overload ? " cocked too often" : "") + " hurts past the cap and nothing is told", LOSSES.isEmpty() && lost() > 17.05, "lost " + lost() + ", " + told());
+                tidy();
+            });
+            rest(25);
+        }
+        for (var g : List.of(FATMAN, FOLLY)) {
+            steps.add(() -> {
+                begin(bare);
+                afar(g);
+            });
+            rest(15);
+            steps.add(() -> {
+                check("ntm: " + g.name() + " hurts past the cap and nothing is told", LOSSES.isEmpty() && lost() > 17.05, "lost " + lost() + ", " + told());
+                tidy();
+            });
+            rest(25);
+        }
+        steps.add(BlastCheck::noStronger);
         pauses(bare, "ntm: ", false);
     }
 }

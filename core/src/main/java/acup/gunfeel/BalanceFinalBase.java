@@ -437,7 +437,8 @@ public class BalanceFinalBase {
         // hitAs's own, but a table failing leaves the share (hitAs would give the whole damage: two bullets of a full SP)
         try {
             String gun = reads.gunName(gunItem);
-            String id = gun + "." + reads.ammoName(as);
+            // the one balance's table has a line for the round itself, its strength and its bite
+            String id = gun + "." + reads.ammoName(HurtDoorBase.on() ? from : as);
             if (enabled.getAsBoolean() && gun != null && (HurtDoorBase.on() || state().pairs().containsKey(id))) {
                 PAIR.put(projectile, id);
                 SHARE.put(projectile, share);
@@ -469,7 +470,8 @@ public class BalanceFinalBase {
         String gun = reads.gunName(gunItem);
         if (gun == null || ammo == null) return;
         String id = gun + "." + reads.ammoName(ammo);
-        if (!state().pairs().containsKey(id) && !id.endsWith("." + CHARGED)) {
+        // the one balance has a line for each round, or takes the nearest: the round loaded may be the other barrel's
+        if (!HurtDoorBase.on() && !state().pairs().containsKey(id) && !id.endsWith("." + CHARGED)) {
             String loaded = reads.loadedAmmo(shooter, gunItem);
             if (loaded != null && state().pairs().containsKey(gun + "." + loaded)) id = gun + "." + loaded;
         }

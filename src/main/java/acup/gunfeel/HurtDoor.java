@@ -285,6 +285,11 @@ public final class HurtDoor extends HurtDoorBase {
         goesOff(HurtWhat.grenade(filling, sleeve), by, blast);
     }
 
+    /** {@code item} of {@code by}'s goes off by itself, no gun and no grenade; {@code by} may be the one it hurts */
+    public static void goesOff(String item, net.minecraft.world.entity.@Nullable Entity by, Runnable blast) {
+        goesOff(HurtWhat.once(item), by, blast);
+    }
+
     /** a grenade's sleeve lets its fragments out */
     public static void sleeve(net.minecraft.world.entity.@Nullable Entity by, Runnable fragments) {
         goesOff(HurtWhat.once(HurtWhat.SLEEVE), by, fragments);
@@ -302,13 +307,43 @@ public final class HurtDoor extends HurtDoorBase {
         if (e.getLevel().isClientSide() || !on()) return;
         var thing = e.getEntity();
         if (thing instanceof com.hbm.entity.effect.FireLingeringEntity) HurtFires.puddle(thing, behindNow());
-        if (strikeNow() == null) return;
         //? if >=26 {
         boolean wave = thing instanceof com.hbm.entity.logic.NukeExplosionMK3Entity || thing instanceof com.hbm.entity.logic.NukeExplosionMK5Entity;
         //?} else {
         /*boolean wave = false;
         *///?}
+        if (strikeNow() == null) {
+            // the shell of a Fat Man or a Folly has no hurt of its own, only the wave it leaves
+            Strike round = wave ? roundNow() : null;
+            if (round != null) during(round, () -> letOut(thing, true));
+            return;
+        }
         if (wave || thing instanceof com.hbm.entity.projectile.BulletBaseMK4Entity || thing instanceof net.minecraft.world.entity.projectile.Projectile) letOut(thing, wave);
+    }
+
+    /** the blast of the gun's round whose impact is being dealt, or null: none is, a turret's, or of no gun known */
+    private static @Nullable Strike roundNow() {
+        Object bullet = ExplosiveDamageBase.bulletNow();
+        if (bullet == null || BalanceFinalBase.turretsNow(bullet)) return null;
+        String pair = BalanceFinalBase.pairOf(bullet);
+        if (pair == null) return null;
+        Body shooter = CapPort.BULLETS.shooter(bullet);
+        return new Strike(HurtWhat.shot(pair, true, shooter != null && !shooter.player()), true, 1, null, behind(bullet));
+    }
+
+    // the beam whose impact is being dealt: a bullet's is ExplosiveDamageBase's
+    private static final ThreadLocal<Object> BEAM = new ThreadLocal<>();
+
+    /** {@code beam} strikes something, all it sets off there is its own: the blast NTM makes of it names the shooter alone */
+    public static void beamStrikes(Object beam, Runnable impact) {
+        Object was = BEAM.get();
+        BEAM.set(beam);
+        try {
+            impact.run();
+        } finally {
+            if (was == null) BEAM.remove();
+            else BEAM.set(was);
+        }
     }
 
     /** a DamageSource as the way and the finder ask it */
@@ -335,7 +370,8 @@ public final class HurtDoor extends HurtDoorBase {
         }
 
         @Override public @Nullable String shot() {
-            return BalanceFinalBase.firedAs(source, BalanceFinalBase.ShotsPort.READS);
+            String pair = BalanceFinalBase.firedAs(source, BalanceFinalBase.ShotsPort.READS);
+            return pair == null && BalanceFinalBase.ShotsPort.READS.vnt() ? BalanceFinalBase.pairOf(BEAM.get()) : pair;
         }
 
         @Override public @Nullable String grenade() {
@@ -371,6 +407,11 @@ public final class HurtDoor extends HurtDoorBase {
         @Override public @Nullable Body strikerBody() {
             Body by = CapPort.BULLETS.shooter(source.getEntity());
             if (by == null) by = CapPort.BULLETS.shooter(source.getDirectEntity());
+            if (by == null && source.getEntity() == null && source.getDirectEntity() == null) {
+                // a round's wave hurts long after its impact
+                Strike strike = strikeNow();
+                if (strike != null && strike.behind() != null && strike.what() != null && strike.what().of() == HurtWhat.Of.SHOT) return strike.behind().body();
+            }
             // the nuclear .50's blast, as a mine's, names nobody, but it is of the bullet going off
             Object bullet = by == null && source.getEntity() == null && source.getDirectEntity() == null ? ExplosiveDamageBase.bulletNow() : null;
             return bullet != null && blast() ? CapPort.BULLETS.shooter(bullet) : by;

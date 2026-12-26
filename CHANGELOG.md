@@ -632,6 +632,15 @@
   water effects and the numbers behind the server's switches are fixed in the mod.
 - ⚠ Breaks compatibility: `/gunfeel botrungait` and `/gunfeel botstrafe` count until the game
   ends, and `smokeQuality` is gone: smoke goes by the one quality setting.
+- Minecraft 26.2: while the mod's one balance is on, tooltips speak of health instead of
+  NTM's damage and thresholds. A gun tells what a shot takes off a bare player and off you
+  in what you wear now, its role and the distance it is whole to. The Shredder's beam hurts
+  nobody it strikes, its drops of plasma do: they are told one by one, with the beam's flash
+  beside a block. A blade tells the same of a whole blow, the pause a heavy hammer needs
+  before the next one, its stun and the health it gives back. Armour tells how many times
+  weaker it makes each kind of damage, its strong and weak side and how much health you can
+  still lose before it is spent. Medicines tell the pause they share. With NTM's balance the
+  tooltips are as they were.
 
 ## X2775
 

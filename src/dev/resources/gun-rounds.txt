@@ -1,0 +1,34 @@
+# A gun's round whose shot, hurt or tooltip does not go by its own line of the balance's table, and why it may (NameCheck, in
+# runCheckHurts). A line that is true no more fails there.
+# gun.round	what is seen	why
+debug.debug	two rounds of one name	NTM's testing gun, never held in play
+debug.debug	no line in the table	NTM's testing gun, never held in play
+heavy_revolver_lilmac.secret_m44_equestrian	no line in the table	it calls something down from the sky and hurts nobody by itself
+heavy_revolver_lilmac.secret_m44_equestrian	hurt nobody	it calls something down from the sky and hurts nobody by itself
+heavy_revolver_lilmac.secret_m44_equestrian	told as harmless	it calls something down from the sky and hurts nobody by itself
+heavy_revolver_protege.secret_m44_equestrian	no line in the table	it calls something down from the sky and hurts nobody by itself
+heavy_revolver_protege.secret_m44_equestrian	hurt nobody	it calls something down from the sky and hurts nobody by itself
+heavy_revolver_protege.secret_m44_equestrian	told as harmless	it calls something down from the sky and hurts nobody by itself
+maresleg_broken.secret_g12_equestrian	no line in the table	it calls something down from the sky and hurts nobody by itself
+maresleg_broken.secret_g12_equestrian	hurt nobody	it calls something down from the sky and hurts nobody by itself
+maresleg_broken.secret_g12_equestrian	told as harmless	it calls something down from the sky and hurts nobody by itself
+autoshotgun_sexy.secret_g12_equestrian	no line in the table	it calls something down from the sky and hurts nobody by itself
+autoshotgun_sexy.secret_g12_equestrian	hurt nobody	it calls something down from the sky and hurts nobody by itself
+autoshotgun_sexy.secret_g12_equestrian	told as harmless	it calls something down from the sky and hurts nobody by itself
+amat_subtlety.secret_bmg50_equestrian	no line in the table	it calls something down from the sky and hurts nobody by itself
+amat_subtlety.secret_bmg50_equestrian	hurt nobody	it calls something down from the sky and hurts nobody by itself
+amat_subtlety.secret_bmg50_equestrian	told as harmless	it calls something down from the sky and hurts nobody by itself
+fireext.fireext	no line in the table	it puts fire out
+fireext.fireext	hurt nobody	it puts fire out
+fireext.fireext	told as nothing	it puts fire out
+fireext.fireext_foam	no line in the table	it puts fire out
+fireext.fireext_foam	hurt nobody	it puts fire out
+fireext.fireext_foam	told as nothing	it puts fire out
+fireext.fireext_sand	no line in the table	it puts fire out
+fireext.fireext_sand	hurt nobody	it puts fire out
+fireext.fireext_sand	told as nothing	it puts fire out
+jet_bomb.nuke_standard	no gun takes it	a jetpack's gun of NTM for 1.7.10, not in this version
+jet_hmg.bmg50_ap	no gun takes it	a jetpack's gun of NTM for 1.7.10, not in this version
+jet_laser.capacitor	no gun takes it	a jetpack's gun of NTM for 1.7.10, not in this version
+jet_lmg.r556_ap	no gun takes it	a jetpack's gun of NTM for 1.7.10, not in this version
+jet_rocket.rocket_he	no gun takes it	a jetpack's gun of NTM for 1.7.10, not in this version

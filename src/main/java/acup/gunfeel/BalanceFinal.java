@@ -309,6 +309,8 @@ public final class BalanceFinal extends BalanceFinalBase {
         }
         // the Tau Cannon's charged shot is made of the same uranium: the door asks the table for a line of its own
         if (HurtDoorBase.on() && HurtDoorBase.isCharged(ammo)) return CHARGED;
+        // no item is its ammo: by its number in NTM's list it would have another name in each version of NTM
+        if (HurtDoorBase.on() && ammo != null && ammo == com.hbm.items.weapon.sedna.factory.XFactoryAccelerator.ni4ni_arc) return "ni4ni_arc";
         return BalanceGuns.ammoName(ammo);
     }
     private static String loadedAmmo0(LivingEntity shooter, net.minecraft.world.item.Item gunItem) {
@@ -316,8 +318,14 @@ public final class BalanceFinal extends BalanceFinalBase {
         if (!(stack.getItem() instanceof com.hbm.items.weapon.sedna.GunBaseNTItem gun)) return null;
         try {
             for (int c = 0; c < gun.getConfigCount(); c++)
-                for (var rec : NtmApi.receivers(gun.getConfig(stack, c), stack))
+                for (var rec : NtmApi.receivers(gun.getConfig(stack, c), stack)) {
+                    // a belt asked without an inventory says the first round it takes, whatever it has just fed
+                    if (HurtDoorBase.on() && rec.getMagazine(stack) instanceof com.hbm.items.weapon.sedna.mags.MagazineBelt belt) {
+                        var fed = com.hbm.items.weapon.sedna.BulletConfig.configs.get(com.hbm.items.weapon.sedna.mags.MagazineBelt.getMagType(stack));
+                        if (belt.acceptedBullets.contains(fed)) return BalanceGuns.ammoName(fed);
+                    }
                     if (rec.getMagazine(stack).getType(stack, null) instanceof com.hbm.items.weapon.sedna.BulletConfig b) return BalanceGuns.ammoName(b);
+                }
         } catch (RuntimeException e) {
             return null;
         }
