@@ -460,7 +460,7 @@ public final class HurtTableCheck {
     /** one round of it in the gunner's hand, ready */
     static ItemStack loaded(Gun g) {
         BulletConfig round = g.round().get();
-        ItemStack stack = new ItemStack(g.gun().get());
+        ItemStack stack = StandNtm.bound(new ItemStack(g.gun().get()));
         GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
         for (int i = 0; i < gun.getConfigCount(); i++) {
             for (var receiver : NtmApi.receivers(gun.getConfig(stack, i), stack)) {
