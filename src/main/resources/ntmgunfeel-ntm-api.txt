@@ -407,6 +407,7 @@ CORE field com/hbm/items/weapon/sedna/BulletConfig armorThresholdNegation F
 CORE field com/hbm/items/weapon/sedna/BulletConfig casing Lcom/hbm/particle/casing/Casing;
 CORE field com/hbm/items/weapon/sedna/BulletConfig corrupted Z
 CORE field com/hbm/items/weapon/sedna/BulletConfig dmgClass Lnet/minecraft/resources/ResourceKey;
+CORE field com/hbm/items/weapon/sedna/BulletConfig doesPenetrate Z
 CORE field com/hbm/items/weapon/sedna/BulletConfig expires I
 CORE field com/hbm/items/weapon/sedna/BulletConfig gravity D
 CORE field com/hbm/items/weapon/sedna/BulletConfig onImpact Ljava/util/function/BiConsumer;
@@ -498,6 +499,7 @@ CORE method com/hbm/entity/projectile/BulletBaseMK4Entity getY ()D
 CORE method com/hbm/entity/projectile/BulletBaseMK4Entity getZ ()D
 CORE method com/hbm/entity/projectile/BulletBaseMK4Entity isAlive ()Z
 CORE method com/hbm/entity/projectile/BulletBaseMK4Entity isRemoved ()Z
+CORE method com/hbm/entity/projectile/BulletBaseMK4Entity isSpectral ()Z
 CORE method com/hbm/entity/projectile/BulletBaseMK4Entity level ()Lnet/minecraft/world/level/Level;
 CORE method com/hbm/entity/projectile/BulletBaseMK4Entity position ()Lnet/minecraft/world/phys/Vec3;
 CORE method com/hbm/entity/projectile/BulletBaseMK4Entity setDeltaMovement (DDD)V
@@ -856,6 +858,7 @@ GPU_FLASHES class com/hbm/client/render/GunItemRenderer$Shot
 GPU_FLASHES class com/hbm/client/render/flywheel/GunItemVisual
 GPU_FLASHES class com/hbm/render/item/weapon/sedna/MuzzleFlash
 GPU_FLASHES class com/hbm/render/loader/UnitQuad
+GPU_FLASHES class com/hbm/render/loader/UnitQuad$Visitor
 GPU_FLASHES field com/hbm/render/item/weapon/sedna/WeaponItemRenderer FLASH_LIGHT I
 GPU_FLASHES method com/hbm/client/render/GunItemRenderer$BakedMuzzle kind ()Lcom/hbm/render/item/weapon/sedna/MuzzleFlash;
 GPU_FLASHES method com/hbm/render/item/weapon/sedna/MuzzleFlash depth ()Z

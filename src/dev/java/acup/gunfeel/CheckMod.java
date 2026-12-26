@@ -18,6 +18,7 @@ public final class CheckMod {
         DamageCapCheck.registerIfAsked();
         BalanceCheck.registerIfAsked();
         SchemeCheck.registerIfAsked();
+        GuardShotsCheck.registerIfAsked();
         MechanismCheck.registerIfAsked();
         WaterCheck.registerIfAsked();
         ExplosiveCheck.registerIfAsked();

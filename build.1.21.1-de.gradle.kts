@@ -496,6 +496,8 @@ neoForge {
             providers.gradleProperty("bagStand").orNull?.let { systemProperty("ntmgunfeel.bagStand", it) }
             // -PheldKeysStand: the aim key held on the way back to a gun (HeldKeysStand)
             if (providers.gradleProperty("heldKeysStand").isPresent) systemProperty("ntmgunfeel.heldKeysStand", "true")
+            // -PhonestStand=<file>: an honest client's hits over a slow connection, refused or not (HonestStand)
+            providers.gradleProperty("honestStand").orNull?.let { systemProperty("ntmgunfeel.honestStand", it) }
         }
         // bullets at the sloping faces of NTM's machines (SlopeCheck), as 26.2's runCheckSlope. Its folder takes eula.txt and
         // server.properties from who starts it

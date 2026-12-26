@@ -8,6 +8,9 @@
   fragment holes. No step gives an advantage: smoke hides the same at every step, so
   `smokeQuality = off` is gone and is read as the `minimal` step. It changes in game, at
   once: `/gunfeel quality <step>`. Minecraft 26.2 and 1.21.1.
+- Minecraft 1.21.1: the radial menu's text no longer flashes as the menu opens and closes.
+- Minecraft 1.21.1: the crumbs a bullet knocks out of a block take the picture of the block at
+  that very place, as on 26.2: a block that wears another one's look used to give its own.
 - Minecraft 1.21.1: the heads of the FBI agents and of other mobs with the mod's AI no longer
   fly off as they are shot. One mob hit was enough for all of its kind to lose the head till
   the game was restarted, and the part of the body a bullet hit was judged by that model.
@@ -37,6 +40,7 @@
 - A gun whose ammo was chosen in the ammo wheel can be reloaded when empty after an NTM
   update that adds or moves ammo: the game crashed if the kept choice had come to mean
   something that is no ammo. A choice the gun does not take now counts as none.
+- Fixed: 26.2: the guns of others no longer flash under water, as yours does not.
 - A mob in a whole set of armour takes from NTM's turrets just what it takes without the
   mod: its armour used to stop some five sixths of a cannon shell. Bullets, beams,
   blasts, fire and artillery alike; players are hurt by the balance's tables as before.
@@ -177,6 +181,28 @@
   Atlas, the Comically Long Pistol, the Laser Pistol, the Pew Pew and the Morning
   Glory, and on the last three the hands no longer slip along the gun in a reload
   or an inspection.
+- Anti-cheat: servers check the hits players' clients report, on by default
+  (`anticheat = false` turns it off): a hit counts only at a point of
+  the way the server's own bullet flew, not beside it or behind a wall, and a
+  bullet that does not go through mobs hits one. The mob or player hit must have
+  been there when the shooter could see it, up to a second back for a slow
+  connection. A refused hit does not take the shot away: the server decides it.
+  A hit reported on the head that was not on it on the server stays a hit, on the
+  part the server finds.
+  A client that floods the server with reports, models, ammo choices or lying down
+  and getting up has what is over dropped.
+  A bullet waits for its shooter's reports no longer than a second and a half in all;
+  from there the server flies it.
+  The body poses clients send, by which the server decides its own hits (bots,
+  turrets, lasers), must be the size and shape of the mob they are of, and stand
+  where it was; a player's own client no longer tells how that player stands: while
+  no other client draws them, the server builds their body itself (standing,
+  crouching, crawling, swimming, gliding, riding, asleep). The host of a world
+  opened to the network, and a single player, are believed of themselves.
+- Fixed: a player who runs on while a bullet fired point-blank waits for its hit no
+  longer has it start from where they are by then.
+- Fixed: a bullet that goes through a player or a mob and enters another part of the
+  same one no longer loses its shooter's own hits on the ones behind.
 - The arm on the MK108, the light revolver and the flamethrower has the length of
   any other arm again. It was drawn out, most of all on the MK108.
 - The arms are no longer drawn out by a tenth to reach a far part of the gun on the
