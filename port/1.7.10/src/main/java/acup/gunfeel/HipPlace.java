@@ -43,9 +43,10 @@ public final class HipPlace {
             aY = a.y;
             aZ = a.z;
         }
-        if (!hold && !aimHold && Config.hipX == 1F && Config.hipY == 1F && Config.hipZ == 1F && tilt == null) return false;
+        float[] hip = HipAnim.hip();
+        if (!hold && !aimHold && hip[0] == 1F && hip[1] == 1F && hip[2] == 1F && tilt == null) return false;
         float p = GunFeelClient.aiming(ItemRenderWeaponBase.interp);
-        double hx = sX * Config.hipX, hy = sY * Config.hipY, hz = sZ > 0 ? sZ * Config.hipZ : sZ;
+        double hx = sX * hip[0], hy = sY * hip[1], hz = sZ > 0 ? sZ * hip[2] : sZ;
         if (pistol) {
             float w = Math.min(1F, Config.pistolHold);
             hx = sX + (held.x - sX) * w;

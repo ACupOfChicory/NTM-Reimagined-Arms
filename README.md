@@ -541,6 +541,7 @@ Often used client keys (`ntm-gunfeel.properties`):
 | `quality` | `high` | Impact effects: `low`, `medium`, `high`, `realism` |
 | `hitVolume` | `2` | Loudness of hit sounds, 0 to 4 |
 | `hipX`, `hipY`, `hipZ` | `0.6`, `1`, `0.75` | Gun place at the hip; on pistols a share of their own place |
+| `hipAnim` | empty | Another `hipX`, `hipY`, `hipZ` for a part of an animation: `INSPECT 0..2800 0.6,1,0.75` |
 | `tracers` | `true` | Tracers |
 | `bulletHoles` | `true` | Bullet holes and marks |
 | `waterSplash` | `true` | Splashes, rings, foam and bubbles on water |
