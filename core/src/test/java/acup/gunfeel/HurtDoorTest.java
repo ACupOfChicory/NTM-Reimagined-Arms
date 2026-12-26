@@ -27,7 +27,7 @@ class HurtDoorTest {
         });
     }
 
-    private record Hurt(@Nullable String type, boolean gas, boolean turret, boolean blast, @Nullable Body direct, @Nullable Body striker)
+    private record Hurt(@Nullable String type, boolean gas, boolean turret, boolean blast, @Nullable Body directBody, @Nullable Body strikerBody)
             implements HurtDoorBase.Asked {
     }
 
@@ -83,14 +83,14 @@ class HurtDoorTest {
     @Test
     void thePlaceTellsWhatTheSourceDoesNot() {
         Hurt mine = new Hurt("minecraft:explosion", false, false, true, null, null), beast = nobody("hbm:radiation");
-        assertEquals(Way.CAPPED, HurtDoorBase.way(mine, player, new Strike("mine_ap", true)));
-        assertEquals(Way.CAPPED, HurtDoorBase.way(beast, player, new Strike("rad_beast", true)));
-        assertEquals(Way.FREE, HurtDoorBase.way(mine, player, new Strike("nuke_boy", false)));
+        assertEquals(Way.CAPPED, HurtDoorBase.way(mine, player, new Strike(HurtWhat.once("mine_ap"), true)));
+        assertEquals(Way.CAPPED, HurtDoorBase.way(beast, player, new Strike(HurtWhat.mob("entity_radiation_blaze"), true)));
+        assertEquals(Way.FREE, HurtDoorBase.way(mine, player, new Strike(HurtWhat.once("nuke_boy"), false)));
     }
 
     @Test
     void aStrikeLastsAsLongAsItsCode() {
-        Strike mine = new Strike("mine_ap", true), charge = new Strike("charge_c4", true);
+        Strike mine = new Strike(HurtWhat.once("mine_ap"), true), charge = new Strike(HurtWhat.once("charge_c4"), true);
         HurtDoorBase.during(mine, () -> {
             HurtDoorBase.during(charge, () -> assertEquals(charge, HurtDoorBase.strikeNow()));
             assertEquals(mine, HurtDoorBase.strikeNow());

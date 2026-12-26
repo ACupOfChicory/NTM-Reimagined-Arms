@@ -510,6 +510,31 @@ public class BalanceFinalBase {
         return pr != null && !pr.cat().equals("PHYS") ? new BlastShot(l.pair(), lastShot(shooter)) : null;
     }
 
+    /**
+     * The pair of whatever {@code source}'s hurt under way is of: its projectile's or beam's; a blast's, on whoever stands
+     * in it: the round's whose impact is being dealt, or the beam's just fired. null: of no gun's.
+     */
+    static String firedAs(Object source, FinalShots reads) {
+        String id = pairOf(reads.direct(source));
+        if (id == null) id = pairOf(reads.bulletNow());
+        return id != null || !reads.vnt() ? id : blastPair(source, reads);
+    }
+
+    /** the same of a turret: its round's id, or null */
+    static String turretFiredAs(Object source, FinalShots reads) {
+        TurretHit hit = turretHit(source);
+        if (hit != null) return hit.round.id();
+        Object bullet = TURRET_SHOTS.isEmpty() ? null : reads.bulletNow();
+        var round = bullet == null ? null : TURRET_SHOTS.get(bullet);
+        return round == null ? null : round.id();
+    }
+
+    /** the filling of the hand grenade going off, not of one inside a shot's impact, or null */
+    static String grenadeNow(FinalShots reads) {
+        String filling = GRENADE.get();
+        return filling == null || reads.currentImpact() != null ? null : filling;
+    }
+
     static boolean irSub(Object source, FinalShots reads) {
         return reads.direct(source) != null && IR_SUBS.containsKey(reads.direct(source));
     }

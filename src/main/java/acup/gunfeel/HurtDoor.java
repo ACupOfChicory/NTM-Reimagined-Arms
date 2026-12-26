@@ -69,7 +69,7 @@ public final class HurtDoor extends HurtDoorBase {
     }
 
     private static Way wayOf(LivingEntity target, DamageSource source) {
-        return way(new Source(source), EntityBody.of(target), strikeNow());
+        return way(new Source(source, 0F), EntityBody.of(target), strikeNow());
     }
 
     /** the hurt's mark, or null: not the door's */
@@ -119,8 +119,17 @@ public final class HurtDoor extends HurtDoorBase {
         if (cut.shield() > 0F) CapPort.CAP.withShield(EntityBody.of(target), (props, shield) -> new acup.gunfeel.host.CapNow.ShieldBack<>(null, true, cut.shield()));
     }
 
-    /** a DamageSource as the way asks it */
-    private record Source(DamageSource source) implements Asked {
+    /**
+     * NTM's burning of one kind (its Burn: FIRE, PHOSPHORUS, BALEFIRE, BLACK_FIRE) hurts within {@code hurt}: its source is
+     * the game's own fire, all four the same. What lit it is a weapon's.
+     */
+    public static void burning(String kind, Runnable hurt) {
+        String fire = kind.toLowerCase(java.util.Locale.ROOT);
+        during(new Strike(HurtWhat.burn(fire.equals("black_fire") ? "black" : fire), true), hurt);
+    }
+
+    /** a DamageSource as the way and the finder ask it */
+    record Source(DamageSource source, float arrived) implements Asked, HurtWhat.Clues {
         @Override public @Nullable String type() {
             return BalanceArmorBase.HurtPort.HURTS.typeName(source);
         }
@@ -137,11 +146,45 @@ public final class HurtDoor extends HurtDoorBase {
             return BalanceArmorBase.HurtPort.HURTS.is(source, Hurts.EXPLOSION);
         }
 
-        @Override public @Nullable Body direct() {
+        @Override public @Nullable String turretRound() {
+            return BalanceFinalBase.turretFiredAs(source, BalanceFinalBase.ShotsPort.READS);
+        }
+
+        @Override public @Nullable String shot() {
+            return BalanceFinalBase.firedAs(source, BalanceFinalBase.ShotsPort.READS);
+        }
+
+        @Override public @Nullable String grenade() {
+            return BalanceFinalBase.grenadeNow(BalanceFinalBase.ShotsPort.READS);
+        }
+
+        @Override public @Nullable Boolean byPlayer() {
+            Body by = strikerBody();
+            return by == null ? null : by.player();
+        }
+
+        @Override public @Nullable String striker() {
+            return name(strikerBody());
+        }
+
+        @Override public @Nullable String direct() {
+            return name(directBody());
+        }
+
+        @Override public @Nullable String weapon() {
+            var item = source.getWeaponItem();
+            return item == null ? null : net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item.getItem()).getPath();
+        }
+
+        private static @Nullable String name(@Nullable Body body) {
+            return body == null ? null : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(EntityBody.entity(body).getType()).getPath();
+        }
+
+        @Override public @Nullable Body directBody() {
             return BalanceArmorBase.HurtPort.HURTS.direct(source);
         }
 
-        @Override public @Nullable Body striker() {
+        @Override public @Nullable Body strikerBody() {
             Body by = CapPort.BULLETS.shooter(source.getEntity());
             return by != null ? by : CapPort.BULLETS.shooter(source.getDirectEntity());
         }

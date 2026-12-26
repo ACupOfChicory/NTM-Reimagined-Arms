@@ -64,10 +64,10 @@ class HurtDoorBase {
         boolean blast();
 
         /** who dealt it directly */
-        @Nullable Body direct();
+        @Nullable Body directBody();
 
         /** the living one behind it: the shooter, the thrower, the biter */
-        @Nullable Body striker();
+        @Nullable Body strikerBody();
     }
 
     /** {@code target}'s hurt; {@code strike}: what is known of it by where it comes from ({@link #during}), or null */
@@ -78,21 +78,21 @@ class HurtDoorBase {
         if (hurt.gas() || (type != null && PAST.contains(type))) return Way.PAST;
         if (type != null && SELF.contains(type)) return Way.FREE;
         if (hurt.turret()) return Way.CAPPED;
-        Body striker = hurt.striker();
+        Body striker = hurt.strikerBody();
         if (striker == null) return Way.FREE;
         // a gun that kills the one who holds it (NTM's Uzi) names them as both; their own rocket or grenade is a blast or
         // comes by a projectile, and the cap holds it
-        if (striker == target && hurt.direct() == target && !hurt.blast()) return Way.FREE;
+        if (striker == target && hurt.directBody() == target && !hurt.blast()) return Way.FREE;
         return Way.CAPPED;
     }
 
     // ---------------------------------------------------------------- what a hurt is of, told by its place
 
     /**
-     * What deals the hurts of a piece of NTM's code: {@code thing} is its name in the balance's tables, or null when only
+     * What deals the hurts of a piece of NTM's code: {@code what} by the balance's names, or null when only
      * {@code attack} is known; {@code attack}: a person, a turret, a mine or a mob strikes, so the cap holds it.
      */
-    record Strike(@Nullable String thing, boolean attack) {
+    record Strike(@Nullable HurtWhat what, boolean attack) {
     }
 
     private static final ThreadLocal<Strike> STRIKE = new ThreadLocal<>();
