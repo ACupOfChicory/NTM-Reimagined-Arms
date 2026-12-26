@@ -538,7 +538,7 @@ Often used client keys (`ntm-gunfeel.properties`):
 | `hitMarker` | `true` | A mark round the crosshair and a quiet sound when your shot hurts someone (red on the head, a bell on a kill) |
 | `damageIndicator` | `true` | An arc round the crosshair towards where damage you take came from |
 | `ammoMenu` | `steel` | Look of the ammo wheel: `steel`, `petals`, `bubbles`, `ntm`, `glass`, `arc` |
-| `quality` | `high` | How much the effects cost: `minimal`, `low`, `medium`, `high`, `realism`. Lower steps draw fewer and shorter-lived holes, particles, casings and splashes; smoke, gas and fire hide as much at every step |
+| `quality` | `high` | How much the effects cost: `minimal`, `low`, `medium`, `high`, `realism`. Lower steps draw fewer and shorter-lived holes, particles, casings and splashes; smoke, gas and fire hide as much at every step. `realism` is `high` with bullet holes that stay for 2.5 minutes instead of 30 seconds, and five times as many of them |
 | `hitVolume` | `2` | Loudness of hit sounds, 0 to 4 |
 | `hipX`, `hipY`, `hipZ` | `0.6`, `1`, `0.75` | Gun place at the hip; on pistols a share of their own place |
 | `tracers` | `true` | Tracers |

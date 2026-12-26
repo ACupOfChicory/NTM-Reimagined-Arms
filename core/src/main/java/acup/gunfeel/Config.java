@@ -205,8 +205,9 @@ public final class Config {
               holes are cut to the hitbox and to the block's visible pixels; blocks drawn without a block model
               (machines) get none; "hole" lines in ntm-gunfeel-bullets.txt choose per block (glass: hitbox only)
             quality: minimal, low, medium, high or realism: how much holes, particles, casings, water, smoke and fire cost;
-              sets holeMax, holeMaxMachines, holeLife, particleScale and more at once (realism = five times high's holes,
-              kept five times longer); smoke hides as much at every step; a key changed here by hand keeps its value
+              sets holeMax, holeMaxMachines, holeLife, particleScale and more at once; smoke hides as much at every step;
+              realism is high with bullet holes that stay 2.5 minutes, not 30 seconds, and five times as many of them;
+              a key changed here by hand keeps its value
             particleScale: share of the particles of bullet hits, 1 = as the rules say
             hipX: gun X position in hip fire, 1 = NTM default; with pistolHold, a pistol moves from its measured hip place
               by this value relative to its own default (0 = screen centre)
