@@ -840,6 +840,11 @@ public final class MobCheck {
                 SHOTS.clear();
                 fighter = mob(id, 8, 18, false);
                 fighter.snapTo(8.5, -60, 18.5, 180F, 0F);
+                // it sees where its head looks, and snapTo turns the body alone: a head left the other way never finds him
+                fighter.setYHeadRot(180F);
+                fighter.setYBodyRot(180F);
+                // by day a zombie burns before it has shot enough
+                level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack().withSuppressedOutput(), "time set midnight");
                 MobBots.take(fighter);
             });
             for (int t = 0; t < 600; t++) {
