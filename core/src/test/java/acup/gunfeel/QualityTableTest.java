@@ -23,7 +23,7 @@ class QualityTableTest {
     static final Map<String, Float> BEFORE = new TreeMap<>(Map.of(
             "holeMax", 500F, "holeMaxMachines", 150F, "holeLife", 30F, "particleScale", 1F,
             "casingMax", 96F, "waterBodyMax", 400F, "waterBodyLife", 30F,
-            "botPose", Float.POSITIVE_INFINITY, "wpSparks", 3F, "fragHoles", 24F));
+            "wpSparks", 3F, "fragHoles", 24F));
 
     static {
         BEFORE.putAll(Map.of("casingFar", 48F, "splashBits", 1F));

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- One quality setting for weak PCs, `quality`, now has five steps: `minimal`, `low`,
+  `medium`, `high` (the default, looks as before) and `realism`. Lower steps draw fewer
+  and shorter-lived holes, hit particles, casings, water splashes, phosphorus sparks and
+  fragment holes. No step gives an advantage: smoke hides the same at every step, so
+  `smokeQuality = off` is gone and is read as the `minimal` step. It changes in game, at
+  once: `/gunfeel quality <step>`. Minecraft 26.2 and 1.21.1.
 - Minecraft 26.2: this build is made for NTM NEXT 1.1.0 and tested with it, so update NTM
   together with the mod. NTM 1.1.0 needs NeoForge 26.2.0.90 and CrankShaft 1.7.2 or newer,
   and newer Sodium, Iris and Sophisticated mods if you have them: the README lists the
