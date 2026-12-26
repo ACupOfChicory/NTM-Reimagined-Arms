@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Chlorine in the lungs no longer ends a fast swim: whoever swims fast goes on. On land
+  it stops a run, and it keeps a new sprint from starting, as before.
+- Fixed: where the shapes of blocks were renewed at the very moment a bullet met a block, that block
+  could keep its old shape for bullets until the next change.
 - A shot at the outer layer of a skin counts as the part of the body under it: the hat and
   hair are the head, a sleeve the arm, a trouser leg the leg. A player or an FBI agent with
   a second skin layer used to take a shot in the forehead as one in the body.

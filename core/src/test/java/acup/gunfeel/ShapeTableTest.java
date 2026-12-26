@@ -97,5 +97,47 @@ class ShapeTableTest {
         ShapeTable.useRemote(null);
         assertArrayEquals(b, ShapeTable.byKey("mod:a"));
         assertSame(ShapeTable.shapes(), ShapeTable.shapes());
+        // the table changes while a block's shape is looked for: what was found before that is not kept
+        new Looker(Map.of("mod:late", c)).check();
+    }
+
+    /** a look at a block that has no shape yet, which gets one from another thread in the middle of the look */
+    private static final class Looker implements java.lang.reflect.InvocationHandler {
+        private final Map<String, long[]> late;
+        private final BulletShapes<String, String, String> shapes;
+        private boolean came;
+
+        @SuppressWarnings("unchecked")
+        Looker(Map<String, long[]> late) {
+            this.late = late;
+            shapes = new BulletShapes<>((BulletShapes.Access<String, String, String>) java.lang.reflect.Proxy.newProxyInstance(
+                    BulletShapes.class.getClassLoader(), new Class<?>[] {BulletShapes.Access.class}, this));
+        }
+
+        @Override
+        public Object invoke(Object proxy, java.lang.reflect.Method method, Object[] args) {
+            return switch (method.getName()) {
+                case "generation" -> 0;
+                case "key", "block" -> args[0];
+                case "masks", "properties" -> Map.of();
+                // asked after the table was: no family
+                case "classFamily" -> {
+                    if (!came) {
+                        came = true;
+                        shapes.putShapes(late);
+                    }
+                    yield null;
+                }
+                default -> null;
+            };
+        }
+
+        void check() {
+            for (var e : late.entrySet()) {
+                shapes.shape(e.getKey());
+                assertTrue(came, "the table did not change during the look");
+                assertArrayEquals(e.getValue(), shapes.shape(e.getKey()));
+            }
+        }
     }
 }
