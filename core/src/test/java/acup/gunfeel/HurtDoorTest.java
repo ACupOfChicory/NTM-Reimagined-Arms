@@ -113,6 +113,20 @@ class HurtDoorTest {
         HurtDoorBase.during(mine, () -> assertEquals(mine, HurtDoorBase.strikeBy(shard)));
     }
 
+    /** a Nuclear Creeper's blast and its shards, a Digger's stones: the mob's, and the cap holds them */
+    @Test
+    void whatAMobSetsOffIsTheMobs() {
+        Object stone = new Object();
+        HurtWhat blast = HurtWhat.mobBlast("entity_mob_nuclear_creeper");
+        Strike creeper = new Strike(blast, true, 1, null, HurtFires.Behind.of(living(false)));
+        assertEquals(Way.CAPPED, HurtDoorBase.way(nobody("hbm:nuclear_blast"), player, creeper));
+        assertEquals(Way.FREE, way(nobody("hbm:nuclear_blast")), "a bomb's");
+        HurtDoorBase.during(creeper, () -> HurtDoorBase.letOut(stone, false));
+        assertEquals(HurtWhat.mob("entity_mob_nuclear_creeper"), HurtDoorBase.strikeBy(stone).what(), "a hit of its own");
+        assertEquals(Way.CAPPED, HurtDoorBase.way(nobody("hbm:rubble"), player, HurtDoorBase.strikeBy(stone)));
+        assertEquals(By.MOB, HurtDoorBase.by(new HurtDoorBase.Mark(true, blast, false, creeper.behind()), nobody("hbm:nuclear_blast"), player));
+    }
+
     /** NTM's wave hurts every tick it eats the ground */
     @Test
     void aWaveHurtsEachOnce() {

@@ -290,6 +290,9 @@ class HurtDoorRuleTest {
         near(7.41, Math.round(hp(world("hbm:radiation"), 16, Part.BODY, beast) * 100) / 100.0);
         worn.put(target, ntm("t51", true));
         near(3.37, Math.round(hp(world("hbm:radiation"), 16, Part.BODY, beast) * 100) / 100.0);
+        // a mob that goes off is a blast to the armour, whatever type NTM gives it
+        double blast = hp(world("hbm:nuclear_blast"), 40, Part.BODY, new Strike(HurtWhat.mobBlast("entity_mob_nuclear_creeper"), true));
+        near(hp(new Told("minecraft:explosion", 0, true, null, false, null, null, false, "entity_mob_nuclear_creeper", null, null), 40), blast);
     }
 
     @Test

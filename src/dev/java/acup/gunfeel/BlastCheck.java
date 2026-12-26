@@ -108,9 +108,70 @@ final class BlastCheck {
 
     private static void tidy() {
         for (Entity e : HurtTableCheck.level.getEntitiesOfClass(Entity.class, new AABB(HurtTableCheck.target.blockPosition()).inflate(40),
-                e -> e instanceof FireLingeringEntity || e instanceof NukeExplosionMK3Entity || e instanceof net.minecraft.world.entity.projectile.Projectile)) e.discard();
+                e -> e instanceof FireLingeringEntity || e instanceof NukeExplosionMK3Entity
+                        || e instanceof com.hbm.entity.logic.NukeExplosionMK5Entity || e instanceof com.hbm.entity.effect.FalloutRainEntity || e instanceof net.minecraft.world.entity.projectile.Projectile)) e.discard();
         LivingHazards burns = LivingHazards.getOrCreate(HurtTableCheck.target);
         burns.fire = burns.phosphorus = burns.balefire = burns.blackFire = 0;
+    }
+
+    private static void griefing(boolean on) {
+        HurtTableCheck.level.getGameRules().set(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING, on, HurtTableCheck.level.getServer());
+    }
+
+    /** a mob of NTM's {@code away} blocks from the target, looking at it; it is in no level, only its own code is run */
+    private static <T extends net.minecraft.world.entity.Mob> T mob(java.util.function.Supplier<net.minecraft.world.entity.EntityType<T>> type, double away) {
+        T mob = type.get().create(HurtTableCheck.level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        mob.snapTo(HurtTableCheck.target.getX(), HurtTableCheck.target.getY(), HurtTableCheck.target.getZ() - away, 0F, 0F);
+        return mob;
+    }
+
+    /** a Nuclear Creeper three blocks away; charged: as lightning leaves it */
+    private static void creeper(boolean charged, boolean grief) {
+        var creeper = mob(com.hbm.entity.ModEntities.CREEPER_NUCLEAR::get, 3);
+        if (charged) creeper.thunderHit(HurtTableCheck.level, net.minecraft.world.entity.EntityTypes.LIGHTNING_BOLT.create(HurtTableCheck.level, net.minecraft.world.entity.EntitySpawnReason.COMMAND));
+        if (creeper.isPowered() != charged) throw new IllegalStateException("the creeper's charge");
+        griefing(grief);
+        try {
+            creeper.detonate(HurtTableCheck.level);
+        } finally {
+            griefing(true);
+        }
+    }
+
+    /** what NTM keeps to the mob's own class: a touch, a tick of dying */
+    private static void own(Class<?> of, Object mob, String method, Class<?>[] types, Object... args) {
+        try {
+            var m = of.getDeclaredMethod(method, types);
+            m.setAccessible(true);
+            m.invoke(mob, args);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** a UFO shot down three blocks away, at the end of its fall */
+    private static void ufo() {
+        var ufo = mob(com.hbm.entity.ModEntities.UFO::get, 3);
+        ufo.deathTime = 19;
+        own(com.hbm.entity.mob.UFOEntity.class, ufo, "tickDeath", new Class<?>[0]);
+    }
+
+    private static void mass() {
+        own(com.hbm.entity.mob.MassEntity.class, mob(com.hbm.entity.ModEntities.MASS::get, 1), "doPush", new Class<?>[]{Entity.class}, HurtTableCheck.target);
+    }
+
+    /** a Digger throws stones out of the floor; one of them is brought before the target, the others are gone */
+    private static void digger() {
+        var digger = mob(com.hbm.entity.ModEntities.GLYPHID_DIGGER::get, 4);
+        digger.setTarget(HurtTableCheck.target);
+        digger.groundSlam();
+        var stones = HurtTableCheck.level.getEntitiesOfClass(com.hbm.entity.projectile.RubbleEntity.class, new AABB(HurtTableCheck.target.blockPosition()).inflate(16));
+        check("a Digger throws stones", !stones.isEmpty(), "" + stones.size());
+        for (int i = 1; i < stones.size(); i++) stones.get(i).discard();
+        if (stones.isEmpty()) return;
+        var stone = stones.getFirst();
+        stone.setPos(HurtTableCheck.target.getX(), HurtTableCheck.target.getY() + 1, HurtTableCheck.target.getZ() - 1.5);
+        stone.setDeltaMovement(0, 0, 0.8);
     }
 
     /** its HP by the table, one hurt of it off a bare body */
@@ -282,6 +343,14 @@ final class BlastCheck {
         goes(dns, "a Tau's short charge at DNS", "tau", By.PLAYER, tauAtDns("tau_uranium_charge", 4 / 13D), 6, () -> charged(30));
         goes(dns, "a Tau's quick shot at DNS", "tau", By.PLAYER, tauAtDns("tau_uranium", 1), 6, () -> HurtTableCheck.shoot(TAU));
 
+        double stone = Math.min(17, HurtNumbers.get().mob("entity_glyphid_digger").force(15, HurtKind.MELEE).hp());
+        goes(bare, "a Digger's stone", "entity_glyphid_digger", By.MOB, stone, 6, BlastCheck::digger);
+        goes(bare, "a Tesla Crab's discharge", "entity_tesla_crab", By.MOB, Double.NaN, 1, () -> mob(com.hbm.entity.ModEntities.TESLA_CRAB::get, 2).tick());
+        goes(bare, "a Taint Crab's discharge", "entity_taint_crab", By.MOB, Double.NaN, 1, () -> mob(com.hbm.entity.ModEntities.TAINT_CRAB::get, 4).tick());
+        for (String worn : List.of("bare", "t51", "hev")) goes(HurtTableCheck.kit(worn), "a touch of MASS at " + worn, "entity_mass", By.MOB, Double.NaN, 1, BlastCheck::mass);
+        for (String worn : List.of("bare", "t51", "hev"))
+            goes(HurtTableCheck.kit(worn), "a Nuclear Creeper that breaks nothing at " + worn, "entity_mob_nuclear_creeper", By.MOB, Double.NaN, 4, () -> creeper(false, false));
+
         pauses(bare, "", true);
 
         burns(bare, "a flamethrower's fire", "fire", By.PLAYER, true, 25, () -> HurtTableCheck.shoot(FLAMER));
@@ -291,7 +360,13 @@ final class BlastCheck {
                 () -> grenade(EnumGrenadeShell.FRAG, EnumGrenadeFilling.WP, null, HurtTableCheck.target));
         burns(bare, "nobody's fire", "fire", By.WORLD, false, 1, () -> LivingHazards.getOrCreate(HurtTableCheck.target).fire = 40);
 
-        // the last with the balance: its wave eats the ground
+        // the last with the balance: they eat the ground
+        for (String worn : List.of("bare", "t51", "hev")) {
+            goes(HurtTableCheck.kit(worn), "a Nuclear Creeper at " + worn, "entity_mob_nuclear_creeper", By.MOB, Double.NaN, 4, () -> creeper(false, true));
+            goes(HurtTableCheck.kit(worn), "a UFO shot down at " + worn, "entity_ufo", By.MOB, Double.NaN, 4, BlastCheck::ufo);
+            goes(HurtTableCheck.kit(worn), "a charged one that breaks nothing at " + worn, "entity_mob_nuclear_creeper", By.MOB, Double.NaN, 4, () -> creeper(true, false));
+            goes(HurtTableCheck.kit(worn), "a charged Nuclear Creeper at " + worn, "entity_mob_nuclear_creeper", By.MOB, Double.NaN, 15, () -> creeper(true, true));
+        }
         goes(bare, "grenade_schrab", "grenade_schrab", By.PLAYER, once("grenade_schrab"), 30,
                 () -> grenade(EnumGrenadeShell.NUKE, EnumGrenadeFilling.SCHRAB, null, gunner));
 
@@ -303,6 +378,19 @@ final class BlastCheck {
         rest(4);
         steps.add(() -> check("ntm: a mine hurts and nothing is told", LOSSES.isEmpty() && lost() > 0, "lost " + lost() + ", " + told()));
         rest(25);
+        for (boolean ufo : new boolean[]{false, true}) {
+            steps.add(() -> {
+                begin(t51);
+                if (ufo) ufo();
+                else creeper(false, false);
+            });
+            rest(4);
+            steps.add(() -> {
+                check("ntm: " + (ufo ? "a UFO shot down" : "a Nuclear Creeper") + " hurts past the cap and nothing is told", LOSSES.isEmpty() && lost() > 17.05, "lost " + lost() + ", " + told());
+                tidy();
+            });
+            rest(25);
+        }
         pauses(bare, "ntm: ", false);
     }
 }
