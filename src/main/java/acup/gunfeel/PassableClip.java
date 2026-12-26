@@ -175,6 +175,8 @@ public final class PassableClip extends ClipContext {
 
     // the hit is on a block of a moving build (1.21.1: Sable's ships): the bullet stops there, its place is not in the world
     public static boolean moving(BlockHitResult hit) {
+        // a turret's housing is of no block either: what hits it leaves no hole and does not bounce
+        if (hit instanceof TurretHulls.TurretHit) return true;
         Vec3 at = hit.getLocation();
         BlockPos pos = hit.getBlockPos();
         return BulletClip.elsewhere(at.x, at.y, at.z, pos.getX(), pos.getY(), pos.getZ());
@@ -183,6 +185,7 @@ public final class PassableClip extends ClipContext {
     // a bullet that pierces the block it hit (bullet rules "pierce"): where it comes out of the block's shape, going
     // along `dir` (unit), as a hit on that far face from outside; null when its shape gives no way out
     public static @Nullable BlockHitResult exit(Level level, BlockHitResult in, Vec3 dir) {
+        if (in instanceof TurretHulls.TurretHit) return null;
         return CLIP.exit(level, in, dir);
     }
 

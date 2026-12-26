@@ -69,6 +69,12 @@ class TurretBodyTest {
     }
 
     @Test
+    void itStandsOnItsPlate() {
+        assertEquals(new TurretBody(0, 64, 0, 2, 64.5, 2), CHEKHOV.plate(64));
+        assertEquals(new TurretBody(0, 64, 0, 1, 65, 1), TurretBody.of("turret_sentry", 0.5, 64, 0.5).plate(64));
+    }
+
+    @Test
     void whatABlastBrings() {
         assertEquals(25, TurretBody.weaponBlast(25, 0, 7.5));
         assertEquals(12.5, TurretBody.weaponBlast(25, 3.75, 7.5), 1e-9);

@@ -93,7 +93,7 @@ public final class FragBurst {
 
         @Override
         public Object clip(Object level, double fx, double fy, double fz, double tx, double ty, double tz) {
-            return PassableClip.clip((ServerLevel) level, new Vec3(fx, fy, fz), new Vec3(tx, ty, tz), FLY);
+            return acup.gunfeel.TurretHulls.clip((ServerLevel) level, new Vec3(fx, fy, fz), new Vec3(tx, ty, tz), (a, b) -> PassableClip.clip((ServerLevel) level, a, b, FLY));
         }
 
         @Override

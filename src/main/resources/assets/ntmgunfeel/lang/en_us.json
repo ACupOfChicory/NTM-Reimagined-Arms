@@ -136,5 +136,8 @@
   "subtitles.ntmgunfeel.ai.voice.hit": "Soldier: hit",
   "ntmgunfeel.euph.window": "Euphemium overwhelmed: open to hits for %s s",
   "ntmgunfeel.dns.window": "DNS overwhelmed: open to hits for %s s",
-  "ntmgunfeel.fau.window": "FAU overwhelmed: open to hits for %s s"
+  "ntmgunfeel.fau.window": "FAU overwhelmed: open to hits for %s s",
+  "ntmgunfeel.turret.strength": "Strength: %s / %s",
+  "ntmgunfeel.turret.mend": "Mend: %s and %s ×%s",
+  "ntmgunfeel.turret.wait": "Under fire: mend in %s s"
 }

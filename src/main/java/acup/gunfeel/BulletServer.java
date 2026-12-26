@@ -66,7 +66,10 @@ public final class BulletServer {
 
     // the same for a shot with no entity of its own (a turret's or a Tesla coil's beam): id only for the test log
     public static int blockHit(Level world, int id, @Nullable Entity owner, float damage, BlockHitResult hit) {
-        if (!(world instanceof ServerLevel level) || PassableClip.moving(hit)) return 0;
+        if (!(world instanceof ServerLevel level)) return 0;
+        int turret = TurretHits.shot(level, id, owner, damage, hit);
+        if (turret >= 0) return turret;
+        if (PassableClip.moving(hit)) return 0;
         BlockPos pos = hit.getBlockPos().immutable();
         return BLOCKS.blockHit(level, acup.gunfeel.host.Worlds.of(level), pos, pos.getX(), pos.getY(), pos.getZ(),
                 null, id, Reads.body(owner), damage, hit);
@@ -75,7 +78,12 @@ public final class BulletServer {
     // the bullet hit this block: 0 = nothing happened, 1 = it broke and the bullet stops, 2 = it broke and the bullet
     // flies on
     public static int blockHit(BulletBaseMK4Entity bullet, BlockHitResult hit) {
-        if (!(bullet.level() instanceof ServerLevel level) || PassableClip.moving(hit)) return 0;
+        if (!(bullet.level() instanceof ServerLevel level)) return 0;
+        // a round that goes off there brings its blast alone (TurretBlasts)
+        int turret = TurretHits.shot(level, bullet.getId(), bullet.getOwner(), bullet.config != null && bullet.config.onImpact != null ? 0
+                : bullet.damage * acup.gunfeel.water.WaterTick.k(bullet, hit.getLocation()), hit);
+        if (turret >= 0) return turret;
+        if (PassableClip.moving(hit)) return 0;
         BlockPos pos = hit.getBlockPos().immutable();
         return BLOCKS.blockHit(level, acup.gunfeel.host.Worlds.of(level), pos, pos.getX(), pos.getY(), pos.getZ(),
                 bullet, 0, null, 0F, hit);
@@ -104,7 +112,7 @@ public final class BulletServer {
     // a shot without an MK4 bullet (an NTM beam, BeamServer) pierced this block or flew through it ("through"): the
     // block is worn as by a bullet of that damage
     static void wearBy(Level world, int id, @Nullable Entity owner, float damage, BlockHitResult hit) {
-        if (!(world instanceof ServerLevel level)) return;
+        if (!(world instanceof ServerLevel level) || TurretHits.through(level, id, owner, damage, hit)) return;
         BlockPos pos = hit.getBlockPos().immutable();
         BLOCKS.wearBy(level, acup.gunfeel.host.Worlds.of(level), pos, pos.getX(), pos.getY(), pos.getZ(),
                 null, id, Reads.body(owner), damage, hit);
@@ -221,7 +229,7 @@ public final class BulletServer {
             if (TestLog.server) TestLog.s(bullet.getId(), "block", "block", level.getBlockState(pos), "pos", pos, "at", in.getLocation(),
                     "material", WorldLog.material(level, in), "result", "pierce", "damage", bullet.damage, "left", left,
                     "path", in.getLocation().distanceTo(out.getLocation()));
-            if (level instanceof ServerLevel server) {
+            if (level instanceof ServerLevel server && !TurretHits.through(server, bullet.getId(), bullet.getOwner(), bullet.damage * k, in)) {
                 BlockState state = level.getBlockState(pos);
                 BulletRuleText.Break rule = BulletRules.breakRule(state);
                 if (rule != null && rule.mode() != 0) wear(server, bullet, pos, state, rule, k);
@@ -253,6 +261,13 @@ public final class BulletServer {
     }
 
     public static void tick() { BLOCKS.tick(); }
+
+    private static final Reads READS = new Reads();
+
+    /** whether what {@code by} fired or struck may break the block: a player's by the game's leave, anything else's where mobs may */
+    static boolean mayBreak(ServerLevel level, @Nullable Entity by, BlockPos pos, BlockState state) {
+        return READS.mayBreak(level, Reads.body(by), pos, BlockStates.number(state)) == Reads.ALLOW;
+    }
 
     /** 26.2's world writes and bullet block reads. */
     public static final class Reads implements acup.gunfeel.host.WorldEdit, acup.gunfeel.host.BulletBlocks, acup.gunfeel.host.ShotEffects {

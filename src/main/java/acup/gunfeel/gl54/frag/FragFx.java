@@ -55,7 +55,7 @@ public final class FragFx {
         lastHoles = STREAKS.burst(spec, p.seed(), from.x, from.y, from.z, p.dir().x, p.dir().y, p.dir().z, System.nanoTime(), new FragStreaks.Host() {
             @Override
             public double clip(int i, double x, double y, double z) {
-                var hit = PassableClip.clip(level, from, new Vec3(x, y, z));
+                var hit = acup.gunfeel.TurretHulls.clip(level, from, new Vec3(x, y, z), (a, b) -> PassableClip.clip(level, a, b));
                 if (hit.getType() == HitResult.Type.BLOCK) stops[i] = hit;
                 return hit.getType() == HitResult.Type.MISS ? -1 : hit.getLocation().distanceTo(from);
             }

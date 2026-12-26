@@ -19,6 +19,16 @@ public final class Cells {
         return state.getBlock() instanceof MultiblockCoreBlock || state.getBlock() instanceof MultiblockCellBlock;
     }
 
+    // the core of the machine a cell at pos is part of, null: none known; any other block is its own
+    public static @org.jspecify.annotations.Nullable BlockPos core(Level level, BlockPos pos, BlockState state) {
+        if (!(state.getBlock() instanceof MultiblockCellBlock)) return pos;
+        try {
+            return level.isClientSide() ? MultiblockSurface.clientCoreOf(level, pos) : MultiblockSurface.coreOfAny(level, pos, state);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
     // the block whose rules apply at pos: a cell's machine, else the block itself (also when no machine is known)
     public static BlockState ruleState(Level level, BlockPos pos, BlockState state) {
         if (!(state.getBlock() instanceof MultiblockCellBlock)) return state;

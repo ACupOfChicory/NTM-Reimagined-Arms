@@ -46,8 +46,10 @@ public final class BeamServer {
         public boolean block(BlockHitResult h) { return h.getType() == HitResult.Type.BLOCK; }
         public BlockHitResult miss(Vec3 to, BlockHitResult h) { return BlockHitResult.miss(to,h.getDirection(),BlockPos.containing(to)); }
         public BlockHitResult stop(Vec3 end, BlockHitResult h) { return new BlockHitResult(end,h.getDirection(),BlockPos.containing(end),false); }
-        public BlockHitResult clip(Level l, Vec3 from, Vec3 to, java.util.function.Consumer<BlockHitResult> through) { return PassableClip.clip(l,from,to,through); }
-        public BlockHitResult clip(Level l, Vec3 from, Vec3 to) { return PassableClip.clip(l,from,to); }
+        public BlockHitResult clip(Level l, Vec3 from, Vec3 to, java.util.function.Consumer<BlockHitResult> through) {
+            return TurretHulls.clip(l, from, to, (a, b) -> PassableClip.clip(l, a, b, through));
+        }
+        public BlockHitResult clip(Level l, Vec3 from, Vec3 to) { return TurretHulls.clip(l, from, to, (a, b) -> PassableClip.clip(l, a, b)); }
         public BlockHitResult laserClip(Level l, BulletConfig c, Vec3 from, Vec3 to, java.util.function.Consumer<BlockHitResult> through) { return BeamLasers.clip(l,c,from,to,through); }
         public BlockHitResult exit(Level l, BlockHitResult h, Vec3 dir) { return PassableClip.exit(l,h,dir); }
         public boolean paidOnce(BlockHitResult h) { return PassableClip.paidOnce(h); }

@@ -136,5 +136,8 @@
   "subtitles.ntmgunfeel.ai.voice.hit": "Солдат: ранен",
   "ntmgunfeel.euph.window": "Евфемий пробит: %s с уязвимости",
   "ntmgunfeel.dns.window": "DNS пробит: %s с уязвимости",
-  "ntmgunfeel.fau.window": "FAU пробит: %s с уязвимости"
+  "ntmgunfeel.fau.window": "FAU пробит: %s с уязвимости",
+  "ntmgunfeel.turret.strength": "Прочность: %s / %s",
+  "ntmgunfeel.turret.mend": "Починить: %s и %s ×%s",
+  "ntmgunfeel.turret.wait": "Под огнём: чинить через %s с"
 }

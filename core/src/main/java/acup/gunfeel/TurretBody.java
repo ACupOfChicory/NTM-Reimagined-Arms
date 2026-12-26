@@ -64,6 +64,12 @@ public record TurretBody(double x0, double y0, double z0, double x1, double y1, 
     // by the axis: the side met going up it, going down it
     private static final int[][] FACES = {{4, 5}, {0, 1}, {2, 3}};
 
+    /** the solid part under it, NTM's own block or its four cells; {@code y}: the block's bottom */
+    public TurretBody plate(double y) {
+        double x = (x0 + x1) / 2, z = (z0 + z1) / 2, half = x1 - x0 < 1 ? 0.5 : 1;
+        return new TurretBody(x - half, y, z - half, x + half, y0, z + half);
+    }
+
     /** how far (x, y, z) is from the column's nearest point */
     public double distance(double x, double y, double z) {
         return Math.sqrt(distanceSqr(x, y, z));
