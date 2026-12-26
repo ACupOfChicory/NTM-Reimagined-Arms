@@ -79,17 +79,17 @@ final class SmokePackSlices {
         return known;
     }
 
-    /** Before a frame's {@link #row}s. */
+    /** Before a frame's {@link #colour}s. */
     static void frame() {
         RAMP.frame();
     }
 
-    /** Where down the picture a cloud's colour is. */
-    static float row(int rgb) {
-        return SmokeRamp.v(RAMP.row(rgb));
+    /** The number of a cloud's colour in the picture ({@link SmokeRamp#v}). */
+    static int colour(int rgb) {
+        return RAMP.row(rgb);
     }
 
-    /** The layer, its picture painted with the rows asked for. */
+    /** The layer, its picture painted with the colours asked for. */
     static RenderType type() {
         if (texture == null) {
             texture = new DynamicTexture(PICTURE::toString, new NativeImage(SmokeRamp.WIDTH, SmokeRamp.ROWS, true));
@@ -97,7 +97,7 @@ final class SmokePackSlices {
         }
         if (RAMP.unpainted() < RAMP.used()) {
             NativeImage image = texture.getPixels();
-            for (int y = RAMP.unpainted(); y < RAMP.used(); y++)
+            for (int y = RAMP.unpainted() * SmokeRamp.SHADES; y < RAMP.used() * SmokeRamp.SHADES; y++)
                 for (int x = 0; x < SmokeRamp.WIDTH; x++) image.setPixel(x, y, RAMP.pixel(x, y));
             texture.upload();
             RAMP.painted();

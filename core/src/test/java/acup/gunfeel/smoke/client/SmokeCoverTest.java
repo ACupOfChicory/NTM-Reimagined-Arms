@@ -197,6 +197,77 @@ class SmokeCoverTest {
             }
     }
 
+    // ---- a picture's whole steps
+
+    // what is left of a colour behind clouds in a row, blended slice by slice into a picture of {@code steps} to a full colour
+    private static double[] left(List<SmokeSliceMesh.Mesh> clouds, double u, double v, double[] behind) {
+        double[] px = behind.clone();
+        for (SmokeSliceMesh.Mesh m : clouds) {
+            // from the last slice to the first: the eye is at the low end of the x axis
+            java.util.TreeMap<Float, double[]> layers = new java.util.TreeMap<>(java.util.Comparator.reverseOrder());
+            for (int i = 0; i < m.count(); i++) {
+                double du = u - m.corners()[i * 12 + 1], dv = v - m.corners()[i * 12 + 2];
+                if (du < 0 || du >= 1 || dv < 0 || dv >= 1) continue;
+                double[] w = {(1 - du) * (1 - dv), du * (1 - dv), du * dv, (1 - du) * dv}, c = new double[4];
+                for (int k = 0; k < 4; k++) for (int ch = 0; ch < 4; ch++) c[ch] += w[k] * (m.colours()[i * 4 + k] >>> 24 - 8 * ch & 255);
+                layers.put(m.corners()[i * 12], c);
+            }
+            for (double[] c : layers.values()) for (int ch = 0; ch < 3; ch++) px[ch] = Math.rint(px[ch] + (c[ch + 1] - px[ch]) * c[0] / 255);
+        }
+        return px;
+    }
+
+    // a man and the wall he stands before, behind several clouds of thin gas: no easier told apart than behind the volume
+    @Test void aManBehindSeveralCloudsOfGasDoesNotShowInThePicturesSteps() {
+        for (String name : new String[] {"chlorine", "phosgene"}) for (float day : new float[] {1F, 0.1F}) for (int clouds : new int[] {3, 4, 6}) {
+            SmokeKind kind = SmokeKind.byName(name);
+            SmokeGrid g = grown(kind, 100, false);
+            List<SmokeSliceMesh.Mesh> shaded = new ArrayList<>(), flat = new ArrayList<>();
+            for (int i = 0; i < clouds; i++) {
+                SmokeSliceMesh.Mesh m = SmokeSliceMesh.build(g, 0, kind.rgb(), new SmokeShade(i * 9, 64, 0, (x, y, z) -> day), -1000, 6, 12);
+                shaded.add(m);
+                int f = (int) (0.1F * 255 + 0.9F * 255 * day), rgb = kind.rgb();
+                flat.add(SmokeSliceMesh.build(g, 0, (rgb >> 16 & 255) * f / 255 << 16 | (rgb >> 8 & 255) * f / 255 << 8 | (rgb & 255) * f / 255, -1000, 6, 12));
+            }
+            double worst = 0, was = 0, exact = 0;
+            SplittableRandom dice = new SplittableRandom(3);
+            for (int n = 0; n < 200; n++) {
+                double u = g.oy() + dice.nextDouble(0.6, 2), v = 12.5 + dice.nextDouble(-2, 2);
+                double[] wall = {110 * day, 110 * day, 110 * day}, man = {60 * day, 50 * day, 30 * day};
+                double[] o = {-100, u, v}, d = {1, 0, 0};
+                double through = 1;
+                for (int j = 0; j < clouds; j++) through *= march(g, o, d, 90, 135, 3, 0.5, 1.3 * j);
+                double[] a = left(shaded, u, v, wall), b = left(shaded, u, v, man), a0 = left(flat, u, v, wall), b0 = left(flat, u, v, man);
+                for (int ch = 0; ch < 3; ch++) {
+                    worst = Math.max(worst, Math.abs(a[ch] - b[ch]));
+                    was = Math.max(was, Math.abs(a0[ch] - b0[ch]));
+                    exact = Math.max(exact, Math.abs(wall[ch] - man[ch]) * through);
+                }
+            }
+            String numbers = String.format(Locale.ROOT, "%s, light %.1f, %d clouds: a man is off the wall by %.0f steps, without the nudge %.0f, by high %.1f", name, day, clouds, worst, was, exact);
+            if (Boolean.getBoolean("ntmgunfeel.coverPrint")) System.out.println(numbers);
+            assertTrue(worst <= exact + 3, numbers);
+        }
+    }
+
+    // the slices' lighter and darker spots are the volume's: its noise, its light, a cell at a time
+    @Test void theSlicesAreLitAndSpottedAsTheVolume() {
+        SmokeShade shade = new SmokeShade(-3000 + 300, 300, 5300, (x, y, z) -> x < 12 ? 1F : 0.25F);
+        float least = 9, most = 0;
+        for (int x = 0; x < 25; x++) for (int y = 0; y < 13; y++) for (int z = 0; z < 25; z++) {
+            float lit = x < 12 ? 1F : 0.10F + 0.90F * 0.25F;
+            double at = noise((x + 0.5) * 0.9 + 270 - 300, (y + 0.5) * 0.9 + 270 - 300, (z + 0.5) * 0.9 + 270 - 300);
+            assertEquals(lit * (0.88 + 0.24 * at), shade.at(x, y, z), 0.02, x + ", " + y + ", " + z);
+            least = Math.min(least, shade.at(x, y, z) / lit);
+            most = Math.max(most, shade.at(x, y, z) / lit);
+        }
+        assertTrue(least < 0.93F && most > 1.07F, least + " to " + most);
+        // the light: a mesh without a shade has one colour, with one as many as its corners need
+        SmokeGrid g = grown(SmokeKind.SMOKE, 100, false);
+        assertTrue(java.util.Arrays.stream(SmokeSliceMesh.build(g, 0, 0xB4B6B8, -1000, 6, 12).colours()).map(c -> c & 0xFFFFFF).distinct().count() <= 2);
+        assertTrue(java.util.Arrays.stream(SmokeSliceMesh.build(g, 0, 0xB4B6B8, shade, -1000, 6, 12).colours()).map(c -> c & 0xFFFFFF).distinct().count() > 30);
+    }
+
     // seen straight on in the open the slices are as they were
     @Test void straightOnTheSlicesAreAsBefore() {
         SmokeGrid g = new SmokeGrid(SmokeKind.SMOKE, 71294L, 1F, 0.2F, 1F, 0F, 0F);
