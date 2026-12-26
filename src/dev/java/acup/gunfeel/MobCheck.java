@@ -16,9 +16,9 @@ import com.hbm.entity.mob.HunterChopperEntity;
 import com.hbm.entity.mob.RADBeastEntity;
 import com.hbm.handler.radiation.RadiationSystemNT;
 import com.hbm.items.ModItems;
-import com.hbm.items.weapon.grenade.GrenadeFillingItem;
-import com.hbm.items.weapon.grenade.GrenadeFuzeItem;
-import com.hbm.items.weapon.grenade.GrenadeShellItem;
+import com.hbm.items.weapon.grenade.GrenadeFillingItem.EnumGrenadeFilling;
+import com.hbm.items.weapon.grenade.GrenadeFuzeItem.EnumGrenadeFuze;
+import com.hbm.items.weapon.grenade.GrenadeShellItem.EnumGrenadeShell;
 import com.hbm.items.weapon.grenade.GrenadeUniversalItem;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.factory.XFactory12ga;
@@ -39,12 +39,10 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -56,8 +54,6 @@ import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.storage.TagValueInput;
-import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
@@ -108,7 +104,7 @@ public final class MobCheck {
             }
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post.class, e -> {
-            if (e.getEntity() != target) MOB_HURTS.add(new MobHurt(e.getSource().getMsgId(), e.getSource().getEntity() == gunner, onMob, e.getInflictedDamage()));
+            if (e.getEntity() != target) MOB_HURTS.add(new MobHurt(e.getSource().getMsgId(), e.getSource().getEntity() == gunner, onMob, taken(e)));
         });
         NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, started -> {
             level = started.getServer().overworld();
@@ -136,6 +132,14 @@ public final class MobCheck {
         });
     }
 
+    private static float taken(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post e) {
+        //? if >=26 {
+        return e.getInflictedDamage();
+        //?} else {
+        /*return e.getNewDamage();
+        *///?}
+    }
+
     private static void crashed(String file, Throwable t) {
         OUT.add("FAIL\tcrashed: " + t);
         for (StackTraceElement s : t.getStackTrace()) OUT.add("    at " + s);
@@ -157,18 +161,13 @@ public final class MobCheck {
     }
 
     private static FakePlayer player(String name) {
-        var p = new FakePlayer(level, new GameProfile(UUID.nameUUIDFromBytes(name.getBytes()), name)) {
-            @Override
-            public boolean canHarmPlayer(net.minecraft.world.entity.player.Player other) {
-                return true;
-            }
-        };
+        var p = HurtStandGame.target(level, new GameProfile(UUID.nameUUIDFromBytes(name.getBytes()), name));
         p.setGameMode(GameType.SURVIVAL);
         p.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
         p.setHealth(100F);
-        p.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 4.5, 180F, 0F);
+        HurtStandGame.move(p, O.getX() + 0.5, O.getY(), O.getZ() + 4.5, 180F, 0F);
         level.addNewPlayer(p);
-        p.connection.markClientLoaded();
+        HurtStandGame.loaded(p);
         p.setInvulnerable(false);
         return p;
     }
@@ -188,12 +187,12 @@ public final class MobCheck {
 
     /** out of any boss's hundred blocks */
     private static void away(FakePlayer p) {
-        p.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 160.5, 0F, 0F);
+        HurtStandGame.move(p, O.getX() + 0.5, O.getY(), O.getZ() + 160.5, 0F, 0F);
     }
 
     /** thirty blocks from where the mobs are */
     private static void aside(FakePlayer p) {
-        p.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 34.5, 0F, 0F);
+        HurtStandGame.move(p, O.getX() + 0.5, O.getY(), O.getZ() + 34.5, 0F, 0F);
         p.setHealth(p.getMaxHealth());
     }
 
@@ -205,11 +204,18 @@ public final class MobCheck {
         }
     }
 
-    @SuppressWarnings("unchecked")
+    private static LivingEntity make(String id) {
+        //? if >=26 {
+        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(id));
+        //?} else {
+        /*EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(Identifier.parse(id));
+        *///?}
+        return (LivingEntity) HurtStandGame.make(type, level);
+    }
+
     private static LivingEntity mob(String id, double x, double z, boolean still) {
-        var type = (EntityType<? extends LivingEntity>) BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(id));
-        LivingEntity mob = type.create(level, EntitySpawnReason.COMMAND);
-        mob.snapTo(O.getX() + x, O.getY(), O.getZ() + z, 0F, 0F);
+        LivingEntity mob = make(id);
+        HurtStandGame.move(mob, O.getX() + x, O.getY(), O.getZ() + z, 0F, 0F);
         if (still && mob instanceof Mob m) m.setNoAi(true);
         level.addFreshEntity(mob);
         return mob;
@@ -250,7 +256,7 @@ public final class MobCheck {
             HurtDoorBase.forgetLedgers();
             HurtTableCheck.begin(HurtTableCheck.kit(kit));
             LivingEntity mob = mob(id, 0.5, 3.5, true);
-            ((Mob) mob).doHurtTarget(level, target);
+            HurtStandGame.strike((Mob) mob, level, target);
             near(id + " on " + kit + " (" + onPlayer + " came)", table(MobHurts.type(mob), onPlayer, HurtKind.MELEE, kit), 100 - target.getHealth());
             check(id + " strikes at all", onPlayer > 0, "" + onPlayer);
         });
@@ -293,9 +299,9 @@ public final class MobCheck {
         };
         STEPS.add(() -> {
             clear();
-            rule("mob_griefing", false);
+            HurtStandGame.griefing(level, false);
             wear(target, HurtTableCheck.kit(kit));
-            target.snapTo(8.5, -60, 8.5, 0F, 0F);
+            HurtStandGame.move(target, 8.5, -60, 8.5, 0F, 0F);
         });
         rest(5);
         STEPS.add(() -> {
@@ -304,8 +310,18 @@ public final class MobCheck {
             target.invulnerableTime = 0;
             NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, LivingIncomingDamageEvent.class, ear);
             LivingEntity creeper = mob("hbm:entity_mob_nuclear_creeper", 0, 0, true);
-            creeper.snapTo(8.5, -60, 28.5, 0F, 0F);
+            HurtStandGame.move(creeper, 8.5, -60, 28.5, 0F, 0F);
+            //? if >=26 {
             ((com.hbm.entity.mob.CreeperNuclearEntity) creeper).detonate(level);
+            //?} else {
+            /*try {
+                var goes = com.hbm.entity.mob.CreeperNuclearEntity.class.getDeclaredMethod("detonate", ServerLevel.class);
+                goes.setAccessible(true);
+                goes.invoke(creeper, level);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+            *///?}
         });
         rest(20);
         STEPS.add(() -> {
@@ -319,22 +335,16 @@ public final class MobCheck {
             near("a nuclear creeper on " + kit, want, lost);
             clear();
             RadiationSystemNT.setRadForCoord(level, target.blockPosition(), 0);
-            rule("mob_griefing", true);
+            HurtStandGame.griefing(level, true);
         });
         rest(5);
-    }
-
-    private static void rule(String name, boolean on) {
-        var server = level.getServer();
-        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "gamerule " + name + " " + on);
-        if (level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING) != on) throw new IllegalStateException(name + " is not " + on);
     }
 
     // ---------------------------------------------------------------- the RAD Beast
 
     private static Goal pulse(LivingEntity beast) {
         try {
-            var type = Class.forName("com.hbm.entity.mob.RADBeastEntity$RadiationAttackGoal");
+            var type = Class.forName(RADBeastEntity.class.getName() + "$RadiationAttackGoal");
             var made = type.getDeclaredConstructor(RADBeastEntity.class);
             made.setAccessible(true);
             return (Goal) made.newInstance(beast);
@@ -409,12 +419,18 @@ public final class MobCheck {
 
     private static void reload() {
         STEPS.add(() -> {
-            var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+            LivingEntity read = (LivingEntity) HurtStandGame.make(boss.getType(), level);
+            //? if >=26 {
+            var nobody = net.minecraft.util.ProblemReporter.DISCARDING;
+            var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(nobody, level.registryAccess());
             boss.saveWithoutId(out);
-            var type = boss.getType();
             boss.discard();
-            LivingEntity read = (LivingEntity) type.create(level, EntitySpawnReason.LOAD);
-            read.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), out.buildResult()));
+            read.load(net.minecraft.world.level.storage.TagValueInput.create(nobody, level.registryAccess(), out.buildResult()));
+            //?} else {
+            /*var out = boss.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            boss.discard();
+            read.load(out);
+            *///?}
             boss = read;
         });
         rest(2);
@@ -465,8 +481,8 @@ public final class MobCheck {
             aside(target);
             away(second);
             // it neither sees nor breaks anything while it fills up
-            WitherBoss wither = (WitherBoss) BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("minecraft:wither")).create(level, EntitySpawnReason.TRIGGERED);
-            wither.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 0.5, 0F, 0F);
+            WitherBoss wither = (WitherBoss) make("minecraft:wither");
+            HurtStandGame.move(wither, O.getX() + 0.5, O.getY(), O.getZ() + 0.5, 0F, 0F);
             wither.makeInvulnerable();
             level.addFreshEntity(wither);
             boss = wither;
@@ -551,13 +567,13 @@ public final class MobCheck {
         };
         for (String id : List.of("hbm:entity_glyphid_behemoth", "hbm:entity_glyphid_brenda", "minecraft:iron_golem", "minecraft:zombie")) {
             for (float damage : new float[] {2F, 10F, 60F})
-                hurt(mode, "a player's " + damage, id, bare, 1, true, m -> m.hurtServer(level, source(ModDamageTypes.PHYSICAL, gunner, gunner), damage));
-            hurt(mode, "nobody's 10", id, bare, 1, false, m -> m.hurtServer(level, source(ModDamageTypes.PHYSICAL, null, null), 10F));
+                hurt(mode, "a player's " + damage, id, bare, 1, true, m -> HurtStandGame.hurt(m, level, source(ModDamageTypes.PHYSICAL, gunner, gunner), damage));
+            hurt(mode, "nobody's 10", id, bare, 1, false, m -> HurtStandGame.hurt(m, level, source(ModDamageTypes.PHYSICAL, null, null), 10F));
             hurt(mode, "a pistol", id, bare, 5, true, m -> HurtTableCheck.shoot(PISTOL));
         }
         hurt(mode, "a zombie's 10", "hbm:entity_glyphid_behemoth", bare, 1, false, m -> {
             var zombie = mob("minecraft:zombie", 0.5, 7.5, true);
-            m.hurtServer(level, source(DamageTypes.MOB_ATTACK, zombie, zombie), 10F);
+            HurtStandGame.hurt(m, level, source(DamageTypes.MOB_ATTACK, zombie, zombie), 10F);
         });
         // fighters of the authors' files
         for (String id : List.of("minecraft:zombie", "minecraft:skeleton")) for (boolean in : new boolean[] {false, true}) {
@@ -567,7 +583,7 @@ public final class MobCheck {
             };
             String who = in ? ", a fighter in T-51b" : ", a fighter";
             hurt(mode, "a pistol" + who, id, taken, 5, true, m -> HurtTableCheck.shoot(PISTOL));
-            hurt(mode, "a player's 2" + who, id, taken, 1, true, m -> m.hurtServer(level, source(ModDamageTypes.PHYSICAL, gunner, gunner), 2F));
+            hurt(mode, "a player's 2" + who, id, taken, 1, true, m -> HurtStandGame.hurt(m, level, source(ModDamageTypes.PHYSICAL, gunner, gunner), 2F));
             hurt(mode, "a 40 mm shell" + who, id, taken, 6, true, m -> HurtTableCheck.shoot(SHELL));
         }
         // a set of the balance's table on a mob is NTM's too
@@ -587,7 +603,7 @@ public final class MobCheck {
             hurt(mode, "a pistol, one" + in, id, dressed, 5, true, m -> HurtTableCheck.shoot(PISTOL));
             hurt(mode, "a 40 mm shell, one" + in, id, dressed, 6, true, m -> HurtTableCheck.shoot(SHELL));
             hurt(mode, "a flame and its fire, one" + in, id, dressed, 60, false, m -> HurtTableCheck.shoot(FLAME));
-            hurt(mode, "a sword's 12, one" + in, id, dressed, 1, true, m -> m.hurtServer(level, source(DamageTypes.PLAYER_ATTACK, gunner, gunner), 12F));
+            hurt(mode, "a sword's 12, one" + in, id, dressed, 1, true, m -> HurtStandGame.hurt(m, level, source(DamageTypes.PLAYER_ATTACK, gunner, gunner), 12F));
         }
     }
 
@@ -633,13 +649,13 @@ public final class MobCheck {
             NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, LivingIncomingDamageEvent.class, ear);
             wear(target, HurtTableCheck.kit("bare"));
             it[0] = mob("hbm:entity_ufo", 0, 0, true);
-            it[0].snapTo(28.5, -40, 8.5, 0F, 0F);
+            HurtStandGame.move(it[0], 28.5, -40, 8.5, 0F, 0F);
         });
         rest(5);
         for (int i = 0; i < 12; i++) {
             STEPS.add(() -> {
                 HurtDoorBase.forgetLedgers();
-                target.snapTo(8.5, -60, 8.5, 0F, 0F);
+                HurtStandGame.move(target, 8.5, -60, 8.5, 0F, 0F);
                 target.setHealth(100F);
                 target.invulnerableTime = 0;
                 onPlayer = 0;
@@ -686,8 +702,8 @@ public final class MobCheck {
         HurtTableCheck.begin(HurtTableCheck.kit("bare"));
         aside(target);
         chopper = (HunterChopperEntity) mob(CHOPPER, 0.5, 9.5, true);
-        chopper.snapTo(O.getX() + 0.5, O.getY() + 3, O.getZ() + 9.5, 0F, 0F);
-        gunner.snapTo(O.getX() + 0.5, O.getY(), O.getZ() - 3.5, 0F, 0F);
+        HurtStandGame.move(chopper, O.getX() + 0.5, O.getY() + 3, O.getZ() + 9.5, 0F, 0F);
+        HurtStandGame.move(gunner, O.getX() + 0.5, O.getY(), O.getZ() - 3.5, 0F, 0F);
     }
 
     private static Vec3 middle() {
@@ -696,7 +712,7 @@ public final class MobCheck {
 
     private static void aim(Vec3 at) {
         Vec3 d = at.subtract(gunner.getEyePosition());
-        gunner.snapTo(gunner.getX(), gunner.getY(), gunner.getZ(), (float) Math.toDegrees(Math.atan2(-d.x, d.z)), (float) -Math.toDegrees(Math.asin(d.y / d.length())));
+        HurtStandGame.move(gunner, gunner.getX(), gunner.getY(), gunner.getZ(), (float) Math.toDegrees(Math.atan2(-d.x, d.z)), (float) -Math.toDegrees(Math.asin(d.y / d.length())));
         gunner.setYHeadRot(gunner.getYRot());
         gunner.setYBodyRot(gunner.getYRot());
     }
@@ -769,9 +785,9 @@ public final class MobCheck {
         var panzer = gun(ModItems.GUN_PANZERSCHRECK::get, () -> XFactoryRocket.rocket_rpzb[0]);
         chopper(mode, "carbine r762_fmj", 8, true, () -> shootAt(gun(ModItems.GUN_CARBINE::get, () -> XFactory762mm.r762_fmj), false));
         chopper(mode, "spas12 g12", 8, true, () -> shootAt(gun(ModItems.GUN_SPAS12::get, () -> XFactory12ga.g12), false));
-        chopper(mode, "a sword's 12", 2, true, () -> chopper.hurtServer(level, source(DamageTypes.PLAYER_ATTACK, gunner, gunner), 12F));
-        chopper(mode, "a rocket's own hit of 40", 2, true, () -> chopper.hurtServer(level, source(ModDamageTypes.EXPLOSIVE, gunner, gunner), 40F));
-        chopper(mode, "a player's blast of 40", 2, false, () -> chopper.hurtServer(level, source(ModDamageTypes.EXPLOSIVE, null, gunner), 40F));
+        chopper(mode, "a sword's 12", 2, true, () -> HurtStandGame.hurt(chopper, level, source(DamageTypes.PLAYER_ATTACK, gunner, gunner), 12F));
+        chopper(mode, "a rocket's own hit of 40", 2, true, () -> HurtStandGame.hurt(chopper, level, source(ModDamageTypes.EXPLOSIVE, gunner, gunner), 40F));
+        chopper(mode, "a player's blast of 40", 2, false, () -> HurtStandGame.hurt(chopper, level, source(ModDamageTypes.EXPLOSIVE, null, gunner), 40F));
         chopper(mode, "panzerschreck rocket_rpzb_he", 30, false, () -> shootAt(panzer, false));
         chopper(mode, "panzerschreck rocket_rpzb_he on the floor near", 30, null, () -> shootAt(panzer, true));
         chopper(mode, "quadro rocket_qd_he", 30, false, () -> shootAt(quadro, false));
@@ -781,8 +797,8 @@ public final class MobCheck {
         chopper(mode, "tau tau_uranium", 5, null, () -> shootAt(gun(ModItems.GUN_TAU::get, () -> XFactoryAccelerator.tau_uranium), false));
         chopper(mode, "lasrifle capacitor", 5, null, () -> shootAt(gun(ModItems.GUN_LASRIFLE::get, () -> XFactoryEnergy.energy_las), false));
         chopper(mode, "a hand grenade HE a block under it", 5, null, () -> {
-            var grenade = new GrenadeUniversalEntity(level, GrenadeUniversalItem.make(GrenadeShellItem.EnumGrenadeShell.STICK,
-                    GrenadeFillingItem.EnumGrenadeFilling.HE, GrenadeFuzeItem.EnumGrenadeFuze.IMPACT));
+            var grenade = new GrenadeUniversalEntity(level, GrenadeUniversalItem.make(EnumGrenadeShell.STICK,
+                    EnumGrenadeFilling.HE, EnumGrenadeFuze.IMPACT));
             grenade.setThrower(gunner);
             grenade.setPos(chopper.getX(), chopper.getY() - 1, chopper.getZ());
             grenade.explode();
@@ -805,7 +821,7 @@ public final class MobCheck {
         }
         STEPS.add(() -> {
             check(mode + ": rockets of the Quadro bring the Hunter Chopper down", chopper.isDying(), shots[0] + " rockets, " + chopper.getHealth() + " HP left");
-            gunner.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 60.5, 0F, 0F);
+            HurtStandGame.move(gunner, O.getX() + 0.5, O.getY(), O.getZ() + 60.5, 0F, 0F);
             // the blasts' push, which it has not moved by while it was held still, would throw it out of the loaded chunks
             chopper.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
             chopper.setNoAi(false);
@@ -832,7 +848,7 @@ public final class MobCheck {
             shotBefore = e.getAmount();
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post.class, e -> {
-            if (e.getEntity() == target && fighter != null && e.getSource().getEntity() == fighter) SHOTS.add(new Shot(shotWith, shotBefore, e.getInflictedDamage()));
+            if (e.getEntity() == target && fighter != null && e.getSource().getEntity() == fighter) SHOTS.add(new Shot(shotWith, shotBefore, taken(e)));
         });
     }
 
@@ -845,10 +861,10 @@ public final class MobCheck {
                 StandSprint.stop(level.getServer());
                 wear(target, HurtTableCheck.kit(kit));
                 HurtTableCheck.begin(HurtTableCheck.kit(kit));
-                target.snapTo(8.5, -60, 8.5, 0F, 0F);
+                HurtStandGame.move(target, 8.5, -60, 8.5, 0F, 0F);
                 SHOTS.clear();
                 fighter = mob(id, 8, 18, false);
-                fighter.snapTo(8.5, -60, 18.5, 180F, 0F);
+                HurtStandGame.move(fighter, 8.5, -60, 18.5, 180F, 0F);
                 // it sees where its head looks, and snapTo turns the body alone: a head left the other way never finds him
                 fighter.setYHeadRot(180F);
                 fighter.setYBodyRot(180F);

@@ -152,6 +152,7 @@ public final class GunFeelMod {
         DamageCap.register();
         HurtDoor.register(new HurtDoorReads());
         SuitShock.register();
+        MobHurts.register();
         SuitWear.register();
         MeleeHits.register();
         HurtNamesCheck.register();

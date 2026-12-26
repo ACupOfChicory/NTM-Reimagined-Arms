@@ -50,7 +50,10 @@
     "MixinMeleeWhip",
     "MixinMeleeBoltgun",
     "MixinMeleeGauntlet",
-    "MixinMeleePellet"
+    "MixinMeleePellet",
+    "MixinMobHurts",
+    "MixinRadBeast",
+    "mc.MixinHealthLimit"
   ],
   "client": [
     "GlyphidGeometryAccess",

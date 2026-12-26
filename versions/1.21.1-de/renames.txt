@@ -126,6 +126,7 @@ com.hbm.entity.mob.MaskManEntity -> com.hbm.entity.mob.EntityMaskMan
 com.hbm.entity.mob.MassEntity -> com.hbm.entity.mob.EntityMass
 com.hbm.entity.mob.PigeonEntity -> com.hbm.entity.mob.EntityPigeon
 com.hbm.entity.mob.PlasticBagEntity -> com.hbm.entity.mob.EntityPlasticBag
+com.hbm.entity.mob.RADBeastEntity -> com.hbm.entity.mob.EntityRADBeast
 com.hbm.entity.mob.QuackosEntity -> com.hbm.entity.mob.EntityQuackos
 com.hbm.entity.mob.MassEntity -> com.hbm.entity.mob.EntityMass
 com.hbm.entity.mob.TaintCrabEntity -> com.hbm.entity.mob.EntityTaintCrab

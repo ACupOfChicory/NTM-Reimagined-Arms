@@ -20,6 +20,8 @@ BalanceAim.java
 HurtStandGame.java
 HurtPartsCheck.java
 HurtTableCheck.java
+MobCheck.java
+ai/MobBots.java
 StandSprint.java
 SuitCheck.java
 BlastCheck.java

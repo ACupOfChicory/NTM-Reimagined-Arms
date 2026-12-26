@@ -1,7 +1,2 @@
 # 1.21.1-de: the shared src/main files of the one balance's mobs (MobHurts, MobHealth) the node does not build yet.
 # A line: a path under src/main/java/acup/gunfeel/ and, after the tab, what is left. Ported: remove the line.
-MobHurts.java	the door is shut there (HurtDoor, HurtDoorReads)
-MobHealth.java	with MobHurts
-mixin/MixinMobHurts.java	NTM: DE has its own DamageResistanceHandler
-mixin/MixinRadBeast.java	NTM: DE has its own RAD Beast
-mixin/mc/MixinHealthLimit.java	with MobHealth
