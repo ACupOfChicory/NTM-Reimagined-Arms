@@ -97,10 +97,16 @@ public final class AiRecruit {
      * what is not written over, and gets the rest back as it is let go.
      */
     static Taken take(Mob mob, @Nullable BotGroup group, BotGroup.@Nullable Member member, int raid) {
-        return take(mob, group, member, raid, false);
+        return take(mob, group, member, raid, false, true);
     }
 
-    private static Taken take(Mob mob, @Nullable BotGroup group, BotGroup.@Nullable Member member, int raid, boolean fresh) {
+    /** a mob that came by itself (AiTakeover): as {@link #take}, but it goes far from players as its kind does, or the world would fill with them */
+    static Taken takeOver(Mob mob, BotGroup group, BotGroup.@Nullable Member member) {
+        return take(mob, group, member, 0, false, false);
+    }
+
+    /** fresh: made for it, with nothing of its own to keep; stays: it does not go when far from players */
+    private static Taken take(Mob mob, @Nullable BotGroup group, BotGroup.@Nullable Member member, int raid, boolean fresh, boolean stays) {
         String why = acup.gunfeel.compat.Feature.MOB_AI.on() ? unfit(mob) : "is left alone: the mob AI is off on this server";
         if (why != null) {
             refused(mob, why);
@@ -148,7 +154,7 @@ public final class AiRecruit {
         }
         // it picks up no gun of another's in its place
         mob.setCanPickUpLoot(false);
-        mob.setPersistenceRequired();
+        if (stays) mob.setPersistenceRequired();
         if (mob instanceof AbstractPiglin p && !((PiglinAccess) p).gunfeel$immune()) {
             if (was != null) was.putBoolean("turns", true);
             p.setImmuneToZombification(true);
@@ -307,7 +313,7 @@ public final class AiRecruit {
             *///?}
             mob.setBaby(false);
         }
-        Taken t = take(mob, group, member, raid, true);
+        Taken t = take(mob, group, member, raid, true, true);
         if (t.bot == null) {
             mob.discard();
             return t;

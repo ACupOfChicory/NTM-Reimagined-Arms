@@ -21,6 +21,7 @@ public final class AiEvents {
     public static void register() {
         AiPack.register();
         AiRaids.register();
+        AiTakeover.register();
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, PlayLevelSoundEvent.AtPosition.class, AiEvents::sound);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, PlayLevelSoundEvent.AtEntity.class, AiEvents::sound);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, LivingIncomingDamageEvent.class, e -> {

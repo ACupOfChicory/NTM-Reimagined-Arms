@@ -22,6 +22,7 @@ import acup.gunfeel.GameRandoms;
 import acup.gunfeel.ai.pack.BotGroup;
 import acup.gunfeel.ai.pack.BotPack;
 import acup.gunfeel.ai.pack.BotRaid;
+import acup.gunfeel.ai.pack.BotTakeover;
 import acup.gunfeel.ai.pack.PackFiles;
 import acup.gunfeel.ai.pack.PackProblem;
 import acup.gunfeel.ai.pack.RaidBook;
@@ -54,7 +55,9 @@ import net.minecraft.world.phys.Vec3;
  * /armsai raid check &lt;raid&gt; [&lt;player&gt;]   why it comes or does not: every rule and what is so; 1: it would come
  * /armsai raid stop [&lt;raid&gt;]           those on are over (lost), their mobs leave
  * /armsai raid list                    those on now, and every raid there is
- * /armsai pack list                    the tiers, factions, groups and raids read
+ * /armsai takeover check &lt;takeover&gt; &lt;mob&gt;   whether this mob would be taken now, every rule, and what was decided as it appeared
+ * /armsai takeover list                every takeover, how many mobs it took and left since the server started, and why
+ * /armsai pack list                    the tiers, factions, groups, raids and takeovers read
  * /armsai pack check                   what is wrong with the files; how many mistakes
  * /armsai pack example                 the examples of the mod copied to the game's config/ntmgunfeel/pack
  * </pre>
@@ -86,6 +89,9 @@ final class AiPackCommand {
                         .then(Commands.argument("player", EntityArgument.player()).executes(c -> check(c, EntityArgument.getPlayer(c, "player"))))))
                 .then(Commands.literal("stop").executes(c -> stop(c, null)).then(raids().executes(c -> stop(c, raid(c)))))
                 .then(Commands.literal("list").executes(AiPackCommand::list)));
+        root.then(Commands.literal("takeover").then(Commands.literal("check").then(id("takeover", () -> BotPack.current().takeovers.keySet())
+                        .then(Commands.argument("mob", EntityArgument.entity()).executes(AiPackCommand::met))))
+                .then(Commands.literal("list").executes(AiPackCommand::takeovers)));
         root.then(Commands.literal("pack").then(Commands.literal("list").executes(AiPackCommand::records)).then(Commands.literal("check").executes(AiPackCommand::problems))
                 .then(Commands.literal("example").executes(AiPackCommand::example)));
     }
@@ -206,12 +212,16 @@ final class AiPackCommand {
         List<String> on = new ArrayList<>();
         r.on().forEach(t -> on.add(t.toString()));
         say(c, r.id() + " and " + p.getScoreboardName() + ", looked at " + String.join(", ", on) + ":", false);
+        lines(c, lines);
+        say(c, comes ? "it may come" : "it does not come", false);
+        return comes ? 1 : 0;
+    }
+
+    private static void lines(CommandContext<CommandSourceStack> c, List<When.Line> lines) {
         for (When.Line l : lines) {
             String text = "  ".repeat(l.depth() + 1) + (l.ok() ? "yes  " : "NO   ") + l.wanted() + (l.now().isEmpty() ? "" : "  (now: " + l.now() + ")");
             c.getSource().sendSuccess(() -> Component.literal(text).withStyle(l.ok() ? ChatFormatting.GREEN : ChatFormatting.RED), false);
         }
-        say(c, comes ? "it may come" : "it does not come", false);
-        return comes ? 1 : 0;
     }
 
     private static int stop(CommandContext<CommandSourceStack> c, @Nullable BotRaid r) {
@@ -244,6 +254,33 @@ final class AiPackCommand {
         return book.active().size();
     }
 
+    // ------------------------------------------------------------------ takeovers
+
+    private static int met(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        String id = IdentifierArgument.getId(c, "takeover").toString();
+        BotTakeover t = AiPack.current().takeovers.get(id);
+        if (t == null) throw AiKitCommand.bad("there is no takeover " + id + " (/armsai pack list has them, /armsai pack check what is wrong with the files)");
+        if (!(EntityArgument.getEntity(c, "mob") instanceof Mob mob)) throw AiKitCommand.bad("that is no mob");
+        List<When.Line> lines = new ArrayList<>();
+        boolean takes = t.explain(new AiTakeover.Seen(mob), lines);
+        say(c, t.id() + " and " + mob.getName().getString() + ":", false);
+        lines(c, lines);
+        String met = AiTakeover.met(mob);
+        say(c, "decided as it appeared: " + (met == null ? "nothing, no takeover was about it then" : met), false);
+        say(c, takes ? "one like it would be taken now" : "one like it would be left as it is", false);
+        return takes ? 1 : 0;
+    }
+
+    private static int takeovers(CommandContext<CommandSourceStack> c) {
+        int n = 0;
+        for (BotTakeover t : AiPack.current().takeovers.values()) {
+            say(c, t.id() + (t.enabled() ? "" : " (off)") + ": " + AiTakeover.told(t), false);
+            n += AiTakeover.took(t);
+        }
+        if (AiPack.current().takeovers.isEmpty()) say(c, "there are no takeovers", false);
+        return n;
+    }
+
     // ------------------------------------------------------------------ files
 
     private static int records(CommandContext<CommandSourceStack> c) {
@@ -257,7 +294,8 @@ final class AiPackCommand {
             say(c, "group " + g.id() + ": " + String.join(", ", who), false);
         }
         for (var r : p.raids.values()) say(c, "raid " + r.id() + (r.enabled() ? "" : " (off)"), false);
-        return p.tiers.size() + p.factions.size() + p.groups.size() + p.raids.size();
+        for (var t : p.takeovers.values()) say(c, "takeover " + t.id() + (t.enabled() ? "" : " (off)") + ": " + String.join(", ", t.mobs()) + " into " + t.group(), false);
+        return p.tiers.size() + p.factions.size() + p.groups.size() + p.raids.size() + p.takeovers.size();
     }
 
     private static int problems(CommandContext<CommandSourceStack> c) {
@@ -273,7 +311,7 @@ final class AiPackCommand {
 
     /** the examples of the mod's jar, by their places in it */
     private static final List<String> EXAMPLES = List.of("bot_tier/conscript", "bot_tier/veteran", "bot_faction/undead", "bot_group/night_patrol", "bot_group/zombie_guard",
-            "bot_raid/steel_hunters", "bot_raid/fallout_siege");
+            "bot_raid/steel_hunters", "bot_raid/fallout_siege", "bot_faction/fbi", "bot_group/fbi_agents", "bot_takeover/ntm_fbi_raid");
 
     private static int example(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         Path to = GameDirs.get().game().resolve(PackFiles.FOLDER);
@@ -295,7 +333,7 @@ final class AiPackCommand {
             throw AiKitCommand.bad("the examples cannot be written: " + e.getMessage());
         }
         int made = n;
-        say(c, made + " example files written to " + PackFiles.FOLDER + ": change them, set a raid's \"enabled\" to true, then /reload", true);
+        say(c, made + " example files written to " + PackFiles.FOLDER + ": change them, set a raid's (a takeover's) \"enabled\" to true, then /reload", true);
         return n;
     }
 }

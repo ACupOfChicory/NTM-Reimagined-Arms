@@ -33,6 +33,7 @@ import net.minecraft.stats.Stat;
 import net.minecraft.stats.Stats;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
@@ -49,7 +50,10 @@ import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.ReadOnlyScoreInfo;
 import net.minecraft.world.scores.criteria.ObjectiveCriteria;
 
-/** What is so of a player now, for the conditions of an author's raids (core's Facts), read off the game as each is asked. */
+/**
+ * What is so of a player now, for the conditions of an author's raids (core's Facts), read off the game as each is asked.
+ * For a mob that appeared (AiTakeover) the player is the nearest one, and what is asked of a place is the mob's.
+ */
 public final class AiFacts implements Facts {
     private static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     private static final double TICKS_AN_HOUR = 72000;
@@ -58,14 +62,21 @@ public final class AiFacts implements Facts {
     private final ServerLevel level;
     private final MinecraftServer server;
     private final RaidBook book;
+    private final Entity place;
     private final BlockPos at;
 
     AiFacts(ServerPlayer player, RaidBook book) {
+        this(player, book, player);
+    }
+
+    /** place: whose place is asked of, in the player's level */
+    AiFacts(ServerPlayer player, RaidBook book, Entity place) {
         this.player = player;
         this.level = level(player);
         this.server = level.getServer();
         this.book = book;
-        this.at = player.blockPosition();
+        this.place = place;
+        this.at = place.blockPosition();
     }
 
     /** why there is no such condition (or event) here, null: there is */
@@ -104,7 +115,7 @@ public final class AiFacts implements Facts {
         return switch (condition) {
             case "raining" -> level.isRaining();
             case "thundering" -> level.isThundering();
-            case "can_see_sky" -> level.canSeeSky(BlockPos.containing(player.getEyePosition()));
+            case "can_see_sky" -> level.canSeeSky(BlockPos.containing(place.getEyePosition()));
             default -> throw new IllegalArgumentException(condition);
         };
     }
@@ -116,7 +127,7 @@ public final class AiFacts implements Facts {
             case "day" -> Math.floorDiv(clock(server), When.DAY);
             case "moon_phase" -> Math.floorMod(Math.floorDiv(clock(server), When.DAY), 8L);
             case "players_online" -> server.getPlayerCount();
-            case "y" -> player.getY();
+            case "y" -> place.getY();
             case "light" -> level.getMaxLocalRawBrightness(at);
             case "health" -> player.getHealth();
             case "food" -> player.getFoodData().getFoodLevel();
@@ -214,7 +225,7 @@ public final class AiFacts implements Facts {
         *///?}
     }
 
-    /** whether the player is within a piece of a structure like this */
+    /** whether the place is within a piece of a structure like this */
     boolean structure(Predicate<Holder<Structure>> which) {
         return level.structureManager().getStructureWithPieceAt(at, which).isValid();
     }
@@ -233,7 +244,7 @@ public final class AiFacts implements Facts {
         /*Optional<Holder.Reference<LootItemCondition>> found = server.reloadableRegistries().lookup().get(Registries.PREDICATE, key);
         *///?}
         if (found.isEmpty()) return false;
-        LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, player.position())
+        LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, place.position())
                 .withOptionalParameter(LootContextParams.THIS_ENTITY, player).create(LootContextParamSets.COMMAND);
         return found.get().value().test(new LootContext.Builder(params).create(Optional.empty()));
     }
@@ -246,7 +257,7 @@ public final class AiFacts implements Facts {
         var outer = running.get();
         running.remove();
         try {
-            server.getCommands().performPrefixedCommand(AiRaids.source(player).withCallback((ok, v) -> out[0] = ok ? v : 0), "function " + id);
+            server.getCommands().performPrefixedCommand(AiRaids.source(player).withPosition(place.position()).withCallback((ok, v) -> out[0] = ok ? v : 0), "function " + id);
         } finally {
             if (outer != null) running.set(outer);
         }
@@ -281,9 +292,9 @@ public final class AiFacts implements Facts {
             case "raids_lost" -> book.count(RaidBook.What.LOST, id, player.getStringUUID());
             case "days_since_raid" -> book.days(id, player.getStringUUID(), clock(server));
             case "distance_to" -> switch (id) {
-                case "x" -> player.getX();
-                case "y" -> player.getY();
-                default -> player.getZ();
+                case "x" -> place.getX();
+                case "y" -> place.getY();
+                default -> place.getZ();
             };
             case "pollution" -> pollution(id);
             case "blocks_near" -> blocks(id);
