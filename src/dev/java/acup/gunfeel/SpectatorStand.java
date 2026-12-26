@@ -76,14 +76,15 @@ final class SpectatorStand {
             new Case("удар силовой брони начат в креативе, стал наблюдателем", GameType.CREATIVE, true, How.MELEE, true, false),
             new Case("удар силовой брони начат в креативе, без правила (только NTM)", GameType.CREATIVE, false, How.MELEE, true, false),
             new Case("выбор и замок патронов", GameType.SPECTATOR, true, How.AMMO, true, false),
-            new Case("выбор и замок патронов, без правила", GameType.SPECTATOR, false, How.AMMO, true, true));
+            new Case("выбор и замок патронов, без правила", GameType.SPECTATOR, false, How.AMMO, true, false));
 
     private static int index, step, until;
     private static volatile int bullets;
     private static int crosshair, hands, ammoBefore;
     private static long shotBefore;
     private static float healthBefore;
-    private static int magBefore, invBefore, typeBefore;
+    private static int magBefore, invBefore, typeBefore, switched;
+    private static boolean landing;
     private static boolean lockBefore;
     // a husk: a zombie burns in the sun and loses health with no shot
     private static Husk zombie;
@@ -277,7 +278,9 @@ final class SpectatorStand {
                             p.setGameMode(GameType.SPECTATOR);
                             bullets = 0;
                         }).join();
-                        until = now() + 2;
+                        switched = now();
+                        landing = false;
+                        until = switched + 2;
                         step = 6;
                         return;
                     }
@@ -289,9 +292,23 @@ final class SpectatorStand {
                 case 6 -> { // the switch: the client's HUD and shots counted from two ticks after the mode changed,
                     // once the client knows it, and the husk's health too, once the bullets fired before have landed
                     if (now() < until) return;
+                    int[] flying = new int[1];
+                    server.submit(() -> {
+                        flying[0] = server.overworld().getEntitiesOfClass(BulletBaseMK4Entity.class, new net.minecraft.world.phys.AABB(O).inflate(64)).size();
+                        healthBefore = zombie.getHealth();
+                    }).join();
+                    if (flying[0] > 0 && now() < until + 100) {
+                        landing = true;
+                        return;
+                    }
+                    if (landing) { // a tick for the last one's damage
+                        landing = false;
+                        until = now() + 2;
+                        return;
+                    }
+                    GunFeel.LOGGER.info("[spectator] {}: пули до смены режима долетели, прошло тиков {}, ещё в полёте {}", c.name, now() - switched, flying[0]);
                     ClientSmoke.hud = crosshair = hands = 0;
                     shotBefore = lastShot(mc);
-                    server.submit(() -> healthBefore = zombie.getHealth()).join();
                     until = now() + 10;
                     step = 7;
                 }
@@ -427,18 +444,22 @@ final class SpectatorStand {
                 if (now() < until) return;
                 int[] after = new int[2];
                 boolean[] lock = new boolean[1];
+                GunBaseNTItem.GunState[] state = new GunBaseNTItem.GunState[1];
                 server.submit(() -> {
                     ItemStack stack = server.getPlayerList().getPlayers().getFirst().getMainHandItem();
                     var magazine = magazine(stack);
                     after[0] = magazine.getAmount(stack, null);
                     after[1] = com.hbm.items.weapon.sedna.BulletConfig.configs.indexOf(magazine.getType(stack, null));
                     lock[0] = AmmoLock.locked(stack);
+                    state[0] = GunBaseNTItem.getState(stack, 0);
                 }).join();
-                GunFeel.LOGGER.info("[spectator] {}: магазин {}→{}, тип {}→{}, замок {}→{}", c.name, magBefore, after[0], typeBefore, after[1], lockBefore, lock[0]);
+                GunFeel.LOGGER.info("[spectator] {}: магазин {}→{}, тип {}→{}, замок {}→{}, ствол {}", c.name, magBefore, after[0], typeBefore, after[1], lockBefore, lock[0], state[0]);
                 boolean changed = after[0] != magBefore || after[1] != typeBefore;
                 ClientSmoke.check(c.shoots == changed, name + (c.shoots ? "патроны сменились" : "магазин не тронут")
                         + " (" + magBefore + "→" + after[0] + ", тип " + typeBefore + "→" + after[1] + ")");
-                ClientSmoke.check(c.shoots == (lock[0] != lockBefore), name + (c.shoots ? "замок переключился" : "замок не тронут")
+                // with the rule off NTM alone has put the gun away: the choice wants an idle gun, the lock does not
+                if (!c.rule) ClientSmoke.check(state[0] != GunBaseNTItem.GunState.IDLE, name + "ствол убран (" + state[0] + ")");
+                ClientSmoke.check(!c.rule == (lock[0] != lockBefore), name + (!c.rule ? "замок переключился" : "замок не тронут")
                         + " (" + lockBefore + "→" + lock[0] + ")");
                 index++;
                 step = 0;
