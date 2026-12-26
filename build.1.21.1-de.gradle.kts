@@ -522,6 +522,9 @@ neoForge {
             programArgument("--nogui")
             jvmArgument("-Xmx1600M")
             systemProperty("ntmgunfeel.checkAiPack", layout.buildDirectory.file("packcheck/result.txt").get().asFile.absolutePath)
+            // -PpackSides, -PpackJumps: as 26.2's
+            providers.gradleProperty("packSides").orNull?.let { systemProperty("ntmgunfeel.checkAiPackSides", it) }
+            providers.gradleProperty("packJumps").orNull?.let { systemProperty("ntmgunfeel.checkAiPackJumps", it) }
         }
     }
 }
