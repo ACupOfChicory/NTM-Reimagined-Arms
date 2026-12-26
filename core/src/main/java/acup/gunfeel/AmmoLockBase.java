@@ -210,7 +210,10 @@ public final class AmmoLockBase {
             if (type == null) type = p.accepted(mag).get(0);
         } else {
             // the menu's choice holds while there is any of it; once it has run out the gun takes ammo as NTM does
-            if (!p.locked(gun) && p.chosen(gun) != null && count(p.chosen(gun), inv, p) == 0) p.unchoose(gun);
+            // a choice this magazine does not take is none and is not counted: the number is kept on the gun and may name
+            // another round after an NTM update, even one without an item, which throws when asked for its ammo
+            Object next = p.locked(gun) ? null : p.chosen(gun);
+            if (next != null && p.accepted(mag).contains(next) && count(next, inv, p) == 0) p.unchoose(gun);
             type = pick(p.accepted(mag), p.getType(mag, gun), gun, inv, p);
             if (type == null) return true;
         }

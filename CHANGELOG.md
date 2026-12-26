@@ -8,6 +8,9 @@
   versions. With another NTM the mod warns, and what does not fit is turned off.
 - Laser and tau beams, Tesla arcs and the flare gun's glow in front of smoke are no longer
   dimmed by the smoke behind them. Minecraft 26.2 and 1.21.1.
+- A gun whose ammo was chosen in the ammo wheel can be reloaded when empty after an NTM
+  update that adds or moves ammo: the game crashed if the kept choice had come to mean
+  something that is no ammo. A choice the gun does not take now counts as none.
 - A mob in a whole set of armour takes from NTM's turrets just what it takes without the
   mod: its armour used to stop some five sixths of a cannon shell. Bullets, beams,
   blasts, fire and artillery alike; players are hurt by the balance's tables as before.
