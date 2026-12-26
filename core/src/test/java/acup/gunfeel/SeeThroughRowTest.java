@@ -80,7 +80,10 @@ class SeeThroughRowTest {
         Hit whole = new Hit(new Point(4, .5, .5), Face.EAST, blocks[1], false);
         BulletClip<?, ?, ?, ?, ?, ?>[] clip = new BulletClip<?, ?, ?, ?, ?, ?>[1];
         var made = new BulletClip<>(new ClipAccess(w) {
+            private int rounds;
+
             @Override public Hit walk(Scene l, Point from, Point to, java.util.Set<Pos> skip) {
+                assertTrue(++rounds <= 20, "met for ever");
                 for (Pos at : blocks) if (shape(at, l, skip) >= 0) return whole;
                 Pos wall = new Pos(9, 0, 0);
                 return shape(wall, l, skip) >= 0 ? new Hit(new Point(9, .5, .5), Face.WEST, wall, false) : miss(to, -1, 0, 0);
@@ -92,7 +95,7 @@ class SeeThroughRowTest {
             }
         });
         clip[0] = made;
-        return assertTimeoutPreemptively(Duration.ofSeconds(5), () -> made.clip0(w, FROM, TO));
+        return made.clip0(w, FROM, TO);
     }
 
     @Test void aBlockWhoseShapeNamesPassedOnesIsNotMetForEver() {
