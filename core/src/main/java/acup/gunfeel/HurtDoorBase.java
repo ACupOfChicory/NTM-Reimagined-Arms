@@ -42,6 +42,11 @@ class HurtDoorBase {
         return ours != null && ours.getAsBoolean() && ReaimTimes.flag(KEY, false);
     }
 
+    /** a blast takes {@code target} whole: a line of the table times NTM's own share by distance and cover, no part of the body's */
+    static boolean wholeBlast(Body target) {
+        return target.player() && on();
+    }
+
     /** where a hurt of a player goes */
     enum Way {
         /** not through the door: as without it */

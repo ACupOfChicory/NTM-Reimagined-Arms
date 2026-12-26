@@ -306,6 +306,8 @@ public final class HurtDoor extends HurtDoorBase {
     private static void joined(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) {
         if (e.getLevel().isClientSide() || !on()) return;
         var thing = e.getEntity();
+        Object beam = BEAM.get();
+        if (beam != null && thing instanceof com.hbm.entity.projectile.BulletBaseMK4Entity) HurtBurst.sheds(beam, thing);
         if (thing instanceof com.hbm.entity.effect.FireLingeringEntity) HurtFires.puddle(thing, behindNow());
         //? if >=26 {
         boolean wave = thing instanceof com.hbm.entity.logic.NukeExplosionMK3Entity || thing instanceof com.hbm.entity.logic.NukeExplosionMK5Entity;
@@ -344,6 +346,14 @@ public final class HurtDoor extends HurtDoorBase {
             if (was == null) BEAM.remove();
             else BEAM.set(was);
         }
+    }
+
+    /** the bullet or the beam behind the hurt, or whose impact it is of: a blast names the shooter alone; null for none */
+    static @Nullable Object roundOf(DamageSource source) {
+        var direct = source.getDirectEntity();
+        if (direct instanceof com.hbm.entity.projectile.BulletBaseMK4Entity || direct instanceof com.hbm.entity.projectile.BulletBeamBaseEntity) return direct;
+        Object bullet = ExplosiveDamageBase.bulletNow();
+        return bullet != null ? bullet : BEAM.get();
     }
 
     /** a DamageSource as the way and the finder ask it */

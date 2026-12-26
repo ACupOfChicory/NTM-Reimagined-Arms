@@ -69,6 +69,12 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
         /** {@code target} has lost something to a hurt: {@code shocks} its set, {@code attack}: by one who strikes */
         void struck(Body target, boolean shocks, boolean attack);
 
+        /** the bullet or the beam that hurts or is going off, or null */
+        @Nullable Object round(Object hurt);
+
+        /** what the cover of {@code target} leaves of the blast under way, where NTM's damage of it does not say so; else 1 */
+        double uncovered(Body target);
+
         /** what is left of a fall by the inserts made against falls alone (NTM's pads) */
         float pads(Body target, Object hurt);
     }
@@ -108,11 +114,12 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
         };
         double extra = HurtRule.extra(n, set, kind, worn.protection(), own, target.effectAmplifier(Body.EFFECT_RESISTANCE) + 1, worn.inserts());
         boolean shocked = reads.shocked(target);
+        double uncovered = reads.uncovered(target);
         if (b.world) {
-            double hp = HurtRule.world(n, kind, b.force.hp(), set, worn.on(), shocked, extra);
+            double hp = HurtRule.world(n, kind, b.force.hp() * uncovered, set, worn.on(), shocked, extra);
             return (float) (kind == HurtKind.FALL ? hp * reads.pads(target, hurt) : hp);
         }
-        return (float) HurtRule.hurt(n, b.force, b.share, set, worn.on(), worn.flying(), shocked, extra);
+        return (float) HurtRule.hurt(n, b.force, b.share * uncovered, set, worn.on(), worn.flying(), shocked, extra);
     }
 
     @Override
@@ -145,6 +152,11 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
                 Shot shot = n.shot(what.name(), what.ammo(), facts);
                 double share = shotShare(shot, what, arrived, reads.blocks(target, hurt), n.part(part));
                 if (!what.blast() && what.name().equals("gl54")) share = HurtBurst.left(target, share);
+                // the line is a hit in the body: the part a shell has met counts on what is left of it
+                if (what.name().equals(SHEDS)) {
+                    double body = shotShare(shot, what, arrived, reads.blocks(target, hurt), 1);
+                    share = body > 0 ? share / body * HurtBurst.left(reads.round(hurt), target, body) : 0;
+                }
                 if (what.mob()) share *= n.gunMob();
                 else share *= boost(n, hurt, false);
                 return Brought.of(force(shot, what), share);
@@ -189,6 +201,9 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
     }
 
     // ---------------------------------------------------------------- shares
+
+    /** the gun whose beam lets shells out: the two are one shot (HurtBurst) */
+    private static final String SHEDS = "autoshotgun_shredder";
 
     // NTM's damage in the middle of the blast alone, of those whose line has the fragments or bomblets with it
     private static final Map<String, Double> ALONE = Map.of("grenade_frag", 25.0, "grenade_cluster", 15.0, "grenade_cluster_heavy", 15.0, "mine_shrap", 7.5);

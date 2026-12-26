@@ -199,6 +199,16 @@ final class HurtTips {
         }
 
         @Override
+        public @Nullable Object round(Object hurt) {
+            return null;
+        }
+
+        @Override
+        public double uncovered(Body target) {
+            return 1;
+        }
+
+        @Override
         public float pads(Body target, Object hurt) {
             return 1;
         }

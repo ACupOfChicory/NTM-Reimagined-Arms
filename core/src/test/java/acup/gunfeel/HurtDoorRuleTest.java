@@ -60,6 +60,8 @@ class HurtDoorRuleTest {
     private double blocks, swing = 1;
     private float pads = 1;
     private boolean owned, dry;
+    private double uncovered = 1;
+    private @Nullable Object round;
 
     private final HurtDoorRule rule = new HurtDoorRule(new HurtDoorRule.Reads() {
         @Override
@@ -111,6 +113,16 @@ class HurtDoorRuleTest {
         @Override
         public void struck(Body target, boolean shocks, boolean attack) {
             struck.add(shocks + " " + attack);
+        }
+
+        @Override
+        public @Nullable Object round(Object hurt) {
+            return round;
+        }
+
+        @Override
+        public double uncovered(Body target) {
+            return uncovered;
         }
 
         @Override
@@ -176,6 +188,21 @@ class HurtDoorRuleTest {
         assertEquals(0, hp(ap, Double.NaN));
     }
 
+    /** the body of a shell has struck a part, its blast has none */
+    @Test
+    void aBlastHasNoPart() {
+        Told rocketBlast = shot("panzerschreck.rocket_heat", true), rocket = shot("panzerschreck.rocket_heat", false);
+        Strike mine = new Strike(HurtWhat.once("mine_ap"), true);
+        Told went = new Told("minecraft:explosion", 0, true, null, false, null, null, null, null, null, null);
+        double blast = hp(rocketBlast, 10), blown = hp(went, 25, Part.BODY, mine), hit = hp(rocket, 10);
+        assertTrue(blast > 0 && blown > 0 && hit > 0, blast + " " + blown + " " + hit);
+        for (Part part : Part.values()) {
+            assertEquals(blast, hp(rocketBlast, 10, part, null), part + " of a rocket's blast");
+            assertEquals(blown, hp(went, 25, part, mine), part + " of a mine's");
+            near(hit * N.part(part), hp(rocket, 10, part, null));
+        }
+    }
+
     @Test
     void aMobsGunIsWeaker() {
         Told ap = new Told("hbm:physical", 0, false, null, false, "g3.r556_ap", null, false, "entity_fbi", "bullet", null);
@@ -226,6 +253,48 @@ class HurtDoorRuleTest {
         near(whole, sum[0]);
         worn.clear();
         HurtBurst.of(() -> near(4.79869 * 2, hp(shot("g3.r556_ap", false), 12.5)));
+    }
+
+    /** the Shredder's beam and the shells it lets out: together no more of one person than the line, whatever each brings */
+    @Test
+    void aShotOfTheShredderTakesNoMoreThanItsLine() {
+        Told hit = shot("autoshotgun_shredder.g12_magnum", false);
+        Object beam = new Object(), other = new Object();
+        Object[] shells = {new Object(), new Object(), new Object(), new Object()};
+        for (Object shell : shells) HurtBurst.sheds(beam, shell);
+        double sum = 0;
+        round = beam;
+        sum += hp(hit, 50);
+        near(17.834, sum);
+        for (Object shell : shells) {
+            round = shell;
+            sum += hp(hit, 50);
+        }
+        near(35.668, sum);
+        // the shell's own blast is of the same shot, and another person has a line of their own
+        assertEquals(0, hp(shot("autoshotgun_shredder.g12_magnum", true), 50));
+        near(17.834, rule.health(body(0), hit, 50, Part.BODY, null));
+        // the next shot is a line again
+        round = other;
+        near(35.668, hp(hit, 200));
+        // a hit in the head is worth more than the line is, as of any gun
+        round = new Object();
+        near(35.668 * N.part(Part.HEAD), hp(hit, 100, Part.HEAD, null));
+        assertEquals(0, hp(hit, 100, Part.HEAD, null));
+        // no other gun's shot is held
+        near(4.79869 * 4, hp(shot("g3.r556_ap", false), 12.5) + hp(shot("g3.r556_ap", false), 12.5));
+    }
+
+    /** the cover's share that NTM's damage does not tell: of a blast's line and of a nameless one, as linear as the line is */
+    @Test
+    void aBlastBehindCoverTakesItsShare() {
+        Told blast = shot("panzerschreck.rocket_heat", true);
+        double open = hp(blast, 12.5), nobodys = hp(world("minecraft:explosion"), 10);
+        uncovered = 0.4;
+        near(open * 0.4, hp(blast, 12.5));
+        near(nobodys * 0.4, hp(world("minecraft:explosion"), 10));
+        uncovered = 0;
+        assertEquals(0, hp(blast, 12.5));
     }
 
     private boolean shocks(Object hurt, Strike strike) {

@@ -49,7 +49,7 @@ final class BlastCheck {
     private static int fails;
     private static List<Runnable> steps;
 
-    private static void check(String what, boolean ok, String got) {
+    static void check(String what, boolean ok, String got) {
         if (!ok) fails++;
         OUT.add((ok ? "PASS\t" : "FAIL\t") + what + "\t" + got);
     }
@@ -288,8 +288,12 @@ final class BlastCheck {
         stack.getItem().inventoryTick(stack, HurtTableCheck.level, holder, EquipmentSlot.MAINHAND);
     }
 
+    // the shot under way is the laser launcher's: what comes of it is noted
+    private static boolean laser;
+
     /** {@code g} is fired from seven blocks: the laser and the shot at the target's body, a shell at the floor a block before it (a Folly's flies through whoever is too near) */
     private static void afar(HurtTableCheck.Gun g) {
+        laser = g == LASER;
         var target = HurtTableCheck.target;
         target.snapTo(target.getX(), target.getY(), target.getZ() + 5, 180F, 0F);
         ItemStack stack = HurtTableCheck.loaded(g);
@@ -307,6 +311,13 @@ final class BlastCheck {
         var gun = (GunBaseNTItem) stack.getItem();
         gun.handleKeybind(gunner, inv, stack, com.hbm.handler.KeybindType.GUN_PRIMARY, true);
         gun.handleKeybind(gunner, inv, stack, com.hbm.handler.KeybindType.GUN_PRIMARY, false);
+        if (g == LASER) {
+            var beams = HurtTableCheck.level.getEntitiesOfClass(com.hbm.entity.projectile.BulletBeamBaseEntity.class, gunner.getBoundingBox().inflate(32));
+            var told = new StringBuilder("aims " + GunBaseNTItem.getIsAiming(stack) + ", left " + NtmApi.receivers(gun.getConfig(stack, 0), stack)[0].getMagazine(stack).getAmount(stack, inv)
+                    + ", state " + GunBaseNTItem.getState(stack, 0) + ", target " + target.position() + ", gunner " + gunner.position());
+            for (var b : beams) told.append(", a beam of ").append(b.damage).append(" from ").append(b.position()).append(" by ").append(b.getXRot()).append(' ').append(b.getYRot());
+            check("the laser launcher lets a beam out", !beams.isEmpty(), told.toString());
+        }
     }
 
     /** a round whose blast NTM leaves to a wave or a beam: told by the gun and the round, of the player's, under the cap */
@@ -446,6 +457,11 @@ final class BlastCheck {
             if (!key.startsWith("arms")) return;
             String name = key.substring(4).trim();
             float[] ntm = ZAPS.get("ntm " + name);
+            // NTM's DNS lets no hit of anybody in, and the balance has taken that off on purpose: nothing to compare with
+            if (name.contains(" at dns")) {
+                check(name + ": the suit's own cap", ours[1] <= 8.01, String.format(Locale.ROOT, "%.2f, NTM's %.2f", ours[1], ntm[1]));
+                return;
+            }
             check(name + ": no stronger than NTM's", ours[0] <= ntm[0] + 0.05 && ours[1] <= ntm[1] + 0.05,
                     String.format(Locale.ROOT, "the first %.2f, NTM's %.2f; in all %.2f, NTM's %.2f", ours[0], ntm[0], ours[1], ntm[1]));
         });
@@ -475,12 +491,17 @@ final class BlastCheck {
 
     static void plan(List<Runnable> to) {
         steps = to;
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, true, (net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
+            if (laser && e.getEntity() == HurtTableCheck.target) OUT.add("NOTE\tthe laser's hurt\tof " + e.getOriginalAmount() + ", by the door " + e.getAmount() + (e.isCanceled() ? ", called off" : "")
+                    + ", " + HurtDoorBase.on() + " " + new HurtDoor.Source(e.getSource(), 0F).shot() + " " + e.getSource().getMsgId() + " blast " + new HurtDoor.Source(e.getSource(), 0F).blast());
+        });
         HurtDoorBase.onLoss(LOSSES::add);
         var bare = HurtTableCheck.kit("bare");
         var t51 = HurtTableCheck.kit("t51");
         var dns = HurtTableCheck.kit("dns");
         var gunner = HurtTableCheck.gunner;
         steps.add(() -> HurtTableCheck.keys(Map.of("balance", "arms")));
+        BlastPoseCheck.plan(steps);
 
         Map.of("mine_ap", com.hbm.blocks.ModBlocks.MINE_AP, "mine_he", com.hbm.blocks.ModBlocks.MINE_HE, "mine_fat", com.hbm.blocks.ModBlocks.MINE_FAT,
                 "charge_dynamite", com.hbm.blocks.ModBlocks.CHARGE_DYNAMITE, "charge_c4", com.hbm.blocks.ModBlocks.CHARGE_C4)

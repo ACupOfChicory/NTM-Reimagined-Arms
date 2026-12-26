@@ -466,7 +466,7 @@ public final class HurtTableCheck {
     @SuppressWarnings({"unchecked", "rawtypes"})
     static ItemStack loaded(Gun g, java.util.function.Consumer<ItemStack> made) {
         BulletConfig round = g.round().get();
-        ItemStack stack = new ItemStack(g.gun().get());
+        ItemStack stack = StandNtm.bound(new ItemStack(g.gun().get()));
         made.accept(stack);
         GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
         for (int i = 0; i < gun.getConfigCount(); i++) {
