@@ -9,3 +9,11 @@ SuitHitPayload.java	the packet of SuitShock
 mixin/MixinSuitShock.java	NTM: DE's suits, with SuitShock
 mixin/MixinSuitWeapons.java	NTM: DE's suits, with SuitShock
 mixin/MixinSuitFlight.java	NTM: DE's suits, with SuitShock
+mixin/MixinNamedMine.java	NTM: a blast named for HurtDoor, shut there
+mixin/MixinNamedCharge.java	NTM: a blast named for HurtDoor, shut there
+mixin/MixinNamedGrenade.java	NTM: a blast named for HurtDoor, shut there
+mixin/MixinNamedDynamite.java	NTM: a blast named for HurtDoor, shut there
+mixin/MixinNamedShrapnel.java	NTM: a blast named for HurtDoor, shut there
+mixin/MixinNamedWave.java	NTM: a blast named for HurtDoor, shut there
+mixin/MixinNamedBackTesla.java	NTM: a blast named for HurtDoor, shut there
+mixin/MixinNamedShoulderRocket.java	NTM: a blast named for HurtDoor, shut there

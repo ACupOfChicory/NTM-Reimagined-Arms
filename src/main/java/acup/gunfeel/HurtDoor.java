@@ -47,6 +47,7 @@ public final class HurtDoor extends HurtDoorBase {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, LivingIncomingDamageEvent.class, HurtDoor::incoming);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, LivingDamageEvent.Pre.class, HurtDoor::damage);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, LivingDamageEvent.Post.class, HurtDoor::over);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent.class, HurtDoor::joined);
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> {
             if (e.getServer().getTickCount() % 200 == 0) sweepLedgers(e.getServer().overworld().getGameTime());
         });
@@ -81,7 +82,7 @@ public final class HurtDoor extends HurtDoorBase {
     }
 
     private static Way wayOf(LivingEntity target, DamageSource source) {
-        return way(new Source(source, 0F), EntityBody.of(target), strikeNow());
+        return way(new Source(source, 0F), EntityBody.of(target), strikeBy(source.getDirectEntity()));
     }
 
     /** the hurt's mark, or null: not the door's */
@@ -116,7 +117,7 @@ public final class HurtDoor extends HurtDoorBase {
         DamageSource source = e.getSource();
         Way way = wayOf(target, source);
         if (way == Way.PAST) return;
-        var in = enter(way, rule, EntityBody.of(target), source, e.getAmount(), HeadDamage.part(target), strikeNow());
+        var in = enter(way, rule, EntityBody.of(target), source, e.getAmount(), HeadDamage.part(target), strikeBy(source.getDirectEntity()));
         if (in == null) return;
         MARKS.put(e.getContainer(), in.mark());
         e.setAmount(in.health());
@@ -152,6 +153,53 @@ public final class HurtDoor extends HurtDoorBase {
     public static void burning(String kind, int period, Runnable hurt) {
         String fire = kind.toLowerCase(java.util.Locale.ROOT);
         during(new Strike(HurtWhat.burn(fire.equals("black_fire") ? "black" : fire), true, period / 20.0), hurt);
+    }
+
+    /** {@code item} goes off: all its blast hurts and all it lets out is its own, and the cap holds it whoever has set it */
+    public static void goesOff(String item, Runnable blast) {
+        goesOff(HurtWhat.once(item), blast);
+    }
+
+    static void goesOff(HurtWhat what, Runnable blast) {
+        if (on()) during(new Strike(what, true), blast);
+        else blast.run();
+    }
+
+    /** ticks between the NCRPA suit's rockets: NTM's {@code pause} makes it eight times the table's */
+    public static int shoulderPause(int pause) {
+        return on() ? Math.max(pause, 80) : pause;
+    }
+
+    public static void shoulderRocket(Runnable shot) {
+        goesOff(HurtWhat.SHOULDER_ROCKET, shot);
+    }
+
+    public static void grenade(String filling, boolean sleeve, Runnable blast) {
+        goesOff(HurtWhat.grenade(filling, sleeve), blast);
+    }
+
+    /** a grenade's sleeve lets its fragments out */
+    public static void sleeve(Runnable fragments) {
+        goesOff(HurtWhat.SLEEVE, fragments);
+    }
+
+    /** {@code thing}, let out by a strike, hurts from its own code: the source it makes names nobody */
+    public static void ofLetOut(net.minecraft.world.entity.Entity thing, Runnable hurts) {
+        Strike strike = strikeOf(thing);
+        if (strike == null) hurts.run();
+        else during(strike, hurts);
+    }
+
+    /** what a strike under way puts into the world: fragments and bomblets fly, a wave stays and hurts every tick */
+    private static void joined(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) {
+        if (strikeNow() == null || e.getLevel().isClientSide()) return;
+        var thing = e.getEntity();
+        //? if >=26 {
+        boolean wave = thing instanceof com.hbm.entity.logic.NukeExplosionMK3Entity;
+        //?} else {
+        /*boolean wave = false;
+        *///?}
+        if (wave || thing instanceof com.hbm.entity.projectile.BulletBaseMK4Entity || thing instanceof net.minecraft.world.entity.projectile.Projectile) letOut(thing, wave);
     }
 
     /** a DamageSource as the way and the finder ask it */
