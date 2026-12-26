@@ -9,8 +9,11 @@ package acup.gunfeel;
 public final class HurtTiltClock {
     /** the ticks a tilt takes, and the least between two of a gun's hits: the game's own, for both */
     public static final int TICKS = 10;
-    /** the least ticks from a tilt to a burning's: the game's fire on a body hurts it once a second */
-    public static final int BURN = 20;
+    /**
+     * the least ticks from a tilt to a burning's: the game's fire on a body hurts it once a second. Two fewer, or a
+     * burning's hurt a tick early by the player's clock would leave its tilt to the next one, half a second on
+     */
+    public static final int BURN = 18;
 
     private boolean began;
     private int at;

@@ -63,6 +63,10 @@ class HurtTiltClockTest {
         var clock = new HurtTiltClock();
         for (int t = 0; t < 100; t += FlamerScheme.BATCH) clock.hit(t, 0F, true);
         assertEquals(5, clock.count(), "once a second");
+        // a tick early or late on the way
+        var late = new HurtTiltClock();
+        for (int t : new int[] {0, 10, 19, 30, 39, 51}) late.hit(t, 0F, true);
+        assertEquals(3, late.count());
         // nor right after a bullet's
         clock.hit(100, 0F, false);
         clock.hit(110, 0F, true);
