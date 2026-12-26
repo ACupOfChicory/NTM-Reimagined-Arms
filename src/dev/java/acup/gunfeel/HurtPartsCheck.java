@@ -50,7 +50,7 @@ final class HurtPartsCheck {
 
     private static void near(String what, double want, double got, String why) {
         boolean ok = got > 0 && Math.abs(want - got) <= 0.02 * want + 0.005;
-        check(what, ok, String.format(Locale.ROOT, "want %.3f, got %.3f", want, got) + (ok ? "" : why));
+        check(what, ok, String.format(Locale.ROOT, "want %.3f, got %.3f", want, got) + (ok && !what.contains("left arm") ? "" : why));
     }
 
     /** how many failed; the lines go beside {@code table} */
@@ -116,6 +116,14 @@ final class HurtPartsCheck {
             if (e != target) out.append("; ").append(e.getType()).append(" at ").append(e.position().subtract(target.position())).append(" flies ").append(e.getDeltaMovement())
                     .append(" and meets ").append(ModelHits.clip(target, e.position(), e.position().add(e.getDeltaMovement().normalize().scale(4)), target.getBoundingBox())
                             .map(p -> p.subtract(target.position()).toString()).orElse("nothing"));
+        // the body as a shot along z finds it, by hundredths of a block to a side; and its boxes in the world
+        out.append("; pose ").append(ModelHits.hasPose(target)).append(", body ").append(target.yBodyRot).append(", hit at x");
+        for (int i = -60; i <= 60; i += 5) {
+            var from = target.position().add(i / 100D, 1.1, -2);
+            if (ModelHits.clip(target, from, from.add(0, 0, 4), target.getBoundingBox()).isPresent()) out.append(' ').append(i);
+        }
+        for (var b : ModelHits.worldBoxes(target)) out.append("; ").append(b.part()).append(' ').append(b.x() - target.getX()).append(' ').append(b.y() - target.getY())
+                .append(' ').append(b.z() - target.getZ()).append(" by ").append(b.ux()).append(' ').append(b.vy()).append(' ').append(b.wz());
         return out.toString();
     }
 
