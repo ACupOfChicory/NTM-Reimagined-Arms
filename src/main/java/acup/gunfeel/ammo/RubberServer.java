@@ -182,7 +182,7 @@ public final class RubberServer extends RubberServerBase {
             brain.eraseMemory(MemoryModuleType.UNIVERSAL_ANGER);
         }
 
-        // back along the shot, LivingEntity.knockback (its resistance counts; a player's motion is sent to it)
+        // back along the shot, LivingEntity.knockback (its resistance counts)
         @Override
         public void push(Object rawBullet, Object rawTarget, Object rawShooter) {
             BulletBaseMK4Entity bullet = (BulletBaseMK4Entity) rawBullet;
@@ -190,11 +190,14 @@ public final class RubberServer extends RubberServerBase {
             Vec3 v = bullet.getDeltaMovement();
             if (v.horizontalDistanceSqr() < 1e-8) return;
             double d = shooter == null ? 0 : shooter.distanceTo(target);
+            Vec3 was = target.getDeltaMovement();
             //? if >=26 {
             target.knockback(RubberRule.knock(d), -v.x, -v.z, target.damageSources().generic(), 0F);
             //?} else {
             /*target.knockback(RubberRule.knock(d), -v.x, -v.z);
             *///?}
+            // a gun's hit sends a player no motion (GunHit): the push has to be sent, or its client never moves
+            if (!was.equals(target.getDeltaMovement())) target.hurtMarked = true;
         }
 
         // a place away from the one it fears, and off it goes, a little faster than it walks

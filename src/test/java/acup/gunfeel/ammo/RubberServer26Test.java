@@ -104,15 +104,20 @@ public class RubberServer26Test {
                 "com/hbm/entity/projectile/BulletBaseMK4Entity.getDeltaMovement()Lnet/minecraft/world/phys/Vec3;",
                 "net/minecraft/world/phys/Vec3.horizontalDistanceSqr()D",
                 "net/minecraft/world/entity/LivingEntity.distanceTo(Lnet/minecraft/world/entity/Entity;)F",
+                "net/minecraft/world/entity/LivingEntity.getDeltaMovement()Lnet/minecraft/world/phys/Vec3;",
                 "acup/gunfeel/ammo/RubberRule.knock(D)F",
                 "net/minecraft/world/entity/LivingEntity.damageSources()Lnet/minecraft/world/damagesource/DamageSources;",
                 "net/minecraft/world/damagesource/DamageSources.generic()Lnet/minecraft/world/damagesource/DamageSource;",
-                "net/minecraft/world/entity/LivingEntity.knockback(DDDLnet/minecraft/world/damagesource/DamageSource;F)V"), calls(m));
-        assertEquals(List.of("net/minecraft/world/phys/Vec3.x:D", "net/minecraft/world/phys/Vec3.z:D"), fields(m));
+                "net/minecraft/world/entity/LivingEntity.knockback(DDDLnet/minecraft/world/damagesource/DamageSource;F)V",
+                // the push sent to a player, if there was one
+                "net/minecraft/world/entity/LivingEntity.getDeltaMovement()Lnet/minecraft/world/phys/Vec3;",
+                "net/minecraft/world/phys/Vec3.equals(Ljava/lang/Object;)Z"), calls(m));
+        assertEquals(List.of("net/minecraft/world/phys/Vec3.x:D", "net/minecraft/world/phys/Vec3.z:D",
+                "net/minecraft/world/entity/LivingEntity.hurtMarked:Z"), fields(m));
         var c = calls(m);
         var f = fields(m);
-        assertEquals(List.of(c.get(0), c.get(1), c.get(2), c.get(3), f.get(0), f.get(1), c.get(4), c.get(5), c.get(6)), accesses(m));
-        assertEquals(List.of(Opcodes.IFGE, Opcodes.IFNONNULL, Opcodes.GOTO), jumps(m));
+        assertEquals(List.of(c.get(0), c.get(1), c.get(2), c.get(3), c.get(4), f.get(0), f.get(1), c.get(5), c.get(6), c.get(7), c.get(8), c.get(9), f.get(2)), accesses(m));
+        assertEquals(List.of(Opcodes.IFGE, Opcodes.IFNONNULL, Opcodes.GOTO, Opcodes.IFNE), jumps(m));
         assertEquals(List.of(1e-8), constants(m));
         assertEquals(2, count(m, Opcodes.DNEG));
         assertEquals(1, count(m, Opcodes.FCONST_0));

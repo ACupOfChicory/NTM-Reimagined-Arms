@@ -323,7 +323,7 @@ final class RubberStand {
     /** it lay about a second, once, and stands */
     private static boolean fell(CharSequence s) {
         int l = count(s, 'l');
-        return Math.abs(l - RubberRule.DOWN_TICKS) <= 4 && count(s, '?') == 0 && s.toString().split("\\.l", -1).length == 2 && ends(s).equals(".");
+        return Math.abs(l - RubberRule.DOWN_TICKS) <= 4 && count(s, '?') == 0 && ("." + s).split("\\.l", -1).length == 2 && ends(s).equals(".");
     }
 
     /** up, and nothing holds it down, for the client and the server */
@@ -339,8 +339,13 @@ final class RubberStand {
         rest(60);
         then(() -> {
             command("difficulty normal");
-            // as light as may be with no sun on the undead
-            command("time set 13000");
+            command("time set 6000");
+            //? if >=26 {
+            command("gamerule spawn_mobs false");
+            //?} else {
+            /*command("gamerule doMobSpawning false");
+            *///?}
+            command("kill @e[type=!player]");
         }, 40, t -> { });
         push(5, 3.5, 6.5);
         push(25, 1.6, 3.4);
@@ -540,6 +545,11 @@ final class RubberStand {
                 RubberServer.clear();
                 p.setHealth(p.getMaxHealth());
                 put(p, X, Z, 0F);
+                // empty again: a full one takes no reload
+                ItemStack gun = p.getMainHandItem();
+                NtmApi.receivers(((GunBaseNTItem) gun.getItem()).getConfig(gun, 0), gun)[0].getMagazine(gun).setAmount(gun, 0);
+                for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).is(RubberSlug.ITEM.get())) p.getInventory().setItem(i, ItemStack.EMPTY);
+                p.getInventory().add(new ItemStack(RubberSlug.ITEM.get(), 32));
                 StandNtm.key(p, p.getMainHandItem(), KeybindType.RELOAD, true);
                 StandNtm.key(p, p.getMainHandItem(), KeybindType.RELOAD, false);
                 return null;
@@ -577,7 +587,6 @@ final class RubberStand {
     private static void flight() {
         int[] seen = {-1, 0, 0};
         then(() -> {
-            command("time set 13000");
             anew(0F);
             server(p -> {
                 put(shooter, X - 15, 5.5, 0F);
@@ -587,6 +596,8 @@ final class RubberStand {
                 other.setGameMode(GameType.CREATIVE);
                 zombie = (Mob) make((ServerLevel) p.level(), "minecraft:zombie", X, Z + 6);
                 strong(zombie);
+                // no sun on it
+                zombie.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
                 zombie.setPersistenceRequired();
                 zombie.setTarget(p);
                 return null;

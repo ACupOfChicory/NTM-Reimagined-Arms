@@ -42,6 +42,16 @@ final class RubberCheck {
             super(level, new GameProfile(UUID.randomUUID(), name));
             // NeoForge's own takes no harm
             setInvulnerable(false);
+            //? if <26 {
+            /*// and a player is safe for three seconds after it joins, counted by the tick this one has not
+            try {
+                var safe = net.minecraft.server.level.ServerPlayer.class.getDeclaredField("spawnInvulnerableTime");
+                safe.setAccessible(true);
+                safe.setInt(this, 0);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+            *///?}
         }
 
         @Override
