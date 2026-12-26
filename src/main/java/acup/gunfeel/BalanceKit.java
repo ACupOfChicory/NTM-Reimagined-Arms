@@ -158,21 +158,24 @@ public final class BalanceKit extends BalanceKitBase {
      * armour to take them as before the balance (the FBI agent has its share back already: balance.fbiArmor). {0, 0}
      * for a hit of the formula.
      */
-    public static float[] vanillaBack(LivingEntity target, net.minecraft.world.damagesource.DamageSource source) {
+    private static float[] vanillaBack(LivingEntity target, net.minecraft.world.damagesource.DamageSource source) {
         // a shot the final scheme leaves to NTM (no pair of the table) has vanilla's armour back, as NTM's numbers
         if (!vanilla0On() || target.level().isClientSide() || (BalanceArmor.category(source) != null && !BalanceFinal.ntmShot(target, source))) return NO_ARMOR;
-        float[] back = taken(target);
-        // (its points are back already: turretMeets)
-        return back[0] > 0F && BalanceFinalBase.turretOnMob(EntityBody.of(target), source) ? new float[] {0F, back[1]} : back;
+        return taken(target);
+    }
+
+    /** {@code toughness} with what {@link #vanillaBack} gives back */
+    public static float toughnessMet(LivingEntity target, net.minecraft.world.damagesource.DamageSource source, float toughness) {
+        float back = vanillaBack(target, source)[1];
+        return back > 0F ? Math.min(20F, toughness + back) : toughness;
     }
 
     /**
-     * The armour points a turret's hit on a mob meets, {@code armor} being those the mob has left: with the set's that
-     * balance.vanilla0 took off. NTM's piercing is a share of all of them.
+     * The armour points a hit meets, {@code armor} being those the wearer has left: with the set's that {@link #vanillaBack}
+     * gives back. NTM's piercing is a share of all of them.
      */
-    public static int turretMeets(LivingEntity target, net.minecraft.world.damagesource.DamageSource source, int armor) {
-        if (!vanilla0On() || target.level().isClientSide() || !BalanceFinalBase.turretOnMob(EntityBody.of(target), source)) return armor;
-        float back = taken(target)[0];
+    public static int armorMet(LivingEntity target, net.minecraft.world.damagesource.DamageSource source, int armor) {
+        float back = vanillaBack(target, source)[0];
         return back > 0F ? BalanceFinalBase.armorWhole(target.getAttributeValue(Attributes.ARMOR), back) : armor;
     }
 

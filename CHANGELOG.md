@@ -9,6 +9,8 @@
 - The second trigger of the double barrels, the SPAS-12 and the Fliegerfaust now waits
   out the short delay after a sprint like the first one, and the Fliegerfaust's volley
   can no longer be fired while crawling. Minecraft 26.2 and 1.21.1.
+- What pierces armour does so to a whole combat set again, as in NTM, where the balance leaves
+  a hit to it: the bullets of NTM's mobs and the blows of power armour and the drill.
 - Many guns needed one shot more to kill than the balance's tables say: three hits of a
   third of the health left a sliver of it by rounding. Now they kill with
   the table's number of shots, never with fewer. Flamethrowers are unchanged.
