@@ -34,6 +34,13 @@
   screen as the Flare Gun is loaded, and the hand no longer goes through the gun.
 - The right hand holds the Target Pistol around the grip, up under the hammer; it held it
   by the grip's lower end.
+- The Laser Pistol, the Pew Pew, the Morning Glory, the Flare Gun, the N I 4 N I and the
+  Aberrator are held from the hip as the Target Pistol is: both hands are seen, around the
+  whole grip. The gun and its sights are where they were when aimed; the hands of the Pew
+  Pew, the Morning Glory, the N I 4 N I and the Flare Gun are a little higher there, with
+  their new hold. Minecraft 26.2 and 1.21.1.
+- The left hand closes the Flare Gun's barrel once the flare is in: it used to close by
+  itself.
 - The hands on the N I 4 N I, on the Laser Pistol and on the aimed Protège no longer go
   through one another: they meet at the grip.
 - The right arm no longer rises beside the grip as a new cylinder goes into the Light

@@ -120,6 +120,15 @@ class ArmPathPartsTest {
         }
     }
 
+    // the Flare Gun's barrel closes at 960..1150 ms of NTM's RELOAD, and the left hand is on it then
+    @Test
+    void theLeftHandClosesTheFlareGun() throws Exception {
+        var keys = ArmRig.pathKeys(jar().getProperty("hbm:gun_flaregun.armLeftPath"), "").get("RELOAD");
+        var on = keys.stream().filter(k -> "Barrel".equals(k.part())).toList();
+        assertEquals(2, on.size());
+        assertTrue(on.get(0).ms() <= 1000 && on.get(1).ms() >= 1150, on.toString());
+    }
+
     private record Draw(String gun, String part, float from, float to, float end) {
     }
 
