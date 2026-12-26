@@ -34,8 +34,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
@@ -294,8 +296,15 @@ public final class TurretBlastCheck {
         agent.clearFire();
         move(agent, AT, side ? 90 : 0, 0);
         agent.setYBodyRot(side ? 90 : 0);
+        // (the body turns after the head)
+        agent.setYHeadRot(side ? 90 : 0);
+        // bare: an agent's clothes stop a flame
+        for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) agent.setItemSlot(slot, ItemStack.EMPTY);
         // no client draws it
-        ModelHits.put(level, agent, agent.yBodyRot, AiLeanBase.boxes(Stance.STAND, false, 0F, agent.yBodyRot));
+        var pose = new ArrayList<>(AiLeanBase.boxes(Stance.STAND, false, 0F, agent.yBodyRot));
+        // the skin's outer layer over the head is in no zone: a bullet stopped by it is a hit on the body
+        pose.removeIf(b -> b.part().endsWith("/hat"));
+        ModelHits.put(level, agent, agent.yBodyRot, pose);
         if (tick < 130) return false;
         if (step == 2 * SHOTS.size()) return hits();
         if (fired >= 0) {
