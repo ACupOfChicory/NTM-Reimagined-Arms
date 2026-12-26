@@ -85,6 +85,7 @@ public final class HurtTableCheck {
                 setup();
                 plan();
                 SuitCheck.plan(STEPS);
+                WearCheck.plan(STEPS, file);
             } catch (Throwable t) {
                 crashed(file, t);
             }
