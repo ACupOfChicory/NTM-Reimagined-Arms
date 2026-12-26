@@ -341,6 +341,7 @@ final class SuitCheck {
         losses("ntm: ", false);
         long[] ntm = {0};
         steps.add(() -> {
+            wear(target(), dns, true);
             fresh(dns);
             PlayerState.getOrCreate(target()).enableBackpack = true;
             target().setOnGround(false);
