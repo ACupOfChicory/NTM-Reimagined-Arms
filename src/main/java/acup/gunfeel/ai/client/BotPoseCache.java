@@ -79,6 +79,11 @@ public final class BotPoseCache extends BotPoseCacheBase {
         return result;
     }
 
+    /** the pose worked out for this frame on the model's parts again, whatever moved them since; none for it: left as they are */
+    static void again(@Nullable BotPoseCache cache, Model m, BotAnimator.Frame f) {
+        if (fits(cache, m.core(), f)) write(m.parts(), cache.out);
+    }
+
     static @Nullable ModelPart part(BotPoser.Parts p, int i) {
         return switch (i) {
             case 0 -> p.head();

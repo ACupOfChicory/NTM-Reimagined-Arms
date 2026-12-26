@@ -37,8 +37,9 @@ final class FireAmbient {
         if (d.id < 0) return;
         int fuel = d.fuel;
         float dt = FireMuzzleLook.dt;
+        double share = acup.gunfeel.QualityTable.FIRE_SPARKS.now();
         acup.gunfeel.Vec3d p = d.position, v = d.velocity;
-        if (SPARKS[fuel] >= 0.5) for (int i = count(r, SPARKS_N[fuel] * RATE[0] * dt); i > 0; i--) {
+        if (SPARKS[fuel] >= 0.5) for (int i = count(r, SPARKS_N[fuel] * RATE[0] * dt * share); i > 0; i--) {
             double turn = r.next() * 2 * Math.PI, out = r.range(2F, 5F);
             // (far off fewer, a little bigger: FireLod's sparks)
             float lod = FireLod.thin(FireLod.SPARK, p.x(), p.y(), p.z(), r);
@@ -46,7 +47,7 @@ final class FireAmbient {
             if (cubes.spawn(p.x(), p.y(), p.z(), (float) (v.x() * 0.3 + Math.cos(turn) * out), (float) (v.y() * 0.3 + r.range(1F, 3.5F)), (float) (v.z() * 0.3 + Math.sin(turn) * out),
                     r.range(0.15F, 0.4F), p.y() - 3, ramp, r.next() * 100F, 0.2F, d.day)) cubes.sized(true, lod);
         }
-        if (EMBERS[fuel] >= 0.5) for (int i = count(r, EMBERS_N[fuel] * RATE[1] * dt); i > 0; i--) {
+        if (EMBERS[fuel] >= 0.5) for (int i = count(r, EMBERS_N[fuel] * RATE[1] * dt * share); i > 0; i--) {
             float lod = FireLod.thin(FireLod.AMBIENT, p.x(), p.y(), p.z(), r);
             if (lod == 0F) continue;
             cubes.sized(cubes.spawnTongueFrom(p.x(), p.y(), p.z(), (float) v.x() * 0.1F + r.range(-0.6F, 0.6F), r.range(0.4F, 1.4F), (float) v.z() * 0.1F + r.range(-0.6F, 0.6F),

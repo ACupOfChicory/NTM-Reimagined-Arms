@@ -264,6 +264,19 @@ neoForge {
             // -PframeScenes=<name,...>, -PframeRuns=<n>, -PframeFault=<key>=<value>,... (a setting changed on purpose)
             for (key in listOf("frames", "frameScenes", "frameRuns", "frameFault"))
                 providers.gradleProperty(key).orNull?.let { systemProperty("ntmgunfeel.$key", it) }
+            // -PsettingsStand=<dir>: the settings clicked in their screen, as a player's game has them (SettingsStand);
+            // -PsettingsAgain: another start of the same folder, everything as it was left
+            providers.gradleProperty("settingsStand").orNull?.let {
+                systemProperty("ntmgunfeel.settingsStand", it)
+                systemProperty("ntmgunfeel.playerSettings", "true")
+                systemProperty("ntmgunfeel.settingsAgain", providers.gradleProperty("settingsAgain").isPresent.toString())
+            }
+            // -PsettingsJoin=<dir>: the server's settings from a player's game, on runCheckSettingsServer (SettingsJoinStand)
+            providers.gradleProperty("settingsJoin").orNull?.let {
+                systemProperty("ntmgunfeel.settingsJoin", it)
+                systemProperty("ntmgunfeel.settingsServerAt", "localhost:" + providers.gradleProperty("serverPort").getOrElse("25652"))
+                systemProperty("ntmgunfeel.playerSettings", "true")
+            }
             // -PscopeJitter (with -PscopeSmoke): the frame rate jumping frame to frame and a thousand particles about
             systemProperty("ntmgunfeel.scopeJitter",providers.gradleProperty("scopeJitter").isPresent.toString())
             // -PscopeBots (with -PscopeSmoke): AI bots shooting at the player instead of smoke
@@ -438,6 +451,16 @@ neoForge {
             providers.gradleProperty("blastStandBoxes").orNull?.let { systemProperty("ntmgunfeel.blastStandBoxes",it) }
             // -PblastStandHits=<file>: only a player's shots at a standing crowd of agents, hit or not on the server
             providers.gradleProperty("blastStandHits").orNull?.let { systemProperty("ntmgunfeel.blastStandHits",it) }
+            // -PhonestStand=<file>: instead, an honest client's hits over a slow connection, refused or not (HonestStand)
+            providers.gradleProperty("honestStand").orNull?.let { systemProperty("ntmgunfeel.honestStand",it) }
+            // -PbodyStand=<file>: instead, a player's body as the server builds it against the one the game draws (BodyStand)
+            providers.gradleProperty("bodyStand").orNull?.let { systemProperty("ntmgunfeel.bodyStand",it) }
+            // -PskinStand=<file>: instead, what a shot at the outer layer of a skin counts as (SkinLayerStand)
+            providers.gradleProperty("skinStand").orNull?.let { systemProperty("ntmgunfeel.skinStand",it) }
+            // -PhonestOnly=<file> with a regex: only the phases whose "guard|wire|scene|lie" it finds
+            providers.gradleProperty("honestOnly").orNull?.let { systemProperty("ntmgunfeel.honestOnly",it) }
+            // -PhonestHead=<margin>[,<margin>...]: the phases with the guard once with each headMargin
+            providers.gradleProperty("honestHead").orNull?.let { systemProperty("ntmgunfeel.honestHead",it) }
             // -PblastStandJfr=<file>: a flight recording of the run, for where the blasts' time goes
             providers.gradleProperty("blastStandJfr").orNull?.let { jvmArgument("-XX:StartFlightRecording=filename=$it,settings=profile,dumponexit=true") }
             systemProperty("MC_DEBUG_ENABLED","true")
@@ -505,6 +528,16 @@ neoForge {
             systemProperty("ntmgunfeel.checkSettings", layout.buildDirectory.file("settingscheck/result.txt").get().asFile.path)
             // the stand sets the balance's keys in its file (BalanceKeys.dev): for players they are fixed in the mod
             systemProperty("ntmgunfeel.balanceKeys", "true")
+        }
+        // a dedicated server for a client of its own (runCheckClient -PsettingsJoin=<dir>, SettingsJoinStand): its settings
+        // seen, clicked and forged from there (SettingsServerStand); it runs until the client says stop
+        register("checkSettingsServer") {
+            server()
+            gameDirectory = root.resolve("run-settings")
+            programArgument("--nogui")
+            jvmArgument("-Xmx1600M")
+            systemProperty("ntmgunfeel.settingsServer", providers.gradleProperty("settingsJoin").getOrElse(""))
+            systemProperty("ntmgunfeel.playerSettings", "true")
         }
         // bullets on real blocks in a small flat world (BulletCheck)
         register("checkBullets") {
@@ -630,6 +663,17 @@ neoForge {
             // -PschemeLeft: the hits the balance leaves to NTM alone, to compare likewise
             if (providers.gradleProperty("schemeLeft").isPresent) systemProperty("ntmgunfeel.checkScheme.left", "true")
         }
+        // turrets' and bots' hits on a player with the guard and without it, the player's client honest or not
+        // (GuardShotsCheck): ./gradlew runCheckGuard -PnoAssets
+        register("checkGuard") {
+            server()
+            gameDirectory = root.resolve("run-guard")
+            programArgument("--nogui")
+            jvmArgument("-Xmx1200M")
+            systemProperty("ntmgunfeel.checkGuard", layout.buildDirectory.file("guardcheck/result.txt").get().asFile.path)
+            // -PguardDrawn=<file>: the poses a client drew on BodyStand (<its file>.drawn)
+            providers.gradleProperty("guardDrawn").orNull?.let { systemProperty("ntmgunfeel.guardDrawn",it) }
+        }
         // the new gun mechanisms and their recipes (MechanismCheck): ./gradlew runCheckMechanisms -PnoAssets
         register("checkMechanisms") {
             server()
@@ -681,6 +725,14 @@ neoForge {
             jvmArgument("-Xmx1600M")
             systemProperty("ntmgunfeel.checkSlope", layout.buildDirectory.file("slopecheck/result.txt").get().asFile.path)
         }
+        // the turrets' blasts on a mob (TurretBlastCheck): ./gradlew runCheckTurretBlast -PnoAssets
+        register("checkTurretBlast") {
+            server()
+            gameDirectory = root.resolve("run-turretblast")
+            programArgument("--nogui")
+            jvmArgument("-Xmx1600M")
+            systemProperty("ntmgunfeel.checkTurretBlast", layout.buildDirectory.file("turretblast/result.txt").get().asFile.path)
+        }
         // the mob AI on real blocks (AiCheck: the tactical map, the senses): ./gradlew runCheckAi -PnoAssets
         register("checkAi") {
             server()
@@ -718,6 +770,10 @@ neoForge {
             programArgument("--nogui")
             jvmArgument("-Xmx1600M")
             systemProperty("ntmgunfeel.checkAiPack", layout.buildDirectory.file("packcheck/result.txt").get().asFile.path)
+            // -PpackSides=4,5,6b: of its later steps the fight of the two sides alone, for each of these
+            providers.gradleProperty("packSides").orNull?.let { systemProperty("ntmgunfeel.checkAiPackSides", it) }
+            // -PpackJumps=24[off]: no AI mob, the player's jumps alone and whether the chunks round it tick after
+            providers.gradleProperty("packJumps").orNull?.let { systemProperty("ntmgunfeel.checkAiPackJumps", it) }
         }
         // the mob AI's server stand (acup.gunfeel.ai.bench.AiBench): MSPT of an arena with no player, empty and with
         // mobs, phase by phase. ./gradlew runBenchAi -PnoAssets [-PbenchAi=<tsv>] [-PbenchAiLithium] [-PbenchAiSim=<n>]
@@ -865,11 +921,11 @@ val mixinCheck = tasks.register<JavaExec>("mixinCheck") {
 tasks.check { dependsOn(mixinCheck) }
 
 // the dump server needs the EULA accepted in its own folder
-val checkRuns = mapOf("runDumpBlocks" to "run-dump", "runCheckSettings" to "run-check", "runCheckBullets" to "run-bullets", "runCheckWater" to "run-water", "runCheckBoom" to "run-boom", "runCheckDoors" to "run-doors", "runCheckCrater" to "run-crater", "runCheckSpread" to "run-spread", "runCheckAi" to "run-aicheck", "runCheckCap" to "run-cap", "runCheckHurts" to "run-hurts", "runCheckMobBalance" to "run-mobbalance", "runCheckBalance" to "run-balance", "runCheckScheme" to "run-scheme", "runCheckSlope" to "run-slope", "runCheckHeals" to "run-heals")
+val checkRuns = mapOf("runDumpBlocks" to "run-dump", "runCheckSettings" to "run-check", "runCheckBullets" to "run-bullets", "runCheckWater" to "run-water", "runCheckBoom" to "run-boom", "runCheckDoors" to "run-doors", "runCheckCrater" to "run-crater", "runCheckSlope" to "run-slope", "runCheckTurretBlast" to "run-turretblast", "runCheckSpread" to "run-spread", "runCheckAi" to "run-aicheck", "runCheckCap" to "run-cap", "runCheckBalance" to "run-balance", "runCheckScheme" to "run-scheme", "runCheckGuard" to "run-guard", "runCheckSettingsServer" to "run-settings", "runCheckHurts" to "run-hurts", "runCheckMobBalance" to "run-mobbalance", "runCheckHeals" to "run-heals")
 // Every stand server opens its port before it stops or makes its world, each on one of its own: 25565 is where the real
 // servers are (one running there would leave the stand without a port, the stand would not start). -PserverPort=<n>
 // sets another, 25565 included.
-val checkPorts = mapOf("runCheckBullets" to 25640, "runCheckWater" to 25641, "runCheckBoom" to 25642, "runCheckDoors" to 25648, "runCheckCrater" to 25650, "runCheckSettings" to 25643, "runDumpBlocks" to 25644, "runCheckSpread" to 25645, "runCheckAi" to 25662, "runCheckCap" to 25646, "runCheckHurts" to 25656, "runCheckMobBalance" to 25652, "runCheckBalance" to 25647, "runCheckScheme" to 25649, "runCheckSlope" to 25651, "runCheckHeals" to 25671)
+val checkPorts = mapOf("runCheckBullets" to 25640, "runCheckWater" to 25641, "runCheckBoom" to 25642, "runCheckDoors" to 25648, "runCheckCrater" to 25650, "runCheckSlope" to 25651, "runCheckTurretBlast" to 25677, "runCheckSettings" to 25643, "runDumpBlocks" to 25644, "runCheckSpread" to 25645, "runCheckAi" to 25662, "runCheckCap" to 25646, "runCheckBalance" to 25647, "runCheckScheme" to 25649, "runCheckGuard" to 25654, "runCheckSettingsServer" to 25652, "runCheckHurts" to 25656, "runCheckMobBalance" to 25681, "runCheckHeals" to 25671)
 tasks.matching { it.name in checkRuns }.configureEach {
     val dir = root.resolve(checkRuns.getValue(name))
     val port = providers.gradleProperty("serverPort").orNull?.takeIf { it.isNotBlank() } ?: checkPorts.getValue(name).toString()
@@ -882,7 +938,7 @@ tasks.matching { it.name in checkRuns }.configureEach {
         dir.resolve("eula.txt").writeText("eula=true\n")
         val properties = dir.resolve("server.properties")
         // the smallest world that still has one: flat, two chunks around, nothing generated on it
-        if (name == "runCheckBullets" || name == "runCheckWater" || name == "runCheckBoom" || name == "runCheckDoors" || name == "runCheckCrater" || name == "runCheckSpread" || name == "runCheckAi" || name == "runCheckCap" || name == "runCheckHurts" || name == "runCheckMobBalance" || name == "runCheckBalance" || name == "runCheckScheme" || name == "runCheckSlope" || name == "runCheckHeals") properties.writeText(
+        if (name == "runCheckBullets" || name == "runCheckWater" || name == "runCheckBoom" || name == "runCheckDoors" || name == "runCheckCrater" || name == "runCheckSlope" || name == "runCheckTurretBlast" || name == "runCheckSpread" || name == "runCheckAi" || name == "runCheckCap" || name == "runCheckBalance" || name == "runCheckScheme" || name == "runCheckGuard" || name == "runCheckHurts" || name == "runCheckMobBalance" || name == "runCheckHeals") properties.writeText(
             "level-type=minecraft\\:flat\ngenerate-structures=false\nview-distance=2\nsimulation-distance=2\n" +
             "spawn-protection=0\nonline-mode=false\nspawn-monsters=false\nspawn-animals=false\nmax-players=1\n" +
             "server-port=$port\n" +
@@ -890,7 +946,12 @@ tasks.matching { it.name in checkRuns }.configureEach {
             // about a minute), and on a loaded machine the watchdog's minute cut it off (delta-201, delta-203)
             "max-tick-time=-1\n" +
             // these checks run on with nobody on the server: it must not pause
-            (if (name == "runCheckDoors" || name == "runCheckCrater" || name == "runCheckSpread" || name == "runCheckAi" || name == "runCheckCap" || name == "runCheckHurts" || name == "runCheckMobBalance" || name == "runCheckBalance" || name == "runCheckScheme" || name == "runCheckSlope" || name == "runCheckHeals") "pause-when-empty-seconds=0\n" else ""))
+            (if (name == "runCheckDoors" || name == "runCheckCrater" || name == "runCheckSlope" || name == "runCheckTurretBlast" || name == "runCheckSpread" || name == "runCheckAi" || name == "runCheckCap" || name == "runCheckBalance" || name == "runCheckScheme" || name == "runCheckGuard" || name == "runCheckHurts" || name == "runCheckMobBalance" || name == "runCheckHeals") "pause-when-empty-seconds=0\n" else ""))
+        // a player joins this one
+        else if (name == "runCheckSettingsServer") properties.writeText(
+            "level-type=minecraft\\:flat\ngenerate-structures=false\nview-distance=8\nsimulation-distance=8\ngamemode=creative\n" +
+            "spawn-protection=0\nonline-mode=false\nspawn-monsters=false\nspawn-animals=false\nmax-players=2\n" +
+            "server-port=$port\nmax-tick-time=-1\npause-when-empty-seconds=0\n")
         // the dump and the settings check make no world: only the port is set, the rest of the file left as the server wrote it
         else properties.writeText((if (properties.exists()) properties.readLines().filter { !it.startsWith("server-port=") && !it.startsWith("max-tick-time=") } else emptyList())
             .joinToString("") { it + "\n" } + "server-port=$port\nmax-tick-time=-1\n")
@@ -966,7 +1027,7 @@ tasks.matching { it.name in setOf("runCheckClient","runCheckMobs","runReviewMobs
     // a trace scenario on every gun (-Pscenario, -PscenarioGuns=all) plays for about half an hour; the shapes stand
     // (-PshapesStand) takes every machine in turn
     val scenario = providers.gradleProperty("scenario").isPresent || providers.gradleProperty("shapesStand").isPresent || providers.gradleProperty("fenceSeam").isPresent || providers.gradleProperty("fenceAir").isPresent
-    timeout.set(if(providers.gradleProperty("particleStand").isPresent) Duration.ofMinutes(45) else if(survey) Duration.ofMinutes(40) else if(review && !selfTest) Duration.ofDays(1) else if((mobs && !selfTest) || scenario) Duration.ofHours(if(scenario) 2 else 1) else Duration.ofMinutes(if(holes || bench || bots || blast || smoke) 30 else 8))
+    timeout.set(if(providers.gradleProperty("particleStand").isPresent) Duration.ofMinutes(45) else if(survey) Duration.ofMinutes(40) else if(review && !selfTest) Duration.ofDays(1) else if((mobs && !selfTest) || scenario) Duration.ofHours(if(scenario) 2 else 1) else Duration.ofMinutes(if(blast && providers.gradleProperty("honestStand").isPresent) 60 else if(holes || bench || bots || blast || smoke) 30 else 8))
     val result = if(fire) "firestand/result.txt" else if(bots) "botstand/result.txt" else if(blast) "blaststand/result.txt" else if(stand) "glassstand/result.txt" else if(holes) "holebench/result.txt" else if(bench) "mobbench/result.txt" else if(review) "mobreview/result.txt" else if (mobs) "mobcheck/result.txt" else "clientcheck/result.txt"
     doFirst {
         if(holes || review || stand) {

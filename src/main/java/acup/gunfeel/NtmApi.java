@@ -287,12 +287,8 @@ public final class NtmApi {
         *///?}
     }
 
-    /** a mob with no body to hit by parts: MASS (NTM 1.1.0), 250 loose pieces, other ones on every client, gone at the first hurt */
+    /** a mob with no body to hit by parts: MASS, 250 loose pieces, other ones on every client, gone at the first hurt */
     public static boolean shapeless(net.minecraft.world.entity.Entity entity) {
-        //? if >=26 {
         return entity instanceof com.hbm.entity.mob.MassEntity;
-        //?} else {
-        /*return false;
-        *///?}
     }
 }

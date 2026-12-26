@@ -622,13 +622,22 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
         Kept k = buffers.get(buffer);
         RenderType type = materials.get(material);
         if (count <= 0 || k.vao == 0) return;
+        float x = (float) (ox - camX), y = (float) (oy - camY), z = (float) (oz - camZ);
+        drawKept(type, k, first, count, x, y, z, view(pull));
+        if (place == AFTER_WEATHER && HoleDepths.wants(type)) {
+            Matrix4f from = new Matrix4f(view(pull));
+            HoleDepths.hold(type, depth -> drawKept(depth, k, first, count, x, y, z, from));
+        }
+    }
+
+    private static void drawKept(RenderType type, Kept k, int first, int count, float x, float y, float z, Matrix4f view) {
         type.setupRenderState();
         try {
             ShaderInstance shader = RenderSystem.getShader();
             if (shader == null) return;
             Uniform offset = shader.getUniform("ModelOffset");
-            if (offset != null) offset.set((float) (ox - camX), (float) (oy - camY), (float) (oz - camZ));
-            shader.setDefaultUniforms(type.mode(), view(pull), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
+            if (offset != null) offset.set(x, y, z);
+            shader.setDefaultUniforms(type.mode(), view, RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
             shader.apply();
             int firstIndex = type.mode().indexCount(first), indexCount = type.mode().indexCount(count);
             VertexFormat.IndexType it = k.bind(firstIndex + indexCount);
@@ -676,8 +685,22 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
             try { parts.get(part).write(passWriter); }
             finally { passWriter.vc = null; }
             MeshData mesh = builder.build();
-            if (mesh != null) type.draw(mesh);
+            if (mesh == null) return;
+            if (HoleDepths.wants(type)) HoleDepths.drawAndHold(type, mesh);
+            else type.draw(mesh);
         }
+    }
+
+    private void write(int part, VertexConsumer to) {
+        queueWriter.pose = IDENTITY;
+        queueWriter.vc = to;
+        parts.get(part).write(queueWriter);
+    }
+
+    /** a part of ribbons into its layer and, not null, into what is drawn over the smoke: at one go, for it gives its vertices once */
+    void writeRibbons(int part, VertexConsumer layer, boolean pack, VertexConsumer overSmoke) {
+        VertexConsumer to = pack ? new PackRibbons.Coloured(layer) : layer;
+        write(part, overSmoke == null ? to : com.mojang.blaze3d.vertex.VertexMultiConsumer.create(overSmoke, to));
     }
 
     // a list of what was queued written into the port's buffer source in its order and drawn
@@ -688,18 +711,20 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
         int[] material = queuedMaterial[list], part = queuedPart[list];
         // the ribbons, which write no depth, after all else; in one pass they are the game's own, depth and all
         RenderType ribbons = HoleRender.ribbons();
-        boolean twice = list == NOW && RibbonPasses.on(), any = false;
+        boolean twice = list == NOW && RibbonPasses.on(), any = false, pack = irisPack();
         queueWriter.pose = IDENTITY;
         try {
             for (int i = 0; i < n; i++) {
                 RenderType type = materials.get(material[i]);
-                if (type == ribbons) {
-                    any = true;
-                    if (twice) continue;
-                    type = RenderType.debugQuads();
+                if (type != ribbons) {
+                    write(part[i], queueBuffers.getBuffer(type));
+                    continue;
                 }
-                queueWriter.vc = queueBuffers.getBuffer(type);
-                parts.get(part[i]).write(queueWriter);
+                any = true;
+                if (twice) continue;
+                // with a shader pack the smoke comes after all this: again after it (SmokeLights)
+                writeRibbons(part[i], queueBuffers.getBuffer(pack ? PackRibbons.type() : RenderType.debugQuads()), pack,
+                        list == NOW ? acup.gunfeel.smoke.client.SmokeLights.ribbons() : null);
             }
             queueBuffers.endBatch();
             if (twice && any) RibbonPasses.draw(mesh -> {

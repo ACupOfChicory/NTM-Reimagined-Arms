@@ -83,15 +83,14 @@ public final class ModelHits {
                     :skull.getType()==net.minecraft.world.level.block.SkullBlock.Types.DRAGON?WornGear.Head.DRAGON:WornGear.Head.SKULL;
         return WornGear.Head.NONE;
     }
-    // The mob AI's bots (NTM's FBI agent and test dummy, the model of ten parts): hit where the body and the armour are
+    // The mod's bots (BotLooks: the mobs the AI drives, NTM's FBI agent and test dummy): hit where the body and the armour are
     // drawn, what they wear growing no box (an agent's glass block on the head made its head 10 px instead of 8). A
     // shot on a piece of armour is a shot in the part under it (armourZone): a helmet the head, a sleeve, a legging or
     // a boot the limb, a chestplate the body. The head and limb zones grown by the armour (not by a block or a skull on
     // the head) are for armour not caught as a layer's draw: grown, the zones of neighbouring parts overlap a pixel or
     // two (a chestplate's lower edge in the thigh's), where the piece hit tells them apart.
     static boolean bodyOnly(Entity target) {
-        var id=net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(target.getType());
-        return "hbm".equals(id.getNamespace()) && ("entity_fbi".equals(id.getPath()) || "entity_test_dummy".equals(id.getPath()));
+        return acup.gunfeel.ai.BotLooks.animated(target);
     }
 
     // the game's points into core's (ModelHitZones): a shot in the model's frame
@@ -168,6 +167,25 @@ public final class ModelHits {
         BASE.tick(level);
     }
 
+    /** the server's own body of a player, for this tick, unless a client's pose of them is fresh (PlayerBodies) */
+    static synchronized void build(Level level, LivingEntity target, float yaw, java.util.function.Supplier<List<ModelBox>> boxes) {
+        BASE.build(level,target,yaw,boxes);
+    }
+
+    static synchronized void unbuild(Level level) {
+        BASE.unbuild(level);
+    }
+
+    /** which way the server takes a player's body to be turned */
+    static synchronized float bodyTurn(ServerPlayer p) {
+        return BASE.bodyTurn(p);
+    }
+
+    /** the stand's: from the start */
+    static synchronized void forgetTurns() {
+        BASE.forgetTurns();
+    }
+
     /** the game tick the pose kept for this entity was caught, or Long.MIN_VALUE: none */
     public static synchronized long caught(Level level, Entity target) {
         return BASE.caught(level,target);
@@ -223,6 +241,9 @@ public final class ModelHits {
         return BASE.headZones(target);
     }
     /** the stand (BotStand): the limb zones in the world, as limb() takes them (grown with what is worn) */
+    static synchronized acup.gunfeel.guard.HeadShape headShape(Entity target) {
+        return BASE.headShape(target);
+    }
     static synchronized List<HeadZone> standLimbZones(Entity target) {
         return BASE.standLimbZones(target);
     }
@@ -395,6 +416,24 @@ public final class ModelHits {
                     + " distance2=" + (target == null ? -1 : observer.distanceToSqr(target))
                     + " packet_pos=" + x + "," + y + "," + z
                     + " target_pos=" + (target == null ? null : target.position()) + " yaw=" + yaw + " cubes=" + boxes.size());
+        }
+        @Override protected acup.gunfeel.guard.PoseCheck.Whose whose(Entity target) {
+            var living=(LivingEntity)target;
+            // a sleeping or lying one's box is not its size
+            double sized=living.isBaby()?0:ClientHits.lying(target)?living.getScale():ClientHits.sized(target);
+            return new acup.gunfeel.guard.PoseCheck.Whose(key(target),target.getBbWidth(),target.getBbHeight(),sized,ClientHits.body(target));
+        }
+        @Override protected int ping(ServerPlayer player) {return player.connection.latency();}
+        @Override protected boolean host(ServerPlayer player) {
+            //? if >=26 {
+            return player.level().getServer().isSingleplayerOwner(player.nameAndId());
+            //?} else {
+            /*return player.server.isSingleplayerOwner(player.getGameProfile());
+            *///?}
+        }
+        @Override protected long now() {return ClientHits.GAME.now();}
+        @Override protected void logPoseRefused(ServerPlayer observer,Entity target,String why) {
+            ModelHitLog.event("server", "pose_refused", target, () -> "observer="+observer.getId()+" why="+why);
         }
         @Override protected void logGeometryRejected(Entity target,double radius,List<ModelBox> boxes) {
             ModelHitLog.event("server", "geometry_rejected", target, () -> "radius=" + radius + " invalid_cube="

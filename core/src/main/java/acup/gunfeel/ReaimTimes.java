@@ -8,8 +8,14 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.TreeMap;
 
-// Server settings, config/ntm-gunfeel-server.properties: plain numbers and switches (bulletSpeed, spread*,
-// cameraScaleMin, balance). The balance's numbers are fixed in the mod (BalanceKeys), the file only picks arms or ntm. On a client connected to another game's server the server's file counts (ServerSettings).
+import acup.gunfeel.settings.GameSettings;
+
+// The server's side of the mod in plain numbers and switches (bulletSpeed, spread*, cameraScaleMin, balance): the jar's
+// ntmgunfeel-server.properties, and what the server's settings change of it (settings/SettingsTable,
+// config/ntmgunfeel/server.properties). config/ntm-gunfeel-server.properties, with every key, is a developer's (the
+// stands write it), and of a version without the new settings (GameSettings). The balance's numbers are fixed in the mod
+// (BalanceKeys), the files only pick arms or ntm. On a client connected to another game's server the server's values
+// count (ServerSettings).
 // Synchronized: in single player the client and the server thread share it. Also how long before the end of a reload /
 // an inspect the held aim comes back: fixed in the mod, not a setting (the file's old <gun>.reaim* keys are not read).
 public final class ReaimTimes {
@@ -33,6 +39,12 @@ public final class ReaimTimes {
         }
         return out;
     }
+
+    /** the mod's own value of a key, before any file; null: none in the jar */
+    public static @org.jspecify.annotations.Nullable String codeValue(String key) {
+        return BUILTIN.get(key);
+    }
+
     private static long stamp = Long.MIN_VALUE;
     // bumped at each read of the file: two writes in one millisecond still count as a change
     private static long generation;
@@ -186,7 +198,46 @@ public final class ReaimTimes {
     }
 
     private static Path file() {
-        return GameDirs.get().config().resolve(FILE);
+        return GameSettings.config().resolve(FILE);
+    }
+
+    // the settings' file (GameSettings) as last taken over, and the older file's keys, which come on top
+    private static int settingsRead = -1;
+    private static final Map<String, String> OLDER = new TreeMap<>();
+    /** a setting's own value, as the file spells it, among the keys sent to the players: their screen shows it */
+    public static final String SETTING = "setting.";
+
+    private static void pollSettings() {
+        boolean older = GameSettings.oldFiles() && pollOlder();
+        GameSettings.SERVER.poll();
+        int read = GameSettings.SERVER.version();
+        if (!older && read == settingsRead) return;
+        settingsRead = read;
+        generation++;
+        VALUES.clear();
+        VALUES.putAll(GameSettings.SERVER.keys());
+        for (Map.Entry<String, String> e : GameSettings.SERVER.values().entrySet()) VALUES.put(SETTING + e.getKey(), e.getValue());
+        VALUES.putAll(OLDER);
+        NUMBERS.clear();
+    }
+
+    private static boolean pollOlder() {
+        try {
+            Path f = file();
+            long modified = Files.exists(f) ? Files.getLastModifiedTime(f).toMillis() : 0L;
+            if (modified == stamp) return false;
+            stamp = modified;
+            Properties p = new Properties();
+            if (modified != 0L) try (Reader r = Files.newBufferedReader(f)) {
+                p.load(r);
+            }
+            OLDER.clear();
+            for (String key : p.stringPropertyNames()) OLDER.put(key, p.getProperty(key));
+            return true;
+        } catch (IOException | RuntimeException e) {
+            LOGGER.warn("Could not read {}", FILE, e);
+            return false;
+        }
     }
 
     // the balance's old keys in the file, logged once for each set of them
@@ -203,6 +254,10 @@ public final class ReaimTimes {
     }
 
     private static void poll() {
+        if (GameSettings.on()) {
+            pollSettings();
+            return;
+        }
         try {
             Path f = file();
             if (!Files.exists(f)) return;

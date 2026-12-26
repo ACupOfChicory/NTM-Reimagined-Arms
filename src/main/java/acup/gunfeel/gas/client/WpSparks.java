@@ -1,5 +1,6 @@
 package acup.gunfeel.gas.client;
 
+import acup.gunfeel.QualityTable;
 import acup.gunfeel.smoke.SmokeClouds;
 import acup.gunfeel.smoke.SmokeGrid;
 import acup.gunfeel.smoke.SmokeKind;
@@ -13,18 +14,17 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Client: the sparks off the phosphorus burning on the ground under a white phosphorus hand grenade's cloud
- * ({@link SmokeKind#WP}), as NTM's hazes threw them: each grenade of the cloud {@link #PER_TICK} a tick for
- * {@link #TICKS} ticks, a lava spark on the ground within 7 blocks of a point a normal 4 blocks about its burst. The
- * ground is the first top under the burst (NTM took the column's top, a roof's too). NTM's flames off its fire on the
- * ground are NTM's own. The rounds' and shells' clouds ({@link SmokeKind#WP_SHELL}) throw none: NTM's had no hazes.
+ * ({@link SmokeKind#WP}), as NTM's hazes threw them: each grenade of the cloud three a tick (fewer at the low steps of
+ * the quality, {@link QualityTable#WP_SPARKS}) for {@link #TICKS} ticks, a lava spark on the ground within 7 blocks of a
+ * point a normal 4 blocks about its burst. The ground is the first top under the burst (NTM took the column's top, a
+ * roof's too). NTM's flames off its fire on the ground are NTM's own. The rounds' and shells' clouds
+ * ({@link SmokeKind#WP_SHELL}) throw none: NTM's had no hazes.
  * A spark lets out no smoke as it flies (MixinLavaTrail): vanilla's lava spark leaves a trail of some 15 smokes, nine
  * in ten of the phosphorus' particles; lava's own sparks keep theirs.
  */
 public final class WpSparks {
     /** Ticks a grenade's sparks go on: NTM's haze lives 600 to 700. */
     public static final int TICKS = 650;
-    /** Sparks a tick a grenade: NTM's three hazes, one each. */
-    public static final int PER_TICK = 3;
     /** How far above and below the burst the ground is looked for. */
     private static final int UP = 2, DOWN = 8;
     private static final RandomSource RANDOM = RandomSource.create();
@@ -43,7 +43,7 @@ public final class WpSparks {
         long time = level.getGameTime();
         for (SmokeClouds.Cloud c : all.clouds()) {
             if (c.kind() != SmokeKind.WP || c.catchingUp(time)) continue;
-            int n = burning(c.grid) * PER_TICK;
+            int n = sparks(c.grid);
             for (int i = 0; i < n; i++) spark(level, c.origin);
         }
     }
@@ -61,6 +61,11 @@ public final class WpSparks {
             if (age >= from && age < from + TICKS) n++;
         }
         return n;
+    }
+
+    /** The sparks a cloud throws this tick, by the quality in force; high: NTM's three hazes, one each. */
+    public static int sparks(SmokeGrid g) {
+        return burning(g) * QualityTable.WP_SPARKS.count();
     }
 
     private static void spark(ClientLevel level, BlockPos burst) {

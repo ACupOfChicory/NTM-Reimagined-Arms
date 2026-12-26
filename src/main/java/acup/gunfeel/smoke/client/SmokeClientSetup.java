@@ -24,6 +24,9 @@ public final class SmokeClientSetup {
 
     public static void init(IEventBus modBus) {
         SmokeRender.register(modBus);
+        //? if >=26 {
+        SmokePackSlices.register(modBus);
+        //?}
         modBus.addListener(RegisterGuiLayersEvent.class,
                 //? if >=26 {
                 e -> e.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, Identifier.fromNamespaceAndPath("ntmgunfeel", "smoke"), SmokeFog::layer));
@@ -56,7 +59,10 @@ public final class SmokeClientSetup {
         //? if >=26 {
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.AfterOpaqueFeatures.class, SmokeRender::afterOpaque);
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.AfterWeather.class, SmokeRender::afterWeather);
-        NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.AfterLevel.class, e -> SmokeRender.frame());
+        NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.AfterLevel.class, e -> {
+            SmokeRender.afterLevel(e);
+            SmokeRender.frame();
+        });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent.class, SmokeSlices::submit);
         //?} else {
         /*NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, e -> {
@@ -64,7 +70,10 @@ public final class SmokeClientSetup {
             if (stage == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) SmokeRender.afterOpaque(e);
             else if (stage == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) SmokeSlices.submit(e);
             else if (stage == RenderLevelStageEvent.Stage.AFTER_WEATHER) SmokeRender.afterWeather(e);
-            else if (stage == RenderLevelStageEvent.Stage.AFTER_LEVEL) SmokeRender.frame();
+            else if (stage == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+                SmokeRender.afterLevel(e);
+                SmokeRender.frame();
+            }
         });
         *///?}
     }
