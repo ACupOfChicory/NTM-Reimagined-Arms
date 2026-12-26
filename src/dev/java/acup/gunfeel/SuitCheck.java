@@ -335,6 +335,16 @@ final class SuitCheck {
         rest(5);
         steps.add(() -> check("dry Lunar Cybernetics do not kill", lost() == 0 && !target().getItemBySlot(EquipmentSlot.HEAD).isEmpty(), "lost " + lost()));
 
+        // the blood given costs as much as the bag heals, whatever is worn
+        var t51 = HurtTableCheck.kit("t51");
+        steps.add(() -> {
+            wear(target(), t51, true);
+            fresh(t51);
+            // the hurt of NTM's empty bag, not the bag: that one takes nothing of a FakePlayer
+            target().hurtServer(HurtTableCheck.level, HurtTableCheck.level.damageSources().source(com.hbm.lib.ModDamageTypes.BLOOD_LOSS), 5F);
+            near("blood given in T-51b", 5, lost());
+        });
+
         // nothing of it with the switch at ntm
         steps.add(() -> HurtTableCheck.keys(Map.of("balance", "ntm")));
         shocks(dns, "ntm: Tesla Cannon", () -> HurtTableCheck.shoot(TESLA), 6, false);

@@ -54,11 +54,12 @@ class HurtDoorBase {
 
     /**
      * What no armour is for: gas, radiation, hunger, drowning, the void, /kill and the illnesses from within. NTM's names
-     * are checked against NTM by a test.
+     * are checked against NTM by a test. The blood given for a blood bag as well: it is the price of the healing in the
+     * bag, and armour that spared it would make healing of nothing.
      */
     static final Set<String> PAST = Set.of("minecraft:starve", "minecraft:drown", "minecraft:out_of_world", "minecraft:generic_kill",
             "hbm:cloud", "hbm:pink_cloud", "hbm:radiation", "hbm:digamma", "hbm:mku", "hbm:asbestos", "hbm:blacklung", "hbm:lead",
-            "hbm:monoxide", "hbm:vacuum", "hbm:overdose", "hbm:enervation");
+            "hbm:monoxide", "hbm:vacuum", "hbm:overdose", "hbm:enervation", "hbm:blood_loss");
 
     /** NTM's ways to kill oneself: the player is behind them, yet nobody strikes */
     static final Set<String> SELF = Set.of("hbm:bang", "hbm:tau_blast", "hbm:suicide", "hbm:euthanized_self", "hbm:euthanized_self_2");
