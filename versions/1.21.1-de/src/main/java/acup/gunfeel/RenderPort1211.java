@@ -622,13 +622,22 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
         Kept k = buffers.get(buffer);
         RenderType type = materials.get(material);
         if (count <= 0 || k.vao == 0) return;
+        float x = (float) (ox - camX), y = (float) (oy - camY), z = (float) (oz - camZ);
+        drawKept(type, k, first, count, x, y, z, view(pull));
+        if (place == AFTER_WEATHER && HoleDepths.wants(type)) {
+            Matrix4f from = new Matrix4f(view(pull));
+            HoleDepths.hold(type, depth -> drawKept(depth, k, first, count, x, y, z, from));
+        }
+    }
+
+    private static void drawKept(RenderType type, Kept k, int first, int count, float x, float y, float z, Matrix4f view) {
         type.setupRenderState();
         try {
             ShaderInstance shader = RenderSystem.getShader();
             if (shader == null) return;
             Uniform offset = shader.getUniform("ModelOffset");
-            if (offset != null) offset.set((float) (ox - camX), (float) (oy - camY), (float) (oz - camZ));
-            shader.setDefaultUniforms(type.mode(), view(pull), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
+            if (offset != null) offset.set(x, y, z);
+            shader.setDefaultUniforms(type.mode(), view, RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
             shader.apply();
             int firstIndex = type.mode().indexCount(first), indexCount = type.mode().indexCount(count);
             VertexFormat.IndexType it = k.bind(firstIndex + indexCount);
@@ -676,7 +685,9 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
             try { parts.get(part).write(passWriter); }
             finally { passWriter.vc = null; }
             MeshData mesh = builder.build();
-            if (mesh != null) type.draw(mesh);
+            if (mesh == null) return;
+            if (HoleDepths.wants(type)) HoleDepths.drawAndHold(type, mesh);
+            else type.draw(mesh);
         }
     }
 

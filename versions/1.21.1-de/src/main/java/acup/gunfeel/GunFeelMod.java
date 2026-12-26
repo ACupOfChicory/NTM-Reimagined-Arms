@@ -93,6 +93,7 @@ public final class GunFeelMod {
             HoleRender.register(modBus);
             CasingInstances.register(modBus);
             RibbonPasses.register(modBus);
+            HoleDepths.register(modBus);
             CloudsOver.register(modBus);
             acup.gunfeel.smoke.client.SmokeLights.register();
             ArmorInstances.register(modBus);

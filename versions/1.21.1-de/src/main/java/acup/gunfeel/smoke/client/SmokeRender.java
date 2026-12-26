@@ -479,7 +479,18 @@ public final class SmokeRender {
         return PLAN.mode() == SmokePlan.PACK ? TARGET.tex : FRONT.tex;
     }
 
-    static void scissor() {
+    /** between afterOpaque and afterWeather: whether smoke will be laid over the main frame by its depth and its alpha */
+    public static boolean waits() {
+        return copied && alphaCleared && wanted();
+    }
+
+    /** the opaque world's depth turned round (1 - depth), kept where {@link #scissor} leaves the frame open */
+    public static int opaqueDepth() {
+        return DEPTH.tex;
+    }
+
+    /** what is drawn is kept to the part of the screen this frame's smoke can colour */
+    public static void scissor() {
         if (rect == null) {
             GlStateManager._disableScissorTest();
             return;

@@ -119,19 +119,23 @@ public final class RibbonPasses {
     /**
      * All that is see-through is drawn, the smoke is next: it goes by the frame's depth, and where the ribbons have none
      * in it lies over them all, the nearer ones too. A faint one before water keeps out of it (CoverOrder.leads).
+     *
+     * @return whether the depth before theirs is in CoverDepths ({@link CoverDepths#after}), for the holes'
      */
-    static void beforeSmoke() {
-        if (!drawn) return;
+    static boolean beforeSmoke() {
+        if (!drawn) return false;
         drawn = false;
-        if (!FrameCover.on()) return;
+        if (!FrameCover.on()) return false;
         try {
             CoverDepths.after();
             depth.setSampler("Before", CoverDepths.beforeTexture());
             depth.setSampler("Now", CoverDepths.afterTexture());
             depth.setSampler("Frame", main().getColorTextureId());
             pass(HoleRender.ribbonsDepth(), () -> depth);
+            return true;
         } catch (RuntimeException | LinkageError e) {
             fail(e);
+            return false;
         }
     }
 
