@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 class RubberServerBaseTest {
     static final class Actor {
         final String name;
-        Object position = "here", level = "world", target;
+        Object position = "here", level = "world", target, away = "there";
         boolean server = true, alive = true, player, spectator, creative, bot, serverPlayer, undead, mob, removed, dazes, leg, canFall = true, running;
         Actor(String name) { this.name = name; }
         @Override public String toString() { return name; }
@@ -72,7 +72,7 @@ class RubberServerBaseTest {
         @Override public void interrupt(Object a) { did("interrupt", a); }
         @Override public boolean dazes(Object a) { return ((Actor) a).dazes; }
         @Override public void daze(Object a) { did("daze", a); }
-        @Override public boolean running(Object a) { return ((Actor) a).running; }
+        @Override public boolean running(Object a, Object from) { return ((Actor) a).running && from.equals(((Actor) a).away); }
         @Override public void forget(Object a) { did("forget", a); }
 
         /** hit now; what it did */
@@ -174,6 +174,9 @@ class RubberServerBaseTest {
         assertEquals(List.of("run from there:target"), game.tick(110));
         it.running = true;
         assertEquals(List.of(), game.tick(120), "on its way yet");
+        game.shooter.position = "ahead";
+        assertEquals(List.of("run from ahead:target"), game.tick(130), "its way leads to the shooter now");
+        game.shooter.position = "there";
         assertEquals(List.of("run from there:target"), game.tick(140), "its way looked for again all the same");
         it.target = "enemy";
         assertEquals(List.of("no target:target"), game.tick(141));
@@ -258,7 +261,7 @@ class RubberServerBaseTest {
         assertFalse(bare.leg("bullet", it));
         assertFalse(bare.fall(it, 20));
         assertFalse(bare.dazes(it));
-        assertFalse(bare.running(it));
+        assertFalse(bare.running(it, "here"));
         bare.interrupt(it);
         bare.daze(it);
         bare.forget(it);

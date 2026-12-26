@@ -141,12 +141,12 @@ public class RubberServerBase {
             if (now < s.fearUntil) {
                 if (actors.mob(e) && actors.target(e) != null) actors.clearTarget(e);
                 long left = s.fearUntil - now;
-                if (left % RubberRule.REPATH == 0 && (left % RubberRule.REPATH_LONG == 0 || !actors.running(e))) {
+                if (left % RubberRule.REPATH == 0) {
                     // from where the shooter is now, while it is in this world
                     Object shooter = s.shooter.get();
                     if (shooter != null && actors.alive(shooter) && !actors.removed(shooter) && actors.level(shooter) == actors.level(e))
                         s.from = actors.position(shooter);
-                    actors.run(e, s.from);
+                    if (left % RubberRule.REPATH_LONG == 0 || !actors.running(e, s.from)) actors.run(e, s.from);
                 }
             } else if (s.fearUntil != Long.MIN_VALUE) {
                 s.fearUntil = Long.MIN_VALUE;

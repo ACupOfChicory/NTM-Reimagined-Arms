@@ -61,8 +61,8 @@ public interface RubberActors {
     default boolean dazes(Object actor) { return false; }
     /** The daze begins (26.2: a creeper's swelling dies down). */
     default void daze(Object actor) { }
-    /** Whether the mob is still on the way of its last run (26.2: navigation.isInProgress). */
-    default boolean running(Object actor) { return false; }
+    /** Whether the mob is still on the way of its last run, and that way leads off from there (26.2: its navigation). */
+    default boolean running(Object actor, Object from) { return false; }
     /** Forget whom it was after: the target, the anger, who hurt it (26.2: Mob, NeutralMob, Brain). */
     default void forget(Object actor) { }
 
@@ -95,7 +95,7 @@ public interface RubberActors {
         @Override public void interrupt(Object actor) { throw new UnsupportedOperationException("no RubberActors here"); }
         @Override public boolean dazes(Object actor) { throw new UnsupportedOperationException("no RubberActors here"); }
         @Override public void daze(Object actor) { throw new UnsupportedOperationException("no RubberActors here"); }
-        @Override public boolean running(Object actor) { throw new UnsupportedOperationException("no RubberActors here"); }
+        @Override public boolean running(Object actor, Object from) { throw new UnsupportedOperationException("no RubberActors here"); }
         @Override public void forget(Object actor) { throw new UnsupportedOperationException("no RubberActors here"); }
     };
 }

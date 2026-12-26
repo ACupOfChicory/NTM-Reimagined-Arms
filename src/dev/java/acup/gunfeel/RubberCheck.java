@@ -8,9 +8,8 @@ import java.util.function.BiConsumer;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.mojang.authlib.GameProfile;
 
-import acup.gunfeel.ai.AiBots;
+import acup.gunfeel.ai.AiAdapter;
 import acup.gunfeel.ai.AiLeanBase;
-import acup.gunfeel.ai.AiProfile;
 import acup.gunfeel.ai.Stance;
 import acup.gunfeel.ammo.RubberRule;
 import acup.gunfeel.ammo.RubberServer;
@@ -41,6 +40,8 @@ final class RubberCheck {
     static class Dummy extends FakePlayer {
         Dummy(ServerLevel level, String name) {
             super(level, new GameProfile(UUID.randomUUID(), name));
+            // NeoForge's own takes no harm
+            setInvulnerable(false);
         }
 
         @Override
@@ -199,7 +200,7 @@ final class RubberCheck {
     private static void push(double away, double least, double most) {
         Mob[] cow = new Mob[1];
         Vec3[] at = new Vec3[2];
-        then(() -> cow[0] = mob("minecraft:cow", 0.5, 0.5, 1000), 20, t -> { });
+        then(() -> cow[0] = mob("minecraft:cow", 0.5, 40.5, 1000), 20, t -> { });
         int[] hit = {-1};
         then(() -> {
             at[0] = cow[0].position();
@@ -228,7 +229,7 @@ final class RubberCheck {
 
     private static void floor() {
         Mob[] it = new Mob[1];
-        then(() -> it[0] = mob("minecraft:cow", 0.5, 0.5, 18), 20, t -> { });
+        then(() -> it[0] = mob("minecraft:cow", 0.5, 40.5, 18), 20, t -> { });
         for (int i = 0; i < 2; i++) {
             String when = i == 0 ? "the first" : "the second";
             then(() -> shoot(it[0], 5, 0.8), 45, t -> {
@@ -245,10 +246,10 @@ final class RubberCheck {
         int[] hit = {-1, -1};
         float[] had = new float[1];
         then(() -> {
-            it[0] = mob("minecraft:vindicator", 0.5, 0.5, 1000);
+            it[0] = mob("minecraft:vindicator", 0.5, 40.5, 1000);
             it[0].getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
             it[0].setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.IRON_AXE));
-            prey[0] = player("rubberPrey", 0.5, -0.9);
+            prey[0] = player("rubberPrey", 0.5, 39.1);
             it[0].setTarget(prey[0]);
         }, 60, t -> {
             if (t == 60) check(prey[0].getHealth() < 1000, "a vindicator strikes a player it stands by");
@@ -295,7 +296,7 @@ final class RubberCheck {
             // the shooter goes after it: it is to run from where they are now
             if (gone == 300) TurretBlastCheck.move(shooter, m.position().add(0, 0, -6), 0, 0);
             if (gone == 299) check(d > 15, id + ": in 15 seconds " + f(d) + " blocks off");
-            if (gone == 400) check(d > 9, id + ": followed, it ran on, " + f(d) + " blocks from the shooter who came to 6");
+            if (gone == 400) check(d > 9, id + ": the shooter having got ahead of it to 6 blocks, it is " + f(d) + " off");
             if (gone == 500) TurretBlastCheck.move(shooter, ground(0.5, 100.5), 0, 0);
             if (gone == RubberRule.FEAR_TICKS + 1) {
                 check(!afraid && Math.abs(hit[1] - RubberRule.FEAR_TICKS) <= 1, id + ": the fear lasted " + hit[1] + " ticks");
@@ -318,7 +319,7 @@ final class RubberCheck {
     private static void boss() {
         Mob[] it = new Mob[1];
         then(() -> {
-            it[0] = mob("minecraft:wither", 0.5, 0.5, 300);
+            it[0] = mob("minecraft:wither", 0.5, 40.5, 300);
             it[0].setNoAi(true);
         }, 10, t -> { });
         then(() -> shoot(it[0], 8, 1.5), 30, t -> {
@@ -343,7 +344,7 @@ final class RubberCheck {
         int[] rounds = new int[1];
         StringBuilder body = new StringBuilder(), leg = new StringBuilder(), again = new StringBuilder(), late = new StringBuilder();
         then(() -> {
-            it[0] = player("rubberTarget", 0.5, 0.5);
+            it[0] = player("rubberTarget", 0.5, 40.5);
             ItemStack gun = gun();
             it[0].setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, gun);
             var g = (GunBaseNTItem) gun.getItem();
@@ -390,7 +391,7 @@ final class RubberCheck {
     private static void quick() {
         Dummy[] it = new Dummy[1];
         StringBuilder all = new StringBuilder();
-        then(() -> it[0] = player("rubberHeld", 0.5, 0.5), 5, t -> { });
+        then(() -> it[0] = player("rubberHeld", 0.5, 40.5), 5, t -> { });
         then(() -> { }, 400, t -> {
             if (t % 4 == 0) shoot(it[0], 6, 0.3);
             watch(all, it[0]);
@@ -411,15 +412,15 @@ final class RubberCheck {
             if (known) ModelHits.put(level, it[0], 0, AiLeanBase.boxes(Stance.STAND, false, 0F, 0));
         };
         then(() -> {
-            it[0] = mob("hbm:entity_fbi", 0.5, 0.5, 1000);
-            if (AiBots.get(it[0]) == null) AiBots.attach(it[0], AiProfile.SOLDIER);
+            it[0] = mob("hbm:entity_fbi", 0.5, 40.5, 1000);
+            AiAdapter.adapt(it[0]);
             TurretBlastCheck.move(shooter, ground(0.5, 100.5), 0, 0);
         }, 5, t -> { });
         for (boolean low : new boolean[] {false, true}) {
             StringBuilder s = low ? leg : body;
             then(() -> {
                 // where it stands, turned as its pose is
-                TurretBlastCheck.move(it[0], ground(0.5, 0.5), 0, 0);
+                TurretBlastCheck.move(it[0], ground(0.5, 40.5), 0, 0);
                 it[0].setDeltaMovement(Vec3.ZERO);
                 it[0].setYBodyRot(0);
                 it[0].setYHeadRot(0);

@@ -136,8 +136,8 @@ public final class RubberServer extends RubberServerBase {
             Vec3 at = RubberSlug.hitAt();
             if (at == null || !RubberRule.leg(at.y - target.getY(), target.getBbHeight())) return false;
             // where the body's parts are known, a limb; where not, the height alone
-            return HeadDamage.last(bullet, target, at).source().equals("limbs")
-                    || ClientHits.part(bullet, target) == null && !ModelHits.hasPose(target);
+            var part = HeadDamage.last(bullet, target, at);
+            return !part.applied() || part.source().equals("limbs") || ClientHits.part(bullet, target) == null && !ModelHits.hasPose(target);
         }
 
         @Override
@@ -162,7 +162,13 @@ public final class RubberServer extends RubberServerBase {
             if (e instanceof Creeper c && !c.isIgnited()) c.setSwellDir(-1);
         }
 
-        @Override public boolean running(Object e) { return e instanceof Mob m && m.getNavigation().isInProgress(); }
+        // on its way to where it is farther off than now: a shooter who has got ahead of it turns it at once
+        @Override
+        public boolean running(Object e, Object from) {
+            if (!(e instanceof Mob m) || !m.getNavigation().isInProgress()) return false;
+            var to = m.getNavigation().getTargetPos();
+            return to != null && Vec3.atCenterOf(to).distanceToSqr((Vec3) from) > m.position().distanceToSqr((Vec3) from);
+        }
 
         @Override
         public void forget(Object e) {
