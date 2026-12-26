@@ -45,6 +45,7 @@ public final class GunFeelMod {
         }
         if (Feature.DUPLEX.on()) acup.gunfeel.ammo.Duplex.register(modBus);
         if (Feature.NUCLEAR_BMG50.on()) acup.gunfeel.ammo.NuclearBmg.register(modBus);
+        if (Feature.UNIVERSAL_BAG.on()) UniversalBag.register(modBus);
         // Mister Topaz's and the Fritz turret's flame falls as the hand flamer's
         if (Feature.FLAMER_ARC.on()) acup.gunfeel.ammo.FlamerGravity.register(modBus);
         // a flamethrower's napalm and balefire stick to what they hit and keep it burning (StickyFuel)

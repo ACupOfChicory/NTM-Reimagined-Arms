@@ -22,6 +22,7 @@ import net.minecraft.world.item.ItemStack;
 //   choosing unloads the magazine and reloads with the new type
 // - reload (MixinAmmoLock): rounds are taken from the inventory, then ammo bags, then infinite bags; the gun notes
 //   whether any came from a bag, and an unload puts them back there first
+// - the universal ammo bag (UniversalBag) in the inventory: every ammo without end, nothing taken, nothing given back
 public final class AmmoLock {
     public static final String KEY = "gunfeel_ammolock";
     public static final String NEXT = "gunfeel_ammonext"; // chosen type id + 1, 0 = none
@@ -56,7 +57,8 @@ public final class AmmoLock {
         return List.of();
     }
 
-    // rounds of that ammo (items) in the inventory and its ammo bags; INFINITE when an infinite bag holds it (core)
+    // rounds of that ammo (items) in the inventory and its ammo bags; INFINITE when an infinite bag holds it or the
+    // universal bag is there (core)
     public static int count(BulletConfig type, Container inv) {
         return AmmoLockBase.count(type, inv);
     }
@@ -65,6 +67,16 @@ public final class AmmoLock {
     // found as NTM does (core: AmmoLockBase.pick)
     public static BulletConfig pick(List<BulletConfig> accepted, BulletConfig current, ItemStack gun, Container inv) {
         return (BulletConfig) AmmoLockBase.pick(accepted, current, gun, inv);
+    }
+
+    // what a magazine with rounds in it goes on loading out of the universal bag, null without one (core)
+    public static BulletConfig topUp(MagazineSingleTypeBase mag, ItemStack gun, Container inv) {
+        return (BulletConfig) AmmoLockBase.topUp(mag.acceptedBullets, mag.getType(gun, null), inv);
+    }
+
+    // the universal bag feeds this belt (core)
+    public static boolean endless(MagazineBelt mag, ItemStack gun, Container inv) {
+        return inv != null && AmmoLockBase.universal(inv) && count(mag.getFirstConfig(gun, inv), inv) == INFINITE;
     }
 
     // what a belt may feed: on a locked gun only the type it fed (core)
@@ -199,6 +211,8 @@ public final class AmmoLock {
         @Override public int getCount(Object stack) { return ((ItemStack) stack).getCount(); }
         @Override public Object ammoBag(Object stack) { return NtmApi.ammoBag((ItemStack) stack); }
         @Override public boolean isInfiniteBag(Object stack) { return NtmApi.infiniteBag((ItemStack) stack); }
+        @Override public boolean universal(Object inv) { return UniversalBag.in((Container) inv); }
+        @Override public boolean hasItem(Object round) { return ((BulletConfig) round).ammoItem != null; }
         @Override public Object ammoStack(Object round) { return ((BulletConfig) round).ammoStack(); }
         @Override public Object copyWithCount(Object stack, int n) { return ((ItemStack) stack).copyWithCount(n); }
         @Override public void shrink(Object stack, int n) { ((ItemStack) stack).shrink(n); }

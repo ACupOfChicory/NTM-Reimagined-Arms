@@ -1072,7 +1072,7 @@ class AmmoLockBaseTest {
     void withoutAGameItThrows() {
         assertThrows(UnsupportedOperationException.class, () -> AmmoShelf.MISSING.locked(null));
         assertEquals(-1, AmmoLockBase.INFINITE);
-        assertEquals(32, AmmoShelf.class.getMethods().length);
+        assertEquals(34, AmmoShelf.class.getMethods().length);
         assertThrows(UnsupportedOperationException.class, () -> AmmoShelf.MISSING.inventory(new Object()));
     }
 }

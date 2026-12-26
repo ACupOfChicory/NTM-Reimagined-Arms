@@ -46,7 +46,7 @@ public final class Gl54Hud {
         boolean reloading = reloadFrac >= 0F;
         int count = gun.count();
         String big = String.format("%03d", Math.min(count, 999));
-        String small = String.format("%04d", Math.min(Math.max(reserve, 0), 9999));
+        String small = reserve == MagLogic.INFINITE ? acup.gunfeel.HudBase.INFINITE : String.format("%04d", Math.min(Math.max(reserve, 0), 9999));
         return new Model(big, small, MagLogic.numberColor(gun), reloading, reloadFrac, dots(gun), MagLogic.low(count, reloading));
     }
 

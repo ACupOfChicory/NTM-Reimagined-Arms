@@ -489,6 +489,8 @@ neoForge {
             // -Pframes=<folder>: FrameStand's pictures; -PframeScenes=<name,...>, -PframeRuns=<n>, -PframeFault=<name>
             for (key in listOf("frames", "frameScenes", "frameRuns", "frameFault"))
                 providers.gradleProperty(key).orNull?.let { systemProperty("ntmgunfeel.$key", it) }
+            // -PbagStand=<dir>: the universal ammo bag, every gun with every round it takes, five guns played, frames (UniversalBagStand)
+            providers.gradleProperty("bagStand").orNull?.let { systemProperty("ntmgunfeel.bagStand", it) }
         }
         register("server") {
             server()

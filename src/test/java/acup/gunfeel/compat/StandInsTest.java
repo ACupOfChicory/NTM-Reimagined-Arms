@@ -119,7 +119,9 @@ class StandInsTest {
                 }
             }
         }
-        assertEquals(new TreeSet<>(own.keySet()), made, "the mod's items with a recipe");
+        TreeSet<String> want = new TreeSet<>(own.keySet());
+        want.remove("ntmgunfeel:universal_ammo_bag"); // creative only
+        assertEquals(want, made, "the mod's items with a recipe");
     }
 
     /** Runs in the test's loader: the game's registries, its own copy. */

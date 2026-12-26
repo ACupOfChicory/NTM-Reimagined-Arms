@@ -47,6 +47,8 @@ public enum Feature {
     MINI_NUKE_CLOUD("mini_nuke_cloud", List.of("MixinMiniNukeSend", "MixinMiniNukeShell", "MixinMiniNukeSize", "MixinMiniNukeParams", "MixinMiniNukeMk5", "MixinMiniNukeCreeper", "MixinMiniNukeTorex", "MixinMiniNukeFx"), List.of("MiniNukeCloud", "MiniNukeStand")),
     FLAMER_ARC("flamer_arc", List.of("MixinFritzArc", "MixinFlamerGas"), List.of("FlamerGravity", "FireBulletFlight")),
     AMMO_BAG("ammo_bag", List.of("MixinAmmoBagOurs"), List.of("AmmoBagOurs")),
+    // what the bag gives is in the reloads of AMMO_CHOICE: without those it is an item that does nothing
+    UNIVERSAL_BAG("universal_bag", List.of(), List.of("UniversalBag")),
     NTM_GAS("ntm_gas", List.of("MistAccess", "MistCloudAccess", "MixinPhosgeneCreeper", "MixinChemthrowerCloud"), List.of("ChemClouds", "ChemStand")),
     NTM_WP("ntm_wp", List.of("MixinWpGrenade", "MixinWp40mm", "MixinWpRocket", "MixinWpArtillery", "MixinWpHimars"), List.of("WpSmoke", "WpStand")),
     NTM_FIRE("ntm_fire", List.of("MixinFireFlame", "MixinFireAshes", "MixinFireCompose", "MixinFireLinger", "FireLingerAccess", "MixinFireBullet", "MixinFireOver"), List.of("FireOver", "FireSupport")),

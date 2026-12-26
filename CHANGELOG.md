@@ -489,6 +489,11 @@
 - Fixed: Minecraft 26.2: smoke no longer lies over the tracers, the laser beam and the GL-54's
   fragments that are in front of it, and a bullet hole in a window no longer vanishes when there
   is smoke behind the window. What is inside the smoke or behind it is hidden as before.
+- New item for creative mode, next to NTM's ammo bags: the Universal Ammo Bag. While it
+  lies in the inventory, every gun has all the ammo it takes without end, the mod's own
+  rounds, the secret ones and full GL-54 magazines too: the ammo wheel shows them all, a
+  reload takes the chosen one and nothing is used up. Nothing has to be put into it. It has
+  no recipe. Minecraft 26.2 and 1.21.1.
 
 ## X2775
 
