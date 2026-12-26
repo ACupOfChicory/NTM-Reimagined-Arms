@@ -34,7 +34,7 @@ import org.objectweb.asm.tree.TypeInsnNode;
 
 // ntmgunfeel-ntm-api.txt: what the compiled mod calls in NTM, per system (ApiProbe reads it at launch with an untested
 // NTM). Made from the classes here: rewrite it with PIN_UPDATE=1 ./gradlew test after a change. Every line must be in
-// the tested NTM, or the check would turn a system off for nothing.
+// the tested NTM, or the check would turn a system off for nothing. 1.21.1 runs this too, over its own classes and list.
 class NtmApiTest {
     static final Path FILE = Path.of("src/main/resources", ApiProbe.FILE);
     static final String HBM = "com/hbm/";
@@ -96,8 +96,8 @@ class NtmApiTest {
     static Map<String, List<Feature>> owners() {
         Map<String, List<Feature>> m = new HashMap<>();
         for (Feature f : Feature.values()) {
-            for (String c : f.classes) m.computeIfAbsent(c, k -> new ArrayList<>()).add(f);
-            for (String c : f.mixins) m.computeIfAbsent(c, k -> new ArrayList<>()).add(f);
+            for (String c : VersionSystems.SYSTEMS.classes(f)) m.computeIfAbsent(c, k -> new ArrayList<>()).add(f);
+            for (String c : VersionSystems.SYSTEMS.mixins(f)) m.computeIfAbsent(c, k -> new ArrayList<>()).add(f);
         }
         return m;
     }
@@ -108,7 +108,7 @@ class NtmApiTest {
         MixinProbe.Classes ntm = CompatTest.classes();
         Set<String> out = new TreeSet<>();
         // Body now reads these through the host; retain the existing inherited API pins.
-        String bouncy = "com/hbm/entity/grenade/GrenadeBouncyGenericEntity";
+        String bouncy = CompatTest.BOUNCY;
         out.add("CORE field " + bouncy + " tickCount I");
         for (String name : List.of("getX", "getY", "getZ")) out.add("CORE method " + bouncy + " " + name + " ()D");
         out.add("CORE method " + bouncy + " position ()Lnet/minecraft/world/phys/Vec3;");

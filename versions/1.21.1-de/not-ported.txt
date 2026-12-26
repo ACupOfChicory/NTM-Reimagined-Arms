@@ -18,7 +18,7 @@ mixin/mc/MixinAlexRenderSetup.java	alpha	the overlay Alex's Caves' 26.2 port lea
 mixin/mc/MixinSubmitNodeCollection.java	echo	vanilla SubmitNodeCollection is 26.2's; on 1.21.1 late holes go through RenderPort1211's queues, NtmMeshHits.wrap through MixinBackportGeometryHits, poses as the mob is drawn
 mixin/mc/MixinPunchyMovesEngine.java	echo	not ported: Punchy! Moves is out for 1.21.1 (1.0.9b, 1.1), but its PlayerAnimationEngine.apply takes other arguments there
 ExplosionWarmup.java	charlie	the first explosion's warm-up: classes and textures of NTM 26.2's effects; DE has its own; not ported, the measurements on 1.21.1 were not conclusive
-compat/StandIns.java	echo	stands in for the items of systems that are off; on 1.21.1 no system goes off (NodeVersions)
+mixin/mc/GuiGraphicsAccess.java	echo	26.2's GuiGraphicsExtractor hides its state; DE's backport of it shows it (GuiShapes)
 mixin/mc/MixinCameraFrame.java	echo	26.2 takes the camera before RenderFrameEvent.Pre, 1.21.1 after it: its GunFeel turns the view in the event
 mixin/MixinGunClientState.java	echo	NTM NEXT 1.0.5's GunClientState; Decentralized Edition has it in HbmAnimations, the node's own MixinHbmAnimations
 mixin/MixinGunRenderState.java	echo	NTM NEXT 1.0.5's GunRenderState; Decentralized Edition has it in HbmAnimations, the node's own MixinHbmAnimations

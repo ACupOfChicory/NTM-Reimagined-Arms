@@ -2,7 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "acup.gunfeel.mixin",
-  "plugin": "acup.gunfeel.compat.ForeignMixinPlugin",
+  "plugin": "acup.gunfeel.compat.DeMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "MixinBalanceArmor",
@@ -25,7 +25,6 @@
   ],
   "client": [
     "MixinSpectatorHud",
-    "mc.GuiGraphicsAccess",
     "mc.MixinSoundNoWait",
     "mc.MixinSprintStop",
     "mc.ChannelAccessAccess",

@@ -321,8 +321,8 @@ sourceSets.main {
     compileClasspath += ldlStub.output
 }
 
-// The mixins against the classes they change (tools/MixinCheck.java, 26.2's, with MixinProbe of this jar): the node's
-// configs have defaultRequire 1 and a plugin only for the mixins into other mods, so a miss crashes the game at launch. A mixin built but listed by no
+// The mixins against the classes they change (tools/MixinCheck.java, 26.2's, with MixinProbe of this jar): with the DE
+// the mod is built for a miss is an error here, not a system off in the game. A mixin built but listed by no
 // config is an error, as on 26.2: never applied, and an accessor of it ends the game at the first cast (KeyMappingAccess,
 // 12-12). A mixin of a file still in a pending list is not built, so not checked.
 val tools: SourceSet = sourceSets.create("tools") {
@@ -393,8 +393,11 @@ dev.runtimeClasspath += sourceSets.main.get().output + sourceSets.main.get().run
 // the node's own tests only (versions/1.21.1-de/src/test: the pending lists); 26.2's (src/test) need 26.2, core's run
 // once (:core:test)
 sourceSets.test {
-    // and ServerReachTest, which reads the built classes of either version
-    java.setSrcDirs(listOf(projectDir.resolve("src/test/java"), root.resolve("src/test/java/acup/gunfeel/reach")))
+    // and those that read the built classes of either version: ServerReachTest and its like, and the two of what the
+    // mod takes from NTM (they stand on CompatTest, which is each version's own)
+    val sharedCompat: File = root.resolve("src/test/java/acup/gunfeel/compat")
+    java.setSrcDirs(listOf(projectDir.resolve("src/test/java"), root.resolve("src/test/java/acup/gunfeel/reach"), sharedCompat))
+    java.exclude { !it.isDirectory && it.file.startsWith(sharedCompat) && it.name !in setOf("NtmApiTest.java", "ServerCompatTest.java") }
     resources.setSrcDirs(emptyList<File>())
 }
 tasks.test {

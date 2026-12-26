@@ -55,10 +55,10 @@ class ServerCompatTest {
     @Test
     void anNtmThatDoesNotFitTurnsTheSameOffOnBothSides() throws IOException {
         Set<String> broken = new LinkedHashSet<>();
-        for (String m : CompatTest.listed(Compat.HBM_CONFIG)) {
+        for (String m : CompatTest.intoNtm()) {
             ClassNode mixin = mixins.get(m);
             for (String t : MixinProbe.targets(mixin)) for (String s : selectors(mixin)) {
-                MixinProbe.Classes doctored = renamed(t, s);
+                MixinProbe.Classes doctored = renamed(t, s, client);
                 if (doctored == null || !broken.add(t + "." + s)) continue;
                 Compat.Result single = HbmMixinPlugin.evaluate(mixins, doctored, api);
                 Compat.Result server = HbmMixinPlugin.evaluate(mixins, server(doctored), api);
@@ -110,13 +110,13 @@ class ServerCompatTest {
     }
 
     // NTM with the methods the selector names renamed in that class; null when it names none (or a constructor)
-    static MixinProbe.Classes renamed(String owner, String selector) {
+    static MixinProbe.Classes renamed(String owner, String selector, MixinProbe.Classes ntm) {
         ClassNode c = HbmMixinPlugin.read(ServerCompatTest.class.getClassLoader(), owner);
         if (c == null) return null;
         List<MethodNode> found = MixinProbe.select(c, selector);
         if (found.isEmpty() || found.get(0).name.startsWith("<")) return null;
         for (MethodNode m : found) m.name += "Renamed";
         Map<String, ClassNode> one = new HashMap<>(Map.of(owner, c));
-        return n -> one.getOrDefault(n, client.get(n));
+        return n -> one.getOrDefault(n, ntm.get(n));
     }
 }

@@ -8,13 +8,13 @@ import java.util.List;
 import java.util.Map;
 
 // How the installed NTM fits the mod. The tested NTM versions are ntmTested in neoforge.mods.toml (a recommendation:
-// NeoForge loads any NTM). In that range everything runs as built (the build checks every mixin against that NTM).
-// Outside it HbmMixinPlugin checks each mixin into NTM and what the mod's code calls in NTM before anything is
-// applied, and turns off the systems (Feature) that do not fit; the player sees it on CompatClient.Warning, the server
-// in its log, anyone in /gunfeel status. What is turned off and the state are here (core); the version ranges, read
-// with the loader's Maven, are 26.2's CompatRange.
+// NeoForge loads any newer NTM). In that range everything runs as built (the build checks every mixin against that NTM).
+// Outside it HbmMixinPlugin (for 1.21.1's configs by DeMixinPlugin) checks each mixin into NTM and what the mod's code
+// calls in NTM before anything is applied, and turns off the systems (Feature) that do not fit; the player sees it on
+// CompatClient.Warning, the server in its log, anyone in /gunfeel status. What is turned off and the state are here
+// (core); the version ranges, read with the loader's Maven, are CompatRange.
 public final class Compat {
-    public static final String MOD_ID = "ntmgunfeel", HBM_ID = "hbm", HBM_CONFIG = "ntmgunfeel-hbm.mixins.json";
+    public static final String MOD_ID = "ntmgunfeel", HBM_ID = "hbm";
 
     private static volatile String hbmVersion = "", tested = "", modVersion = "";
     private static volatile boolean inRange = true;
@@ -33,7 +33,7 @@ public final class Compat {
     // mixinProblems: per mixin what does not fit NTM (empty = fits); apiMissing: per system the NTM members its code
     // calls that NTM no longer has. A system with a mixin that does not fit, or with something missing, is off; all
     // mixins of a system that is off are skipped, which can take down another system sharing one; CORE takes all.
-    public static Result resolve(Map<String, List<String>> mixinProblems, Map<Feature, List<String>> apiMissing) {
+    public static Result resolve(Map<String, List<String>> mixinProblems, Map<Feature, List<String>> apiMissing, Systems of) {
         Map<String, String> skipped = new LinkedHashMap<>();
         Map<Feature, String> off = new EnumMap<>(Feature.class);
         mixinProblems.forEach((m, p) -> {
@@ -50,9 +50,9 @@ public final class Compat {
             changed = false;
             for (Feature f : Feature.values()) {
                 if (off.containsKey(f)) {
-                    for (String m : f.mixins) if (skipped.putIfAbsent(m, "system " + f.id + " off") == null) changed = true;
+                    for (String m : of.mixins(f)) if (skipped.putIfAbsent(m, "system " + f.id + " off") == null) changed = true;
                 } else {
-                    for (String m : f.mixins) {
+                    for (String m : of.mixins(f)) {
                         if (skipped.containsKey(m)) {
                             off.put(f, m + ": " + skipped.get(m));
                             changed = true;
@@ -88,13 +88,13 @@ public final class Compat {
     }
 
     // a mixin into NTM failed while being applied, past the checks (HbmMixinErrors): its systems go off from now on
-    static void failedLate(String mixin, String reason) {
+    static void failedLate(String mixin, String reason, Systems of) {
         Map<String, List<String>> p = new LinkedHashMap<>();
         synchronized (SKIPPED) {
             SKIPPED.forEach((m, why) -> p.put(m, List.of(why)));
         }
         p.put(mixin, List.of(reason));
-        apply(resolve(p, Map.of()));
+        apply(resolve(p, Map.of(), of));
     }
 
     public static String hbmVersion() {
