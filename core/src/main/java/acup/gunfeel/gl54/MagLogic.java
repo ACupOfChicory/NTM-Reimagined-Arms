@@ -10,6 +10,8 @@ import java.util.List;
 public final class MagLogic {
     // at most this many grenades in a magazine (MagContents)
     public static final int CAPACITY = 8;
+    // a count of magazines or grenades without end (the universal ammo bag)
+    public static final int INFINITE = -1;
 
     private MagLogic() {
     }
@@ -106,14 +108,19 @@ public final class MagLogic {
         return cand.size() > inserted.size() || !kind(cand).equals(kind(inserted));
     }
 
-    // the grenades in the magazines that have exactly those contents (stacks counted), max 9999: the HUD's reserve
+    // the grenades in the magazines that have exactly those contents (stacks counted), max 9999: the HUD's reserve;
+    // INFINITE when there is no end of those magazines
     public static int reserve(List<List<String>> mags, int[] counts, List<String> wanted) {
         int n = 0;
-        for (int i = 0; i < mags.size(); i++) if (!wanted.isEmpty() && wanted.equals(mags.get(i))) n += wanted.size() * counts[i];
+        for (int i = 0; i < mags.size(); i++) {
+            if (wanted.isEmpty() || !wanted.equals(mags.get(i))) continue;
+            if (counts[i] == INFINITE) return INFINITE;
+            n += wanted.size() * counts[i];
+        }
         return Math.min(n, 9999);
     }
 
-    // one wheel entry: magazines with exactly these contents and how many there are
+    // one wheel entry: magazines with exactly these contents and how many there are (INFINITE for no end)
     public record Entry(List<String> contents, int magazines) {
     }
 
@@ -122,7 +129,7 @@ public final class MagLogic {
         java.util.LinkedHashMap<List<String>, Integer> by = new java.util.LinkedHashMap<>();
         for (int i = 0; i < mags.size(); i++) {
             List<String> m = mags.get(i);
-            if (m != null && !m.isEmpty()) by.merge(m, counts[i], Integer::sum);
+            if (m != null && !m.isEmpty()) by.merge(m, counts[i], (a, b) -> a == INFINITE || b == INFINITE ? INFINITE : a + b);
         }
         List<Entry> out = new ArrayList<>();
         by.forEach((c, n) -> out.add(new Entry(c, n)));

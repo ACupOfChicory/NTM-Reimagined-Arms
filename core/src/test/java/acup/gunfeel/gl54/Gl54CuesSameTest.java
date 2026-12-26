@@ -1,6 +1,5 @@
 package acup.gunfeel.gl54;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.ArrayList;
@@ -12,7 +11,7 @@ import org.junit.jupiter.api.Test;
 // 26.2's GL-54 decisions as they were (main b297018, word for word on stand-ins of NTM's animation cue and gun state):
 // Gl54Orchestra's flash and case at a tick of the animation and the case's place hip-fired or aimed,
 // Gl54Gun.reloadFrac's phase, GrenadeMagazine's HUD line, the wheel's choice and the server's check of its contents;
-// against core's Gl54Casing.cues and eyeOffset(aiming), Gl54Hud.phase, GunMag.hudText and swapsFor, MagLogic.selectable.
+// against core's Gl54Casing.cues, Gl54Hud.phase, GunMag.hudText and swapsFor, MagLogic.selectable.
 // The one sound the reload began with is three now (Gl54Reload): their ticks are written out here.
 class Gl54CuesSameTest {
     enum GunAnimation { RELOAD, RELOAD_END, CYCLE, CYCLE_DRY, EQUIP, INSPECT, JAMMED }
@@ -20,9 +19,6 @@ class Gl54CuesSameTest {
     enum GunState { IDLE, RELOADING, DRAWING, COOLDOWN, JAMMED }
 
     static final class Old {
-        static final double[] HIP_ORIGIN = {1.625, -1.76, -0.72}, HIP_SCALE = {0.5, 0.5, 0.5};
-        static final double[] AIM_ORIGIN = {1.125, -0.7496, 0.0}, AIM_SCALE = {0.5, 0.3451, 0.3451};
-
         // the orchestra's calls in order: F flash, E case; the reload's sounds: O magazine out, I in, H handle
         static String orchestra(GunAnimation type, boolean wasEmpty, int timer, Gl54Casing casing) {
             StringBuilder log = new StringBuilder();
@@ -34,10 +30,6 @@ class Gl54CuesSameTest {
             if (type == GunAnimation.RELOAD && timer == 21) log.append('I');
             if ((type == GunAnimation.RELOAD_END || type == GunAnimation.JAMMED) && wasEmpty && timer == 8) log.append('H');
             return log.toString();
-        }
-
-        static double[] at(Gl54Casing c, boolean aiming) {
-            return c.eyeOffset(aiming ? AIM_ORIGIN : HIP_ORIGIN, aiming ? AIM_SCALE : HIP_SCALE);
         }
 
         static int phase(GunAnimation cue, GunState state) {
@@ -96,8 +88,6 @@ class Gl54CuesSameTest {
                             assertEquals(old, now(type, wasEmpty, timer, c), type + " " + wasEmpty + " " + timer + " " + present + " " + tick);
                             if (!old.isEmpty()) asked++;
                         }
-                for (boolean aiming : new boolean[] {false, true})
-                    assertArrayEquals(Old.at(c, aiming), c.eyeOffset(aiming), 0.0, present + " " + tick + " " + aiming);
             }
         assertEquals(true, asked > 50, "" + asked);
     }

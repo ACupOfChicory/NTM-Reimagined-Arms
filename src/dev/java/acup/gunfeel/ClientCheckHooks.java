@@ -62,7 +62,10 @@ final class ClientCheckHooks implements ClientChecks {
     @Override public int hudSkip() { return Math.max(HudShots.skip, LowAmmoStand.skip); }
     @Override public void gl54Drawn(PoseStack pose, Object mesh, String[] names) {
         if (Gl54Probe.ON) Gl54Probe.run(pose, (HFRWavefrontObject) mesh, names);
+        Gl54CaseStand.drawn(pose);
     }
+    @Override public void gl54Case(net.minecraft.world.phys.Vec3 at) { Gl54CaseStand.put(at); }
+    @Override public void flashDrawn(PoseStack pose) { Gl54CaseStand.flash(pose); }
     @Override public ParticleStandHooks.Probe particles() { return PARTICLES; }
     @Override public FireStand fire() { return FIRE; }
 

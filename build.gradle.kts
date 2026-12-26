@@ -138,6 +138,10 @@ neoForge {
             systemProperty("ntmgunfeel.glassBack",providers.gradleProperty("glassBack").map { it.ifBlank { "fancy" } }.orElse("").get())
             // -PspectatorStand: may a spectator use an NTM gun (SpectatorStand)
             systemProperty("ntmgunfeel.spectatorStand",providers.gradleProperty("spectatorStand").isPresent.toString())
+            // -PstingerStand: the Stinger locks on a target in the air, fires, steers to it and hits it (StingerStand)
+            systemProperty("ntmgunfeel.stingerStand",providers.gradleProperty("stingerStand").isPresent.toString())
+            // -Pgl54CaseStand: the GL-54's spent case against the gun's ejection port, in first person and from the side (Gl54CaseStand)
+            systemProperty("ntmgunfeel.gl54CaseStand",providers.gradleProperty("gl54CaseStand").isPresent.toString())
             // -PlevelLeakStand: two teams of AI mobs fight, the player leaves to the title screen, the world's levels must go
             // from memory (LevelLeakStand)
             systemProperty("ntmgunfeel.levelLeakStand",providers.gradleProperty("levelLeakStand").isPresent.toString())
@@ -183,6 +187,8 @@ neoForge {
             systemProperty("ntmgunfeel.newAmmoStand",providers.gradleProperty("newAmmoStand").isPresent.toString())
             // -PnewAmmoStand=short: the magazines, the bags and the nuclear .50 only (no rubber slug, no Duplex)
             systemProperty("ntmgunfeel.newAmmoStandMode",providers.gradleProperty("newAmmoStand").getOrElse(""))
+            // -PbagStand=<dir>: the universal ammo bag, every gun with every round it takes, five guns played, frames (UniversalBagStand)
+            providers.gradleProperty("bagStand").orNull?.let { systemProperty("ntmgunfeel.bagStand",it) }
             // -PgunHitStand: a player hit by an NTM gun, no knockback nor tilt by default (GunHitStand)
             systemProperty("ntmgunfeel.gunHitStand",providers.gradleProperty("gunHitStand").isPresent.toString())
             // -PmassStand: NTM 1.1.0's sealed brick, MASS and the hunter chopper's bullet as the player sees them (MassStand)

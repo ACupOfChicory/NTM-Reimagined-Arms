@@ -5,3 +5,5 @@
 # Only this part edits this file (notes/ports/1.21.1-de-plan-2026-12-12.md).
 SmokeFront.java	176	26.2 only: 1.21.1 draws its smoke in versions/1.21.1-de SmokeRender, tracers and holes in front of it by their own passes
 smoke/client/SmokePackSlices.java	112	26.2 only: Iris 1.11 has to be told of a layer; the Iris of 1.21.1 draws debug_quads with the pack itself
+PackLayers.java	27	26.2 only: Iris 1.11 has to be told of a layer
+PackRibbons.java	146	26.2 only: the ribbons under a shader pack, for RibbonPasses26

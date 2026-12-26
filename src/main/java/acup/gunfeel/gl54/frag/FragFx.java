@@ -12,9 +12,6 @@ import acup.gunfeel.PassableClip;
 import acup.gunfeel.Tracers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-//? if >=26 {
-import net.minecraft.client.renderer.rendertype.RenderTypes;
-//?}
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -96,7 +93,7 @@ public final class FragFx {
         drawn = streaks.size();
         if (streaks.isEmpty()) return;
         //? if >=26 {
-        event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), RenderTypes.debugQuads(), acup.gunfeel.RibbonPasses26.twice((p, vc) -> {
+        event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), acup.gunfeel.RibbonPasses26.layer(), acup.gunfeel.RibbonPasses26.twice((p, vc) -> {
             for (float[] k : streaks) streak(p.pose(), vc, k);
         }));
         //?} else {

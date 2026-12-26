@@ -159,6 +159,7 @@ public final class ItemRenderGl54 extends WeaponItemRenderer {
         /*move(pose, "Gun");
         *///?}
         acup.gunfeel.Wiring.checks().gl54Drawn(pose, mesh, names);
+        Gl54CaseClient.drawn(pose);
         GunAnimation playing = NtmClient.playing() ? NtmClient.lastAnimation(0) : null;
         boolean magazine = Gl54Reload.magazineShown(GrenadeMagazine.gun(stack).inserted(), playing == GunAnimation.RELOAD,
                 playing == GunAnimation.RELOAD_END || playing == GunAnimation.JAMMED);

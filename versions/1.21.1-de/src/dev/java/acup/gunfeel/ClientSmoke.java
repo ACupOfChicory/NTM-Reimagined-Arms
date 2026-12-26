@@ -35,7 +35,7 @@ public final class ClientSmoke {
     }
 
     /** A stand: whether its run asked for it, its start in the open world, its frame, the whole run's limit. */
-    private record Stand(boolean asked, Step start, Step frame, long timeoutNanos) {
+    private record Stand(boolean asked, Step start, Step frame, java.util.function.LongSupplier timeoutNanos) {
     }
 
     private static Stand stand;
@@ -47,7 +47,11 @@ public final class ClientSmoke {
 
     // the stands of this node, the first that was asked for runs
     private static Stand pick() {
-        for (Stand s : List.of(new Stand(FrameStand.ENABLED, FrameStand::start, FrameStand::frame, FrameStand.TIMEOUT)))
+        for (Stand s : List.of(
+                new Stand(TraceScenario.enabled(), TraceScenario::start, TraceScenario::frame, TraceScenario::timeout),
+                new Stand(FrameStand.ENABLED, FrameStand::start, FrameStand::frame, () -> FrameStand.TIMEOUT),
+                new Stand(Gl54CaseStand.ENABLED, Gl54CaseStand::start, Gl54CaseStand::frame, () -> Gl54CaseStand.TIMEOUT),
+                new Stand(UniversalBagStand.ENABLED, UniversalBagStand::start, UniversalBagStand::frame, () -> UniversalBagStand.TIMEOUT)))
             if (s.asked) return s;
         return null;
     }
@@ -67,7 +71,7 @@ public final class ClientSmoke {
                 finish();
                 return;
             }
-            if (System.nanoTime() - START > stand.timeoutNanos) {
+            if (System.nanoTime() - START > stand.timeoutNanos.getAsLong()) {
                 check(false, "таймаут клиента; экран=" + mc.screen);
                 finish();
                 return;
@@ -85,7 +89,7 @@ public final class ClientSmoke {
                 phase = 1;
                 mc.options.pauseOnLostFocus = false;
                 open(mc);
-            } else if (phase == 1 && mc.level != null && mc.player != null && mc.getSingleplayerServer() != null) {
+            } else if (phase == 1 && mc.level != null && mc.player != null && mc.getSingleplayerServer() != null && TraceScenario.ready()) {
                 phase = 2;
                 mc.setScreen(null);
                 stand.start.run();
