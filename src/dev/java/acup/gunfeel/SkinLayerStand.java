@@ -66,11 +66,11 @@ final class SkinLayerStand {
     private record Mark(String what, boolean agent, String part, double aside, byte zone) {
     }
 
-    private static final Mark[] MARKS = { new Mark("игрок, лоб (шляпа)", false, "root/head/hat", 0, ClientHitRules.HEAD),
-            new Mark("игрок, край шляпы", false, "root/head/hat", .95, ClientHitRules.HEAD),
+    private static final Mark[] MARKS = { new Mark("игрок, лоб (шляпа)", false, "/hat", 0, ClientHitRules.HEAD),
+            new Mark("игрок, край шляпы", false, "/hat", .95, ClientHitRules.HEAD),
             new Mark("игрок, рукав", false, "/right_sleeve", 0, ClientHitRules.LIMB), new Mark("игрок, штанина", false, "/left_pants", 0, ClientHitRules.LIMB),
-            new Mark("игрок, куртка", false, "/jacket", 0, ClientHitRules.BODY), new Mark("агент, лоб (шляпа)", true, "root/head/hat", 0, ClientHitRules.HEAD),
-            new Mark("агент, край шляпы", true, "root/head/hat", .95, ClientHitRules.HEAD), new Mark("агент, рука", true, "root/right_arm", 0, ClientHitRules.LIMB),
+            new Mark("игрок, куртка", false, "/jacket", 0, ClientHitRules.BODY), new Mark("агент, лоб (шляпа)", true, "/hat", 0, ClientHitRules.HEAD),
+            new Mark("агент, край шляпы", true, "/hat", .95, ClientHitRules.HEAD), new Mark("агент, рука", true, "root/right_arm", 0, ClientHitRules.LIMB),
             new Mark("агент, нога", true, "root/left_leg", 0, ClientHitRules.LIMB), new Mark("агент, грудь", true, "root/body", 0, ClientHitRules.BODY) };
 
     private record Fired(int bullet, Mark mark) {
@@ -301,7 +301,7 @@ final class SkinLayerStand {
     private static void compare(Phase f) {
         ClientHitsBase.standLog = HitReportsBase.standLog = false;
         long yes = ClientHitsBase.taken - taken, no = ClientHitsBase.refused - refused;
-        int wrong = 0, heads = 0;
+        int wrong = 0, heads = 0, blunt = 0;
         for (Fired s : FIRED) {
             int saw = -1, by = -1, counted = -1;
             int id = s.mark.agent ? agent.getId() : other.getId();
@@ -313,11 +313,16 @@ final class SkinLayerStand {
                 }
             }
             LINES.add(f.what + "\t" + s.mark.what + "\t" + name(saw) + "\t" + (by < 0 ? "не по клиенту" : name(counted)));
-            if (saw != s.mark.zone || f.lie != Lie.ASIDE && counted != s.mark.zone) wrong++;
+            // of a client caught at a lie about the head the server says the part by its own pose, by which a limb may be the
+            // body: only a head made of another part is the liar's gain
+            boolean right = f.lie == Lie.NONE ? counted == s.mark.zone : f.lie == Lie.ASIDE || (counted == ClientHitRules.HEAD) == (s.mark.zone == ClientHitRules.HEAD);
+            if (saw != s.mark.zone || !right) wrong++;
+            if (f.lie == Lie.HEAD && s.mark.zone == ClientHitRules.LIMB && counted == ClientHitRules.BODY) blunt++;
             if (counted == ClientHitRules.HEAD) heads++;
         }
         String row = String.format(Locale.ROOT, "%s: выстрелов %d, часть не та %d, в голову %d, принято %d, отказов %d %s", f.what, FIRED.size(), wrong, heads, yes, no,
                 new java.util.TreeMap<>(ClientHitsBase.WHY));
+        if (blunt > 0) row += ", рука или нога засчитана телом " + blunt;
         LINES.add(row);
         int shots = MARKS.length * ROUNDS;
         ClientSmoke.check(FIRED.size() == shots && wrong == 0 && (f.lie == Lie.ASIDE ? yes == 0 && no == shots : no == 0 && yes == shots), "слой скина, " + row);
