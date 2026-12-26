@@ -78,8 +78,12 @@ public final class HealCheck {
                 try {
                     if (at[0] < STEPS.size()) {
                         // nobody's connection ticks a FakePlayer
+                        float was = target.getHealth();
+                        if (was != health) trace(level.getGameTime() + " between " + (was - health));
                         target.doTick();
+                        if (target.getHealth() != was) trace(level.getGameTime() + " tick " + (target.getHealth() - was));
                         STEPS.get(at[0]++).run();
+                        health = target.getHealth();
                         return;
                     }
                     StandSprint.stop(level.getServer());
@@ -98,9 +102,22 @@ public final class HealCheck {
         BulletCheck.finish(file, LINES, 1);
     }
 
+    // the target's health of the last changes, for a check that fails: by its own tick, or by anything between the steps
+    private static final java.util.ArrayDeque<String> TRACE = new java.util.ArrayDeque<>();
+    private static float health;
+
+    private static void trace(String line) {
+        TRACE.add(line);
+        if (TRACE.size() > 60) TRACE.remove();
+    }
+
     private static void check(String what, boolean ok, Object got) {
         if (!ok) fails++;
         LINES.add((ok ? "PASS\t" : "FAIL\t") + mode + what + "\t" + got);
+        if (ok) return;
+        LINES.add("    now " + level.getGameTime() + ", health " + target.getHealth() + " at " + target.position() + ", effects " + target.getActiveEffects());
+        LINES.add("    last hurt by " + target.getLastDamageSource() + ", around " + level.getEntities(target, target.getBoundingBox().inflate(16)));
+        LINES.add("    " + String.join("; ", TRACE));
     }
 
     private static void near(String what, double want, double got, double off) {
