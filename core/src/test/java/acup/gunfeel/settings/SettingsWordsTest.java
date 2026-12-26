@@ -37,7 +37,7 @@ class SettingsWordsTest {
     private static Map<String, String> table() {
         Map<String, String> out = new TreeMap<>();
         for (Setting s : SettingsTableTest.all()) {
-            if (!s.ready) continue;
+            if (!s.ready || !s.screen) continue;
             out.put(s.groupKey(), s.group);
             out.put(s.nameKey(), s.name);
             out.put(s.aboutKey(), s.about);
@@ -79,7 +79,7 @@ class SettingsWordsTest {
         StringBuilder b = new StringBuilder("| Setting | Default | Values | What it does |\n| --- | --- | --- | --- |\n");
         for (Setting s : SettingsTable.shown(table)) {
             String values = s.kind == Setting.Kind.NUMBER ? s.expected() : "`" + String.join("`, `", s.values) + "`";
-            b.append("| `").append(s.id).append("` | `").append(s.def).append("` | ").append(values).append(" | ").append(s.name).append(". ").append(s.about).append(" |\n");
+            b.append("| `").append(s.id).append("` | `").append(s.def).append("` | ").append(values).append(" | ").append(s.name).append(". ").append(s.about).append(s.screen ? "" : " Only in the file.").append(" |\n");
         }
         return b.toString();
     }

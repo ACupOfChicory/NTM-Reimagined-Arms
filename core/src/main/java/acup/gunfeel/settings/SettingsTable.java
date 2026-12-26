@@ -116,6 +116,10 @@ public final class SettingsTable {
                     .about("How many frag grenades an AI soldier carries."),
             new Row(BOTS, "botVoices", "Soldiers' calls").on().when("off", "aiVoices", "false")
                     .about("AI soldiers call out to each other."),
+            new Row(BOTS, "aiRaidBots", "Modpack bots in the world").number(48F, 0F, 1000F, 8F).as("aiRaidBots").fileOnly()
+                    .about("The most bots of a modpack's groups alive at once in the whole world. Each costs the server more than an ordinary mob."),
+            new Row(BOTS, "aiRaidBotsPlayer", "Modpack bots on one player").number(24F, 0F, 1000F, 8F).as("aiRaidBotsPlayer").fileOnly()
+                    .about("The most of them in the raids on one player. A raid that does not fit waits until there is room for all of it."),
 
             new Row(GUARD, "anticheat", "Anti-cheat").on().when("off", "anticheat", "false")
                     .about("The server checks what players' games tell it of their shots."));
@@ -148,6 +152,13 @@ public final class SettingsTable {
         List<Setting> out = new ArrayList<>();
         for (Row r : rows) out.add(r.row());
         return Collections.unmodifiableList(out);
+    }
+
+    /** the rows the screen has: those shown but for the file's own */
+    public static List<Setting> onScreen(List<Setting> table) {
+        List<Setting> out = new ArrayList<>();
+        for (Setting s : table) if (s.ready && s.screen) out.add(s);
+        return out;
     }
 
     /** the rows shown: those whose code is in the mod */

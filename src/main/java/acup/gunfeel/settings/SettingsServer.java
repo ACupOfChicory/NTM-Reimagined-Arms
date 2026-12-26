@@ -77,7 +77,7 @@ public final class SettingsServer {
             return;
         }
         Setting s = SettingsTable.find(SettingsTable.SERVER, c.id());
-        String v = s == null ? null : s.parse(c.value());
+        String v = s == null || !s.screen ? null : s.parse(c.value());
         // the screen of the same build sends no other
         if (v == null) return;
         try {

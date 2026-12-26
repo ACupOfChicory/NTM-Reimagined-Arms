@@ -628,7 +628,7 @@ If the raid is not in the list at all, `/armsai pack check` tells what is wrong 
 
 ## Limits of the server
 
-In `config/ntm-gunfeel-server.properties`:
+In `config/ntmgunfeel/server.properties` (not on the settings screen):
 
 | Key | Default | |
 |---|---|---|

@@ -92,7 +92,7 @@ final class SettingsJoinStand {
         seconds(2);
         screen();
         SettingsStand.shot("operator");
-        SettingsStand.run(() -> check(active() == SettingsTable.shown(SettingsTable.SERVER).size(), "оператору доступны все настройки сервера: " + active()));
+        SettingsStand.run(() -> check(active() == SettingsTable.onScreen(SettingsTable.SERVER).size(), "оператору доступны все настройки сервера: " + active()));
         SettingsStand.click("bulletSpeed", "1");
         SettingsStand.click("gas", "off");
         SettingsStand.click("prone", "on");
@@ -222,7 +222,7 @@ final class SettingsJoinStand {
 
     private static int active() {
         int n = 0;
-        for (Setting s : SettingsTable.shown(SettingsTable.SERVER)) {
+        for (Setting s : SettingsTable.onScreen(SettingsTable.SERVER)) {
             AbstractWidget w = SettingsStand.widget(s);
             if (w.active) n++;
         }

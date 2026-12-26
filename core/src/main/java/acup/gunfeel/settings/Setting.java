@@ -45,6 +45,8 @@ public final class Setting {
     public final boolean slider;
     /** the code it switches is in the mod; else the row is kept here and shown nowhere */
     public final boolean ready;
+    /** the screen shows it; else it is the file's alone, for those who make modpacks */
+    public final boolean screen;
 
     private final Map<String, Map<String, String>> when;
     private final @Nullable String wordKey;
@@ -67,6 +69,7 @@ public final class Setting {
         times = r.times;
         slider = r.slider;
         ready = r.ready;
+        screen = r.screen;
         when = r.when;
         wordKey = r.wordKey;
         old = r.old;
@@ -231,7 +234,7 @@ public final class Setting {
         private String def = "on";
         private List<String> values = SWITCH;
         private float min, max, step = 1F;
-        private boolean percent, times, slider, ready = true;
+        private boolean percent, times, slider, ready = true, screen = true;
         private final Map<String, Map<String, String>> when = new LinkedHashMap<>();
         private @Nullable String wordKey;
         private @Nullable Function<Map<String, String>, @Nullable String> old;
@@ -319,6 +322,12 @@ public final class Setting {
         /** its code is not in the mod yet */
         Row later() {
             ready = false;
+            return this;
+        }
+
+        /** in the file and not on the screen */
+        Row fileOnly() {
+            screen = false;
             return this;
         }
 

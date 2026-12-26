@@ -67,7 +67,7 @@ class SettingsTableTest {
                 assertEquals(v, s.parse(" " + v.toUpperCase(java.util.Locale.ROOT) + " "), s.id);
                 assertEquals(v, s.at(s.place(v)), s.id + ": its place on a slider");
             }
-            for (String bad : new String[] {"", "onn", "0,8", "NaN", "1f", "-1", "99", "true false", "Infinity"}) assertNull(s.parse(bad), s.id + " = " + bad);
+            for (String bad : new String[] {"", "onn", "0,8", "NaN", "1f", "-1", "9999", "true false", "Infinity"}) assertNull(s.parse(bad), s.id + " = " + bad);
         }
     }
 
@@ -138,6 +138,21 @@ class SettingsTableTest {
             assertEquals(line[1].equals("on"), ReaimTimes.flag("anticheat", true), line[0]);
             SettingsGame.end();
         }
+    }
+
+    // for those who make modpacks: in the file, carried over from the old one, and not on the screen
+    @Test
+    void theBotsOfModpacksAreTheFilesOwn() throws Exception {
+        List<String> own = new ArrayList<>();
+        for (Setting s : all()) if (!s.screen) own.add(s.id);
+        assertEquals(List.of("aiRaidBots", "aiRaidBotsPlayer"), own);
+        for (Setting s : SettingsTable.onScreen(SettingsTable.SERVER)) assertFalse(own.contains(s.id));
+        Files.writeString(config.resolve(ReaimTimes.FILE), "aiRaidBots = 100\naiRaidBotsPlayer = 24\n");
+        SettingsGame.start(config, false);
+        assertEquals(100F, ReaimTimes.number("aiRaidBots", 0F));
+        assertEquals(24F, ReaimTimes.number("aiRaidBotsPlayer", 0F));
+        String file = Files.readString(config.resolve(GameSettings.DIR).resolve("server.properties"));
+        assertTrue(file.contains("\naiRaidBots = 100\n") && file.contains("\naiRaidBotsPlayer = 24\n"), file);
     }
 
     // smoke, gas and fire cannot be taken off one's own screen

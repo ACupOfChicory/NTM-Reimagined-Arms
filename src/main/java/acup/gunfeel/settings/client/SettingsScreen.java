@@ -110,7 +110,7 @@ public final class SettingsScreen extends OptionsSubScreen {
         if (tab == Tab.SERVER) text(Component.translatable("ntmgunfeel.settings.side." + side.name().toLowerCase(Locale.ROOT)));
         List<AbstractWidget> row = new ArrayList<>();
         String group = null;
-        for (Setting s : SettingsTable.shown(store().table())) {
+        for (Setting s : SettingsTable.onScreen(store().table())) {
             if (!s.group.equals(group)) {
                 list.addSmall(row);
                 row.clear();

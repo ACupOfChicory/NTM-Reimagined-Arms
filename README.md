@@ -577,6 +577,8 @@ kept in `config/ntmgunfeel/old/`, with a list of what is fixed in the mod now.
 | `botSkill` | `regular` | `recruit`, `regular`, `veteran` | Soldiers' aim. How well AI soldiers shoot. |
 | `botGrenades` | `2` | 0 to 8 | Soldiers' grenades. How many frag grenades an AI soldier carries. |
 | `botVoices` | `on` | `off`, `on` | Soldiers' calls. AI soldiers call out to each other. |
+| `aiRaidBots` | `48` | 0 to 1000 | Modpack bots in the world. The most bots of a modpack's groups alive at once in the whole world. Each costs the server more than an ordinary mob. Only in the file. |
+| `aiRaidBotsPlayer` | `24` | 0 to 1000 | Modpack bots on one player. The most of them in the raids on one player. A raid that does not fit waits until there is room for all of it. Only in the file. |
 | `anticheat` | `on` | `off`, `on` | Anti-cheat. The server checks what players' games tell it of their shots. |
 
 <!-- the table's end -->

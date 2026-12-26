@@ -6,7 +6,7 @@
   some packs threw away their pale parts, others made them a blinding white. Tracers, beams and
   the gun's own flash in front of a cloud are seen over it. Glass in front of a cloud is seen
   under the smoke there. Minecraft 26.2 and 1.21.1.
-- The simplest smoke (`smokeQuality = slices`, far clouds) has the lighter and darker spots and
+- The simplest smoke (far clouds) has the lighter and darker spots and
   the shadows of the full one, and a man behind several clouds of gas no longer shows through it.
   Minecraft 26.2 and 1.21.1.
 - Fixed: Minecraft 26.2: with an Iris shader pack the tracers, the laser beam and the GL-54's
@@ -29,9 +29,8 @@
 - One quality setting for weak PCs, `quality`, now has five steps: `minimal`, `low`,
   `medium`, `high` (the default, looks as before) and `realism`. Lower steps draw fewer
   and shorter-lived holes, hit particles, casings, water splashes, phosphorus sparks and
-  fragment holes. No step gives an advantage: smoke hides the same at every step, so
-  `smokeQuality = off` is gone and is read as the `minimal` step. It changes in game, at
-  once: `/gunfeel quality <step>`. Minecraft 26.2 and 1.21.1.
+  fragment holes. No step gives an advantage: smoke hides the same at every step.
+  It changes in game, at once: `/gunfeel quality <step>`. Minecraft 26.2 and 1.21.1.
 - Minecraft 1.21.1: the radial menu's text no longer flashes as the menu opens and closes.
 - Minecraft 1.21.1: the crumbs a bullet knocks out of a block take the picture of the block at
   that very place, as on 26.2: a block that wears another one's look used to give its own.
@@ -47,7 +46,7 @@
   Damage Tilt slider; bullets still do not throw the player back. A shot's pellets tilt it
   once, a burst no more often than Minecraft's own hits would, and a flamethrower's
   burning no more often than ordinary fire. The tilt now goes from the turret when a
-  turret shoots. `gunHitTilt = false` in the server's file takes the tilt away.
+  turret shoots. `hitTilt = off` among the server's settings takes the tilt away.
 - Minecraft 26.2: this build is made for NTM NEXT 1.1.0 and tested with it, so update NTM
   together with the mod. NTM 1.1.0 needs NeoForge 26.2.0.90 and CrankShaft 1.7.2 or newer,
   and newer Sodium, Iris and Sophisticated mods if you have them: the README lists the
@@ -211,7 +210,7 @@
   Glory, and on the last three the hands no longer slip along the gun in a reload
   or an inspection.
 - Anti-cheat: servers check the hits players' clients report, on by default
-  (`anticheat = false` turns it off): a hit counts only at a point of
+  (`anticheat = off` among the server's settings turns it off): a hit counts only at a point of
   the way the server's own bullet flew, not beside it or behind a wall, and a
   bullet that does not go through mobs hits one. The mob or player hit must have
   been there when the shooter could see it, up to a second back for a slow
@@ -600,7 +599,7 @@
 - Fixed: Minecraft 26.2: smoke no longer lies over the tracers, the laser beam and the GL-54's
   fragments that are in front of it, and a bullet hole in a window no longer vanishes when there
   is smoke behind the window. What is inside the smoke or behind it is hidden as before.
-- Smoke and gas clouds beyond `smokeDistance` or past `smokeMaxClouds` are drawn in a
+- Smoke and gas clouds far away, or past the most drawn at once, are drawn in a
   simpler way instead of not at all, and with an Iris shader pack a cloud seen at a slant
   no longer hides less than it should.
 - The lower steps of `quality` draw voxel fire far away with fewer, bigger cubes and fewer
