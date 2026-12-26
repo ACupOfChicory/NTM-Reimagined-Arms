@@ -161,6 +161,16 @@ final class HurtStandGame {
     static class Target extends FakePlayer {
         Target(ServerLevel level, GameProfile profile) {
             super(level, profile);
+            //? if <26 {
+            /*// the server asks the channel of everyone in its list, and a fake player's connection has none
+            try {
+                var channel = net.minecraft.network.Connection.class.getDeclaredField("channel");
+                channel.setAccessible(true);
+                channel.set(connection.getConnection(), new io.netty.channel.embedded.EmbeddedChannel());
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+            *///?}
         }
 
         @Override

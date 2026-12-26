@@ -30,7 +30,6 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
-import net.neoforged.neoforge.common.util.FakePlayer;
 
 // What a loss costs the armour (SuitWear), after HurtTableCheck's table on the same server: charge, fuel and durability by
 // the health lost, a deadly hit's too, a burst that hardly comes through, and NTM's own wear with the switch at ntm.
@@ -149,7 +148,7 @@ final class WearCheck {
             ServerPlayer p = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.nameUUIDFromBytes("wearDying".getBytes()), "wearDying"),
                     ClientInformation.createDefault());
             // one of its own: from a death on it waits for a respawn, and nobody of that connection is hurt
-            p.connection = new FakePlayer(level, p.getGameProfile()).connection;
+            p.connection = HurtStandGame.target(level, p.getGameProfile()).connection;
             HurtStandGame.loaded(p);
             p.setGameMode(GameType.SURVIVAL);
             HurtStandGame.move(p, target().getX(), target().getY(), target().getZ(), 0F, 0F);
