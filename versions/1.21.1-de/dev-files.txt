@@ -4,3 +4,4 @@ ExitWatch.java
 FrameStand.java
 SectionRows.java
 StandNtm.java
+TraceScenario.java

@@ -272,7 +272,7 @@ public final class ClientSmoke {
             if (phase == 75) FireStand.frame();
             if (phase == 71) BlastStand.frame();
             if (phase == 12) HoleBenchmark.frame();
-            if (phase == 13) TraceScenario.frame();
+            if (phase == 13) TraceScenario.event();
             if (phase == 40) ArmScreenCheck.frame();
             if (phase == 42) acup.gunfeel.fire.FireTuneCheck.frame(ClientSmoke::check, ClientSmoke::finish);
             if (phase == 44) EditorsCheck.frame();
