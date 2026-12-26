@@ -1,0 +1,68 @@
+package acup.gunfeel;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import org.junit.jupiter.api.Test;
+
+/** The turrets' names against the balance's table and against what the door asks it for. */
+class TurretNamesTest {
+    private static final HurtNumbers N = HurtNumbers.get();
+
+    @Test
+    void everyTurretOfTheTableIsKnown() throws IOException {
+        int lines = 0;
+        for (String line : Files.readAllLines(Path.of("src/main/resources/ntmgunfeel-one-balance.tsv"))) {
+            String[] c = line.split("\t");
+            boolean shot = c[0].equals("turret");
+            if (!shot && !c[0].equals("turrethp")) continue;
+            assertTrue(TurretNames.known("turret_" + c[1]), line);
+            if (shot) assertEquals(c[2], TurretNames.round("turret_" + c[1], c[2]), line);
+            lines++;
+        }
+        assertTrue(lines > 30, "lines: " + lines);
+    }
+
+    @Test
+    void theDoorNamesThemTheSame() {
+        String[][] shots = {{"turret_sentry_damaged", "p9_fmj"}, {"turret_jeremy", "shell_w9"}, {"turret_fritz", "flame_diesel"}, {"turret_howard_damaged", null},
+                {"turret_tauon", "tau_uranium"}, {"turret_maxwell", null}, {"turret_richard", "rocket_he"}, {"turret_arty", "he"}};
+        for (String[] s : shots) {
+            HurtWhat what = HurtWhat.turret(TurretNames.shot(s[0], s[1]), false);
+            assertEquals(TurretNames.plain(s[0]), what.name(), s[0]);
+            assertEquals(TurretNames.round(s[0], s[1]), what.ammo(), s[0]);
+        }
+    }
+
+    @Test
+    void jeremysNuclearShellHasItsLine() {
+        assertNull(TurretRule.of("turret_jeremy", "shell_w9"), "the old table's gap");
+        HurtWhat what = HurtWhat.turret(TurretNames.shot("turret_jeremy", "shell_w9"), true);
+        assertNotNull(N.turret(what.name(), what.ammo(), null).blast());
+        assertTrue(N.missing().stream().noneMatch(m -> m.contains("shell_w9")));
+    }
+
+    @Test
+    void whatIsNotNtmsHasNoName() {
+        assertNull(TurretNames.shot("turret_of_another_mod", "p9_fmj"));
+        assertNull(TurretNames.shot(null, "p9_fmj"));
+        assertEquals("turret_himars.-", TurretNames.shot("turret_himars", ""));
+    }
+
+    @Test
+    void theMaxwellIsWholeWithOneOverdriveAndNoMore() {
+        // NTM's damage a tick: a quarter for the base and each speed upgrade, ten for a level of Overdrive
+        float bare = 0.25F, one = 0.25F * 11, best = 0.25F * 271;
+        double hp = N.turret("maxwell", "-", null).hit().hp(), full = N.turret("maxwell", "-", null).hit().ntm();
+        assertEquals(hp / 10, hp * TurretNames.counted(N, "turret_maxwell", bare) / full, 1e-6);
+        assertEquals(hp, hp * TurretNames.counted(N, "turret_maxwell", one) / full, 1e-6);
+        assertEquals(hp, hp * TurretNames.counted(N, "turret_maxwell", best) / full, 1e-6);
+        assertEquals(99F, TurretNames.counted(N, "turret_chekhov", 99F));
+    }
+}
