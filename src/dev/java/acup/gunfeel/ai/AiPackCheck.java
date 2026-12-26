@@ -450,8 +450,9 @@ public final class AiPackCheck {
         rest(40);
         then("one by a command, a full world", () -> {
             run("summon " + AGENT + " 20 -60 8");
-            run("summon minecraft:husk 20 -20 20");
-            run("summon minecraft:husk 24 -60 20");
+            // (grown ones: with no data given one in twenty is a baby, which the AI does not take)
+            run("summon minecraft:husk 20 -20 20 {IsBaby:0b}");
+            run("summon minecraft:husk 24 -60 20 {IsBaby:0b}");
         });
         rest(3);
         then("one by a command", () -> {
