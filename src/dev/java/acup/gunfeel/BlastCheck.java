@@ -49,7 +49,7 @@ final class BlastCheck {
     private static int fails;
     private static List<Runnable> steps;
 
-    private static void check(String what, boolean ok, String got) {
+    static void check(String what, boolean ok, String got) {
         if (!ok) fails++;
         OUT.add((ok ? "PASS\t" : "FAIL\t") + what + "\t" + got);
     }
@@ -481,6 +481,7 @@ final class BlastCheck {
         var dns = HurtTableCheck.kit("dns");
         var gunner = HurtTableCheck.gunner;
         steps.add(() -> HurtTableCheck.keys(Map.of("balance", "arms")));
+        BlastPoseCheck.plan(steps);
 
         Map.of("mine_ap", com.hbm.blocks.ModBlocks.MINE_AP, "mine_he", com.hbm.blocks.ModBlocks.MINE_HE, "mine_fat", com.hbm.blocks.ModBlocks.MINE_FAT,
                 "charge_dynamite", com.hbm.blocks.ModBlocks.CHARGE_DYNAMITE, "charge_c4", com.hbm.blocks.ModBlocks.CHARGE_C4)
