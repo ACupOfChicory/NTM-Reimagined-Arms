@@ -592,7 +592,8 @@ final class RubberStand {
     }
 
     private static void flight() {
-        int[] seen = {-1, 0, 0};
+        // the world's time it was first and last seen afraid, and the ticks it had a target meanwhile
+        long[] seen = {-1, 0, 0};
         then(() -> {
             anew(0F);
             server(p -> {
@@ -616,11 +617,11 @@ final class RubberStand {
             shoot(p, RubberSlug.config(), zombie, 1.0);
             return null;
         }), RubberRule.FEAR_TICKS + 20, t -> {
-            double[] is = server(p -> new double[] {RubberServer.afraid(zombie) ? 1 : 0, zombie.getTarget() == null ? 0 : 1, zombie.distanceTo(p)});
+            double[] is = server(p -> new double[] {RubberServer.afraid(zombie) ? 1 : 0, zombie.getTarget() == null ? 0 : 1, zombie.distanceTo(p), p.level().getGameTime()});
             if (is[0] > 0) {
-                if (seen[0] < 0) seen[0] = t;
-                seen[1]++;
-                seen[2] += (int) is[1];
+                if (seen[0] < 0) seen[0] = (long) is[3];
+                seen[1] = (long) is[3];
+                seen[2] += (long) is[1];
             }
             // eyes on it
             LocalPlayer me = me();
@@ -635,7 +636,8 @@ final class RubberStand {
                 if (t == 100) check(is[2] > 12, "за 5 с зомби ушёл на " + f(is[2]) + " блоков");
             }
             if (t < RubberRule.FEAR_TICKS + 20) return;
-            check(Math.abs(seen[1] - RubberRule.FEAR_TICKS) <= 6 && seen[2] == 0, "зомби боялся " + seen[1] + " тактов, с целью из них " + seen[2]);
+            long feared = seen[1] - seen[0] + 1;
+            check(Math.abs(feared - RubberRule.FEAR_TICKS) <= 6 && seen[2] == 0, "зомби боялся " + feared + " тактов, с целью из них " + seen[2]);
             check(server(p -> zombie.getLastHurtByMob() == null), "и забыл, кто стрелял");
         });
         then(() -> server(p -> {
