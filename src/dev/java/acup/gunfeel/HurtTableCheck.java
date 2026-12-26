@@ -454,7 +454,8 @@ public final class HurtTableCheck {
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    static void shoot(Gun g) {
+    /** one round of it in the gunner's hand, ready */
+    static ItemStack loaded(Gun g) {
         BulletConfig round = g.round().get();
         ItemStack stack = new ItemStack(g.gun().get());
         GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
@@ -471,6 +472,13 @@ public final class HurtTableCheck {
         GunBaseNTItem.setIsEquipped(stack, true);
         if (BalanceAim.key(stack) != BalanceAim.Key.NONE) GunBaseNTItem.setIsAiming(stack, true);
         gunner.setItemSlot(EquipmentSlot.MAINHAND, stack);
+        return stack;
+    }
+
+    static void shoot(Gun g) {
+        BulletConfig round = g.round().get();
+        ItemStack stack = loaded(g);
+        GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
         var inv = new net.minecraft.world.SimpleContainer(1);
         if (round.ammoItem != null) inv.setItem(0, new ItemStack(round.ammoItem.get(), 64));
         gun.handleKeybind(gunner, inv, stack, KeybindType.GUN_PRIMARY, true);

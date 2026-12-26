@@ -351,7 +351,10 @@ public final class HurtDoor extends HurtDoorBase {
 
         @Override public @Nullable Body strikerBody() {
             Body by = CapPort.BULLETS.shooter(source.getEntity());
-            return by != null ? by : CapPort.BULLETS.shooter(source.getDirectEntity());
+            if (by == null) by = CapPort.BULLETS.shooter(source.getDirectEntity());
+            // the nuclear .50's blast, as a mine's, names nobody, but it is of the bullet going off
+            Object bullet = by == null && source.getEntity() == null && source.getDirectEntity() == null ? ExplosiveDamageBase.bulletNow() : null;
+            return bullet != null && blast() ? CapPort.BULLETS.shooter(bullet) : by;
         }
     }
 

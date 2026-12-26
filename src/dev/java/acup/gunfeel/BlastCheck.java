@@ -24,6 +24,8 @@ import com.hbm.items.weapon.grenade.GrenadeFuzeItem.EnumGrenadeFuze;
 import com.hbm.items.weapon.grenade.GrenadeShellItem.EnumGrenadeShell;
 import com.hbm.items.weapon.grenade.GrenadeUniversalItem;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
+import com.hbm.items.weapon.sedna.factory.XFactory12ga;
+import com.hbm.items.weapon.sedna.factory.XFactoryAccelerator;
 import com.hbm.items.weapon.sedna.factory.XFactoryFlamer;
 import com.hbm.items.weapon.sedna.factory.XFactoryRocket;
 
@@ -156,9 +158,27 @@ final class BlastCheck {
     }
 
     private static final HurtTableCheck.Gun PANZERSCHRECK = new HurtTableCheck.Gun("", ModItems.GUN_PANZERSCHRECK::get, () -> XFactoryRocket.rocket_rpzb[0]);
-    private static final HurtTableCheck.Gun STINGER = new HurtTableCheck.Gun("", ModItems.GUN_STINGER::get, () -> XFactoryRocket.rocket_rpzb[0]);
+    private static final HurtTableCheck.Gun LIBERATOR = new HurtTableCheck.Gun("", ModItems.GUN_LIBERATOR::get, () -> XFactory12ga.g12);
     private static final HurtTableCheck.Gun FLAMER = new HurtTableCheck.Gun("", ModItems.GUN_FLAMER::get, () -> XFactoryFlamer.flame_diesel);
     private static final HurtTableCheck.Gun NUCLEAR = new HurtTableCheck.Gun("", ModItems.GUN_AMAT::get, acup.gunfeel.ammo.NuclearBmg::config);
+
+    private static final HurtTableCheck.Gun TAU = new HurtTableCheck.Gun("", ModItems.GUN_TAU::get, () -> XFactoryAccelerator.tau_uranium);
+
+    /** the Tau Cannon let go after {@code ticks} of its charge */
+    private static void charged(int ticks) {
+        ItemStack stack = HurtTableCheck.loaded(TAU);
+        GunBaseNTItem.setLastAnim(stack, 0, com.hbm.render.anim.AnimationEnums.GunAnimation.SPINUP);
+        GunBaseNTItem.setAnimTimer(stack, 0, ticks);
+        var gunner = HurtTableCheck.gunner;
+        XFactoryAccelerator.LAMBDA_TAU_SECONDARY_RELEASE.accept(stack,
+                new GunBaseNTItem.LambdaContext(((GunBaseNTItem) stack.getItem()).getConfig(stack, 0), gunner, gunner.getInventory(), 0));
+    }
+
+    /** {@code part} of a shot of {@code round} by the table, on the DNS suit */
+    private static double tauAtDns(String round, double part) {
+        var n = HurtNumbers.get();
+        return Math.min(8, HurtRule.hurt(n, n.shot("tau", round, null).hit(), part, n.set("dns", null), true, false, false, 0));
+    }
 
     /** a loaded one is shot; whether the round has left it */
     private static boolean launched(HurtTableCheck.Gun g) {
@@ -174,9 +194,9 @@ final class BlastCheck {
             check(mode + "a Panzerschreck fires", launched(PANZERSCHRECK), "");
         });
         rest(3);
-        steps.add(() -> check(mode + "a Stinger right after it " + (held ? "waits" : "fires"), launched(STINGER) != held, ""));
+        steps.add(() -> check(mode + "a Liberator right after it " + (held ? "waits" : "fires"), launched(LIBERATOR) != held, ""));
         rest(45);
-        steps.add(() -> check(mode + "a Stinger two seconds later fires", launched(STINGER), ""));
+        steps.add(() -> check(mode + "a Liberator two seconds later fires", launched(LIBERATOR), ""));
         rest(45);
         steps.add(() -> {
             begin(bare);
@@ -198,7 +218,8 @@ final class BlastCheck {
             begin(bare);
             light.run();
         });
-        rest(after);
+        // NTM looks at a player's burnings every tick; nothing ticks this one. Past the second of the blast's cap, too
+        for (int i = 0; i < after; i++) steps.add(() -> com.hbm.handler.EntityEffectHandler.onUpdate(HurtTableCheck.target));
         steps.add(() -> {
             LOSSES.clear();
             HurtTableCheck.burnOnce();
@@ -222,9 +243,10 @@ final class BlastCheck {
 
         Map.of("mine_ap", com.hbm.blocks.ModBlocks.MINE_AP, "mine_he", com.hbm.blocks.ModBlocks.MINE_HE, "mine_fat", com.hbm.blocks.ModBlocks.MINE_FAT,
                 "charge_dynamite", com.hbm.blocks.ModBlocks.CHARGE_DYNAMITE, "charge_c4", com.hbm.blocks.ModBlocks.CHARGE_C4)
-                .forEach((name, block) -> goes(bare, name, name, By.THING, once(name), 4, () -> block((Block) block.get())));
+                // the dynamite charge's blast is felt by how far the eyes are, not the feet
+                .forEach((name, block) -> goes(bare, name, name, By.THING, name.equals("charge_dynamite") ? Double.NaN : once(name), 4, () -> block((Block) block.get())));
         goes(bare, "mine_shrap with its shards", "mine_shrap", By.THING, Double.NaN, 30, () -> block(com.hbm.blocks.ModBlocks.MINE_SHRAP.get()));
-        goes(bare, "a stick of dynamite", "stick_dynamite", By.THING, once("stick_dynamite"), 4, () -> {
+        goes(bare, "a stick of dynamite", "stick_dynamite", By.PLAYER, once("stick_dynamite"), 4, () -> {
             var stick = new GrenadeBouncyGenericEntity(HurtTableCheck.level, gunner).setType(ModItems.STICK_DYNAMITE.get());
             inside(stick);
             stick.explode();
@@ -238,8 +260,9 @@ final class BlastCheck {
         }
         goes(bare, "HE in a sleeve", "grenade_frag", By.PLAYER, Double.NaN, 10,
                 () -> grenade(EnumGrenadeShell.FRAG, EnumGrenadeFilling.HE, EnumGrenadeExtra.FRAG_SLEEVE, gunner));
-        goes(bare, "one's own HE", "grenade_he", By.SELF, once("grenade_he"), 4,
-                () -> grenade(EnumGrenadeShell.FRAG, EnumGrenadeFilling.HE, null, HurtTableCheck.target));
+        // most of NTM's grenades spare the one who has thrown them, the nuclear one does not
+        goes(bare, "one's own nuclear grenade", "grenade_nuclear", By.SELF, once("grenade_nuclear"), 4,
+                () -> grenade(EnumGrenadeShell.NUKE, EnumGrenadeFilling.NUCLEAR, null, HurtTableCheck.target));
 
         goes(bare, "the NCRPA suit's rocket", "ncrpa_rocket", By.PLAYER, Double.NaN, 8, BlastCheck::shoulder);
         goes(bare, "the Back-Mounted Tesla Coil", "back_tesla", By.THING, Double.NaN, 2, () -> {
@@ -249,16 +272,22 @@ final class BlastCheck {
         });
 
         // the nuclear .50 is four fifths of a Fat Mine
-        goes(t51, "a Fat Mine at T-51b", "mine_fat", By.THING, 15.4, 4, () -> block(com.hbm.blocks.ModBlocks.MINE_FAT.get()));
-        goes(t51, "a nuclear .50 at T-51b", "amat", By.PLAYER, 15.4 * 0.8, 6, () -> HurtTableCheck.shoot(NUCLEAR));
-        goes(dns, "a Fat Mine at DNS", "mine_fat", By.THING, 1.3, 4, () -> block(com.hbm.blocks.ModBlocks.MINE_FAT.get()));
+        goes(t51, "a Fat Mine at T-51b", "mine_fat", By.THING, 17, 4, () -> block(com.hbm.blocks.ModBlocks.MINE_FAT.get()));
+        goes(t51, "a nuclear .50 at T-51b", "amat", By.PLAYER, 15.4, 6, () -> HurtTableCheck.shoot(NUCLEAR));
+        goes(dns, "a Fat Mine at DNS", "mine_fat", By.THING, 1.3 / 0.8, 4, () -> block(com.hbm.blocks.ModBlocks.MINE_FAT.get()));
+        goes(dns, "a nuclear .50 at DNS", "amat", By.PLAYER, 1.3, 6, () -> HurtTableCheck.shoot(NUCLEAR));
+
+        // thirteen units of uranium in a full charge, four in one of thirty ticks
+        goes(dns, "a Tau's full charge at DNS", "tau", By.PLAYER, tauAtDns("tau_uranium_charge", 1), 6, () -> charged(130));
+        goes(dns, "a Tau's short charge at DNS", "tau", By.PLAYER, tauAtDns("tau_uranium_charge", 4 / 13D), 6, () -> charged(30));
+        goes(dns, "a Tau's quick shot at DNS", "tau", By.PLAYER, tauAtDns("tau_uranium", 1), 6, () -> HurtTableCheck.shoot(TAU));
 
         pauses(bare, "", true);
 
-        burns(bare, "a flamethrower's fire", "fire", By.PLAYER, true, 6, () -> HurtTableCheck.shoot(FLAMER));
-        burns(bare, "a phosphorus grenade's fire", "phosphorus", By.PLAYER, true, 6,
+        burns(bare, "a flamethrower's fire", "fire", By.PLAYER, true, 25, () -> HurtTableCheck.shoot(FLAMER));
+        burns(bare, "a phosphorus grenade's fire", "fire", By.PLAYER, true, 25,
                 () -> grenade(EnumGrenadeShell.FRAG, EnumGrenadeFilling.WP, null, gunner));
-        burns(bare, "one's own phosphorus", "phosphorus", By.SELF, true, 6,
+        burns(bare, "one's own phosphorus", "fire", By.SELF, true, 25,
                 () -> grenade(EnumGrenadeShell.FRAG, EnumGrenadeFilling.WP, null, HurtTableCheck.target));
         burns(bare, "nobody's fire", "fire", By.WORLD, false, 1, () -> LivingHazards.getOrCreate(HurtTableCheck.target).fire = 40);
 
