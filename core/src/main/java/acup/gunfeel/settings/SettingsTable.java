@@ -117,8 +117,7 @@ public final class SettingsTable {
             new Row(BOTS, "botVoices", "Soldiers' calls").on().when("off", "aiVoices", "false")
                     .about("AI soldiers call out to each other."),
 
-            // its place; shown once the code is in
-            new Row(GUARD, "anticheat", "Anti-cheat").on().when("off", "anticheat", "false").later()
+            new Row(GUARD, "anticheat", "Anti-cheat").on().when("off", "anticheat", "false")
                     .about("The server checks what players' games tell it of their shots."));
 
     private SettingsTable() {

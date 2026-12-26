@@ -242,5 +242,8 @@
   "ntmgunfeel.setting.botGrenades": "Soldiers' grenades",
   "ntmgunfeel.setting.botGrenades.about": "How many frag grenades an AI soldier carries.",
   "ntmgunfeel.setting.botVoices": "Soldiers' calls",
-  "ntmgunfeel.setting.botVoices.about": "AI soldiers call out to each other."
+  "ntmgunfeel.setting.botVoices.about": "AI soldiers call out to each other.",
+  "ntmgunfeel.settings.group.protection": "Protection",
+  "ntmgunfeel.setting.anticheat": "Anti-cheat",
+  "ntmgunfeel.setting.anticheat.about": "The server checks what players' games tell it of their shots."
 }

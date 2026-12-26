@@ -242,5 +242,8 @@
   "ntmgunfeel.setting.botGrenades": "Гранаты солдат",
   "ntmgunfeel.setting.botGrenades.about": "Сколько осколочных гранат у солдата ИИ.",
   "ntmgunfeel.setting.botVoices": "Переклички солдат",
-  "ntmgunfeel.setting.botVoices.about": "Солдаты ИИ переговариваются между собой."
+  "ntmgunfeel.setting.botVoices.about": "Солдаты ИИ переговариваются между собой.",
+  "ntmgunfeel.settings.group.protection": "Защита",
+  "ntmgunfeel.setting.anticheat": "Античит",
+  "ntmgunfeel.setting.anticheat.about": "Сервер проверяет то, что игры игроков сообщают ему о выстрелах."
 }

@@ -96,6 +96,5 @@ class SettingsWordsTest {
         }
         if (System.getenv("PIN_UPDATE") != null) Files.writeString(README, want);
         else assertEquals(want, text);
-        assertFalse(want.contains("`anticheat`"));
     }
 }

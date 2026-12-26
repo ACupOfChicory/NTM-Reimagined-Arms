@@ -21,6 +21,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import acup.gunfeel.ReaimTimes;
+
 /** The rows: each named once, each value understood, each value but the default changing what the mod does. */
 class SettingsTableTest {
     @TempDir
@@ -119,14 +121,23 @@ class SettingsTableTest {
         return out;
     }
 
-    // its place is kept, and nothing shows it before its code is there
+    // on unless the server says otherwise in so many words: a slip leaves it on
     @Test
-    void theAntiCheatWaits() {
-        Setting s = SettingsTable.SERVER.get(SettingsTable.SERVER.size() - 1);
-        assertEquals("anticheat", s.id);
-        assertFalse(s.ready);
-        assertNull(SettingsTable.find(SettingsTable.SERVER, "anticheat"));
-        assertFalse(SettingsText.write(SettingsTable.SERVER, Map.of(), new String[0]).toLowerCase(java.util.Locale.ROOT).contains("cheat"));
+    void theAntiCheatIsOn() throws Exception {
+        Setting s = SettingsTable.find(SettingsTable.SERVER, "anticheat");
+        assertEquals("on", s.def);
+        assertEquals(Map.of(), s.keys("on"));
+        assertEquals(Map.of("anticheat", "false"), s.keys("off"));
+        for (String word : new String[] {"off", "false", " Off ", "no", "0"}) assertEquals("off", s.parse(word), word);
+        for (String word : new String[] {"of", "", "watch"}) assertNull(s.parse(word), word);
+        Files.createDirectories(config.resolve(GameSettings.DIR));
+        for (String[] line : new String[][] {{"", "on"}, {"anticheat = of", "on"}, {"anticheat = no", "off"}}) {
+            Files.writeString(config.resolve(GameSettings.DIR).resolve("server.properties"), line[0] + "\n");
+            SettingsGame.start(config, false);
+            assertEquals(line[1], GameSettings.SERVER.get(s), line[0]);
+            assertEquals(line[1].equals("on"), ReaimTimes.flag("anticheat", true), line[0]);
+            SettingsGame.end();
+        }
     }
 
     // smoke, gas and fire cannot be taken off one's own screen
