@@ -65,6 +65,7 @@ public final class HurtTableCheck {
 
     private static final List<Runnable> STEPS = new ArrayList<>();
     private static final List<String> LINES = new ArrayList<>();
+    private static int leaks;
     static ServerLevel level;
     private static LivingEntity shooter;
     static FakePlayer target, gunner;
@@ -96,7 +97,7 @@ public final class HurtTableCheck {
                     }
                     StandSprint.stop(level.getServer());
                     keys(Map.of());
-                    int fails = SuitCheck.write(file) + BlastCheck.write(file) + HurtPartsCheck.write(file);
+                    int fails = leaks + SuitCheck.write(file) + BlastCheck.write(file) + HurtPartsCheck.write(file);
                     BulletCheck.finish(file, LINES, fails == 0 ? 0 : 1);
                 } catch (Throwable t) {
                     crashed(file, t);
@@ -347,6 +348,12 @@ public final class HurtTableCheck {
     }
 
     private static void end(String mode, Kit kit, String name) {
+        String left = pool(kit);
+        // the set calls every hit off while its pool holds, a blast and a beam too
+        if (left.startsWith("POOL") && health - target.getHealth() > 0.001F) {
+            leaks++;
+            LINES.add("FAIL\t" + name + " goes through euphemium with its pool full, " + mode);
+        }
         LINES.add(String.join("\t", mode, kit.name(), name, "0.0", "1.0", n(health - target.getHealth()), n(yellow - target.getAbsorptionAmount()),
                 n(shield - NtmApi.player(target).shield), String.valueOf(wear()), String.valueOf(charge - charge()), health > target.getHealth() ? "yes" : "no", pool(kit)));
     }

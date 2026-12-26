@@ -26,6 +26,12 @@ public abstract class MixinHurtDoor {
     @Inject(method = "modifyAcceptedDamage", at = @At("HEAD"), cancellable = true, require = 1)
     private static void gunfeel$accepted(LivingEntity entity, DamageSource source, float amount, CallbackInfoReturnable<Float> cir) {
         if (!(entity instanceof Player player) || !HurtDoor.marked(entity)) return;
+        //? if <26 {
+        /*if (amount > 0F && acup.gunfeel.EuphImmunity.refused(entity, source, amount)) {
+            cir.setReturnValue(0F);
+            return;
+        }
+        *///?}
         float left = com.hbm.handler.PlayerShield.absorb(player, amount);
         HurtDoor.shielded(entity, amount, left);
         cir.setReturnValue(left);

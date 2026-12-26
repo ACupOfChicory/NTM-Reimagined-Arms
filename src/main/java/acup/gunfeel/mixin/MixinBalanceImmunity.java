@@ -32,6 +32,12 @@ public abstract class MixinBalanceImmunity {
 
     @Inject(method = "modifyAcceptedDamage", at = @At("HEAD"), cancellable = true, require = 1)
     private static void gunfeel$accepted(LivingEntity entity, DamageSource source, float amount, CallbackInfoReturnable<Float> cir) {
+        //? if <26 {
+        /*if (!entity.level().isClientSide() && amount > 0F && EuphImmunity.refused(entity, source, amount)) {
+            cir.setReturnValue(0F);
+            return;
+        }
+        *///?}
         if (entity.level().isClientSide() || !(amount > 0F) || !EuphImmunity.pooled(entity) || HurtDoor.takes(entity, source)) return;
         EuphImmunity.Kit kit = EuphImmunity.kitOf(entity);
         if (kit != null && EuphImmunity.accepted(kit, entity, source, amount)) cir.setReturnValue(0F);

@@ -92,7 +92,18 @@ public final class EuphImmunity extends EuphImmunityBase {
      */
     public static boolean absorbs(Player player, DamageSource source, float amount) {
         if (!on()) return true;
-        return absorbs(Kit.EUPHEMIUM, player, source, amount);
+        // kept for the accepted damage (refused): one decision and one drain a hit
+        return early(Kit.EUPHEMIUM, player, source, amount);
+    }
+
+    /**
+     * NTM of 1.21.1 carries a blast or a beam on (ignoreEarlyCancellation) after its euphemium has called it off, and
+     * left it to the set's Resistance 128, which the balance counts as level 3: true takes the hit to 0, by the
+     * decision {@link #absorbs(Player, DamageSource, float)} has made of it.
+     */
+    public static boolean refused(LivingEntity target, DamageSource source, float amount) {
+        return target instanceof Player && on() && Reads.fullSet(target, acup.gunfeel.host.ArmorSuits.EUPHEMIUM)
+                && accepted(Kit.EUPHEMIUM, target, source, amount);
     }
 
     /**
