@@ -196,7 +196,7 @@ page. They are alphas: expect bugs and back up your world.
   visible from both sides.
 - Blocks wear and break under fire: glass, pumpkins, cactus, bamboo and
   others. A server can let bullets break concrete and pierce machines.
-- Impact effect quality presets: low, medium, high (the default) and realism.
+- One quality setting for weak and strong PCs: minimal, low, medium, high (the default) and realism.
 
 ### Beams
 
@@ -543,7 +543,7 @@ Often used client keys (`ntm-gunfeel.properties`):
 | `hitMarker` | `true` | A mark round the crosshair and a quiet sound when your shot hurts someone (red on the head, a bell on a kill) |
 | `damageIndicator` | `true` | An arc round the crosshair towards where damage you take came from |
 | `ammoMenu` | `steel` | Look of the ammo wheel: `steel`, `petals`, `bubbles`, `ntm`, `glass`, `arc` |
-| `quality` | `high` | Impact effects: `low`, `medium`, `high`, `realism` |
+| `quality` | `high` | How much the effects cost: `minimal`, `low`, `medium`, `high`, `realism`. Lower steps draw fewer and shorter-lived holes, particles, casings and splashes; smoke, gas and fire hide as much at every step. `realism` is `high` with bullet holes that stay for 2.5 minutes instead of 30 seconds, and five times as many of them |
 | `hitVolume` | `2` | Loudness of hit sounds, 0 to 4 |
 | `hipX`, `hipY`, `hipZ` | `0.6`, `1`, `0.75` | Gun place at the hip; on pistols a share of their own place |
 | `hipAnim` | empty | Another `hipX`, `hipY`, `hipZ` for a part of an animation: `INSPECT 0..2800 0.6,1,0.75` |
@@ -553,18 +553,18 @@ Often used client keys (`ntm-gunfeel.properties`):
 | `gunWeightTooltip` | `true` | A gun's tooltip names its weight class and how much it slows |
 | `suppressionDarken`, `suppressionMuffle` | `1` | How much the screen darkens and the other sounds go down under fire, 0 to 1 (the server sets the most) |
 | `shockGlitch` | `1` | How much the HUD glitches and shakes, and how bright the discharges and the vignette at the screen's edges are, when a shock shell hits you, 0 to 1 (the server sets the most and the least) |
-| `casingMax` | `96` | Most of NTM's spent casings drawn at once, the nearest on screen (`-1` = no limit, `0` = none); casings off screen or over 48 blocks away are never drawn |
+| `casingMax` | `96` | Most of NTM's spent casings drawn at once, the nearest on screen (`-1` = no limit, `0` = none); casings off screen or over 48 blocks away (16 to 32 below `high`) are never drawn |
 | `casingInstances` | `true` | NTM's spent casings drawn by the graphics card, all of a kind in one draw (`false` = NTM's way); off by itself under an Iris shader pack |
 | `armorInstances` | `true` | NTM's suits (T-51, HEV and the rest) drawn by the graphics card: each piece's mesh is kept there and only its place is sent each frame (`false` = NTM's way); off by itself under an Iris shader pack |
 | `soundNoWait` | `true` | A new sound no longer makes the frame wait while the sound thread is busy (many shots, Sound Physics); it starts in the sound thread's turn as before (`false` = the game's way) |
 | `botRunGait` | `vanilla` | AI soldiers' legs on the run: `vanilla`, `tempo` (fewer steps, nearer the run's own pace; the feet slide more), `stride` (longer steps; the feet slide less) |
 | `botStrafe` | `old` | AI soldiers' legs going aside and back, and crouched on the move: `old`, `turned` (the legs run the way they go, the body half turned to it, the gun on the target; going back they run backwards), `aside` (the legs step aside and back under a body facing the target). Looks only: where they aim is the same |
-| `smokeQuality` | `high` | Smoke clouds: `off`, `slices`, `low`, `medium`, `high`, `ultra` |
-| `smokeMaxClouds`, `smokeDistance` | `8`, `128` | How many clouds are drawn and how far away |
+| `smokeQuality` | `high` | Smoke clouds: `minimal`, `low`, `medium`, `high`, `slices`; goes by `quality` unless set by hand; the old `off` is read as `minimal`. Smoke hides what is behind it at every step |
+| `smokeMaxClouds`, `smokeDistance` | `8`, `128` | How many of the nearest clouds are drawn in full and how far away; the others are drawn in a simpler way |
 | `enabled` | `true` | The mod's client side as a whole |
 
-`/gunfeel quality <preset>` also changes the impact-effect preset; a limit set
-by hand in the file overrides the preset. With an Iris shader pack smoke is
+`/gunfeel quality <step>` changes the step in game, at once; a limit set by hand
+in the file overrides the step. With an Iris shader pack smoke is
 drawn as `slices`.
 
 Often used server keys (`ntm-gunfeel-server.properties`):
@@ -638,7 +638,7 @@ Often used server keys (`ntm-gunfeel-server.properties`):
 ## Commands
 
 - `/gunfeel status`: versions and what is turned off.
-- `/gunfeel quality <preset>`: impact-effect quality.
+- `/gunfeel quality <step>`: the quality of the effects, `minimal` to `realism`.
 - `/gunfeel hitvolume <0..4>`: loudness of hit sounds.
 - `/gunfeel botrungait <vanilla|tempo|stride>`: AI soldiers' legs on the run.
 - `/gunfeel clearholes`: remove the bullet holes on your screen.

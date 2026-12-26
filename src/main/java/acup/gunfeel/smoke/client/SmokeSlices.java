@@ -7,7 +7,6 @@ import java.util.Map;
 
 import acup.gunfeel.host.Hook;
 import acup.gunfeel.host.HookPoint;
-import acup.gunfeel.Config;
 import acup.gunfeel.smoke.SmokeClouds;
 import acup.gunfeel.smoke.SmokeGrid;
 import net.minecraft.client.Minecraft;
@@ -21,11 +20,13 @@ import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 
 /**
  * Client: the smoke drawn as slices (research, technique B), where the raymarch is not: with an Iris shader pack in use
- * (it draws into targets of its own), after the raymarch pass failed, or with {@code smokeQuality = slices}. A cloud is
+ * (it draws into targets of its own), after the raymarch pass failed, or with {@code smokeQuality = slices}; and the
+ * clouds past the raymarch's reach or number, which are all farther than those it draws, so they lie under it. A cloud is
  * a stack of translucent quads half a block apart across the axis nearest to the view, one quad a cell, its corners as
  * opaque as the smoke there. They go through the game's own translucent quads (depth tested, sorted far to near), so
  * walls and mobs cut them and a shader pack takes them as it takes any translucent geometry. Rebuilt when the cloud
- * steps or the axis changes. The quads themselves are core's ({@link SmokeSliceMesh}); here the cloud's light, the
+ * steps, the axis changes or the eye has moved: a cloud hides what is behind it as the raymarch's does from where it is
+ * looked at. The quads themselves are core's ({@link SmokeSliceMesh}); here the cloud's light, the
  * camera and the game's buffer.
  */
 public final class SmokeSlices {
@@ -36,8 +37,14 @@ public final class SmokeSlices {
     }
 
     // one cloud's quads: the corners relative to the cloud's cell (0, 0, 0), x, y, z each, and their colours (ARGB);
-    // stamp: the grid's contentHash they were built from, age: the tick they were last found to still fit
-    private record Built(SmokeClouds.Cloud cloud, int age, int axis, long stamp, float[] corners, int[] colours, int count) {
+    // stamp: the grid's contentHash they were built from, age: the tick they were last found to still fit, eye: where
+    // they are looked at from
+    private record Built(SmokeClouds.Cloud cloud, int age, int axis, long stamp, Vec3 eye, float[] corners, int[] colours, int count) {
+        // the eye has moved enough to see the slices at another angle: a thirtieth of the way to the cloud
+        boolean seenElsewhere(Vec3 cam) {
+            double far = Math.max(4, SmokeClient.distance(cloud, cam));
+            return cam.distanceToSqr(eye) * 900 > far * far;
+        }
     }
 
     // the light the colours were built with is looked up again this often (ticks)
@@ -62,13 +69,10 @@ public final class SmokeSlices {
     /*public static void submit(RenderLevelStageEvent e) {
     *///?}
         drawnLast = 0;
-        if (!SmokeRender.slicesWanted()) {
-            if (!BUILT.isEmpty()) BUILT.clear();
-            return;
-        }
         SmokeClouds all = SmokeClient.current();
-        if (all == null || all.isEmpty()) {
-            BUILT.clear();
+        boolean every = SmokeRender.slicesWanted();
+        if (all == null || all.isEmpty() || !every && SmokeAtlas.slices().isEmpty()) {
+            if (!BUILT.isEmpty()) BUILT.clear();
             return;
         }
         long t0 = System.nanoTime();
@@ -79,7 +83,7 @@ public final class SmokeSlices {
         *///?}
         var mc = Minecraft.getInstance();
         long time = mc.level == null ? 0 : mc.level.getGameTime();
-        List<SmokeClouds.Cloud> near = SmokeClient.nearest(all, cam, time, Config.smokeDistance, Config.smokeMaxClouds);
+        List<SmokeClouds.Cloud> near = every ? SmokeClient.drawn(all, cam, time, 0, 0).slices() : SmokeAtlas.slices();
         java.util.Set<Integer> keep = new java.util.HashSet<>();
         List<Built> draw = new ArrayList<>();
         Vec3 look = mc.player == null ? new Vec3(0, 0, 1) : mc.player.getViewVector(1F);
@@ -89,12 +93,13 @@ public final class SmokeSlices {
             int axis = axis(c, cam, look, b == null ? -1 : b.axis);
             int age = c.grid.age();
             if (b == null || b.cloud != c || b.axis != axis || b.age / RELIGHT != age / RELIGHT) {
-                b = build(c, axis);
+                b = build(c, axis, cam);
                 BUILT.put(c.id, b);
             } else if (b.age != age) {
-                // a tick on: rebuilt only if a density changed (a cloud holding still for its 20 s costs nothing)
+                // a tick on: rebuilt only if a density changed or it is seen from elsewhere (a cloud holding still for its
+                // 20 s before a player standing still costs nothing)
                 long stamp = c.grid.contentHash();
-                b = stamp == b.stamp ? new Built(c, age, b.axis, stamp, b.corners, b.colours, b.count) : build(c, axis);
+                b = stamp == b.stamp && !b.seenElsewhere(cam) ? new Built(c, age, b.axis, stamp, b.eye, b.corners, b.colours, b.count) : build(c, axis, cam);
                 BUILT.put(c.id, b);
             }
             if (b.count > 0) draw.add(b);
@@ -135,13 +140,13 @@ public final class SmokeSlices {
         return SmokeSliceMesh.axis(c.grid, c.baseX(), c.baseY(), c.baseZ(), cam.x, cam.y, cam.z, look.x, look.y, look.z, had);
     }
 
-    private static Built build(SmokeClouds.Cloud c, int axis) {
+    private static Built build(SmokeClouds.Cloud c, int axis, Vec3 eye) {
         SmokeGrid g = c.grid;
         int rgb = c.kind().rgb();
         float light = 0.10F + 0.90F * SmokeLight.brightness(Minecraft.getInstance().level, c.origin);
         int r = Math.round((rgb >> 16 & 255) * light), gr = Math.round((rgb >> 8 & 255) * light), bl = Math.round((rgb & 255) * light);
         int colour = r << 16 | gr << 8 | bl;
-        SmokeSliceMesh.Mesh m = SmokeSliceMesh.build(g, axis, colour);
-        return new Built(c, g.age(), axis, g.contentHash(), m.corners(), m.colours(), m.count());
+        SmokeSliceMesh.Mesh m = SmokeSliceMesh.build(g, axis, colour, eye.x - c.baseX(), eye.y - c.baseY(), eye.z - c.baseZ());
+        return new Built(c, g.age(), axis, g.contentHash(), eye, m.corners(), m.colours(), m.count());
     }
 }

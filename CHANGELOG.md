@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- One quality setting for weak PCs, `quality`, now has five steps: `minimal`, `low`,
+  `medium`, `high` (the default, looks as before) and `realism`. Lower steps draw fewer
+  and shorter-lived holes, hit particles, casings, water splashes, phosphorus sparks and
+  fragment holes. No step gives an advantage: smoke hides the same at every step, so
+  `smokeQuality = off` is gone and is read as the `minimal` step. It changes in game, at
+  once: `/gunfeel quality <step>`. Minecraft 26.2 and 1.21.1.
 - Minecraft 1.21.1: the heads of the FBI agents and of other mobs with the mod's AI no longer
   fly off as they are shot. One mob hit was enough for all of its kind to lose the head till
   the game was restarted, and the part of the body a bullet hit was judged by that model.
@@ -537,6 +543,11 @@
 - Fixed: Minecraft 26.2: smoke no longer lies over the tracers, the laser beam and the GL-54's
   fragments that are in front of it, and a bullet hole in a window no longer vanishes when there
   is smoke behind the window. What is inside the smoke or behind it is hidden as before.
+- Smoke and gas clouds beyond `smokeDistance` or past `smokeMaxClouds` are drawn in a
+  simpler way instead of not at all, and with an Iris shader pack a cloud seen at a slant
+  no longer hides less than it should.
+- The lower steps of `quality` draw voxel fire far away with fewer, bigger cubes and fewer
+  sparks. The fire covers as much of the screen as before, and `high` looks as it did.
 - New item for creative mode, next to NTM's ammo bags: the Universal Ammo Bag. While it
   lies in the inventory, every gun has all the ammo it takes without end, the mod's own
   rounds, the secret ones and full GL-54 magazines too: the ammo wheel shows them all, a

@@ -138,18 +138,15 @@ public final class SmokeClient {
         COPIES.clear();
     }
 
-    // ---- which clouds are drawn (the volume and the slices pick them the same way: SmokeCopies.nearest)
+    // ---- which clouds are drawn (SmokeCopies.drawn)
 
     /** How far a world point is from a cloud's occupied box (0 inside it). */
     public static double distance(SmokeClouds.Cloud c, Vec3 cam) {
         return SmokeCopies.distance(c, cam.x, cam.y, cam.z);
     }
 
-    /**
-     * The clouds to draw: some smoke in them, caught up, within {@code far} blocks of the camera, the {@code most}
-     * nearest, nearest first.
-     */
-    public static List<SmokeClouds.Cloud> nearest(SmokeClouds all, Vec3 cam, long time, double far, int most) {
-        return SmokeCopies.nearest(all, cam.x, cam.y, cam.z, time, far, most);
+    /** The clouds to draw: the {@code most} nearest within {@code far} blocks as a volume, all the others as slices. */
+    public static SmokeCopies.Drawn<SmokeClouds.Cloud> drawn(SmokeClouds all, Vec3 cam, long time, double far, int most) {
+        return SmokeCopies.drawn(all, cam.x, cam.y, cam.z, time, far, most);
     }
 }
