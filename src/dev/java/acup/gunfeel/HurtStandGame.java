@@ -78,6 +78,23 @@ final class HurtStandGame {
         *///?}
     }
 
+    /** an entity of {@code type}, in no level yet */
+    static <T extends Entity> T make(net.minecraft.world.entity.EntityType<T> type, ServerLevel level) {
+        //? if >=26 {
+        return type.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        //?} else {
+        /*return type.create(level);
+        *///?}
+    }
+
+    static void griefing(ServerLevel level, boolean on) {
+        //? if >=26 {
+        level.getGameRules().set(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING, on, level.getServer());
+        //?} else {
+        /*level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING).set(on, level.getServer());
+        *///?}
+    }
+
     static void noMobs(ServerLevel level) {
         //? if >=26 {
         level.getGameRules().set(net.minecraft.world.level.gamerules.GameRules.SPAWN_MOBS, false, level.getServer());

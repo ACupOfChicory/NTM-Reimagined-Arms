@@ -106,6 +106,7 @@ com.hbm.client.particle.FlamethrowerParticle -> com.hbm.client.particle.Particle
 com.hbm.client.render.BulletMK4Renderer -> com.hbm.client.render.RenderBulletMK4
 = com.hbm.client.render.HumanoidMobRenderer -> com.hbm.client.render.RenderHumanoidMob
 com.hbm.entity.effect.FireLingeringEntity -> com.hbm.entity.effect.EntityFireLingering
+com.hbm.entity.effect.FalloutRainEntity -> com.hbm.entity.effect.EntityFalloutRain
 com.hbm.entity.effect.MistEntity -> com.hbm.entity.effect.EntityMist
 com.hbm.entity.effect.NukeTorexEntity -> com.hbm.entity.effect.EntityNukeTorex
 com.hbm.entity.grenade.GrenadeBouncyGenericEntity -> com.hbm.entity.grenade.EntityGrenadeBouncyGeneric
@@ -125,12 +126,14 @@ com.hbm.entity.mob.MaskManEntity -> com.hbm.entity.mob.EntityMaskMan
 com.hbm.entity.mob.PigeonEntity -> com.hbm.entity.mob.EntityPigeon
 com.hbm.entity.mob.PlasticBagEntity -> com.hbm.entity.mob.EntityPlasticBag
 com.hbm.entity.mob.QuackosEntity -> com.hbm.entity.mob.EntityQuackos
+com.hbm.entity.mob.MassEntity -> com.hbm.entity.mob.EntityMass
 com.hbm.entity.mob.TaintCrabEntity -> com.hbm.entity.mob.EntityTaintCrab
 com.hbm.entity.mob.TeslaCrabEntity -> com.hbm.entity.mob.EntityTeslaCrab
 com.hbm.entity.mob.UFOEntity -> com.hbm.entity.mob.EntityUFO
 com.hbm.entity.mob.botprime.BOTPrimeBodyEntity -> com.hbm.entity.mob.botprime.EntityBOTPrimeBody
 com.hbm.entity.mob.botprime.BOTPrimeHeadEntity -> com.hbm.entity.mob.botprime.EntityBOTPrimeHead
 com.hbm.entity.mob.botprime.WormBaseNTEntity -> com.hbm.entity.mob.botprime.EntityWormBaseNT
+com.hbm.entity.mob.glyphid.GlyphidDiggerEntity -> com.hbm.entity.mob.glyphid.EntityGlyphidDigger
 com.hbm.entity.mob.glyphid.GlyphidEntity -> com.hbm.entity.mob.glyphid.EntityGlyphid
 com.hbm.entity.mob.glyphid.GlyphidNuclearEntity -> com.hbm.entity.mob.glyphid.EntityGlyphidNuclear
 com.hbm.entity.projectile.ArtilleryRocketEntity -> com.hbm.entity.projectile.EntityArtilleryRocket
@@ -207,6 +210,7 @@ com.hbm.blocks.bomb.ChargeC4Block -> com.hbm.blocks.bomb.BlockChargeC4
 com.hbm.blocks.bomb.ChargeDynamiteBlock -> com.hbm.blocks.bomb.BlockChargeDynamite
 com.hbm.blocks.bomb.LandmineBlock -> com.hbm.blocks.bomb.BlockLandmine
 com.hbm.items.weapon.grenade.GrenadeExtraItem -> com.hbm.items.weapon.grenade.ItemGrenadeExtra
+com.hbm.entity.projectile.RubbleEntity -> com.hbm.entity.projectile.EntityRubble
 com.hbm.entity.projectile.ShrapnelEntity -> com.hbm.entity.projectile.EntityShrapnel
 com.hbm.entity.logic.NukeExplosionMK3Entity -> com.hbm.entity.logic.EntityNukeExplosionMK3
 com.hbm.items.tool.SwordAbilityPowerItem -> com.hbm.items.tool.ItemSwordAbilityPower

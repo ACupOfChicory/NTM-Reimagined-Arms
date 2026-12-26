@@ -240,6 +240,20 @@ public final class HurtDoor extends HurtDoorBase {
         else blast.run();
     }
 
+    /** {@code mob} goes off or throws what hurts later, and NTM's source of it names nobody */
+    public static void ofMob(LivingEntity mob, Runnable act) {
+        goesOff(HurtWhat.mobBlast(type(mob)), mob, act);
+    }
+
+    /** {@code mob} hurts by itself, no blast, and NTM's source of it names nobody */
+    public static void ofMobsHit(LivingEntity mob, Runnable hurts) {
+        goesOff(HurtWhat.mob(type(mob)), mob, hurts);
+    }
+
+    private static String type(LivingEntity mob) {
+        return net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).getPath();
+    }
+
     /** a rocket has left the NCRPA suit */
     public static void shoulderFired(@Nullable LivingEntity owner) {
         if (owner != null && on()) HurtPause.shoulderFired(owner.getUUID(), owner.level().getGameTime());
@@ -289,7 +303,7 @@ public final class HurtDoor extends HurtDoorBase {
         var thing = e.getEntity();
         if (thing instanceof com.hbm.entity.effect.FireLingeringEntity) HurtFires.puddle(thing, behindNow());
         if (strikeNow() == null) return;
-        boolean wave = thing instanceof com.hbm.entity.logic.NukeExplosionMK3Entity;
+        boolean wave = thing instanceof com.hbm.entity.logic.NukeExplosionMK3Entity || thing instanceof com.hbm.entity.logic.NukeExplosionMK5Entity;
         if (wave || thing instanceof com.hbm.entity.projectile.BulletBaseMK4Entity || thing instanceof net.minecraft.world.entity.projectile.Projectile) letOut(thing, wave);
     }
 

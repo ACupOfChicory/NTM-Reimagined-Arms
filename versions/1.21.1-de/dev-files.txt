@@ -11,6 +11,7 @@ UniversalBagStand.java
 ai/AiPackCheck.java
 BalanceAim.java
 HurtStandGame.java
+HurtPartsCheck.java
 HurtTableCheck.java
 StandSprint.java
 SuitCheck.java
