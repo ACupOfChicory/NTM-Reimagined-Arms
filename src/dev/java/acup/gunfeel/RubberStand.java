@@ -81,6 +81,26 @@ final class RubberStand {
         }
     }
 
+    /** whom the server watches at the end of each of its ticks, and how it was: no frame of the client's in between */
+    private static volatile Player watched;
+    private static final StringBuffer WATCH = new StringBuffer();
+
+    private static void watch(Player p) {
+        watched = null;
+        server(x -> {
+            WATCH.setLength(0);
+            watched = p;
+            return null;
+        });
+    }
+
+    private static String watched() {
+        return server(p -> {
+            watched = null;
+            return WATCH.toString();
+        });
+    }
+
     private record Step(Runnable run, int ticks, IntConsumer each) {
     }
 
@@ -111,6 +131,10 @@ final class RubberStand {
             return null;
         });
         plan();
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.ServerTickEvent.Post.class, e -> {
+            Player p = watched;
+            if (p != null) WATCH.append(pose(p));
+        });
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, e -> {
             if (done || broken != null || Minecraft.getInstance().player == null) return;
             try {
@@ -152,10 +176,15 @@ final class RubberStand {
     }
 
     private static void tick() {
-        // a client catching up after a long frame ticks many times to the server's one: the steps go by the server's
+        // the steps go by the server's ticks: a client catching up after a long frame ticks many times to its one, and
+        // one behind once to its many, which are then made up for (but not a whole loading of a world)
         int ticked = Minecraft.getInstance().getSingleplayerServer().getTickCount();
-        if (ticked == served) return;
+        int passed = Math.min(ticked - served, 10);
         served = ticked;
+        for (int i = 0; i < passed && !done; i++) one();
+    }
+
+    private static void one() {
         if (now == null) {
             now = STEPS.poll();
             if (now == null) {
@@ -381,7 +410,7 @@ final class RubberStand {
         for (CameraType view : new CameraType[] {CameraType.THIRD_PERSON_BACK, CameraType.FIRST_PERSON}) {
             boolean keys = view == CameraType.FIRST_PERSON;
             String name = keys ? "eyes" : "own";
-            StringBuilder mine = new StringBuilder(), servers = new StringBuilder();
+            StringBuilder mine = new StringBuilder();
             Minecraft mc = Minecraft.getInstance();
             then(() -> {
                 mc.options.setCameraType(view);
@@ -389,10 +418,11 @@ final class RubberStand {
             }, 20, t -> {
                 if (t == 18) shot = name + "-00";
             });
-            then(() -> slug(6, 0.3), 50, t -> {
+            then(() -> {
+                watch(server(p -> p));
+                slug(6, 0.3);
+            }, 50, t -> {
                 mine.append(pose(me()));
-                char its = server(RubberStand::pose);
-                servers.append(its);
                 if (t == 4 || t == 10 || t == 18 || t == 26 || t == 34) shot = String.format(Locale.ROOT, "%s-%02d", name, t);
                 if (keys) {
                     // jump, forward and the prone key while it lies, and the crouch, which the confusion makes a jump
@@ -403,6 +433,7 @@ final class RubberStand {
                     if (held && t % 3 == 0) KeyMapping.click(CrawlKey.CRAWL_KEY.getKey());
                 }
                 if (t < 50) return;
+                String servers = watched();
                 check(fell(mine), (keys ? "прыжок, присед и X не поднимают раньше" : "попадание в ногу роняет на секунду") + ", у клиента: " + mine);
                 check(fell(servers) && Math.abs(count(mine, 'l') - count(servers, 'l')) <= 2, "и на сервере: " + servers);
             });
@@ -416,7 +447,7 @@ final class RubberStand {
 
     // another player falls in this one's sight, side on; this one's bullets meet it as it lies, and pass over it
     private static void othersFall() {
-        StringBuilder seen = new StringBuilder(), servers = new StringBuilder();
+        StringBuilder seen = new StringBuilder();
         long[] refused = new long[1];
         float[] had = new float[2];
         then(() -> {
@@ -431,14 +462,13 @@ final class RubberStand {
         });
         then(() -> {
             refused[0] = ClientHitsBase.refused;
+            watch(other);
             server(p -> {
                 shoot(shooter, RubberSlug.config(), other, 0.3);
                 return null;
             });
         }, 50, t -> {
             seen.append(Minecraft.getInstance().level.getEntity(other.getId()) instanceof Player o ? pose(o) : '?');
-            char his = server(p -> pose(other));
-            servers.append(his);
             if (t == 4 || t == 10 || t == 18 || t == 26 || t == 34) shot = String.format(Locale.ROOT, "other-%02d", t);
             if (t == 11) server(p -> {
                 had[0] = other.getHealth();
@@ -457,6 +487,7 @@ final class RubberStand {
             check(server(p -> other.getHealth()) < had[1], "пуля в лежащего попадает");
             check(ClientHitsBase.refused == refused[0], "отказов защиты " + (ClientHitsBase.refused - refused[0]));
             check(fell(seen), "сосед видит падение и подъём: " + seen);
+            String servers = watched();
             check(fell(servers), "у соседа на сервере: " + servers);
         });
     }
