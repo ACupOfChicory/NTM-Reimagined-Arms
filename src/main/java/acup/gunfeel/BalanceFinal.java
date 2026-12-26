@@ -109,9 +109,10 @@ public final class BalanceFinal extends BalanceFinalBase {
 
     /**
      * a shot or a beam left to NTM's numbers (NTM's threshold and resistance, then vanilla's armour, no formula C): a
-     * turret's on anything but a player, a mob's of no pair of the table
+     * turret's on anything but a player, a mob's of no pair of the table; with the one door any on a mob
      */
     static boolean ntmShot(LivingEntity target, DamageSource source) {
+        if (HurtDoorBase.on() && !(target instanceof net.minecraft.world.entity.player.Player)) return true;
         return turretOnMob(EntityBody.of(target), source) || BalanceFinalBase.ntmShot(null, source, ShotsPort.READS, BalanceFinalBase::on);
     }
 
