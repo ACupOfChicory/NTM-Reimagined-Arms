@@ -9,6 +9,7 @@ import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 
 import com.hbm.render.item.weapon.sedna.MuzzleFlash;
+import com.hbm.render.item.weapon.sedna.WeaponItemRenderer;
 import com.hbm.render.loader.UnitQuad;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -70,14 +71,14 @@ public final class GpuFlashes {
     }
 
     /** All that burn now, as seen from the camera, each to the vertices of its render type. */
-    static void write(Vec3 camera, int light, Function<RenderType, VertexConsumer> to) {
+    static void write(Vec3 camera, Function<RenderType, VertexConsumer> to) {
         long now = System.nanoTime();
         LIVE.values().removeIf(f -> now - f.at > LONGEST);
         PoseStack.Pose pose = new PoseStack.Pose(), scratch = new PoseStack.Pose();
         for (Flash f : LIVE.values()) {
             VertexConsumer out = to.apply(f.kind.renderType());
             seen(f, camera, pose);
-            for (Quad q : f.quads) q.quad.emit(pose, scratch, out, q.at, light, f.argb);
+            for (Quad q : f.quads) q.quad.emit(pose, scratch, out, q.at, WeaponItemRenderer.FLASH_LIGHT, f.argb);
         }
     }
 

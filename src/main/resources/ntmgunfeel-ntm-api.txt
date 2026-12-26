@@ -435,7 +435,6 @@ CORE field com/hbm/lib/ModDamageTypes FIRE Lnet/minecraft/resources/ResourceKey;
 CORE field com/hbm/lib/ModDamageTypes NUCLEAR_BLAST Lnet/minecraft/resources/ResourceKey;
 CORE field com/hbm/lib/ModDamageTypes RADIATION Lnet/minecraft/resources/ResourceKey;
 CORE field com/hbm/lib/ModifiedDamageSource knockbackMultiplier D
-CORE field com/hbm/render/item/weapon/sedna/WeaponItemRenderer FLASH_LIGHT I
 CORE method com/hbm/blockentity/machine/CargoElevatorBlockEntity extension ()D
 CORE method com/hbm/blockentity/machine/CargoElevatorBlockEntity height ()I
 CORE method com/hbm/blockentity/turret/TurretBaseNTBlockEntity getBlockPos ()Lnet/minecraft/core/BlockPos;
@@ -849,7 +848,9 @@ GPU_FLASHES class com/hbm/client/render/GunItemRenderer$BakedMuzzle
 GPU_FLASHES class com/hbm/client/render/GunItemRenderer$Shot
 GPU_FLASHES class com/hbm/client/render/flywheel/GunItemVisual
 GPU_FLASHES class com/hbm/render/item/weapon/sedna/MuzzleFlash
+GPU_FLASHES class com/hbm/render/item/weapon/sedna/WeaponItemRenderer
 GPU_FLASHES class com/hbm/render/loader/UnitQuad
+GPU_FLASHES field com/hbm/render/item/weapon/sedna/WeaponItemRenderer FLASH_LIGHT I
 GPU_FLASHES method com/hbm/client/render/GunItemRenderer$BakedMuzzle kind ()Lcom/hbm/render/item/weapon/sedna/MuzzleFlash;
 GPU_FLASHES method com/hbm/render/item/weapon/sedna/MuzzleFlash depth ()Z
 GPU_FLASHES method com/hbm/render/item/weapon/sedna/MuzzleFlash renderType ()Lnet/minecraft/client/renderer/rendertype/RenderType;
