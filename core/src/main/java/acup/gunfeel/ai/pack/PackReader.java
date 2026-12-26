@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.TreeSet;
 import java.util.function.Function;
 
@@ -69,14 +70,19 @@ final class PackReader {
         return e == null || e.isJsonNull() ? null : e;
     }
 
+    /** its fields as they are written (keySet is not there in the gson of 1.12.2) */
+    static List<String> keys(JsonObject o) {
+        return o.entrySet().stream().map(Map.Entry::getKey).toList();
+    }
+
     boolean has(String key) {
         return get(key) != null;
     }
 
     /** the fields as they are written but the author's notes, for an object whose names the reader looks up himself */
     List<String> names() {
-        known.addAll(json.keySet());
-        return json.keySet().stream().filter(k -> !k.startsWith("_")).toList();
+        known.addAll(keys(json));
+        return keys(json).stream().filter(k -> !k.startsWith("_")).toList();
     }
 
     @Nullable String string(String key, String what) {
@@ -257,7 +263,7 @@ final class PackReader {
 
     /** the fields nobody asked for: a warning each, an error where one left out would change what the record means */
     void done(boolean error) {
-        for (String k : json.keySet()) {
+        for (String k : keys(json)) {
             if (known.contains(k) || k.startsWith("_") || k.equals("neoforge:conditions") || path.isEmpty() && k.equals("format")) continue;
             String message = "unknown field" + maybe(k, known);
             if (error) error(k, message + "; the fields here: " + String.join(", ", known));

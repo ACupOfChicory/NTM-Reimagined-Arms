@@ -51,7 +51,7 @@ public record BotMark(@Nullable String group, @Nullable String tier, @Nullable S
     public static @Nullable BotMark read(@Nullable String text) {
         if (text == null || text.isEmpty()) return null;
         try {
-            JsonObject o = JsonParser.parseString(text).getAsJsonObject();
+            JsonObject o = new JsonParser().parse(text).getAsJsonObject();
             return new BotMark(string(o, "group"), string(o, "tier"), string(o, "side"), o.has("raid") ? o.get("raid").getAsInt() : 0,
                     o.has("leader") && o.get("leader").getAsBoolean(), o.has("skill") ? BotKit.skill(o.get("skill").getAsString()) : null,
                     new BotKit.Senses(number(o, "view_range"), number(o, "fov"), number(o, "hearing"), whole(o, "reaction"), whole(o, "hold"), whole(o, "search")));

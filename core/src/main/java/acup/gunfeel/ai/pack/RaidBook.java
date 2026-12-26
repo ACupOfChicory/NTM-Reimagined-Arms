@@ -309,7 +309,7 @@ public final class RaidBook {
     public static RaidBook read(String text) {
         RaidBook b = new RaidBook();
         try {
-            JsonObject o = JsonParser.parseString(text).getAsJsonObject();
+            JsonObject o = new JsonParser().parse(text).getAsJsonObject();
             b.next = o.get("next").getAsInt();
             for (var r : o.getAsJsonObject("past").entrySet()) for (var p : r.getValue().getAsJsonObject().entrySet()) {
                 JsonObject x = p.getValue().getAsJsonObject();

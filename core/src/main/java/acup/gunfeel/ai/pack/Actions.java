@@ -98,7 +98,7 @@ final class Actions {
         }
         PackReader o = new PackReader(sink, at, (JsonObject) e);
         String name = null;
-        for (String k : ((JsonObject) e).keySet()) {
+        for (String k : PackReader.keys((JsonObject) e)) {
             if (of(k) == null) continue;
             if (name != null) {
                 sink.error(at, "is two actions, " + name + " and " + k + ": write each as an object of its own");
@@ -107,7 +107,7 @@ final class Actions {
             name = k;
         }
         if (name == null) {
-            String first = ((JsonObject) e).keySet().stream().filter(k -> !k.startsWith("_")).findFirst().orElse("");
+            String first = PackReader.keys((JsonObject) e).stream().filter(k -> !k.startsWith("_")).findFirst().orElse("");
             sink.error(at, "names no action" + PackReader.maybe(first, names()) + "; the actions: " + String.join(", ", names()));
             return null;
         }

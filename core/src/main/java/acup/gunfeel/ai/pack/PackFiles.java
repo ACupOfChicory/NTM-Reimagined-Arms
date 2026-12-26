@@ -75,7 +75,7 @@ public final class PackFiles {
         for (TreeMap<String, Source> of : files.values()) of.values().removeIf(f -> {
             if (!f.text.contains(CONDITIONS)) return false;
             try {
-                JsonElement json = JsonParser.parseString(f.text);
+                JsonElement json = new JsonParser().parse(f.text);
                 return json.isJsonObject() && !gate.in(json.getAsJsonObject());
             } catch (JsonParseException e) {
                 // no JSON at all: told as it is read
@@ -162,7 +162,7 @@ public final class PackFiles {
     /** the JSON of a file, or null with the problem told: Gson's words with the line and the column in them */
     static @Nullable JsonElement parse(PackReader.Sink sink, String text) {
         try {
-            JsonElement e = JsonParser.parseString(text);
+            JsonElement e = new JsonParser().parse(text);
             if (e.isJsonObject()) return e;
             sink.error("", "expected a JSON object { … }, got " + PackReader.shown(e));
         } catch (JsonParseException e) {
