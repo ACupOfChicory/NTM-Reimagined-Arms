@@ -1452,6 +1452,18 @@ public final class Tracers {
                 return Tracers.under((Hole) d.host);
             }
 
+            //? if >=26 {
+            @Override
+            public boolean batches() {
+                return !HoleRender.packed();
+            }
+            //?} else {
+            /*@Override
+            public boolean batches() {
+                return !RenderPort1211.irisPack();
+            }
+            *///?}
+
             @Override
             public void batchDrawn() {
                 Wiring.checks().holesDrawn();

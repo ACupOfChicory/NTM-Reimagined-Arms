@@ -450,11 +450,11 @@ public class BulletRuleText {
             #   of the bullet's path through it (a door, 3/16 of a block, takes far less); one left with less than 1 damage
             #   stops in it. Its damage still counts towards breaking the block. min=<x>: a bullet with no more damage than
             #   x does it no harm; damage and hp count only the damage above x, hits only the bullets above it (sandbags
-            #   shrug off a machine gun's light rounds, not a rifle's). Concrete breaks only with bulletBreakConcrete
-            #   = true in ntm-gunfeel-server.properties (a built-in line "break $concrete damage 550 min=20", before this file's).
+            #   shrug off a machine gun's light rounds, not a rifle's). Concrete breaks only with the server's
+            #   setting for it, bulletsBreakConcrete (a built-in line "break $concrete damage 550 min=20", before this file's).
             # material <blocks> none | glass | tough_glass | reinforced_glass | laminate | wood | soft | soil | stone | concrete | metal | steel | machine | unbreakable
             #   what a bullet meets in the block when it pierces it (metal = soft metals, machine = a hollow steel casing,
-            #   pierced only with bulletPierceMachines = true in ntm-gunfeel-server.properties;
+            #   pierced only with the server's setting for it, bulletsPierceMachines;
             #   soft = wool, hay and the like, soil = packed ground: dirt, sand, gravel, sandbags);
             #   without a line the mod works it out from the block. A block with a break line's pierce= uses that instead
             # hit <blocks> [particles=<p>*<n>,...] [sound=<id>[/volume[/pitch]]] [range=<blocks>]   (each player's own game)

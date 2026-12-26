@@ -160,4 +160,45 @@ class FragStreaksSameTest {
         assertEquals(0, new FragStreaks().burst(FragSpec.AP, 7, 0, 0, 0, 0, 0, 1, 0, world));
         assertTrue(world.made.isEmpty());
     }
+
+    // a low step of the quality makes fewer of the same holes: never more than its number, spread over the whole burst,
+    // and the ones that sound (they are heard) all of them; the rays and the streaks are the same
+    @Test
+    void fewerHolesSoundTheSame() {
+        FragSpec spec = FragSpec.AIRBURST;
+        for (int stops = 1; stops <= spec.rays(); stops++) {
+            double[] stop = new double[spec.rays()];
+            for (int i = 0; i < stop.length; i++) stop[i] = i < stops ? 3 : -1;
+            World full = new World(stop, 0, 0, 0);
+            FragStreaks all = new FragStreaks();
+            all.burst(spec, 7, 0, 0, 0, 0, 0, 1, 0, FragStreaks.MAX_HOLES, full);
+            for (int most : new int[] {8, 12, 18, 24}) {
+                World few = new World(stop, 0, 0, 0);
+                FragStreaks s = new FragStreaks();
+                int made = s.burst(spec, 7, 0, 0, 0, 0, 0, 1, 0, most, few);
+                assertEquals(few.made.size(), made);
+                assertEquals(Math.min(most, full.made.size()), made, stops + " stops, at most " + most);
+                List<String> left = new ArrayList<>(full.made);
+                left.retainAll(few.made);
+                assertEquals(few.made, left, "the same holes in their order");
+                assertEquals(loud(full), loud(few), stops + " stops, at most " + most);
+                // no gap of more than a third of the burst
+                int gap = 0, run = 0;
+                for (String h : full.made) gap = Math.max(gap, run = few.made.contains(h) ? 0 : run + 1);
+                assertTrue(gap * 3 <= full.made.size(), stops + " stops, at most " + most + ": " + gap + " missing in a row");
+                assertEquals(full.asked, few.asked);
+                assertEquals(all.frame(0, 0.1, 1, 1, 1, 0.002F).size(), s.frame(0, 0.1, 1, 1, 1, 0.002F).size());
+            }
+        }
+    }
+
+    private static List<String> loud(World w) {
+        return w.made.stream().filter(h -> h.endsWith("true")).toList();
+    }
+
+    @Test
+    void theDefaultStepMakesAllTaken() {
+        assertEquals(FragStreaks.MAX_HOLES, acup.gunfeel.QualityTable.FRAG_HOLES.at(acup.gunfeel.Quality.HIGH));
+        assertEquals(FragStreaks.MAX_HOLES, acup.gunfeel.QualityTable.FRAG_HOLES.at(acup.gunfeel.Quality.REALISM));
+    }
 }

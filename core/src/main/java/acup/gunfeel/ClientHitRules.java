@@ -18,6 +18,9 @@ public final class ClientHitRules {
         return Math.clamp((int) Math.ceil(latency / 50.0) + 5, 5, 20);
     }
 
+    /** ticks a bullet waits for its reports in all its life, the guard on */
+    public static final int LIFE = 30;
+
     /**
      * The farthest the bullet can be from its start: its speed, blocks a tick ({@link BulletMotion#perTick}: NTM's
      * motion may already be that), for its life, and a margin.

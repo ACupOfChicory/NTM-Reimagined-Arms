@@ -22,7 +22,8 @@ import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 public final class HoleRender {
     private static ShaderInstance shader;
     private static final Map<String, RenderType> TYPES = new HashMap<>();
-    private static final java.util.Set<RenderType> LATE_TYPES = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    // the late ones, each with the type that draws its depth alone (HoleDepths)
+    private static final Map<RenderType, RenderType> LATE_TYPES = new java.util.IdentityHashMap<>();
     private static RenderType waterRing, ribbons, ribbonsOver, ribbonsDepth;
 
     private HoleRender() {
@@ -39,11 +40,17 @@ public final class HoleRender {
         });
     }
 
+    // Iris lets no program it does not know draw in the level: with a shader pack the game's own for translucent entities,
+    // which it takes the pack's for. That one has no ModelOffset, so there are no kept batches then (Tracers).
+    private static ShaderInstance program() {
+        return RenderPort1211.irisPack() ? net.minecraft.client.renderer.GameRenderer.getRendertypeEntityTranslucentShader() : shader;
+    }
+
     // late: holes on glass, drawn after the translucent terrain
     public static RenderType type(ResourceLocation texture, boolean late, boolean cull) {
         return TYPES.computeIfAbsent(texture + (late ? "|late" : "") + (cull ? "|cull" : ""), k -> {
             RenderType type = Shards.hole(late ? "ntmgunfeel_bullet_hole_late" : "ntmgunfeel_bullet_hole", texture, cull);
-            if (late) LATE_TYPES.add(type);
+            if (late) LATE_TYPES.put(type, Shards.holeDepth(texture, cull));
             return type;
         });
     }
@@ -92,7 +99,12 @@ public final class HoleRender {
     }
 
     public static boolean isLate(RenderType type) {
-        return !LATE_TYPES.isEmpty() && LATE_TYPES.contains(type);
+        return !LATE_TYPES.isEmpty() && LATE_TYPES.containsKey(type);
+    }
+
+    // of a late type: the same holes, their depth alone
+    static RenderType depth(RenderType late) {
+        return LATE_TYPES.get(late);
     }
 
     // RenderType's state shards are protected
@@ -143,9 +155,22 @@ public final class HoleRender {
             return RenderType.create("ntmgunfeel_ribbons_over", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, false, state);
         }
 
+        // hole's, the depth written and no colour
+        static RenderType holeDepth(ResourceLocation texture, boolean cull) {
+            CompositeState state = CompositeState.builder()
+                    .setShaderState(new ShaderStateShard(HoleDepths::shader))
+                    .setTextureState(new TextureStateShard(texture, false, false))
+                    .setCullState(cull ? CULL : NO_CULL)
+                    .setWriteMaskState(DEPTH_WRITE)
+                    .setLayeringState(POLYGON_OFFSET_LAYERING)
+                    .setOutputState(new OutputStateShard("ntmgunfeel_depth_only", CoverDepths::bindDepthAlone, RibbonPasses::bindMain))
+                    .createCompositeState(false);
+            return RenderType.create("ntmgunfeel_bullet_hole_depth", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, false, false, state);
+        }
+
         static RenderType hole(String name, ResourceLocation texture, boolean cull) {
             CompositeState state = CompositeState.builder()
-                    .setShaderState(new ShaderStateShard(() -> shader))
+                    .setShaderState(new ShaderStateShard(HoleRender::program))
                     .setTextureState(new TextureStateShard(texture, false, false))
                     .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                     .setCullState(cull ? CULL : NO_CULL)

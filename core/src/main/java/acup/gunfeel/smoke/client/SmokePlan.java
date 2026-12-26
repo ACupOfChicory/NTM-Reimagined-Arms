@@ -7,22 +7,36 @@ package acup.gunfeel.smoke.client;
  * ({@link #lay}), each one the version's to do. One per client, the render thread's.
  */
 public final class SmokePlan {
-    // ---- the quality (Config.smokeQuality): 0 off, 1 low, 2 medium, 3 high, 4 ultra; "slices" counts as low
+    // ---- the quality (Config.smokeQuality): 0 minimal, 1 low, 2 medium, 3 high and realism, 4 ultra (the stands');
+    // "slices" counts as low. No step lets more light through a cloud than high (SmokeCoverTest), so none shows what
+    // another hides: the steps differ in the picture's resolution and the length of a ray's step, never in the smoke
+
+    /**
+     * The developers' build: "off" draws no cloud (a stand's frame without smoke) and "ultra" marches the whole screen.
+     * For a player the old "off" is minimal, as a cloud left out shows who is behind it, and the old "ultra" is realism.
+     */
+    public static boolean standLooks;
 
     public static int quality(String smokeQuality) {
         return switch (smokeQuality) {
-            case "off" -> 0;
+            case "off", "minimal" -> 0;
             case "slices" -> 1;
             case "low" -> 1;
             case "medium" -> 2;
-            case "ultra" -> 4;
+            case "ultra" -> standLooks ? 4 : 3;
             default -> 3;
         };
+    }
+
+    // a stand's frame without smoke
+    private static boolean none(String smokeQuality) {
+        return standLooks && "off".equals(smokeQuality);
     }
 
     /** the share of the screen's width and height the volume is drawn at */
     public static int divisor(int q) {
         return switch (q) {
+            case 0 -> 5;
             case 1 -> 4;
             case 2 -> 3;
             case 4 -> 1;
@@ -32,7 +46,7 @@ public final class SmokePlan {
 
     public static float stepLength(int q) {
         return switch (q) {
-            case 1 -> 0.6F;
+            case 0, 1 -> 0.6F;
             case 2 -> 0.45F;
             case 4 -> 0.22F;
             default -> 0.3F;
@@ -41,7 +55,8 @@ public final class SmokePlan {
 
     public static int maxSteps(int q) {
         return switch (q) {
-            case 1 -> 16;
+            // (no fewer for minimal: at 12 a ray in a hundred lets clearly more light through)
+            case 0, 1 -> 16;
             case 2 -> 28;
             case 4 -> 72;
             default -> 48;
@@ -54,6 +69,14 @@ public final class SmokePlan {
      */
     public static boolean lowInside(int divisor, boolean cameraInBox) {
         return divisor <= 2 && cameraInBox;
+    }
+
+    /**
+     * Whether the smoke is laid over the frame upscaled by depth: marched coarser than half the screen, a texel of it is
+     * wide enough to thin the smoke behind the edge of a near thing, or to bleed over it
+     */
+    public static boolean byDepth(int divisor, boolean lowInside) {
+        return lowInside || divisor > 2;
     }
 
     // ---- the stands' old way (SmokeRender.standOld): the whole screen, the depth with glass copied, the front marched,
@@ -82,7 +105,7 @@ public final class SmokePlan {
         f.zeroToOne = zeroToOne;
         f.maxSteps = maxSteps(q);
         f.stepLength = stepLength(q);
-        f.lowInside = lowInside;
+        f.lowInside = byDepth(divisor(q), lowInside);
         f.front = !((standOld & OLD_FRONT) != 0 || projView == null);
         f.through = (standOld & OLD_THROUGH) != 0 ? 0.01F : THROUGH_MIN;
         f.allBricks = (standOld & NO_BRICKS) != 0;
@@ -127,16 +150,30 @@ public final class SmokePlan {
     }
 
     /**
-     * whether the volume is marched: the quality not off or slices, not resting after a failure, no shader pack ({@code
+     * whether the volume is marched: the quality not slices, not resting after a failure, no shader pack ({@code
      * shaderPack} asked only when the rest let it, in this order)
      */
     public boolean wanted(String smokeQuality, java.util.function.BooleanSupplier shaderPack, long now) {
-        return quality(smokeQuality) > 0 && !failedNow(now) && !shaderPack.getAsBoolean() && !"slices".equals(smokeQuality);
+        return !none(smokeQuality) && !failedNow(now) && !shaderPack.getAsBoolean() && !"slices".equals(smokeQuality);
     }
 
     /** whether the clouds are drawn as slices instead: asked for, or the march cannot be used (resting, a shader pack) */
     public boolean slicesWanted(String smokeQuality, java.util.function.BooleanSupplier shaderPack, long now) {
-        return quality(smokeQuality) > 0 && ("slices".equals(smokeQuality) || failedNow(now) || shaderPack.getAsBoolean());
+        return !none(smokeQuality) && ("slices".equals(smokeQuality) || failedNow(now) || shaderPack.getAsBoolean());
+    }
+
+    /**
+     * {@link #wanted} for a version that lays the volume over the shader pack's finished picture ({@link #layOverPack}):
+     * a pack does not stop it. With one the "slices" are marched too: they would go through the pack's own shaders, and
+     * some packs throw away what is pale (Photon: less than a tenth opaque), so a cloud would hide less than without one.
+     */
+    public boolean wantedOverPack(String smokeQuality, java.util.function.BooleanSupplier shaderPack, long now) {
+        return !none(smokeQuality) && !failedNow(now) && (!"slices".equals(smokeQuality) || shaderPack.getAsBoolean());
+    }
+
+    /** {@link #slicesWanted} for such a version: asked for and no shader pack, or the march is resting */
+    public boolean slicesWantedOverPack(String smokeQuality, java.util.function.BooleanSupplier shaderPack, long now) {
+        return !none(smokeQuality) && (failedNow(now) || "slices".equals(smokeQuality) && !shaderPack.getAsBoolean());
     }
 
     // ---- glass and water in the frame
@@ -149,9 +186,10 @@ public final class SmokePlan {
         return !chainTarget;
     }
 
-    /** How glass was told from the rest: nothing marched, the frame's alpha, the vanilla chain's layers laid first, the chain's target. */
-    public static final int NONE = 0, ALPHA = 1, FOLD = 2, CHAIN = 3;
-    public static final String[] MODES = {"none", "alpha", "fold", "chain"};
+    /** How glass was told from the rest: nothing marched, the frame's alpha, the vanilla chain's layers laid first, the chain's target;
+     * PACK: not at all, the smoke goes over a shader pack's finished picture. */
+    public static final int NONE = 0, ALPHA = 1, FOLD = 2, CHAIN = 3, PACK = 4;
+    public static final String[] MODES = {"none", "alpha", "fold", "chain", "pack"};
 
     /**
      * The steps of the march and lay, the version's to do in this order. Before the parameters are written:
@@ -161,11 +199,12 @@ public final class SmokePlan {
      * world without glass, the chain's target has the glass); FRONT_TARGET: a target for the smoke in front.
      * After them: MARCH_FRONT (to the nearest translucent surface), MARCH (to the world), and the lay: COMPOSITE (the smoke
      * over the frame), COMPOSITE_GLASS (into a frame with glass), COMPOSITE_CHAIN_MAIN and COMPOSITE_CHAIN_GLASS (behind the
-     * glass into the main target, in front of it into the chain's).
+     * glass into the main target, in front of it into the chain's), COMPOSITE_PACK (over the shader pack's finished picture,
+     * the hand and the gun left out of it).
      */
     public static final int FOLD_LAYERS = 1, DEPTH_NEAR = 2, DEPTH_COPY = 3, DEPTH_TARGET = 4, COPY_POST = 5, COPY_OPAQUE = 6,
             FRONT_TARGET = 7, MARCH_FRONT = 8, MARCH = 9, COMPOSITE = 10, COMPOSITE_GLASS = 11, COMPOSITE_CHAIN_MAIN = 12,
-            COMPOSITE_CHAIN_GLASS = 13;
+            COMPOSITE_CHAIN_GLASS = 13, COMPOSITE_PACK = 14;
 
     /** this frame's steps before the parameters, and their count; the steps after them, and their count */
     public final int[] before = new int[4], after = new int[4];
@@ -198,9 +237,28 @@ public final class SmokePlan {
         return mode;
     }
 
-    /** the last frame's mode as the stands read it: "none", "alpha", "fold" or "chain" */
+    /**
+     * The frame's steps with a shader pack, after the pack has made its picture. What is seen through glass cannot be told
+     * from the glass in it, so all the smoke up to the opaque world goes over both: a pane between must not make a cloud
+     * thinner. The depth with everything in it tells the hand, which the pack has drawn by then.
+     */
+    public int layOverPack() {
+        mode = PACK;
+        befores = afters = 0;
+        before[befores++] = DEPTH_TARGET;
+        after[afters++] = MARCH;
+        after[afters++] = COMPOSITE_PACK;
+        return mode;
+    }
+
+    /** the last frame's mode as the stands read it: "none", "alpha", "fold", "chain" or "pack" */
     public String modeName() {
         return MODES[mode];
+    }
+
+    /** the last frame's mode (NONE to PACK) */
+    public int mode() {
+        return mode;
     }
 
     /** nothing marched this frame */

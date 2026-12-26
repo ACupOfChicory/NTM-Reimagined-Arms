@@ -216,10 +216,16 @@ class SmokeShaderLinkTest {
         int checked = 0;
         var fields = new java.util.ArrayList<>(java.util.List.of(SmokeRender.class.getDeclaredFields()));
         fields.addAll(java.util.List.of(SmokeLights.class.getDeclaredFields()));
+        var pipelines = new java.util.LinkedHashSet<com.mojang.blaze3d.pipeline.RenderPipeline>();
         for (var f : fields) {
             if (f.getType() != com.mojang.blaze3d.pipeline.RenderPipeline.class || !java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
             f.setAccessible(true);
-            var pipeline = (com.mojang.blaze3d.pipeline.RenderPipeline) f.get(null);
+            pipelines.add((com.mojang.blaze3d.pipeline.RenderPipeline) f.get(null));
+        }
+        pipelines.addAll(SmokeLights.OVER_PACK.values());
+        pipelines.addAll(SmokeLights.IN_HAND.values());
+        for (var pipeline : pipelines) {
+            String name = pipeline.getLocation().toString();
             var flags = new java.util.HashSet<>(pipeline.getShaderDefines().flags());
             flags.addAll(pipeline.getShaderDefines().values().keySet());
             var samplers = new java.util.TreeSet<String>();
@@ -232,10 +238,10 @@ class SmokeShaderLinkTest {
             var layouts = pipeline.getBindGroupLayouts();
             var haveSamplers = com.mojang.blaze3d.pipeline.BindGroupLayout.flattenSamplers(layouts);
             var haveBlocks = com.mojang.blaze3d.pipeline.BindGroupLayout.flattenUniforms(layouts).stream().map(u -> u.name()).toList();
-            for (String s : samplers) org.junit.jupiter.api.Assertions.assertTrue(haveSamplers.contains(s), f.getName() + ": sampler " + s + " is not in its layout");
-            for (String b : blocks) org.junit.jupiter.api.Assertions.assertTrue(haveBlocks.contains(b), f.getName() + ": uniform block " + b + " is not in its layout");
+            for (String s : samplers) org.junit.jupiter.api.Assertions.assertTrue(haveSamplers.contains(s), name + ": sampler " + s + " is not in its layout");
+            for (String b : blocks) org.junit.jupiter.api.Assertions.assertTrue(haveBlocks.contains(b), name + ": uniform block " + b + " is not in its layout");
             checked++;
         }
-        org.junit.jupiter.api.Assertions.assertTrue(checked >= 14, "pipelines checked: " + checked);
+        org.junit.jupiter.api.Assertions.assertTrue(checked >= 30, "pipelines checked: " + checked);
     }
 }

@@ -22,14 +22,33 @@ public final class SettingsFile {
     private SettingsFile() {
     }
 
+    /** What goes into the file, in bytes. */
+    private interface Bytes {
+        void write(java.io.OutputStream out) throws IOException;
+    }
+
     public static void write(Path file, Content content) throws IOException {
+        whole(file, out -> {
+            Writer w = new java.io.OutputStreamWriter(out, StandardCharsets.UTF_8.newEncoder());
+            java.io.BufferedWriter b = new java.io.BufferedWriter(w);
+            content.write(b);
+            b.flush();
+        });
+    }
+
+    /** the same with the bytes themselves, whatever letters they are */
+    public static void write(Path file, byte[] content) throws IOException {
+        whole(file, out -> out.write(content));
+    }
+
+    private static void whole(Path file, Bytes content) throws IOException {
         // a link to settings kept elsewhere stays a link: the file it leads to is replaced
         Path to = Files.exists(file) ? file.toRealPath() : file.toAbsolutePath();
         // not Files.createTempFile: that makes the file its owner's only, and the settings would become so
         Path temp = to.resolveSibling("." + to.getFileName() + "." + Long.toHexString(System.nanoTime()) + ".tmp");
         try {
-            try (Writer w = Files.newBufferedWriter(temp, StandardCharsets.UTF_8, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
-                content.write(w);
+            try (java.io.OutputStream out = Files.newOutputStream(temp, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
+                content.write(out);
             }
             try {
                 Files.move(temp, to, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);

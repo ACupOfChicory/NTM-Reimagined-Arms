@@ -12,5 +12,7 @@ public final class CheckMod {
         HealCheck.registerIfAsked();
         MeleeCheck.registerIfAsked();
         SlopeCheck.registerIfAsked();
+        MobHitsCheck.registerIfAsked();
+        TurretBlastCheck.registerIfAsked();
     }
 }

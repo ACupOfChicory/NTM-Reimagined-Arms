@@ -26,8 +26,9 @@ final class BulletShapes<S,B,I> {
     private final Access<S,B,I> access;
     BulletShapes(Access<S,B,I> access) { this.access = access; }
 
-    // A block state's cells as bullets meet them, till the table or the bullet rules change.
-    private final Map<S,long[]> SHAPE_OF = new java.util.concurrent.ConcurrentHashMap<>();
+    // A block state's cells as bullets meet them, till the table or the bullet rules change: then the map is replaced
+    // whole, never emptied, or who looks meanwhile would put an old answer back.
+    private volatile Map<S,long[]> shapeOf = new java.util.concurrent.ConcurrentHashMap<>();
     private static final long[] NONE = new long[0];
     private volatile int shapesOfRules = -1;
 
@@ -36,15 +37,16 @@ final class BulletShapes<S,B,I> {
         int g = access.generation();
         if (g != shapesOfRules) {
             // the bullet rules were read anew: their shape lines may have changed
-            SHAPE_OF.clear();
+            shapeOf = new java.util.concurrent.ConcurrentHashMap<>();
             shapesOfRules = g;
         }
-        long[] v = SHAPE_OF.get(state);
+        Map<S,long[]> known = shapeOf;
+        long[] v = known.get(state);
         if (v == null) {
             // not in computeIfAbsent: cellsOf takes the class's lock (masks), which putShapes holds while clearing
             long[] bits = cellsOf(state);
             v = bits == null ? NONE : bits;
-            SHAPE_OF.putIfAbsent(state, v);
+            known.putIfAbsent(state, v);
         }
         return v == NONE ? null : v;
     }
@@ -87,7 +89,7 @@ final class BulletShapes<S,B,I> {
         forget();
     }
     void forget() {
-        SHAPE_OF.clear();
+        shapeOf = new java.util.concurrent.ConcurrentHashMap<>();
         access.clearStructures();
     }
 

@@ -6,8 +6,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
 
-// config/ntm-gunfeel.properties, re-read whenever the file changes so values can be tuned in game.
+import acup.gunfeel.settings.GameSettings;
+import acup.gunfeel.settings.Setting;
+
+// The player's side of the mod in numbers. A player changes what is in the settings' table (settings/SettingsTable, its
+// file read again whenever it changes); everything else here is the mod's own: these defaults, and a gun's on top (Grips).
+// config/ntm-gunfeel.properties, with every key, is a developer's, and of a version without the new settings
+// (GameSettings).
 public final class Config {
+    public static final String FILE = "ntm-gunfeel.properties";
     public static boolean enabled = true;
     public static boolean tracers = true, bulletHoles = true;
     public static float tracerLength = 8F, tracerWidth = 0.02F, holeLife = 30F, holeSize = 0.28F, scorchSize = 0.9F;
@@ -196,6 +203,8 @@ public final class Config {
     public static String smokeQuality = "high";
     public static int smokeMaxClouds = 8;
     public static float smokeDistance = 128F;
+    // NTM's fire drawn as this mod's cubes (acup.gunfeel.fire.VoxelFire), the player's switch: off = NTM's own flames
+    public static boolean voxelFire = true;
 
     private static final String HEADER = """
             NTM Gun Feel. Saved values are re-read while the game runs.
@@ -206,8 +215,10 @@ public final class Config {
               scorchSize: the soot mark of explosive / incendiary bullets instead of a hole, blocks
               holes are cut to the hitbox and to the block's visible pixels; blocks drawn without a block model
               (machines) get none; "hole" lines in ntm-gunfeel-bullets.txt choose per block (glass: hitbox only)
-            quality: low, medium, high or realism: sets holeMax, holeMaxMachines, holeLife and particleScale at once
-              (realism = five times high's holes, kept five times longer); a key changed here by hand keeps its value
+            quality: minimal, low, medium, high or realism: how much holes, particles, casings, water, smoke and fire cost;
+              sets holeMax, holeMaxMachines, holeLife, particleScale and more at once; smoke hides as much at every step;
+              realism is high with bullet holes that stay 2.5 minutes, not 30 seconds, and five times as many of them;
+              a key changed here by hand keeps its value
             particleScale: share of the particles of bullet hits, 1 = as the rules say
             hipX: gun X position in hip fire, 1 = NTM default; with pistolHold, a pistol moves from its measured hip place
               by this value relative to its own default (0 = screen centre)
@@ -294,12 +305,12 @@ public final class Config {
               not for a gun with a scope, nor for long guns
             armScaleRight, armScaleLeft: thickness of each arm holding the gun on top of armScale (not while carrying shells), 1 = unchanged
             armAimScaleRight, armAimScaleLeft: thickness of each arm holding the gun when aimed, in place of armScaleRight/Left; it goes over from one to the other as the gun comes up to the sights; 0 = the same as armScaleRight/Left
-            smokeQuality: how smoke clouds (the GL-54's smoke and gas grenades, the operator command /gunsmoke) are drawn: off (not drawn; inside one the screen still
-              goes grey), low, medium, high (the default) or ultra: the volume at a quarter, a third, half or the whole
-              of the screen's resolution, with more steps along each ray the higher it is; slices: stacks of
-              translucent layers (taken by itself with an Iris shader pack)
-            smokeMaxClouds: the nearest clouds drawn at once, 1..16
-            smokeDistance: clouds farther than this many blocks are not drawn
+            smokeQuality: how smoke clouds (the GL-54's smoke and gas grenades, the operator command /gunsmoke) are drawn; goes by quality
+              unless set by hand: minimal, low, medium or high, the volume at a fifth, a quarter, a third or half of the
+              screen's resolution, with more steps along each ray the higher it is; slices: stacks of translucent layers
+              (with an Iris shader pack drawn as low instead). Each hides what is behind the smoke as well as the others
+            smokeMaxClouds: the nearest clouds drawn as a volume, 1..16; the others are drawn as slices
+            smokeDistance: clouds farther than this many blocks are drawn as slices
             armRollRight, armRollLeft: turn of each arm around its own axis, degrees
             armDirRight, armDirLeft: direction from the hand to the shoulder: x (+ left), y (+ up), z (+ forward)
             armReachRight, armReachLeft: the arm goes back until this distance in front of the eye (- = behind); only for automatic thickness (armBase 0) or armLength 0
@@ -387,18 +398,19 @@ public final class Config {
               and its pane, block and item, see-through as the glass they are, and see-through glass no longer hidden
               behind NTM's explosion smoke; off = as NTM draws them). The laminate takes effect when the resources are
               loaded again (F3+T), the smoke at once
+            voxelFire: NTM's fire drawn as glowing cubes (false = NTM's own flames)
             Every value except enabled can be overridden per gun in config/ntm-gunfeel-guns.properties
             (hbm\\:gun_maresleg.armRollLeft = -55).
             Hand positions per gun: <gun>.right / <gun>.left there""";
 
     // quality presets: keys -> value; high is the built-in defaults
-    static final java.util.Map<String, java.util.Map<String, String>> PRESETS = java.util.Map.of(
-            "low", java.util.Map.of("holeMax", "100", "holeMaxMachines", "30", "holeLife", "10", "particleScale", "0.25"),
-            "medium", java.util.Map.of("holeMax", "250", "holeMaxMachines", "75", "holeLife", "20", "particleScale", "0.5"),
-            "high", java.util.Map.of("holeMax", "500", "holeMaxMachines", "150", "holeLife", "30", "particleScale", "1"),
-            "realism", java.util.Map.of("holeMax", "2500", "holeMaxMachines", "750", "holeLife", "150", "particleScale", "1"));
+    static final java.util.Map<String, java.util.Map<String, String>> PRESETS = QualityTable.presets();
 
     private static final Properties GLOBAL = new Properties();
+    // with the new settings: what the older file has (a developer's), and what a command set till the game ends
+    private static final Properties OLDER = new Properties();
+    private static final java.util.Map<String, String> SESSION = new java.util.concurrent.ConcurrentHashMap<>();
+    private static int settingsRead = -1;
     private static final Properties BUILTIN = snapshot();
     private static String selected;
 
@@ -432,8 +444,12 @@ public final class Config {
         if (now < nextCheck) return;
         nextCheck = now + 1000;
         Grips.poll();
+        if (GameSettings.on()) {
+            pollSettings();
+            return;
+        }
         try {
-            if (file == null) file = GameDirs.get().config().resolve("ntm-gunfeel.properties");
+            if (file == null) file = GameSettings.config().resolve(FILE);
             if (!Files.exists(file)) {
                 save();
             }
@@ -452,6 +468,47 @@ public final class Config {
             ModLog.LOGGER.info("Loaded {}", file);
         } catch (IOException | RuntimeException e) {
             ModLog.LOGGER.warn("Could not read {}", file, e);
+        }
+    }
+
+    /** the files looked at again at the next frame, not up to a second later (the settings' screen changed one) */
+    public static void soon() {
+        nextCheck = 0;
+    }
+
+    // the settings' file, and in a developer's game the older one on top: a key there at the mod's own value (the file
+    // was once written with every key) says nothing
+    private static void pollSettings() {
+        boolean older = GameSettings.oldFiles() && pollOlder();
+        GameSettings.PLAYER.poll();
+        int read = GameSettings.PLAYER.version();
+        if (!older && read == settingsRead) return;
+        settingsRead = read;
+        Found.REREAD.reread();
+        GLOBAL.clear();
+        GLOBAL.putAll(GameSettings.PLAYER.keys());
+        for (String k : OLDER.stringPropertyNames()) if (!same(OLDER.getProperty(k), BUILTIN.getProperty(k))) GLOBAL.setProperty(k, OLDER.getProperty(k));
+        GLOBAL.putAll(SESSION);
+        selected = null;
+        selectedVersion = -1;
+    }
+
+    // the older file read again when it changed; true: it did
+    private static boolean pollOlder() {
+        try {
+            Path f = GameSettings.config().resolve(FILE);
+            long modified = Files.exists(f) ? Files.getLastModifiedTime(f).toMillis() : 0L;
+            if (modified == stamp) return false;
+            stamp = modified;
+            OLDER.clear();
+            if (modified != 0L) try (Reader r = Files.newBufferedReader(f)) {
+                OLDER.load(r);
+            }
+            ModLog.LOGGER.info("Loaded {}", f);
+            return true;
+        } catch (IOException | RuntimeException e) {
+            ModLog.LOGGER.warn("Could not read {}", FILE, e);
+            return false;
         }
     }
 
@@ -551,7 +608,7 @@ public final class Config {
         scorchSize = num(p, "scorchSize", scorchSize);
         holeMax = Math.round(num(p, "holeMax", holeMax));
         holeMaxMachines = Math.round(num(p, "holeMaxMachines", holeMaxMachines));
-        quality = p.getProperty("quality", quality).trim();
+        quality = Quality.read(p.getProperty("quality", quality));
         particleScale = num(p, "particleScale", particleScale);
         modelTilt = p.getProperty("modelTilt", modelTilt).trim();
         hipY = num(p, "hipY", hipY);
@@ -686,9 +743,10 @@ public final class Config {
         armScaleLeft = num(p, "armScaleLeft", armScaleLeft);
         armAimScaleRight = num(p, "armAimScaleRight", armAimScaleRight);
         armAimScaleLeft = num(p, "armAimScaleLeft", armAimScaleLeft);
-        smokeQuality = p.getProperty("smokeQuality", smokeQuality).trim().toLowerCase(java.util.Locale.ROOT);
+        smokeQuality = Quality.readSmoke(p.getProperty("smokeQuality", smokeQuality));
         smokeMaxClouds = Math.clamp(Math.round(num(p, "smokeMaxClouds", smokeMaxClouds)), 1, 16);
         smokeDistance = Math.clamp(num(p, "smokeDistance", smokeDistance), 8F, 512F);
+        voxelFire = bool(p, "voxelFire", voxelFire);
     }
 
     private static Properties snapshot() {
@@ -843,12 +901,46 @@ public final class Config {
         p.setProperty("smokeQuality", smokeQuality);
         p.setProperty("smokeMaxClouds", Integer.toString(smokeMaxClouds));
         p.setProperty("smokeDistance", Float.toString(smokeDistance));
+        p.setProperty("voxelFire", Boolean.toString(voxelFire));
         return p;
+    }
+
+    // one key changed (for commands), read back on the next poll: the setting it is of; one that is no setting of the
+    // player's any more counts till the game ends, in a developer's game it goes into the older file
+    private static void setSetting(String key, String value) throws IOException {
+        nextCheck = 0;
+        settingsRead = -1;
+        Path older = GameSettings.config().resolve(FILE);
+        if (!GameSettings.oldFiles() || !OLDER.containsKey(key)) {
+            for (Setting s : GameSettings.PLAYER.table()) {
+                if (!s.ready || !key.equals(s.key())) continue;
+                String v = s.was(value);
+                if (v == null && GameSettings.oldFiles()) break;
+                if (v == null) throw new IOException(s.id + " = " + value + ": expected " + s.expected());
+                GameSettings.PLAYER.set(s, v);
+                return;
+            }
+            if (!GameSettings.oldFiles()) {
+                SESSION.put(key, value);
+                return;
+            }
+        }
+        Properties p = new Properties();
+        if (Files.exists(older)) try (Reader r = Files.newBufferedReader(older)) {
+            p.load(r);
+        }
+        p.setProperty(key, value);
+        SettingsFile.write(older, w -> p.store(w, null));
+        stamp = Long.MIN_VALUE;
     }
 
     // one key of config/ntm-gunfeel.properties changed in the file (for commands); the file is read back on the next poll
     public static void setInFile(String key, String value) throws IOException {
-        if (file == null) file = GameDirs.get().config().resolve("ntm-gunfeel.properties");
+        if (GameSettings.on()) {
+            setSetting(key, value);
+            return;
+        }
+        if (file == null) file = GameSettings.config().resolve(FILE);
         if (!Files.exists(file)) save();
         Properties p = new Properties();
         try (Reader r = Files.newBufferedReader(file)) {
@@ -856,6 +948,9 @@ public final class Config {
         }
         p.setProperty(key, value);
         SettingsFile.write(file, w -> p.store(w, HEADER));
+        // the next poll reads it: not one in a second, nor none (two writes may bear the same time)
+        nextCheck = 0;
+        stamp = Long.MIN_VALUE;
     }
 
     // a new file: the mod's own values. Not those in effect: they are the gun's in hand, and would become every gun's

@@ -19,8 +19,8 @@ import net.minecraft.world.entity.HumanoidArm;
 // An AI mob's pose on top of vanilla's, in the model's parts: the hitbox read from them takes it too. The armour
 // layers' models run the same setupAnim on the same state, so the armour follows. Its item is held in the hand at the
 // end of the forearm (BotModel), not at the end of a straight arm. 1.21.1's model is posed from the mob, not a state:
-// there these are run around the renderer's setupAnim, the armour's copy and the hand's layer (MixinBotRender1211), and
-// the model only keeps its parts.
+// there these are run around every setupAnim of a humanoid model (BotPosing) and the hand's layer, and the model only
+// keeps its parts.
 @Mixin(HumanoidModel.class)
 public abstract class MixinBotPose implements acup.gunfeel.ai.client.BotPoseModel {
     //? if >=26 {

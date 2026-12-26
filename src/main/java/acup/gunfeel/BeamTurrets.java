@@ -14,6 +14,7 @@ import com.hbm.blocks.multiblock.MultiblockSurface;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.EntityHitResult;
@@ -23,7 +24,7 @@ import net.minecraft.world.phys.Vec3;
 // crabs, the Tesla armor). With beamRules (BeamServer) they see and hit through blocks as a bullet of their damage
 // would (BeamServer.reach), not by NTM's look along the blocks' boxes: through a fence's gap, through glass they pierce.
 // The shot wears and breaks blocks on its way by the bullet rules and the target gets what is left of the damage; a
-// turret's shot counts where it meets the model (head x1.75, limbs x0.5), an arc does not (NTM splits it between all
+// turret's shot at a player counts where it meets the model (head x1.75, limbs x0.5), an arc does not (NTM splits it between all
 // it reaches). In water they lose damage and go out (BeamWater); a Maxwell's maser goes through glass (BeamLasers).
 // MixinBeamTurretSight, MixinBeamTauon, MixinBeamMaxwell, MixinBeamTesla
 public final class BeamTurrets {
@@ -66,7 +67,8 @@ public final class BeamTurrets {
             return BeamServer.reach(l,null,from,to,damage,round(t),true,own(t),laser(t));
         }
         public boolean living(Entity e) { return e instanceof LivingEntity; }
-        public float multiplier(Entity e, Vec3 at) { return HeadDamage.beamMultiplier((LivingEntity) e,new EntityHitResult(e,at)); }
+        // a mob takes NTM's whole beam, wherever it meets it
+        public float multiplier(Entity e, Vec3 at) { return e instanceof Player ? HeadDamage.beamMultiplier((LivingEntity) e,new EntityHitResult(e,at)) : 1F; }
         public boolean attack(Entity e, float left, float multiplier, HeadDamage.Hurt hurt) { return HeadDamage.attack((LivingEntity) e,left,multiplier,hurt); }
         public boolean hurt(HeadDamage.Hurt hurt, float left) { return hurt.hurt(left); }
     });

@@ -209,14 +209,15 @@ public final class BulletFx {
         return false;
     }
 
-    // a block's particle sprite (at its place when known; 1.21.1's DE knows only the state's)
+    // a block's particle sprite (at its place when known)
     private static net.minecraft.client.renderer.texture.TextureAtlasSprite particleSprite(BlockState state, @Nullable ClientLevel level,
             net.minecraft.core.@Nullable BlockPos pos) {
         //? if >=26 {
         var models = Minecraft.getInstance().getModelManager().getBlockStateModelSet();
         return (level == null ? models.getParticleMaterial(state) : models.getParticleMaterial(state, level, pos)).sprite();
         //?} else {
-        /*return com.hbm.backport.client.blockmodel.BlockStateModelSet.current().getParticleMaterial(state).sprite();
+        /*var models = Minecraft.getInstance().getBlockRenderer().getBlockModelShaper();
+        return level == null ? models.getParticleIcon(state) : models.getTexture(state, level, pos);
         *///?}
     }
 
