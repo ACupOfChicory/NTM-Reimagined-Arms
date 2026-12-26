@@ -105,6 +105,14 @@ final class BlastCheck {
         rest(25);
     }
 
+    // The share of the nuclear .50's blast at a body whose pose the server does not know: 26.2's round goes off on the body,
+    // 1.21.1's on NTM's margin 0.3 of a block before it, and of its 24 blocks the balance's blast has a third
+    //? if >=26 {
+    private static final double SHORT = 1;
+    //?} else {
+    /*private static final double SHORT = 1 - 0.3 / 24 * 3;
+    *///?}
+
     private static void tidy() {
         for (Entity e : HurtTableCheck.level.getEntitiesOfClass(Entity.class, new AABB(HurtTableCheck.target.blockPosition()).inflate(40),
                 e -> e instanceof FireLingeringEntity || e instanceof NukeExplosionMK3Entity || e instanceof net.minecraft.world.entity.projectile.Projectile)) e.discard();
@@ -272,9 +280,9 @@ final class BlastCheck {
 
         // the nuclear .50 is four fifths of a Fat Mine
         goes(t51, "a Fat Mine at T-51b", "mine_fat", By.THING, 17, 4, () -> block(com.hbm.blocks.ModBlocks.MINE_FAT.get()));
-        goes(t51, "a nuclear .50 at T-51b", "amat", By.PLAYER, 15.4, 6, () -> HurtTableCheck.shoot(NUCLEAR));
+        goes(t51, "a nuclear .50 at T-51b", "amat", By.PLAYER, 15.4 * SHORT, 6, () -> HurtTableCheck.shoot(NUCLEAR));
         goes(dns, "a Fat Mine at DNS", "mine_fat", By.THING, 1.3 / 0.8, 4, () -> block(com.hbm.blocks.ModBlocks.MINE_FAT.get()));
-        goes(dns, "a nuclear .50 at DNS", "amat", By.PLAYER, 1.3, 6, () -> HurtTableCheck.shoot(NUCLEAR));
+        goes(dns, "a nuclear .50 at DNS", "amat", By.PLAYER, 1.3 * SHORT, 6, () -> HurtTableCheck.shoot(NUCLEAR));
 
         // thirteen units of uranium in a full charge, four in one of thirty ticks
         goes(dns, "a Tau's full charge at DNS", "tau", By.PLAYER, tauAtDns("tau_uranium_charge", 1), 6, () -> charged(130));

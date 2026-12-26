@@ -97,6 +97,7 @@ public final class HealFight {
         // another world in the same game starts its ticks anew
         bus.addListener(ServerStoppedEvent.class, e -> {
             SHOWN.clear();
+            wornBy = null;
             if (HurtDoorBase.on()) rule().clear();
         });
     }
@@ -105,14 +106,13 @@ public final class HealFight {
         if (!(EntityBody.entity(loss.target()) instanceof ServerPlayer p)) return;
         if (HealRule.fights(loss)) rule().struck(p.getUUID(), now(p));
         else rule().hurt(p.getUUID(), now(p));
-        DamageContainer hurt = hurtNow(p);
-        if (hurt == null || hurt != wornBy) wear(p);
-        wornBy = null;
+        wearBy(p, hurtNow(p));
     }
 
-    // The game tells of a loss when a killing hurt is all over: the armour has dropped by then, so it wears before the death
+    // A killing hurt's loss is told when it is all over (26.2: the armour has dropped by then, so it wears before the death)
+    // or before the death (1.21.1): whichever comes first wears the inserts, once
 
-    /** the killing hurt whose wear is done; the server's thread alone */
+    /** the last hurt whose wear is done; the server's thread alone */
     private static @Nullable DamageContainer wornBy;
 
     private static @Nullable DamageContainer hurtNow(ServerPlayer p) {
@@ -124,7 +124,13 @@ public final class HealFight {
         if (!(e.getEntity() instanceof ServerPlayer p) || !HurtDoorBase.on()) return;
         DamageContainer hurt = hurtNow(p);
         if (hurt == null || HurtDoor.mark(hurt) == null) return;
+        wearBy(p, hurt);
+    }
+
+    private static void wearBy(ServerPlayer p, @Nullable DamageContainer hurt) {
+        if (hurt != null && hurt == wornBy) return;
         wear(p);
+        // after it: the ERA's own blast may have hurt somebody meanwhile
         wornBy = hurt;
     }
 

@@ -289,11 +289,7 @@ public final class HurtDoor extends HurtDoorBase {
         var thing = e.getEntity();
         if (thing instanceof com.hbm.entity.effect.FireLingeringEntity) HurtFires.puddle(thing, behindNow());
         if (strikeNow() == null) return;
-        //? if >=26 {
         boolean wave = thing instanceof com.hbm.entity.logic.NukeExplosionMK3Entity;
-        //?} else {
-        /*boolean wave = false;
-        *///?}
         if (wave || thing instanceof com.hbm.entity.projectile.BulletBaseMK4Entity || thing instanceof net.minecraft.world.entity.projectile.Projectile) letOut(thing, wave);
     }
 
