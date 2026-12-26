@@ -517,7 +517,7 @@ blade	schrabidium_sword	25.5703	76	75.4612	1.4	12	0	1	1
 blade	dnt_sword	30.9191	13	104.408	1.68	12	0	0	1
 blade	bismuth_axe	42.1564	26	51.6156	1.82	20	1	1	1
 blade	volcanic_axe	42.1564	26	51.6156	1.82	20	0	1	1
-blade	schrabidium_hammer	78.0497	1e+09	117.741	3.5	40	1	0	1
+blade	schrabidium_hammer	78.0497	2048	117.741	3.5	40	1	0	1
 blade	shimmer_sledge	68.2935	31	117.741	2.52	30	0	0	1
 blade	shimmer_axe	68.2935	31	117.741	2.52	30	0	0	1
 blade	bayonet	16.277	15	16.1503	1.4	20	0	0	1
