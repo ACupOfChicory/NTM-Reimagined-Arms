@@ -892,7 +892,7 @@ tasks.matching { it.name in checkRuns }.configureEach {
 // The bots' files (AiPackCheck): a fresh flat world wide enough for a raid to come from afar, the last run's files gone
 tasks.matching { it.name == "runCheckPack" }.configureEach {
     val dir = root.resolve("run-pack")
-    val port = providers.gradleProperty("serverPort").orNull?.takeIf { it.isNotBlank() } ?: "25651"
+    val port = providers.gradleProperty("serverPort").orNull?.takeIf { it.isNotBlank() } ?: "25655"
     doFirst {
         dir.resolve("world").deleteRecursively()
         dir.resolve("config/ntmgunfeel").deleteRecursively()

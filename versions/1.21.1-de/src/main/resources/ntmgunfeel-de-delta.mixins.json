@@ -14,7 +14,9 @@
     "mc.MixinEntityModelBox",
     "mc.MixinGunHitServer",
     "MixinBalanceGunHit",
-    "MixinHeadDamage"
+    "MixinHeadDamage",
+    "MixinAimKeyPacket",
+    "MixinAimReturn"
   ],
   "client": [
     "GlyphidGeometryAccess",
