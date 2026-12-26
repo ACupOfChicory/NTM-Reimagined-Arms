@@ -10,9 +10,19 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
 
+import com.hbm.extprop.LivingHazards;
 import com.hbm.items.ModItems;
 import com.hbm.items.armor.ModArmorItem;
+import com.hbm.items.weapon.sedna.BulletConfig;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
+import com.hbm.items.weapon.sedna.factory.XFactory12ga;
+import com.hbm.items.weapon.sedna.factory.XFactory40mm;
+import com.hbm.items.weapon.sedna.factory.XFactory50;
+import com.hbm.items.weapon.sedna.factory.XFactory556mm;
+import com.hbm.items.weapon.sedna.factory.XFactory9mm;
+import com.hbm.items.weapon.sedna.factory.XFactoryEnergy;
 import com.hbm.lib.ModDamageTypes;
+import com.hbm.handler.KeybindType;
 import com.mojang.authlib.GameProfile;
 
 import net.minecraft.core.BlockPos;
@@ -60,7 +70,7 @@ public final class HurtTableCheck {
     private static final List<String> LINES = new ArrayList<>();
     private static ServerLevel level;
     private static Mannequin shooter;
-    private static FakePlayer target;
+    private static FakePlayer target, gunner;
 
     public static void registerIfAsked() {
         String file = System.getProperty(PROPERTY);
@@ -100,12 +110,14 @@ public final class HurtTableCheck {
     private static void setup() {
         // on Easy a living one's hit is halved before anything else
         level.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
-        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 10; z++) level.setBlockAndUpdate(O.offset(x, -1, z), Blocks.STONE.defaultBlockState());
+        floor();
         shooter = EntityTypes.MANNEQUIN.create(level, EntitySpawnReason.COMMAND);
         shooter.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
         shooter.setHealth(1000);
         shooter.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 0.5, 0F, 0F);
         level.addFreshEntity(shooter);
+        gunner = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level, new GameProfile(UUID.nameUUIDFromBytes("hurtGunner".getBytes()), "hurtGunner"));
+        gunner.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
         target = new FakePlayer(level, new GameProfile(UUID.nameUUIDFromBytes("hurtTarget".getBytes()), "hurtTarget")) {
             @Override
             public boolean canHarmPlayer(net.minecraft.world.entity.player.Player other) {
@@ -119,6 +131,10 @@ public final class HurtTableCheck {
         // a player whose client has not loaded takes no damage (ServerPlayer.isInvulnerableTo)
         target.connection.markClientLoaded();
         target.setInvulnerable(false);
+    }
+
+    private static void floor() {
+        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 10; z++) level.setBlockAndUpdate(O.offset(x, -1, z), Blocks.STONE.defaultBlockState());
     }
 
     private static void place() {
@@ -258,8 +274,124 @@ public final class HurtTableCheck {
                     return any;
                 }));
                 rest(25);
+                armed(mode, kit);
             }
         });
+    }
+
+    // ---------------------------------------------------------------- armed: NTM's own guns, a blade, a mob, a burning
+
+    private record Gun(String name, Supplier<Item> gun, Supplier<BulletConfig> round) {
+    }
+
+    private static final List<Gun> GUNS = List.of(
+            new Gun("g3.r556_ap", ModItems.GUN_G3::get, () -> XFactory556mm.r556_ap),
+            new Gun("greasegun.p9_fmj", ModItems.GUN_GREASEGUN::get, () -> XFactory9mm.p9_fmj),
+            new Gun("spas12.g12", ModItems.GUN_SPAS12::get, () -> XFactory12ga.g12),
+            new Gun("amat_subtlety.bmg50_sm", ModItems.GUN_AMAT_SUBTLETY::get, () -> XFactory50.bmg50_sm),
+            new Gun("laser_pistol.capacitor", ModItems.GUN_LASER_PISTOL::get, () -> XFactoryEnergy.energy_las),
+            new Gun("tesla_cannon.capacitor", ModItems.GUN_TESLA_CANNON::get, () -> XFactoryEnergy.energy_tesla),
+            new Gun("congolake.g40_he", ModItems.GUN_CONGOLAKE::get, () -> XFactory40mm.g40_he));
+
+    private static float health, yellow, shield;
+    private static long charge;
+
+    private static void begin(Kit kit) {
+        floor();
+        place();
+        target.removeAllEffects();
+        if (kit.resistance()) target.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 100, 1));
+        target.clearFire();
+        var burns = LivingHazards.getOrCreate(target);
+        burns.fire = burns.phosphorus = burns.balefire = burns.blackFire = 0;
+        target.setHealth(100F);
+        target.setAbsorptionAmount(kit.yellow());
+        target.invulnerableTime = 0;
+        NtmApi.player(target).shield = kit.shield();
+        for (EquipmentSlot slot : WORN) full(target.getItemBySlot(slot));
+        health = target.getHealth();
+        yellow = target.getAbsorptionAmount();
+        shield = kit.shield();
+        charge = charge();
+        gunner.setGameMode(GameType.SURVIVAL);
+        gunner.setHealth(1000F);
+        // two blocks from the target, looking at the middle of its body
+        gunner.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 2.5, 0F, (float) Math.toDegrees(Math.atan2(gunner.getEyeHeight() - 1.1, 2)));
+        gunner.setYHeadRot(0F);
+        gunner.setYBodyRot(0F);
+        gunner.setOnGround(true);
+    }
+
+    private static void end(String mode, Kit kit, String name) {
+        LINES.add(String.join("\t", mode, kit.name(), name, "0.0", "1.0", n(health - target.getHealth()), n(yellow - target.getAbsorptionAmount()),
+                n(shield - NtmApi.player(target).shield), String.valueOf(wear()), String.valueOf(charge - charge()), health > target.getHealth() ? "yes" : "no"));
+    }
+
+    private static void armed(String mode, Kit kit) {
+        for (Gun g : GUNS) {
+            STEPS.add(() -> {
+                begin(kit);
+                shoot(g);
+            });
+            rest(6);
+            STEPS.add(() -> end(mode, kit, "gun " + g.name()));
+            rest(20);
+        }
+        STEPS.add(() -> {
+            gunner.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.DESH_SWORD.get()));
+            // the hand's rest: a FakePlayer has no ticks of its own
+            for (int i = 0; i < 40; i++) gunner.doTick();
+            begin(kit);
+            gunner.attack(target);
+            end(mode, kit, "blade desh_sword");
+        });
+        rest(25);
+        STEPS.add(() -> {
+            begin(kit);
+            gunner.attack(target);
+            end(mode, kit, "blade desh_sword at once");
+        });
+        rest(25);
+        STEPS.add(() -> {
+            begin(kit);
+            var zombie = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+            zombie.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 3.5, 0F, 0F);
+            zombie.doHurtTarget(level, target);
+            end(mode, kit, "mob zombie");
+        });
+        rest(25);
+        // NTM's fire: a hurt in 40 ticks
+        STEPS.add(() -> {
+            begin(kit);
+            LivingHazards.getOrCreate(target).fire = 41;
+            for (int i = 0; i < 41; i++) com.hbm.handler.EntityEffectHandler.onUpdate(target);
+            end(mode, kit, "burn fire");
+        });
+        rest(25);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void shoot(Gun g) {
+        BulletConfig round = g.round().get();
+        ItemStack stack = new ItemStack(g.gun().get());
+        GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
+        for (int i = 0; i < gun.getConfigCount(); i++) {
+            for (var receiver : NtmApi.receivers(gun.getConfig(stack, i), stack)) {
+                com.hbm.items.weapon.sedna.mags.Magazine magazine = receiver.getMagazine(stack);
+                magazine.setType(stack, round);
+                magazine.setAmount(stack, 1);
+            }
+            GunBaseNTItem.setState(stack, i, GunBaseNTItem.GunState.IDLE);
+            GunBaseNTItem.setTimer(stack, i, 0);
+        }
+        GunBaseNTItem.setIsDrawn(stack, true);
+        GunBaseNTItem.setIsEquipped(stack, true);
+        if (BalanceAim.key(stack) != BalanceAim.Key.NONE) GunBaseNTItem.setIsAiming(stack, true);
+        gunner.setItemSlot(EquipmentSlot.MAINHAND, stack);
+        var inv = new net.minecraft.world.SimpleContainer(1);
+        if (round.ammoItem != null) inv.setItem(0, new ItemStack(round.ammoItem.get(), 64));
+        gun.handleKeybind(gunner, inv, stack, KeybindType.GUN_PRIMARY, true);
+        gun.handleKeybind(gunner, inv, stack, KeybindType.GUN_PRIMARY, false);
     }
 
     private static void rest(int ticks) {
