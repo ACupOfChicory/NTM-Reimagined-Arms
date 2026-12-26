@@ -10,6 +10,7 @@ drill	*	Drill*,Piston*	a motor turns it
 *	CYCLE,CYCLE_DRY	Hammer,Trigger,Safety	the trigger's own work
 heavy_revolver*,debug,light_revolver*,n_i_4_n_i,pepperbox	CYCLE,CYCLE_DRY	Bullets,Casings,Cylinder,CylinderHighlights,Drum	the trigger turns the cylinder
 aberrator,carbine,lag,star_f	CYCLE,CYCLE_DRY	Slide	the shot throws it back, or its spring shuts it
+star_f	CYCLE,CYCLE_DRY	Bullet	the slide takes the next round up as it shuts
 g3,g3_zebra	CYCLE,CYCLE_DRY	Guide_And_Bolt,Handle,Plug	the shot throws the bolt back; let go, its spring shuts it, the plug with it
 amat*,mas36	CYCLE	Bolt	a hand works it, and its last push is ahead of the hand
 autoshotgun*	CYCLE,CYCLE_DRY	Barrel,Belt,Hood,RecoilSpring,Shells	the kick, and the feed it drives
@@ -44,10 +45,10 @@ mk108	RELOAD	Lid	it goes up from the first moment, the hand is on its way
 charge_thrower	RELOAD	Hook	the cocked spring throws it
 heavy_revolver*,debug	RELOAD,INSPECT,JAMMED	Bullets,Casings,Cylinder,Pivot	a flick of the gun opens and shuts it, the cases fall
 light_revolver*	RELOAD,INSPECT,JAMMED	Barrel,Drum,Latch	open: the left hand breaks the gun open
-double_barrel*	RELOAD	Barrel,Lever,Shells	the hands are at the shells, a flick of the gun shuts it
-double_barrel*	INSPECT@240-460/0.4	Lever	turned by the hand, then it goes with the barrels
+double_barrel*	RELOAD	Barrel,BarrelShort,Lever,Shells	the hands are at the shells, a flick of the gun shuts it
+double_barrel*	INSPECT@240-460/0.3	Lever	turned by the hand, then it goes with the barrels
 double_barrel*	INSPECT@240-460	Shells	they ride in the barrels
-double_barrel*	INSPECT@1080-1280	Barrel,Lever,Shells	shut by a flick of the gun, the lever by its spring
+double_barrel*	INSPECT@1080-1320	Barrel,Lever,Shells	shut by a flick of the gun, the lever by its spring
 liberator	RELOAD,INSPECT	Barrel,Latch,Shell*	the left hand is at the barrels, the latch goes in the same time
 henry*	RELOAD,JAMMED	Front,Bullet	the left hand is at the next round
 hangman	RELOAD,JAMMED	Lid	it opens from the first moment, then the hand is at the magazine

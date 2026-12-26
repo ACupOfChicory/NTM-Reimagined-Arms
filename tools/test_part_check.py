@@ -26,16 +26,17 @@ def shift(x=0.0, y=0.0, z=0.0):
     return m
 
 
-def trace(path, hand_goes, back=1.0, gun='hbm:gun_new'):
+def trace(path, hand_goes, back=1.0, gun='hbm:gun_new', without=(), broken_off=None):
     """A slide drawn back over ten frames; the left hand at it, going with it or not. The right one holds the body."""
     def arm(right, anim, t, m):
         return (f'arm\tright={str(right).lower()}\tanim={anim}\tt={t}\tcrop=12\tslim=false\tbranch=hold\t'
                 f'grip={",".join(f"{v:.6f}" for v in m[:3, 3])}\tm={text(m)}')
     rows = ['# trace 1']
-    for part, anim in (('idle', 'none'), ('reload', 'RELOAD')):
-        tick = 0 if part == 'idle' else 100
+    for tick, part, anim in ((0, 'idle', 'none'), (100, 'reload', 'RELOAD'), (200, 'cut', 'RELOAD'))[:2 if broken_off is None else 3]:
         rows.append(f'{tick}\t0\t0\tC\t-\tsegment\tgun={gun}\tpart={part}')
-        for i in range(30):
+        for i in range(broken_off if part == 'cut' else 30):
+            if i in without:
+                continue
             z = 0.0 if part == 'idle' else back * min(max(i - 10, 0), 10) / 10
             head = f'{tick + i}\t0\t0\tC\t-\t'
             rows.append(head + f'gun_part\tpart=Body\town=true\tpose={text(shift())}')
@@ -82,6 +83,21 @@ class PartCheckTest(unittest.TestCase):
     def test_a_reason_for_another_time_gun_or_share_does_not(self):
         for row in ('new\tRELOAD@300-400\tSlide\tx\n', 'old\tRELOAD\tSlide\tx\n', 'new\tINSPECT\tSlide\tx\n', 'new\tRELOAD/0.4\tSlide\tx\n'):
             self.assertEqual(1, self.check(row, hand_goes=False)[0], row)
+
+    def test_a_slow_frame_does_not_tear_a_move_in_two(self):
+        out = self.check(hand_goes=True, without=range(13, 18))[1]
+        self.assertIn('1 moves of parts, 0 with no hand', out)
+
+    def test_a_hole_in_the_recording_is_told_and_no_pass(self):
+        code, out = self.check(hand_goes=False, without=range(12, 22))
+        self.assertEqual(1, code)
+        self.assertIn('record it again', out)
+
+    def test_a_move_broken_off_is_judged_by_the_whole_of_it(self):
+        code, out = self.check('new\tRELOAD@90-210/0.5\tSlide\tx\n', hand_goes=True, broken_off=15)
+        self.assertEqual(0, code, out)
+        self.assertIn('1 moves of parts', out)
+        self.assertIn('1 moves of parts, 1 with no hand', self.check(hand_goes=False, broken_off=15)[1])
 
     def test_an_open_row_is_told_and_passes(self):
         code, out = self.check('new\tRELOAD\tSlide\topen: a hand\n', hand_goes=False)

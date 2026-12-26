@@ -27,7 +27,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import hand_check as h  # noqa: E402
 
-TRAVEL, STILL, PAUSE_MS, FAR = 0.04, 0.0015, 45, 9.0
+TRAVEL, STILL, PAUSE_MS, FAR = 0.04, 0.0015, 35, 9.0
+# a recording with no frame for so long says little of what went on meanwhile
+HOLE_MS = 80
 # drawn anew in another place, not moved there
 JUMP = 1.5
 OURS = os.path.join(HERE, '../src/main/resources/assets/ntmgunfeel/models/weapons/{}.hbm_mesh')
@@ -176,7 +178,8 @@ def measure(seg, idle, meshes, near):
                 if way >= TRAVEL:
                     led, least = lead(seg, play, g, pose, pts, rel, scale, a, b, near)
                     out.append({'anim': play[0]['anim'], 'parts': sorted({k[0] for k in g['keys']}), 'held': held[0],
-                                'from': t[a], 'to': t[b], 'way': way, 'led': led / way, 'gap': least})
+                                'from': t[a], 'to': t[b], 'way': way, 'led': led / way, 'gap': least,
+                                'cut': b == len(play) - 1, 'hole': np.diff(t[max(a - 1, 0):b + 2]).max(initial=0)})
     # a round inside the magazine a hand carries is carried too
     led = [r for r in out if r['led'] > 0.7]
     return [r for r in out if r in led or not any(q['anim'] == r['anim'] and q['from'] - 12 <= r['from'] and r['to'] <= q['to'] + 12
@@ -213,7 +216,8 @@ def runs(way, t):
         return []
     out, a = [], idx[0]
     for x, y in zip(idx, idx[1:]):
-        if t[y] - t[x] > PAUSE_MS:
+        # a slow frame of the game is no pause: the part has to be seen standing
+        if t[y - 1] - t[x] > PAUSE_MS:
             out.append((a, x))
             a = y
     return out + [(a, idx[-1])]
@@ -290,7 +294,7 @@ def main(argv):
     for s in segments:
         if s['part'] == 'idle' or s['gun'] not in idle and s['hands']['right']:
             idle[s['gun']] = s
-    bad, open_, seen, shown = 0, 0, 0, set()
+    bad, open_, seen, shown, rows = 0, 0, 0, set(), []
     print('\t'.join(('gun', 'part', 'animation', 'ms', 'way', 'led', 'gap', 'what', 'reason')))
     for s in segments:
         gun = gun_name(s['gun'])
@@ -304,17 +308,23 @@ def main(argv):
             continue
         if mesh[gun] not in loaded:
             loaded[mesh[gun]] = points([load(a.assets, m) for m in mesh[gun].split('+')])
-        for r in measure(s, idle.get(s['gun']), loaded[mesh[gun]], a.near):
-            seen += 1
-            why = 'a hand' if r['led'] > a.led else reason(known, gun, r['anim'], r['parts'], r['from'], r['to'], r['led'])
-            bad += why is None
-            is_open = why is not None and why.startswith('open')
-            open_ += is_open
-            row = (gun, s['part'], r['anim'], ','.join(r['parts']), why)
-            if a.all or why is None or is_open and row not in shown:
-                print('\t'.join((('! ' if why is None else '') + gun, s['part'], r['anim'], f"{r['from']:.0f}-{r['to']:.0f}", f"{r['way']:.2f}",
-                                 f"{r['led']:.2f}", f"{r['gap']:.2f}", ','.join(r['parts']) + ' on ' + r['held'], why or 'NO HAND AND NO REASON')))
-            shown.add(row)
+        rows += [(gun, s['part'], r) for r in measure(s, idle.get(s['gun']), loaded[mesh[gun]], a.near)]
+    for gun, part, r in rows:
+        # broken off in the middle: judged by the whole of the same move, if the trace has that
+        if r['cut'] and any(g == gun and q['anim'] == r['anim'] and not q['cut'] and set(r['parts']) <= set(q['parts'])
+                            and q['from'] <= r['from'] + 60 and q['to'] >= r['to'] for g, _, q in rows):
+            continue
+        seen += 1
+        why = 'a hand' if r['led'] > a.led else reason(known, gun, r['anim'], r['parts'], r['from'], r['to'], r['led'])
+        bad += why is None
+        is_open = why is not None and why.startswith('open')
+        open_ += is_open
+        row = (gun, part, r['anim'], ','.join(r['parts']), why)
+        if a.all or why is None or is_open and row not in shown:
+            print('\t'.join((('! ' if why is None else '') + gun, part, r['anim'], f"{r['from']:.0f}-{r['to']:.0f}", f"{r['way']:.2f}",
+                             f"{r['led']:.2f}", f"{r['gap']:.2f}", ','.join(r['parts']) + ' on ' + r['held'], why or 'NO HAND AND NO REASON'
+                             + (f" (the game stood for {r['hole']:.0f} ms here: record it again)" if r['hole'] > HOLE_MS else ''))))
+        shown.add(row)
     print(f'{seen} moves of parts, {bad} with no hand and no reason, {open_} still open')
     if not seen:
         print('part_check: no part moved, nothing checked')
