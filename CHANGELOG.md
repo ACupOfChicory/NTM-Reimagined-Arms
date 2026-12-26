@@ -13,6 +13,8 @@
   leg throws a player or an AI soldier down for a second, then not again for 4 seconds. An undead
   mob runs from the shooter for 30 seconds (was 4), then forgets them. Any other mob but a
   boss stands dazed for 1.5 seconds. Minecraft 26.2 and 1.21.1.
+- South Star: the reloading hand holds the clip by its upper corner, so the clip and the cartridges in it
+  are seen, and it lets go before the empty clip flies out. Minecraft 26.2 and 1.21.1.
 - Smoke and gas under an Iris shader pack look as they do without one and hide just as much:
   some packs threw away their pale parts, others made them a blinding white. Tracers, beams and
   the gun's own flash in front of a cloud are seen over it. Glass in front of a cloud is seen
