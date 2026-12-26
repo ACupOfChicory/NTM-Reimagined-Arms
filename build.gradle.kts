@@ -579,6 +579,8 @@ neoForge {
             systemProperty("ntmgunfeel.checkScheme.tables", root.resolve("core/src/test/tables").path)
             // -PschemeMobs: the turrets on mobs alone, to compare with a run of NTM's own
             if (providers.gradleProperty("schemeMobs").isPresent) systemProperty("ntmgunfeel.checkScheme.mobs", "true")
+            // -PschemeLeft: the hits the balance leaves to NTM alone, to compare likewise
+            if (providers.gradleProperty("schemeLeft").isPresent) systemProperty("ntmgunfeel.checkScheme.left", "true")
         }
         // the new gun mechanisms and their recipes (MechanismCheck): ./gradlew runCheckMechanisms -PnoAssets
         register("checkMechanisms") {
