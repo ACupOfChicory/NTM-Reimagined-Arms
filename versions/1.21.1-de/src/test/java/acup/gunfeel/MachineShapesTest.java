@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 // The machines' shapes in this node's jar are taken with its own DE (ShapesStand): ShapePack uses none made with
 // another NTM, so with 26.2's file a dedicated server of 1.21.1 met every machine by NTM's boxes, and nothing said so.
-class MachineShapesTest {
+public class MachineShapesTest {
     private static byte[] file() throws IOException {
         try (InputStream in = ShapePack.class.getResourceAsStream("/" + ShapePack.FILE)) {
             assertNotNull(in, ShapePack.FILE);
@@ -25,8 +25,8 @@ class MachineShapesTest {
         }
     }
 
-    // the version the game gives for DE (NodeVersions): its jar's neoforge.mods.toml
-    private static String de() throws IOException {
+    // the version the game gives for DE: its jar's neoforge.mods.toml
+    public static String de() throws IOException {
         try (ZipFile jar = new ZipFile(System.getProperty("ntmgunfeel.de"))) {
             String toml = new String(jar.getInputStream(jar.getEntry("META-INF/neoforge.mods.toml")).readAllBytes(), StandardCharsets.UTF_8);
             Matcher m = Pattern.compile("modId\\s*=\\s*\"hbm\".*?^version\\s*=\\s*\"([^\"]+)\"", Pattern.DOTALL | Pattern.MULTILINE).matcher(toml);

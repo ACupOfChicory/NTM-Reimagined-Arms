@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Minecraft 1.21.1: with an NTM DE newer than the one the mod was tested with, the parts that do not
+  fit it are turned off with a warning and the game goes on, as on 26.2; before, it could crash at
+  launch. `/gunfeel status` lists them. Their items stay in the world, doing nothing.
+- ⚠ Breaks compatibility: Minecraft 1.21.1 now needs NTM DE 1.0.0-beta.16 or newer. With an older one
+  NeoForge says so at launch; before, the game crashed.
 - Smoke and gas under an Iris shader pack look as they do without one and hide just as much:
   some packs threw away their pale parts, others made them a blinding white. Tracers, beams and
   the gun's own flash in front of a cloud are seen over it. Glass in front of a cloud is seen

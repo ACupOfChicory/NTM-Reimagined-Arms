@@ -20,12 +20,14 @@ public final class HbmMixinErrors implements IMixinErrorHandler {
 
     private static ErrorAction handle(String config, String target, Throwable th, IMixinInfo mixin, ErrorAction action) {
         if (mixin != null && ForeignMixinPlugin.failedLate(mixin.getClassName(), target, String.valueOf(th))) return ErrorAction.WARN;
-        if (!Compat.HBM_CONFIG.equals(config) || mixin == null) return action;
+        if (config == null || !config.startsWith(Compat.MOD_ID) || mixin == null) return action;
         String name = mixin.getName();
         name = name.substring(name.lastIndexOf('.') + 1);
+        // the mixins into NTM all belong to systems, the ones into Minecraft to none (CompatTest)
+        if (!VersionSystems.SYSTEMS.has(name)) return action;
         HbmMixinPlugin.LOG.error("Mixin {} into NTM failed, its systems are turned off", name, th);
         try {
-            Compat.failedLate(name, th == null ? "failed" : String.valueOf(th.getMessage()));
+            Compat.failedLate(name, th == null ? "failed" : String.valueOf(th.getMessage()), VersionSystems.SYSTEMS);
         } catch (Throwable ignored) {
             // recording must never turn a skipped mixin into a crash
         }

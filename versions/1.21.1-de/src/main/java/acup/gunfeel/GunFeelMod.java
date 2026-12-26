@@ -32,7 +32,6 @@ public final class GunFeelMod {
 
     public GunFeelMod(IEventBus modBus, Dist dist, ModContainer container) {
         Compat.setModVersion(container.getModInfo().getVersion().toString());
-        acup.gunfeel.compat.NodeVersions.read(container);
         DebugLog.setup(!net.neoforged.fml.loading.FMLEnvironment.production);
         // the settings, before anything reads one; a developer's game goes by the older files too (GameSettings)
         acup.gunfeel.settings.SettingsServer.start(!net.neoforged.fml.loading.FMLEnvironment.production, dist.isClient());
@@ -80,6 +79,9 @@ public final class GunFeelMod {
         BalanceRecipes.register(modBus);
         GunMechanismRecipes.register(modBus);
         acup.gunfeel.compat.SystemCondition.register(modBus);
+        // the items of the systems that are off: they stay in the world, doing nothing
+        acup.gunfeel.compat.StandIns.register(modBus);
+        if (dist.isClient()) acup.gunfeel.compat.StandInLooks.register(modBus);
         if (dist.isClient()) {
             modBus.addListener(net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent.class,
                     e -> e.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> ResourceReload.loaded()));

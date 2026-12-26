@@ -32,6 +32,9 @@ import com.google.gson.JsonParser;
 // turned off, and that with the tested NTM nothing is.
 class CompatTest {
     static final Path RES = Path.of("src/main/resources");
+    // the 26.2 config of the mixins into NTM
+    static final String CONFIG = "ntmgunfeel-hbm.mixins.json";
+    static final String BOUNCY = "com/hbm/entity/grenade/GrenadeBouncyGenericEntity";
     static final String LEGO = "com/hbm/items/weapon/sedna/factory/Lego";
 
     static MixinProbe.Classes classes() {
@@ -42,7 +45,7 @@ class CompatTest {
 
     static MixinProbe.Classes mixins() {
         ClassLoader cl = CompatTest.class.getClassLoader();
-        return m -> HbmMixinPlugin.read(cl, "acup/gunfeel/mixin/" + m);
+        return m -> HbmMixinPlugin.mixin(cl, m);
     }
 
     static List<String> api() throws IOException {
@@ -85,7 +88,7 @@ class CompatTest {
 
     @Test
     void sharedMixinTakesBothSystems() {
-        Compat.Result r = Compat.resolve(Map.of("MixinHbmAnimations", List.of("gone")), Map.of());
+        Compat.Result r = Compat.resolve(Map.of("MixinHbmAnimations", List.of("gone")), Map.of(), VersionSystems.SYSTEMS);
         assertTrue(r.off().keySet().containsAll(Set.of(Feature.RECOIL, Feature.ARMS)), r.off().toString());
         // RECOIL's and ARMS's other mixins go with them, and nothing else
         assertTrue(r.skipped().containsKey("MixinItemGunBaseNT"));
@@ -95,7 +98,7 @@ class CompatTest {
 
     @Test
     void missingCallTurnsOffItsSystem() {
-        Compat.Result r = Compat.resolve(Map.of(), Map.of(Feature.TRACERS, List.of("ShotPayload", "x")));
+        Compat.Result r = Compat.resolve(Map.of(), Map.of(Feature.TRACERS, List.of("ShotPayload", "x")), VersionSystems.SYSTEMS);
         assertEquals(Set.of(Feature.TRACERS), r.off().keySet());
         assertEquals("NTM: ShotPayload (+1)", r.off().get(Feature.TRACERS));
         assertEquals(Set.of("MixinLegoClient", "MixinRenderBulletMK4", "MixinMuzzleFlash"), r.skipped().keySet());
@@ -103,7 +106,7 @@ class CompatTest {
 
     @Test
     void coreTakesAll() {
-        Compat.Result r = Compat.resolve(Map.of(), Map.of(Feature.CORE, List.of("GunBaseNTItem")));
+        Compat.Result r = Compat.resolve(Map.of(), Map.of(Feature.CORE, List.of("GunBaseNTItem")), VersionSystems.SYSTEMS);
         assertEquals(Feature.values().length, r.off().size());
         Set<String> all = new HashSet<>();
         for (Feature f : Feature.values()) all.addAll(f.mixins);
@@ -145,13 +148,13 @@ class CompatTest {
     void everyNtmMixinBelongsToASystem() throws IOException {
         Set<String> mapped = new HashSet<>();
         for (Feature f : Feature.values()) mapped.addAll(f.mixins);
-        List<String> listed = listed(Compat.HBM_CONFIG);
+        List<String> listed = listed(CONFIG);
         Set<String> unmapped = new HashSet<>(listed);
         unmapped.removeAll(mapped);
         assertTrue(unmapped.isEmpty(), "mixins into NTM with no system: " + unmapped);
         Set<String> notListed = new HashSet<>(mapped);
         listed.forEach(notListed::remove);
-        assertTrue(notListed.isEmpty(), "systems name mixins " + Compat.HBM_CONFIG + " does not list: " + notListed);
+        assertTrue(notListed.isEmpty(), "systems name mixins " + CONFIG + " does not list: " + notListed);
     }
 
     @Test
@@ -160,6 +163,7 @@ class CompatTest {
         for (String m : listed("ntmgunfeel.mixins.json")) {
             ClassNode node = HbmMixinPlugin.read(cl, "acup/gunfeel/mixin/mc/" + m);
             assertNotNull(node, m);
+            assertFalse(VersionSystems.SYSTEMS.has(m), m + " is not into NTM, a system would be blamed for it");
             for (String t : MixinProbe.targets(node)) assertFalse(t.startsWith("com/hbm/"), m + " changes NTM's " + t);
         }
     }
@@ -171,6 +175,10 @@ class CompatTest {
                     .getAsJsonObject();
             for (Feature f : Feature.values()) assertTrue(o.has(f.langKey()), lang + " lacks " + f.langKey());
         }
+    }
+
+    static List<String> intoNtm() throws IOException {
+        return listed(CONFIG);
     }
 
     static List<String> listed(String config) throws IOException {

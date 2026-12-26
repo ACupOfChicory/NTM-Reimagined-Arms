@@ -25,10 +25,11 @@ import net.neoforged.fml.loading.LoadingModList;
 import net.neoforged.fml.loading.moddiscovery.ModInfo;
 
 // The plugin of ntmgunfeel-hbm.mixins.json (the mixins into NTM; the ones into Minecraft and into other mods are in
-// ntmgunfeel.mixins.json, ForeignMixinPlugin's). With a tested NTM (ntmTested in neoforge.mods.toml) it only reads the
-// two versions. With any other it reads the NTM classes the mixins change and what the mod's code calls in NTM, before
-// Mixin applies anything, and skips the mixins of every system that does not fit (Compat.resolve), so the game starts
-// with those systems off instead of crashing. Anything that still fails while applying is caught by HbmMixinErrors.
+// ntmgunfeel.mixins.json, ForeignMixinPlugin's). 1.21.1's configs have both kinds: its DeMixinPlugin asks the two.
+// With a tested NTM (ntmTested in neoforge.mods.toml) it only reads the two versions. With any other it reads the NTM
+// classes the mixins change and what the mod's code calls in NTM, before Mixin applies anything, and skips the mixins
+// of every system that does not fit (Compat.resolve), so the game starts with those systems off instead of crashing.
+// Anything that still fails while applying is caught by HbmMixinErrors.
 // If this check itself goes wrong, nothing is turned off: the mod runs as it would without it.
 public final class HbmMixinPlugin implements IMixinConfigPlugin {
     static final Logger LOG = LoggerFactory.getLogger("ntm-gunfeel");
@@ -72,7 +73,7 @@ public final class HbmMixinPlugin implements IMixinConfigPlugin {
         ClassLoader cl = HbmMixinPlugin.class.getClassLoader();
         Map<String, ClassNode> cache = new HashMap<>();
         MixinProbe.Classes classes = name -> cache.computeIfAbsent(name, n -> read(cl, n));
-        Compat.Result r = evaluate(m -> read(cl, MIXIN_PATH + m), classes, lines(cl, ApiProbe.FILE));
+        Compat.Result r = evaluate(m -> mixin(cl, m), classes, lines(cl, ApiProbe.FILE));
         if (r == null) {
             LOG.error("Could not read any NTM class to check it, nothing is turned off");
             return;
@@ -89,12 +90,14 @@ public final class HbmMixinPlugin implements IMixinConfigPlugin {
     static Compat.Result evaluate(MixinProbe.Classes mixinClasses, MixinProbe.Classes classes, List<String> apiLines) {
         MixinProbe probe = new MixinProbe(classes);
         Set<String> mixins = new LinkedHashSet<>();
-        for (Feature f : Feature.values()) mixins.addAll(f.mixins);
+        for (Feature f : Feature.values()) mixins.addAll(VersionSystems.SYSTEMS.mixins(f));
         Map<String, List<String>> problems = new LinkedHashMap<>();
         int targetsRead = 0;
         for (String m : mixins) {
             ClassNode node = mixinClasses.get(m);
-            if (node == null) continue;
+            // a mixin into Minecraft that goes with its system: Minecraft is the one the mod is built for, and a server has
+            // no client classes to look at
+            if (node == null || !intoNtm(node)) continue;
             for (String t : MixinProbe.targets(node)) if (classes.get(t) != null) targetsRead++;
             List<String> p = new ArrayList<>();
             for (MixinProbe.Problem pr : probe.check(node, 1)) {
@@ -104,7 +107,21 @@ public final class HbmMixinPlugin implements IMixinConfigPlugin {
             problems.put(m, p);
         }
         if (targetsRead == 0) return null;
-        return Compat.resolve(problems, ApiProbe.missing(apiLines, classes));
+        Compat.Result r = Compat.resolve(problems, ApiProbe.missing(apiLines, classes), VersionSystems.SYSTEMS);
+        // the shared lists name mixins this version may not have
+        r.skipped().keySet().removeIf(m -> mixinClasses.get(m) == null);
+        return r;
+    }
+
+    static boolean intoNtm(ClassNode mixin) {
+        return MixinProbe.targets(mixin).stream().anyMatch(t -> t.startsWith("com/hbm/"));
+    }
+
+    // by its simple name, as the systems have it: 1.21.1 has some of its mixins into NTM among the ones into Minecraft,
+    // where 26.2's class of that name is Minecraft's
+    static ClassNode mixin(ClassLoader cl, String name) {
+        ClassNode node = read(cl, MIXIN_PATH + name);
+        return node != null ? node : read(cl, MIXIN_PATH + "mc/" + name);
     }
 
     // the class as it is in its jar, not loaded and not transformed

@@ -44,15 +44,14 @@ class NtmNamesTest {
             for (String s : strings(Files.readAllBytes(f))) seen[0] += look(ntm, s, classes.relativize(f).toString(), missing);
         }
         Path resources = root("ntmgunfeel-recoil.properties");
-        // the list of NTM's names is in the build whose plugin reads it, 26.2's
-        boolean list = Files.exists(resources.resolve("ntmgunfeel-ntm-api.txt"));
-        assertEquals(Files.exists(resources.resolve("ntmgunfeel-hbm.mixins.json")), list, "the list of NTM's names");
+        // each version's own: the check of an untested NTM reads it (ApiProbe)
+        assertTrue(Files.exists(resources.resolve("ntmgunfeel-ntm-api.txt")), "the list of NTM's names");
         for (Path f : files(resources)) {
             String name = f.getFileName().toString();
             if (!TEXT.contains(name.substring(name.lastIndexOf('.') + 1))) continue;
             seen[1] += look(ntm, Files.readString(f), resources.relativize(f).toString(), missing);
         }
-        assertTrue(seen[0] > 1000 && (seen[1] > 1000 || !list), "names read: " + seen[0] + " in classes, " + seen[1] + " in files");
+        assertTrue(seen[0] > 1000 && seen[1] > 1000, "names read: " + seen[0] + " in classes, " + seen[1] + " in files");
         StringBuilder out = new StringBuilder();
         missing.forEach((n, where) -> out.append(n).append("  in ").append(where).append('\n'));
         assertEquals("", out.toString(), missing.size() + " names " + ntm.name + " does not have");

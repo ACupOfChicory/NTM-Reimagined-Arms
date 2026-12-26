@@ -18,7 +18,9 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+//? if >=26 {
 import net.minecraft.world.item.component.TooltipDisplay;
+//?}
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.RegisterEvent;
@@ -61,19 +63,29 @@ public final class StandIns {
         for (OwnItems.Own own : OwnItems.ALL) {
             Identifier id = Identifier.parse(own.id());
             if (to.containsKey(id)) continue;
-            Registry.register(to, id, new StandIn(own, new Looks(look(own)).stacksTo(own.stack()).setId(ResourceKey.create(Registries.ITEM, id))));
+            Registry.register(to, id, new StandIn(own, properties(own, id)));
             made.add(own.id());
         }
         if (!made.isEmpty()) HbmMixinPlugin.LOG.warn("Items of systems that are off stay in the world and do nothing: {}", String.join(", ", made));
     }
 
+    private static Item.Properties properties(OwnItems.Own own, Identifier id) {
+        //? if >=26 {
+        return new Looks(look(own)).stacksTo(own.stack()).setId(ResourceKey.create(Registries.ITEM, id));
+        //?} else {
+        /*// an item is drawn there by the model of its name: StandInLooks puts look(own) in its place
+        return new Item.Properties().stacksTo(own.stack());
+        *///?}
+    }
+
     // the item model it is drawn by: its own, but where that needs the system or NTM's gun renderer
-    private static Identifier look(OwnItems.Own own) {
+    static Identifier look(OwnItems.Own own) {
         String model = own.name().equals(OwnItems.GUN) ? "gun_gl54_off" : own.name().equals(OwnItems.MAG) ? OwnItems.MAG_EMPTY
                 : own.name().startsWith(OwnItems.GRENADE) ? "gl54_grenade_off" : null;
         return model == null ? Identifier.parse(own.id()) : Identifier.fromNamespaceAndPath(Compat.MOD_ID, model);
     }
 
+    //? if >=26 {
     private static final class Looks extends Item.Properties {
         private final Identifier model;
 
@@ -86,6 +98,7 @@ public final class StandIns {
             return model;
         }
     }
+    //?}
 
     static final class StandIn extends Item {
         private final OwnItems.Own own;
@@ -106,13 +119,18 @@ public final class StandIns {
         }
 
         private static MagContents held(ItemStack stack) {
-            Object c = stack.get(net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.getValue(Identifier.fromNamespaceAndPath(Compat.MOD_ID, Gl54Components.MAG)));
+            Object c = net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.getOptional(Identifier.fromNamespaceAndPath(Compat.MOD_ID, Gl54Components.MAG)).<Object>map(stack::get).orElse(null);
             return c instanceof MagContents m ? m : MagContents.EMPTY;
         }
 
         @Override
         @SuppressWarnings("deprecation")
+        //? if >=26 {
         public void appendHoverText(ItemStack stack, TooltipContext ctx, TooltipDisplay display, Consumer<Component> out, TooltipFlag flag) {
+        //?} else {
+        /*public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
+            Consumer<Component> out = lines::add;
+        *///?}
             out.accept(Component.translatable("ntmgunfeel.compat.item_off").withStyle(ChatFormatting.GRAY));
         }
     }

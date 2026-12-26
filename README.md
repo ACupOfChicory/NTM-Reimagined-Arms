@@ -489,6 +489,8 @@ Requirements for the 26.2 build:
 
 With another NTM version the mod loads, but parts whose NTM interfaces changed
 are turned off with a warning. Their items stay in the world, doing nothing.
+On 1.21.1 this holds for NTM DE newer than the tested 1.0.0-beta.16; with an older
+one NeoForge stops at launch and says which version is needed.
 `/gunfeel status` lists the loaded versions and what is turned off.
 
 ## Controls
@@ -625,7 +627,7 @@ They do not have every feature of the 26.2 build.
 | --- | --- | --- |
 | `port/1.7.10-forge` | HBM's Nuclear Tech Mod on Minecraft 1.7.10 | Forge, Java 8 or newer, UniMixins; tested with NTM 1.0.27 X5863 |
 | `port/1.12.2-ce` | NTM: Community Edition on Minecraft 1.12.2 | Forge 14.23.5.2859 (Java 8) or Cleanroom, one jar for both; MixinBooter; tested with NTM CE 2.6.1.0 |
-| `port/1.21.1-de` | NTM: Decentralized Edition on Minecraft 1.21.1 | NeoForge 21.1; tested with NTM DE 1.0.0-beta.14 |
+| `port/1.21.1-de` | NTM: Decentralized Edition on Minecraft 1.21.1 | NeoForge 21.1; NTM DE 1.0.0-beta.16 or newer, tested with 1.0.0-beta.16 |
 | `port/continuum` | NTM Continuum on Minecraft 26.1 | NeoForge 26.1.2, Golem Core; no builds released |
 
 ## Building

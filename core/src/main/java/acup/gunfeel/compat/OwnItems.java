@@ -7,7 +7,7 @@ import acup.gunfeel.gl54.GrenadeKind;
 
 /**
  * The items each of the mod's systems adds to the game, with their stack sizes. They lie in worlds: where a system is off
- * and its items are not made, something has to be registered under their names all the same (26.2: StandIns), or the
+ * and its items are not made, something has to be registered under their names all the same (StandIns), or the
  * game drops them from every chest and inventory it loads, for good.
  */
 public final class OwnItems {
