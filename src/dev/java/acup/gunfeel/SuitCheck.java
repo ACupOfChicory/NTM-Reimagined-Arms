@@ -10,6 +10,7 @@ import java.util.Map;
 
 import com.hbm.entity.grenade.GrenadeUniversalEntity;
 import com.hbm.items.ModItems;
+import com.hbm.items.tool.SwordAbilityPowerItem;
 import com.hbm.items.armor.ArmorSuitEffects;
 import com.hbm.items.armor.ModArmorItem;
 import com.hbm.items.weapon.grenade.GrenadeFillingItem.EnumGrenadeFilling;
@@ -195,6 +196,15 @@ final class SuitCheck {
         loss(bare, "a fall", HurtDoorBase.By.WORLD, () -> HurtStandGame.hurt(target(), HurtTableCheck.level, HurtTableCheck.level.damageSources().fall(), 5F));
     }
 
+    private static void electric(boolean full) {
+        ItemStack stack = new ItemStack(ModItems.ELEC_SWORD.get());
+        SwordAbilityPowerItem sword = (SwordAbilityPowerItem) stack.getItem();
+        sword.setCharge(stack, full ? sword.getMaxCharge(stack) : 0);
+        HurtTableCheck.gunner.setItemSlot(EquipmentSlot.MAINHAND, stack);
+        for (int i = 0; i < 40; i++) HurtTableCheck.gunner.doTick();
+        HurtTableCheck.gunner.attack(target());
+    }
+
     static void plan(List<Runnable> to) {
         steps = to;
         var dns = HurtTableCheck.kit("dns");
@@ -221,11 +231,8 @@ final class SuitCheck {
             g.explode();
             g.discard();
         }, 2, false);
-        shocks(dns, "Electric Sword", () -> {
-            HurtTableCheck.gunner.setItemSlot(EquipmentSlot.MAINHAND, HurtStandGame.electricSword());
-            for (int i = 0; i < 40; i++) HurtTableCheck.gunner.doTick();
-            HurtTableCheck.gunner.attack(target());
-        }, 2, true);
+        shocks(dns, "Electric Sword", () -> electric(true), 2, true);
+        shocks(dns, "Electric Sword without a charge", () -> electric(false), 2, false);
 
         steps.add(() -> HurtDoorBase.onLoss(loss -> {
             if (loss.target() == EntityBody.of(target())) LOSSES.add(loss);

@@ -1,6 +1,5 @@
 package acup.gunfeel;
 
-import com.hbm.items.ModItems;
 import com.hbm.items.weapon.grenade.GrenadeFillingItem.EnumGrenadeFilling;
 import com.hbm.items.weapon.grenade.GrenadeShellItem.EnumGrenadeShell;
 import com.mojang.authlib.GameProfile;
@@ -204,15 +203,5 @@ final class HurtStandGame {
             throw new IllegalStateException(e);
         }
         *///?}
-    }
-
-    static ItemStack electricSword() {
-        ItemStack sword = new ItemStack(ModItems.ELEC_SWORD.get());
-        //? if >=26 {
-        if (sword.getItem() instanceof com.hbm.items.tool.SwordAbilityPowerItem item) item.setCharge(sword, item.getMaxCharge(sword));
-        //?} else {
-        /*if (sword.getItem() instanceof com.hbm.items.tool.ItemSwordAbilityPower item) item.setCharge(sword, item.getMaxCharge(sword));
-        *///?}
-        return sword;
     }
 }

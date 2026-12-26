@@ -59,7 +59,7 @@ class HurtDoorRuleTest {
     private final List<String> struck = new java.util.ArrayList<>();
     private double blocks, swing = 1;
     private float pads = 1;
-    private boolean owned;
+    private boolean owned, dry;
 
     private final HurtDoorRule rule = new HurtDoorRule(new HurtDoorRule.Reads() {
         @Override
@@ -86,6 +86,11 @@ class HurtDoorRuleTest {
         @Override
         public double swing(Object hurt) {
             return swing;
+        }
+
+        @Override
+        public boolean powered(Object hurt) {
+            return !dry;
         }
 
         @Override
@@ -330,6 +335,17 @@ class HurtDoorRuleTest {
         assertFalse(shocks(world("hbm:electric"), null), "a fence");
         assertFalse(shocks(shot("g3.r556_ap", false), null));
         assertFalse(shocks(blow("minecraft:player_attack", "desh_sword"), null));
+    }
+
+    @Test
+    void aDryElectricSwordStrikesWithoutAShock() {
+        Told sword = blow("minecraft:player_attack", "elec_sword");
+        var full = HurtDoorBase.enter(HurtDoorBase.Way.CAPPED, rule, target, sword, 13.5F, Part.BODY, null);
+        dry = true;
+        var empty = HurtDoorBase.enter(HurtDoorBase.Way.CAPPED, rule, target, sword, 13.5F, Part.BODY, null);
+        assertTrue(full.mark().shocks);
+        assertFalse(empty.mark().shocks);
+        assertEquals(full.health(), empty.health(), "the blade is as sharp");
     }
 
     @Test
