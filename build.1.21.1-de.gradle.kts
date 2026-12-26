@@ -495,6 +495,15 @@ neoForge {
             // -PbagStand=<dir>: the universal ammo bag, every gun with every round it takes, five guns played, frames (UniversalBagStand)
             providers.gradleProperty("bagStand").orNull?.let { systemProperty("ntmgunfeel.bagStand", it) }
         }
+        // bullets at the sloping faces of NTM's machines (SlopeCheck), as 26.2's runCheckSlope. Its folder takes eula.txt and
+        // server.properties from who starts it
+        register("checkSlope") {
+            server()
+            gameDirectory = root.resolve("run-slope-1.21.1-de")
+            programArgument("--nogui")
+            jvmArgument("-Xmx2G")
+            systemProperty("ntmgunfeel.checkSlope", layout.buildDirectory.file("slopecheck/result.txt").get().asFile.absolutePath)
+        }
         register("server") {
             server()
             gameDirectory = root.resolve("run-1.21.1-de-server")
