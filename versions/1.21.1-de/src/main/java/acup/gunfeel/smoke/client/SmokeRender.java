@@ -222,7 +222,7 @@ public final class SmokeRender {
     private static final List<SmokeAtlasSlots.Slot> VISIBLE = new ArrayList<>();
     private static final int[] GRID_BOX = new int[6], RECT = new int[4], CORNER = new int[2], VIEWPORT = new int[4];
     // the projection turned round (z negated: see the class), the projection times the view as the level is drawn
-    private static final Matrix4f FLIP = new Matrix4f().scaling(1F, 1F, -1F);
+    static final Matrix4f FLIP = new Matrix4f().scaling(1F, 1F, -1F);
     private static final Matrix4f PROJ = new Matrix4f(), PROJ_VIEW = new Matrix4f();
     private static Matrix4f projView;
     private static final java.nio.FloatBuffer MAT = org.lwjgl.BufferUtils.createFloatBuffer(16);
@@ -419,7 +419,7 @@ public final class SmokeRender {
             }
             // the glass composite wrote the alpha back as 1
             alphaCleared = false;
-            if (mode == SmokePlan.ALPHA || mode == SmokePlan.PACK) SmokeLights.lay(e.getModelViewMatrix(), main);
+            if (mode == SmokePlan.ALPHA || mode == SmokePlan.PACK) SmokeLights.lay(e.getModelViewMatrix(), main, mode == SmokePlan.PACK);
             SmokeStats.add(SmokeStats.COMPOSITE, System.nanoTime() - tc);
             mark(6);
             port.rotate(params);

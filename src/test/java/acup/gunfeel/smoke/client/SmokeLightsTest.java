@@ -169,6 +169,42 @@ class SmokeLightsTest {
         }
     }
 
+    // over a shader pack's picture: the same light with a define more, the hand's by its own projection, the ribbons blended
+    @Test
+    void overAShaderPack() throws IOException {
+        for (RenderPipeline p : SmokeLights.AGAIN.values()) for (boolean held : new boolean[] {false, true}) {
+            RenderPipeline over = (held ? SmokeLights.IN_HAND : SmokeLights.OVER_PACK).get(p);
+            assertNotNull(over, p.getLocation().toString());
+            var flags = new java.util.HashSet<>(p.getShaderDefines().flags());
+            flags.add("PACK");
+            if (held) flags.add("HELD");
+            assertEquals(flags, new java.util.HashSet<>(over.getShaderDefines().flags()));
+            assertEquals(p.getColorTargetState(), over.getColorTargetState());
+            assertEquals(p.getVertexFormatBinding(0), over.getVertexFormatBinding(0));
+            assertEquals(p.isCull(), over.isCull());
+        }
+        assertEquals(java.util.Set.of("PACK", "SOLID"), new java.util.HashSet<>(SmokeLights.RIBBONS.getShaderDefines().flags()));
+        assertEquals(BlendFunction.TRANSLUCENT, SmokeLights.RIBBONS.getColorTargetState().blendFunction().orElseThrow());
+        assertEquals(DefaultVertexFormat.POSITION_COLOR, SmokeLights.RIBBONS.getVertexFormatBinding(0));
+        // where the hand is no smoke is laid, and no light is given back: one bound in both
+        String hand = "const float HAND = 0.43;";
+        assertTrue(text("core/light_over_smoke.fsh").contains(hand) && text("core/smoke_composite.fsh").contains(hand));
+        assertTrue(calls("acup/gunfeel/RibbonPasses26", null).contains("SmokeLights.ribbons"));
+    }
+
+    // a ribbon blended over the frame, then again by what the smoke behind it took: the ribbon over that smoke
+    @Test
+    void aRibbonBeforeAllTheSmokeLiesOverIt() {
+        for (double cover : new double[] {0.1, 0.5, 1}) for (double smoke : new double[] {0, 0.3, 1}) {
+            double ribbon = 0.9, world = 0.2, cloud = 0.5;
+            double laid = (ribbon * cover + world * (1 - cover)) * (1 - smoke) + cloud * smoke;
+            double again = laid * (1 - cover * smoke) + ribbon * cover * smoke;
+            double right = ribbon * cover + (world * (1 - smoke) + cloud * smoke) * (1 - cover);
+            // exact without smoke and with a dense cloud, and near it between
+            assertEquals(right, again, smoke == 0 || smoke == 1 ? 1e-12 : 0.06);
+        }
+    }
+
     @Test
     void theyComeRightAfterTheSmoke() throws IOException {
         var lay = calls("acup/gunfeel/smoke/client/SmokeRender", "marchAndLay");

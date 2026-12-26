@@ -128,6 +128,10 @@ class SmokeLightsTest {
         assertEquals("TEXTURED LIGHTMAP FOG SIDED", SmokeLights.defines(SmokeLights.AGAIN.get("minecraft:pipeline/ntm_weapon_flash_lit")));
         assertEquals("FOG", SmokeLights.defines(SmokeLights.FOG | SmokeLights.CULL));
         assertEquals(null, SmokeLights.defines(0));
+        // over a shader pack's picture
+        assertEquals("FOG PACK HELD", SmokeLights.defines(SmokeLights.FOG | SmokeLights.CULL | SmokeLights.PACK | SmokeLights.HELD));
+        assertEquals("PACK SOLID", SmokeLights.defines(SmokeLights.PACK | SmokeLights.SOLID));
+        assertTrue(calls("acup/gunfeel/RenderPort1211", "drawQueued").contains("SmokeLights.ribbons"));
     }
 
     @Test

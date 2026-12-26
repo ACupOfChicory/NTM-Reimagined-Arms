@@ -117,7 +117,10 @@ public final class RibbonPasses26 {
 
     /** ribbons for the game's queue ({@link #layer}), their vertices kept for the second pass as they are written */
     public static SubmitNodeCollector.CustomGeometryRenderer twice(SubmitNodeCollector.CustomGeometryRenderer ribbons) {
-        if (packed) return (pose, vc) -> ribbons.render(pose, new PackRibbons.Coloured(vc));
+        if (packed) return (pose, vc) -> {
+            VertexConsumer pack = new PackRibbons.Coloured(vc), overSmoke = acup.gunfeel.smoke.client.SmokeLights.ribbons();
+            ribbons.render(pose, overSmoke == null ? pack : new Both(pack, overSmoke));
+        };
         return (pose, vc) -> ribbons.render(pose, keeping ? new Both(vc, kept()) : vc);
     }
 

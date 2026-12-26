@@ -697,6 +697,12 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
                     any = true;
                     if (twice) continue;
                     type = RenderType.debugQuads();
+                    // with a shader pack the smoke comes after all this: again after it (SmokeLights)
+                    var overSmoke = list == NOW ? acup.gunfeel.smoke.client.SmokeLights.ribbons() : null;
+                    if (overSmoke != null) {
+                        queueWriter.vc = overSmoke;
+                        parts.get(part[i]).write(queueWriter);
+                    }
                 }
                 queueWriter.vc = queueBuffers.getBuffer(type);
                 parts.get(part[i]).write(queueWriter);

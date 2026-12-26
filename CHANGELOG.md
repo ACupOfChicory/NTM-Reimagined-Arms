@@ -9,8 +9,9 @@
   `smokeQuality = off` is gone and is read as the `minimal` step. It changes in game, at
   once: `/gunfeel quality <step>`. Minecraft 26.2 and 1.21.1.
 - Smoke and gas under an Iris shader pack look as they do without one and hide just as much:
-  some packs threw away their pale parts, others made them a blinding white. Glass in front
-  of a cloud is seen under the smoke there. Minecraft 26.2 and 1.21.1.
+  some packs threw away their pale parts, others made them a blinding white. Tracers, beams and
+  the gun's own flash in front of a cloud are seen over it. Glass in front of a cloud is seen
+  under the smoke there. Minecraft 26.2 and 1.21.1.
 - The simplest smoke (`smokeQuality = slices`, far clouds) has the lighter and darker spots and
   the shadows of the full one, and a man behind several clouds of gas no longer shows through it.
   Minecraft 26.2 and 1.21.1.

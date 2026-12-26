@@ -862,7 +862,7 @@ public final class SmokeRender {
             // the glass composite wrote the alpha back as 1
             alphaCleared = false;
             // what the smoke behind NTM's lights took from them, by this frame's smoke info
-            if (mode == SmokePlan.ALPHA || mode == SmokePlan.PACK) SmokeLights.lay(e.getModelViewMatrix());
+            if (mode == SmokePlan.ALPHA || mode == SmokePlan.PACK) SmokeLights.lay(e.getModelViewMatrix(), mode == SmokePlan.PACK);
             SmokeStats.add(SmokeStats.COMPOSITE, System.nanoTime() - tc);
             mark(6);
             acup.gunfeel.RenderPort26.INSTANCE.rotate(params);

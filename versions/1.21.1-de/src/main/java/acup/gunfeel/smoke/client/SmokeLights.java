@@ -25,6 +25,7 @@ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexBuffer;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import acup.gunfeel.GunFeel;
@@ -46,6 +47,8 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class SmokeLights {
     // what NTM's shaders do to the light, each a define of ours
     static final int TEXTURED = 1, LIGHTMAP = 2, FOG = 4, SIDED = 8, CULL = 16;
+    // over a shader pack's picture; of those the hand's lights and the ribbons
+    static final int PACK = 32, HELD = 64, SOLID = 128;
     /** NTM's pipelines of light by their location, and how each is drawn again */
     static final Map<String, Integer> AGAIN = Map.of(
             "minecraft:pipeline/ntm_beam_additive", FOG,
@@ -116,6 +119,8 @@ public final class SmokeLights {
         final ByteBufferBuilder bytes = new ByteBufferBuilder(1 << 13);
         BufferBuilder written;
         VertexBuffer mesh;
+        // the hand's: what it was drawn by
+        Matrix4f projection, view;
 
         Kept(RenderType type, int how) {
             this.type = type;
@@ -133,7 +138,7 @@ public final class SmokeLights {
         }
     }
 
-    private static final Map<RenderType, Kept> KEPT = new LinkedHashMap<>();
+    private static final Map<RenderType, Kept> KEPT = new LinkedHashMap<>(), KEPT_HAND = new LinkedHashMap<>();
     // a pipeline's answer from AGAIN, asked for each thing submitted; -1: not a light
     private static final Map<RenderPipeline, Integer> KNOWN = new IdentityHashMap<>();
     private static final Map<Integer, Lit> PROGRAMS = new HashMap<>();
@@ -160,8 +165,9 @@ public final class SmokeLights {
 
     static String defines(int how) {
         StringBuilder out = new StringBuilder();
-        String[] names = {"TEXTURED", "LIGHTMAP", "FOG", "SIDED"};
-        for (int i = 0; i < names.length; i++) if ((how & 1 << i) != 0) out.append(out.isEmpty() ? "" : " ").append(names[i]);
+        // (culled or not is the state's)
+        String[] names = {"TEXTURED", "LIGHTMAP", "FOG", "SIDED", null, "PACK", "HELD", "SOLID"};
+        for (int i = 0; i < names.length; i++) if (names[i] != null && (how & 1 << i) != 0) out.append(out.isEmpty() ? "" : " ").append(names[i]);
         return out.isEmpty() ? null : out.toString();
     }
 
@@ -181,31 +187,34 @@ public final class SmokeLights {
         if (how < 0) return drawn;
         return (pose, vc) -> {
             drawn.render(pose, vc);
-            // Iris draws the hand's amid the level, by the hand's own projection
-            if (SmokeRender.irisHand()) return;
             try {
+                boolean hand = SmokeRender.irisHand();
                 fogStart = RenderSystem.getShaderFogStart();
                 fogEnd = RenderSystem.getShaderFogEnd();
                 fogShape = RenderSystem.getShaderFogShape().getIndex();
-                thing.render(pose, KEPT.computeIfAbsent(type, t -> new Kept(t, how)).written());
+                if (hand) {
+                    Kept k = KEPT_HAND.computeIfAbsent(type, t -> new Kept(t, how | HELD));
+                    k.projection = new Matrix4f(SmokeRender.FLIP).mul(RenderSystem.getProjectionMatrix());
+                    k.view = new Matrix4f(RenderSystem.getModelViewMatrix());
+                    thing.render(pose, k.written());
+                } else thing.render(pose, KEPT.computeIfAbsent(type, t -> new Kept(t, how)).written());
             } catch (RuntimeException x) {
                 fail(x);
             }
         };
     }
 
+    /** Where a ribbon drawn now is written too, by the level's own places; null: it is not to be drawn again. Only with a shader pack. */
+    public static VertexConsumer ribbons() {
+        if (!keeping || !SmokeRender.irisPack() || SmokeRender.irisHand()) return null;
+        return KEPT.computeIfAbsent(RenderType.debugQuads(), t -> new Kept(t, SOLID)).written();
+    }
+
     /** The smoke is laid: the lights over it. SmokeRender's GL state is saved by it, and its smoke info still bound. */
-    static void lay(Matrix4fc view, RenderTarget main) {
-        boolean any = false;
-        for (Kept k : KEPT.values()) any |= k.written != null;
-        if (!any) return;
+    static void lay(Matrix4fc view, RenderTarget main, boolean overPack) {
         try {
-            for (Kept k : KEPT.values()) {
-                if (k.written == null) continue;
-                MeshData data = k.written.build();
-                k.written = null;
-                if (data != null) draw(k, data, view, main);
-            }
+            for (Kept k : KEPT.values()) draw(k, overPack ? k.how | PACK : k.how, view, SmokeRender.projection(), main);
+            if (overPack) for (Kept k : KEPT_HAND.values()) draw(k, k.how | PACK, k.view, k.projection, main);
         } catch (IOException | RuntimeException x) {
             fail(x);
         } finally {
@@ -213,10 +222,14 @@ public final class SmokeLights {
         }
     }
 
-    private static void draw(Kept k, MeshData data, Matrix4fc view, RenderTarget main) throws IOException {
+    private static void draw(Kept k, int how, Matrix4fc view, Matrix4fc projection, RenderTarget main) throws IOException {
+        if (k.written == null) return;
+        MeshData data = k.written.build();
+        k.written = null;
+        if (data == null) return;
         Lit p;
         try {
-            p = program(k.how);
+            p = program(how);
             if (k.mesh == null) k.mesh = new VertexBuffer(VertexBuffer.Usage.DYNAMIC);
             k.mesh.bind();
         } catch (IOException | RuntimeException x) {
@@ -230,7 +243,7 @@ public final class SmokeLights {
         int texture = RenderSystem.getShaderTexture(0), lightmap = RenderSystem.getShaderTexture(2);
         ShaderInstance theirs = RenderSystem.getShader();
         GlStateManager._glUseProgram(p.id);
-        if ((k.how & SIDED) != 0 && theirs != null) {
+        if ((how & SIDED) != 0 && theirs != null) {
             RenderSystem.setupShaderLights(theirs);
             direction(p.at("Light0_Direction"), theirs.LIGHT0_DIRECTION);
             direction(p.at("Light1_Direction"), theirs.LIGHT1_DIRECTION);
@@ -243,27 +256,28 @@ public final class SmokeLights {
         GlStateManager._disableDepthTest();
         GlStateManager._depthMask(false);
         GlStateManager._enableBlend();
-        GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+        int under = (how & SOLID) != 0 ? GL11.GL_ONE_MINUS_SRC_ALPHA : GL11.GL_ONE;
+        GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, under, GL11.GL_SRC_ALPHA, under);
         GlStateManager._colorMask(true, true, true, false);
-        if ((k.how & CULL) != 0) GlStateManager._enableCull();
+        if ((how & CULL) != 0) GlStateManager._enableCull();
         else GlStateManager._disableCull();
 
-        SmokeRender.matrix(p.at("ProjMat"), SmokeRender.projection());
+        SmokeRender.matrix(p.at("ProjMat"), projection);
         SmokeRender.matrix(p.at("ModelViewMat"), view);
         GL20.glUniform4f(p.at("ColorModulator"), 1F, 1F, 1F, 1F);
-        if ((k.how & FOG) != 0) {
+        if ((how & FOG) != 0) {
             GL20.glUniform1f(p.at("FogStart"), fogStart);
             GL20.glUniform1f(p.at("FogEnd"), fogEnd);
             GlStateManager._glUniform1i(p.at("FogShape"), fogShape);
         }
         SmokeRender.bindLaid(p::at);
-        if ((k.how & TEXTURED) != 0) texture(p.at("Sampler0"), 0, texture);
-        if ((k.how & LIGHTMAP) != 0) texture(p.at("Sampler2"), 6, lightmap);
+        if ((how & TEXTURED) != 0) texture(p.at("Sampler0"), 0, texture);
+        if ((how & LIGHTMAP) != 0) texture(p.at("Sampler2"), 6, lightmap);
         k.mesh.bind();
         k.mesh.draw();
         VertexBuffer.unbind();
         // SmokeRender puts back the units up to 5
-        if ((k.how & LIGHTMAP) != 0) texture(-1, 6, 0);
+        if ((how & LIGHTMAP) != 0) texture(-1, 6, 0);
     }
 
     private static void direction(int at, Uniform from) {
@@ -290,16 +304,19 @@ public final class SmokeLights {
     static void drop() {
         keeping = false;
         for (Kept k : KEPT.values()) k.drop();
+        for (Kept k : KEPT_HAND.values()) k.drop();
     }
 
     /** what they are drawn from, with the smoke's own; made again when a light needs it */
     static void release() {
-        for (Kept k : KEPT.values()) {
-            k.written = null;
-            k.bytes.close();
-            if (k.mesh != null) k.mesh.close();
+        for (var kept : java.util.List.of(KEPT, KEPT_HAND)) {
+            for (Kept k : kept.values()) {
+                k.written = null;
+                k.bytes.close();
+                if (k.mesh != null) k.mesh.close();
+            }
+            kept.clear();
         }
-        KEPT.clear();
         for (Lit p : PROGRAMS.values()) GL20.glDeleteProgram(p.id);
         PROGRAMS.clear();
         keeping = false;
