@@ -1,6 +1,5 @@
 package acup.gunfeel;
 
-import acup.gunfeel.ai.MobBots;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -33,6 +32,7 @@ import com.hbm.items.weapon.sedna.factory.XFactoryRocket;
 import com.hbm.lib.ModDamageTypes;
 import com.mojang.authlib.GameProfile;
 
+import acup.gunfeel.ai.MobBots;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -84,6 +84,12 @@ public final class MobCheck {
     private static FakePlayer target, gunner, second;
     /** the damage of the last hurt of each side as it came, before anybody's hand in it */
     private static float onPlayer, onMob;
+    /** a hurt of the mob: what it is, whether a player's, as it came and what it took */
+    private record MobHurt(String type, boolean players, float came, float lost) {
+    }
+
+    private static final List<MobHurt> MOB_HURTS = new ArrayList<>();
+    private static final Map<String, List<MobHurt>> HURTS_AT_NTM = new java.util.HashMap<>();
     /** the multiplier of the part of the mob it hit, taken after the armour (HeadDamage) */
     private static float part = 1F;
 
@@ -97,6 +103,9 @@ public final class MobCheck {
                 if (e.getEntity() == chopper) LET_IN.add(String.format(Locale.ROOT, "%s %.2f", e.getSource().getMsgId(), e.getAmount()));
                 part = HeadDamage.part(e.getEntity()) == HurtNumbers.Part.HEAD ? ModelHeads.multiplier(true, false) : 1F;
             }
+        });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post.class, e -> {
+            if (e.getEntity() != target) MOB_HURTS.add(new MobHurt(e.getSource().getMsgId(), e.getSource().getEntity() == gunner, onMob, e.getInflictedDamage()));
         });
         NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, started -> {
             level = started.getServer().overworld();
@@ -426,6 +435,15 @@ public final class MobCheck {
     private static final Map<String, Float> AT_NTM = new java.util.HashMap<>();
 
     /** the same hurt at ntm and at arms: {@code floor}: at arms never less than a fifth of what came */
+    /** the fire's ticks fall differently from one time to the next: each of its hurts against NTM's own of the same kind */
+    private static void fire(String what) {
+        var ntm = HURTS_AT_NTM.get(what);
+        double least = HurtNumbers.get().row("rule", "MOB_MIN")[0];
+        var wrong = MOB_HURTS.stream().filter(h -> ntm.stream().noneMatch(n -> n.type().equals(h.type()) && Math.abs(n.came() - h.came()) < 0.01
+                && Math.abs(h.lost() - Math.max(n.lost(), h.players() ? least * h.came() : 0)) < 0.02)).toList();
+        check(what + ": each hurt as at ntm", wrong.isEmpty() && Math.abs(ntm.size() - MOB_HURTS.size()) <= 1, "at ntm " + ntm + ", at arms " + MOB_HURTS);
+    }
+
     private static void hurt(String mode, String name, String id, Consumer<LivingEntity> ready, int wait, boolean floor, Strike strike) {
         float[] before = {0};
         LivingEntity[] m = {null};
@@ -444,15 +462,23 @@ public final class MobCheck {
             m[0].invulnerableTime = 0;
             before[0] = m[0].getHealth();
             onMob = 0;
+            MOB_HURTS.clear();
             strike.on(m[0]);
         });
         rest(wait);
         STEPS.add(() -> {
             float lost = before[0] - m[0].getHealth();
             String what = name + " on " + id;
+            boolean fire = name.startsWith("a flame");
+            if (fire) OUT.add("fire\t" + mode + "\t" + what + "\t" + MOB_HURTS);
             if (mode.equals("ntm")) {
+                HURTS_AT_NTM.put(what, List.copyOf(MOB_HURTS));
                 AT_NTM.put(what, lost);
                 OUT.add("ntm\t" + what + "\t" + onMob + " came, " + lost + " lost");
+                return;
+            }
+            if (fire) {
+                fire(what);
                 return;
             }
             double want = Math.max(AT_NTM.get(what), floor ? HurtNumbers.get().row("rule", "MOB_MIN")[0] * onMob * part : 0);
@@ -720,6 +746,8 @@ public final class MobCheck {
         STEPS.add(() -> {
             check(mode + ": rockets of the Quadro bring the Hunter Chopper down", chopper.isDying(), shots[0] + " rockets, " + chopper.getHealth() + " HP left");
             gunner.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 60.5, 0F, 0F);
+            // the blasts' push, which it has not moved by while it was held still, would throw it out of the loaded chunks
+            chopper.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
             chopper.setNoAi(false);
         });
         rest(200);
@@ -762,10 +790,14 @@ public final class MobCheck {
                 fighter.snapTo(8.5, -60, 18.5, 180F, 0F);
                 MobBots.take(fighter);
             });
-            for (int t = 0; t < 400; t++) STEPS.add(() -> {
-                if (SHOTS.size() < 12) target.setHealth(100F);
-                else fighter.discard();
-            });
+            for (int t = 0; t < 600; t++) {
+                boolean say = t % 150 == 100;
+                STEPS.add(() -> {
+                    if (SHOTS.size() < 12) target.setHealth(100F);
+                    else fighter.discard();
+                    if (say && !fighter.isRemoved()) OUT.add("fighter\t" + id + "\t" + kit + "\t" + SHOTS.size() + " hits, " + MobBots.state(fighter));
+                });
+            }
             STEPS.add(() -> {
                 all.put(id, List.copyOf(SHOTS));
                 for (Shot s : SHOTS) OUT.add("shot\t" + id + "\t" + kit + "\t" + s);
