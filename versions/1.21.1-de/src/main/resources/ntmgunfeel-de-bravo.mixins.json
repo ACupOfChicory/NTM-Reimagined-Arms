@@ -30,7 +30,8 @@
     "MixinRicochetSound",
     "MixinThrowableHit",
     "TurretMaxwellAccess",
-    "mc.MixinProjectileModelQuery"
+    "mc.MixinProjectileModelQuery",
+    "mc.MixinRubberDaze"
   ],
   "client": [
     "CasingInstanceAccess",

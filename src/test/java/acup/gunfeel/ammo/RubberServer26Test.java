@@ -123,12 +123,15 @@ public class RubberServer26Test {
         MethodNode m = method(RubberServer.Reads.class, "run");
         assertEquals(List.of(
                 "net/minecraft/world/entity/ai/util/LandRandomPos.getPosAway(Lnet/minecraft/world/entity/PathfinderMob;IILnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;",
+                "net/minecraft/world/entity/PathfinderMob.getBrain()Lnet/minecraft/world/entity/ai/Brain;",
+                "net/minecraft/world/entity/ai/Brain.eraseMemory(Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;)V",
                 "net/minecraft/world/entity/PathfinderMob.getNavigation()Lnet/minecraft/world/entity/ai/navigation/PathNavigation;",
                 "net/minecraft/world/entity/ai/navigation/PathNavigation.moveTo(DDDD)Z"), calls(m));
-        assertEquals(List.of("net/minecraft/world/phys/Vec3.x:D", "net/minecraft/world/phys/Vec3.y:D", "net/minecraft/world/phys/Vec3.z:D"), fields(m));
+        assertEquals(List.of("net/minecraft/world/entity/ai/memory/MemoryModuleType.WALK_TARGET:Lnet/minecraft/world/entity/ai/memory/MemoryModuleType;",
+                "net/minecraft/world/phys/Vec3.x:D", "net/minecraft/world/phys/Vec3.y:D", "net/minecraft/world/phys/Vec3.z:D"), fields(m));
         var c = calls(m);
         var f = fields(m);
-        assertEquals(List.of(c.get(0), c.get(1), f.get(0), f.get(1), f.get(2), c.get(2)), accesses(m));
+        assertEquals(List.of(c.get(0), c.get(1), f.get(0), c.get(2), c.get(3), f.get(1), f.get(2), f.get(3), c.get(4)), accesses(m));
         assertEquals(List.of(Opcodes.IFEQ, Opcodes.IFNONNULL, Opcodes.IFNULL), jumps(m));
         assertEquals(List.of(1.3), constants(m));
         List<Integer> ints = new ArrayList<>();

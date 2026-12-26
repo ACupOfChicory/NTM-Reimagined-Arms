@@ -4,7 +4,8 @@
 // Changes: the package; TaCZ's settings (SyncConfig.ENABLE_CRAWL, ENABLE_CRAWL_WITHOUT_GUN) are the mod's server keys
 // prone and proneWithoutGun (Prone); a TaCZ gun (IGun, isCanCrawl, the gun index) is any NTM gun; the protected
 // field jumping is read through an accessor; the packet is the mod's ProneCrawlPayload; serverStood() is added (the
-// server's ProneStandPayload: up without telling the server back).
+// server's ProneStandPayload: up without telling the server back) and so is
+// serverThrew() (a rubber slug's fall: down until the server has it up).
 package acup.gunfeel.tacz;
 
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
@@ -25,6 +26,9 @@ public class LocalPlayerCrawl {
     private final LocalPlayer player;
     private boolean isCrawling = false;
     private int crawCooldownTicks = 0;
+    // the server has it thrown down: the ticks it is waited for at most, should its word to get up never come
+    private static final int DOWN_AT_MOST = 200;
+    private int down;
 
     public LocalPlayerCrawl(LocalPlayer player) {
         this.player = player;
@@ -34,7 +38,20 @@ public class LocalPlayerCrawl {
         return player;
     }
 
+    public void serverThrew() {
+        down = DOWN_AT_MOST;
+        isCrawling = true;
+        player.setForcedPose(Pose.SWIMMING);
+    }
+
+    public boolean down() {
+        return down > 0;
+    }
+
     public void crawl(boolean isCrawl) {
+        if (down > 0) {
+            return;
+        }
         // 退出不能被冷却、切枪或离地拦截，且只同步实际发生的状态变化。
         if (!isCrawl) {
             setCrawling(false);
@@ -54,6 +71,12 @@ public class LocalPlayerCrawl {
         if (!isCrawling) {
             return;
         }
+        if (down > 0) {
+            if (--down == 0 || !player.isAlive()) {
+                serverStood();
+            }
+            return;
+        }
         boolean poseChanged = player.getForcedPose() != Pose.SWIMMING;
         if (poseChanged || !canCrawl()) {
             setCrawling(false);
@@ -61,6 +84,7 @@ public class LocalPlayerCrawl {
     }
 
     public void serverStood() {
+        down = 0;
         if (!isCrawling) {
             return;
         }

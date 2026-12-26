@@ -2,7 +2,12 @@ package acup.gunfeel.ammo;
 
 import com.hbm.entity.projectile.BulletBaseMK4Entity;
 
+import acup.gunfeel.ClientHits;
+import acup.gunfeel.HeadDamage;
+import acup.gunfeel.ModelHits;
+import acup.gunfeel.Prone;
 import acup.gunfeel.WorldLog;
+import acup.gunfeel.compat.Feature;
 import acup.gunfeel.host.RubberActors;
 import acup.gunfeel.ai.AiBots;
 import net.minecraft.resources.Identifier;
@@ -11,11 +16,14 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
@@ -23,6 +31,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
@@ -32,8 +41,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * <li>the one hit is pushed back along the shot (less from afar; knockback resistance holds heavy ones, a golem not at all);
  * <li>a player is slowed for SLOW_TICKS and its controls are mixed up for CONFUSE_TICKS (RubberPayload: the client swaps
  * the actions, not the keys, RubberClient); an AI bot is slowed as well and its aim swings off for as long (drift);
- * <li>an undead (not a boss, not an AI bot) takes fright: it drops its target and runs from the shooter for FEAR_TICKS,
- * and after that cannot be frightened for FEAR_IMMUNE_TICKS.
+ * <li>either has its aim and its reload broken off (RubberGun), and one hit in the leg is thrown down for DOWN_TICKS
+ * (Prone.knockDown, AiProne), not again for DOWN_IMMUNE_TICKS after it is up;
+ * <li>an undead (not a boss, not an AI bot) takes fright: it runs from the shooter for FEAR_TICKS, then has forgotten
+ * whom it was after; it may notice them anew;
+ * <li>any other mob but a boss stands dazed for DAZE_TICKS (MixinRubberDaze) and does no harm by its touch.
  * </ul>
  * Nothing of it is saved: it never outlives the entity's load.
  */
@@ -47,6 +59,7 @@ public final class RubberServer extends RubberServerBase {
         var bus = NeoForge.EVENT_BUS;
         bus.addListener(EventPriority.LOWEST, false, LivingDamageEvent.Pre.class, RubberServer::floor);
         bus.addListener(LivingChangeTargetEvent.class, RubberServer::target);
+        bus.addListener(LivingIncomingDamageEvent.class, RubberServer::touch);
         bus.addListener(net.neoforged.neoforge.event.tick.ServerTickEvent.Post.class, e -> tick());
         bus.addListener(net.neoforged.neoforge.event.entity.player.PlayerEvent.Clone.class, e -> slow(e.getEntity(), false));
     }
@@ -74,6 +87,14 @@ public final class RubberServer extends RubberServerBase {
         if (e.getNewAboutToBeSetTarget() != null && !e.getEntity().level().isClientSide() && afraid(e.getEntity())) e.setCanceled(true);
     }
 
+    /** whether {@code e}, the server's, stands dazed */
+    public static boolean dazed(LivingEntity e) { return RubberServerBase.dazed(e); }
+
+    // a slime hurts by its touch, with no mind for it; what a mob had thrown before the hit still flies
+    private static void touch(LivingIncomingDamageEvent e) {
+        if (e.getSource().getDirectEntity() instanceof Mob m && dazed(m)) e.setCanceled(true);
+    }
+
     /** 26.2's live rubber actors. */
     public static final class Reads implements RubberActors {
         @Override public Object level(Object e) { return ((LivingEntity) e).level(); }
@@ -91,7 +112,12 @@ public final class RubberServer extends RubberServerBase {
         @Override public void send(Object e, int ticks) { PacketDistributor.sendToPlayer((ServerPlayer) e, new RubberPayload(ticks)); }
         @Override public Object position(Object e) { return ((LivingEntity) e).position(); }
         @Override public boolean mob(Object e) { return e instanceof Mob; }
-        @Override public void clearTarget(Object e) { ((Mob) e).setTarget(null); }
+        @Override
+        public void clearTarget(Object e) {
+            ((Mob) e).setTarget(null);
+            // a mob with a brain (a zoglin) keeps its target there
+            ((Mob) e).getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
+        }
         @Override public boolean removed(Object e) { return ((LivingEntity) e).isRemoved(); }
         @Override public Object target(Object e) { return ((Mob) e).getTarget(); }
         @Override public void slow(Object e, boolean on) { RubberServer.slow((LivingEntity) e, on); }
@@ -101,6 +127,53 @@ public final class RubberServer extends RubberServerBase {
             LivingEntity e = (LivingEntity) actor;
             var h = e.getType().builtInRegistryHolder();
             return h.is(EntityTypeTags.UNDEAD) && !h.is(Tags.EntityTypes.BOSSES);
+        }
+
+        @Override
+        public boolean leg(Object rawBullet, Object rawTarget) {
+            BulletBaseMK4Entity bullet = (BulletBaseMK4Entity) rawBullet;
+            LivingEntity target = (LivingEntity) rawTarget;
+            Vec3 at = RubberSlug.hitAt();
+            if (at == null || !RubberRule.leg(at.y - target.getY(), target.getBbHeight())) return false;
+            // where the body's parts are known, a limb; where not, the height alone
+            return HeadDamage.last(bullet, target, at).source().equals("limbs")
+                    || ClientHits.part(bullet, target) == null && !ModelHits.hasPose(target);
+        }
+
+        @Override
+        public boolean fall(Object e, int ticks) {
+            if (!Feature.PRONE.on()) return false;
+            if (e instanceof ServerPlayer p) return Prone.knockDown(p, ticks);
+            var bot = AiBots.get((LivingEntity) e);
+            return bot != null && bot.prone.knockDown(ticks);
+        }
+
+        @Override public void interrupt(Object e) { RubberGun.interrupt((LivingEntity) e); }
+
+        @Override
+        public boolean dazes(Object e) {
+            if (!(e instanceof Mob m)) return false;
+            var h = m.getType().builtInRegistryHolder();
+            return !h.is(EntityTypeTags.UNDEAD) && !h.is(Tags.EntityTypes.BOSSES);
+        }
+
+        @Override
+        public void daze(Object e) {
+            if (e instanceof Creeper c && !c.isIgnited()) c.setSwellDir(-1);
+        }
+
+        @Override public boolean running(Object e) { return e instanceof Mob m && m.getNavigation().isInProgress(); }
+
+        @Override
+        public void forget(Object e) {
+            if (!(e instanceof Mob m)) return;
+            m.setLastHurtByMob(null);
+            if (m instanceof NeutralMob n) n.stopBeingAngry();
+            var brain = m.getBrain();
+            brain.eraseMemory(MemoryModuleType.HURT_BY);
+            brain.eraseMemory(MemoryModuleType.HURT_BY_ENTITY);
+            brain.eraseMemory(MemoryModuleType.ANGRY_AT);
+            brain.eraseMemory(MemoryModuleType.UNIVERSAL_ANGER);
         }
 
         // back along the shot, LivingEntity.knockback (its resistance counts; a player's motion is sent to it)
@@ -123,6 +196,8 @@ public final class RubberServer extends RubberServerBase {
         public void run(Object actor, Object from) {
             if (!(actor instanceof PathfinderMob m) || from == null) return;
             Vec3 to = LandRandomPos.getPosAway(m, RubberRule.FEAR_RANGE, 7, (Vec3) from);
+            // a brain walks by its own memory of where to
+            m.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
             if (to != null) m.getNavigation().moveTo(to.x, to.y, to.z, 1.3);
         }
     }

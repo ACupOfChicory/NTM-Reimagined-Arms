@@ -238,6 +238,9 @@ public final class GunFeelMod {
                 r.playToClient(acup.gunfeel.ammo.RubberPayload.TYPE, acup.gunfeel.ammo.RubberPayload.CODEC, (p, ctx) -> {
                     if (Feature.RUBBER_SLUG.on()) ctx.enqueueWork(() -> acup.gunfeel.ammo.client.RubberClient.confuse(p));
                 });
+                r.playToClient(acup.gunfeel.ammo.RubberDownPayload.TYPE, acup.gunfeel.ammo.RubberDownPayload.CODEC, (p, ctx) -> {
+                    if (Feature.PRONE.on()) ctx.enqueueWork(ProneClient::serverThrew);
+                });
                 r.playToClient(acup.gunfeel.gl54.PressLayoutsPayload.TYPE, acup.gunfeel.gl54.PressLayoutsPayload.CODEC,
                         (p, ctx) -> ctx.enqueueWork(() -> {
                             if (Feature.GL54.on()) acup.gunfeel.gl54.PressSync.receive(p);
@@ -273,6 +276,7 @@ public final class GunFeelMod {
                 r.playToClient(acup.gunfeel.fire.StickyFuelPayload.TYPE, acup.gunfeel.fire.StickyFuelPayload.CODEC);
                 r.playToClient(acup.gunfeel.fire.FireLumpsPayload.TYPE, acup.gunfeel.fire.FireLumpsPayload.CODEC);
                 r.playToClient(acup.gunfeel.ammo.RubberPayload.TYPE, acup.gunfeel.ammo.RubberPayload.CODEC);
+                r.playToClient(acup.gunfeel.ammo.RubberDownPayload.TYPE, acup.gunfeel.ammo.RubberDownPayload.CODEC);
                 acup.gunfeel.smoke.SmokeNet.payloads(r);
                 acup.gunfeel.gas.GasSetup.payloads(r, false);
                 r.playToClient(acup.gunfeel.ai.AiCellsPayload.TYPE, acup.gunfeel.ai.AiCellsPayload.CODEC);

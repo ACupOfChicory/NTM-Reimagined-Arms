@@ -4,6 +4,7 @@ BotFrames.java
 ExitWatch.java
 FrameStand.java
 QualityFrames.java
+RubberCheck.java
 Gl54CaseStand.java
 SectionRows.java
 SkinLayerCheck.java

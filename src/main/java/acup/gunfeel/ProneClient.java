@@ -31,6 +31,18 @@ public final class ProneClient {
         if (player != null && local != null && local.player() == player) local.serverStood();
     }
 
+    // the server has thrown the player down
+    public static void serverThrew() {
+        LocalPlayerCrawl crawl = local(Minecraft.getInstance().player);
+        if (crawl != null) crawl.serverThrew();
+    }
+
+    // thrown down: no key gets it up
+    public static boolean down() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        return player != null && local != null && local.player() == player && local.down();
+    }
+
     public static boolean localLying() {
         LocalPlayer player = Minecraft.getInstance().player;
         return player != null && local != null && local.player() == player && local.isCrawling();

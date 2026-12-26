@@ -47,9 +47,9 @@ import net.minecraft.world.phys.Vec3;
 //  - Duplex: the player's G3 fired by NTM's own standard fire makes two bullets a shot, the rear one about a quarter of a
 //    block behind the front one and within DuplexRule.CUT of its heading; one bullet does about 0.7 of an SP's damage
 //    on the same spot of a zombie;
-//  - rubber: a hit on a zombie takes at most its 6 (a zombie's own armour), the zombie drops its target and runs from
-//    the shooter, frightened no longer after FEAR_TICKS, and not again within its immunity; one at 6 HP is left at 4 and
-//    one at 4 untouched (slowed, so the walk below is short); a cow is pushed 1.5 to 5 blocks back; the player hit by a mannequin's slug is slowed, its
+//  - rubber: a hit on a zombie takes at most its 16 (a zombie's own armour), the zombie drops its target and runs from
+//    the shooter (how long: RubberCheck); one at 6 HP is left at 4 and one at 4 untouched (slowed, so the walk below is
+//    short); a cow is pushed 3.5 to 6.5 blocks back; the player hit by a mannequin's slug is slowed, its
 //    client confused, and holding the forward key it goes backwards then, forwards again after;
 //  - nuclear: three of the AMAT's shots at a stone wall 40 blocks off wear it out (wear = durability, not after two),
 //    the wall stands whole, a zombie by it is hurt, the grass, a poppy, leaves and uranium ore before it laid waste (a log
@@ -121,7 +121,6 @@ final class NewAmmoStand {
                 case 20 -> duplexDamage();
                 case 30 -> rubberZombie();
                 case 31 -> rubberFled();
-                case 32 -> rubberFearOver();
                 case 33 -> rubberFloor();
                 case 34 -> rubberCow();
                 case 35 -> rubberCowMoved();
@@ -408,7 +407,7 @@ final class NewAmmoStand {
         float loss = shootAt(RubberSlug.config(), zombie);
         boolean afraid = onServer(p -> RubberServer.afraid(zombie));
         log("резина: зомби потерял {}, напуган {}", f(loss), afraid);
-        check(loss > 0F && loss <= RubberRule.DAMAGE + 0.01F, "резина: урон зомби не больше 6 (" + f(loss) + ")");
+        check(loss > 0F && loss <= RubberRule.DAMAGE + 0.01F, "резина: урон зомби не больше 16 (" + f(loss) + ")");
         check(afraid, "резина: зомби напуган");
         zFrom = onServer(p -> zombie.position().distanceTo(p.position()));
         wait(40, 31);
@@ -420,20 +419,6 @@ final class NewAmmoStand {
         log("резина: зомби был в {}, стал в {}, без цели {}", f(zFrom), f(d), noTarget);
         check(d > zFrom + 2, "резина: зомби убегает от стрелка (" + f(zFrom) + " -> " + f(d) + ")");
         check(noTarget, "резина: у напуганного зомби нет цели");
-        wait(RubberRule.FEAR_TICKS - 40 + 2, 32);
-    }
-
-    private static void rubberFearOver() throws InterruptedException {
-        check(!onServer(p -> RubberServer.afraid(zombie)), "резина: страх прошёл через 4 с");
-        // within the immunity: hit again, not frightened
-        onServer(p -> {
-            zombie.teleportTo(EX, O.getY(), EZ + 8);
-            zombie.setDeltaMovement(Vec3.ZERO);
-            return null;
-        });
-        waitTicks(2);
-        shootAt(RubberSlug.config(), zombie);
-        check(!onServer(p -> RubberServer.afraid(zombie)), "резина: в иммунитете не пугается");
         wait(2, 33);
     }
 
@@ -491,7 +476,7 @@ final class NewAmmoStand {
     private static void rubberCowMoved() {
         double dz = onServer(p -> cow.getZ()) - cowAt.z;
         log("резина: корову отбросило на {} бл", f(dz));
-        check(dz > 1.5 && dz < 5, "резина: отброс 1,5–5 блоков вдоль выстрела (" + f(dz) + ")");
+        check(dz > 3.5 && dz < 6.5, "резина: отброс 3,5–6,5 блока вдоль выстрела (" + f(dz) + ")");
         onServer(p -> {
             cow.discard();
             return null;

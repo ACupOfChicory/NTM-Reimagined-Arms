@@ -98,6 +98,15 @@ public final class Prone {
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, ProneStandPayload.INSTANCE);
     }
 
+    /** Thrown down for the ticks, up by itself after them (a rubber slug's hit in the leg); false: lies already or cannot fall. */
+    public static boolean knockDown(ServerPlayer player, int ticks) {
+        LivingEntityCrawl c = crawlOf(player);
+        if (c == null) SERVER.put(player.getUUID(), c = new LivingEntityCrawl(player));
+        if (!c.knockDown(ticks)) return false;
+        net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, acup.gunfeel.ammo.RubberDownPayload.INSTANCE);
+        return true;
+    }
+
     public static boolean serverLying(Player player) {
         LivingEntityCrawl c = crawlOf(player);
         return c != null && c.isCrawling();
@@ -109,7 +118,7 @@ public final class Prone {
             if (e.getEntity() instanceof ServerPlayer sp) {
                 LivingEntityCrawl c = crawlOf(sp);
                 if (c != null && c.isCrawling()) {
-                    c.crawl(false);
+                    c.stand();
                     stand(sp);
                 }
             }

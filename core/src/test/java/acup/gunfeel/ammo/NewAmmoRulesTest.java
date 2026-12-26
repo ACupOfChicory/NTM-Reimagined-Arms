@@ -9,7 +9,7 @@ import java.util.Random;
 
 import org.junit.jupiter.api.Test;
 
-// The new rounds' numbers (owner 2026-11-17): the rubber slug's floor, push, swapped keys and an AI bot's swing; the
+// The new rounds' numbers: the rubber slug's floor, push, swapped keys and an AI bot's swing; the
 // Duplex rear bullet's angle; the nuclear .50's blast (the Fat Mine's times 0.8) and its wear on the AMAT rifles.
 class NewAmmoRulesTest {
     // ---------------------------------------------------------------- rubber
@@ -17,7 +17,7 @@ class NewAmmoRulesTest {
     @Test
     void rubberNeverTakesAnyoneBelowFour() {
         assertEquals(6F, RubberRule.floored(6F, 20F), 1e-6F);
-        // 20 HP bare: 14, 8, then 4, and nothing more after it
+        // 20 HP bare: 4 at once, and nothing more after it
         float hp = 20F;
         int hits = 0;
         while (hits < 20) {
@@ -27,13 +27,23 @@ class NewAmmoRulesTest {
             hits++;
         }
         assertEquals(4F, hp, 1e-6F);
-        assertEquals(3, hits);
+        assertEquals(1, hits);
         assertEquals(1F, RubberRule.floored(6F, 5F), 1e-6F);
         assertEquals(0F, RubberRule.floored(6F, 4F), 1e-6F);
         assertEquals(0F, RubberRule.floored(6F, 2F), 1e-6F);
         // a chicken (4 HP): untouched; a head shot of 10.5 still stops at 4
         assertEquals(0F, RubberRule.floored(10.5F, 4F), 1e-6F);
         assertEquals(16F, RubberRule.floored(100F, 20F), 1e-6F);
+    }
+
+    @Test
+    void rubberKnowsALegByItsHeight() {
+        // a player's model: the hips at 0.70 of 1.8, the hands hang to 0.70 too; crouched 1.5 high
+        assertTrue(RubberRule.leg(0.1, 1.8));
+        assertTrue(RubberRule.leg(0.7, 1.8));
+        assertFalse(RubberRule.leg(0.95, 1.8));
+        assertTrue(RubberRule.leg(0.5, 1.5));
+        assertFalse(RubberRule.leg(0.8, 1.5));
     }
 
     @Test

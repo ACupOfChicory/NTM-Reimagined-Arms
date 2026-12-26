@@ -1,5 +1,6 @@
 package acup.gunfeel.ammo.client;
 
+import acup.gunfeel.ProneClient;
 import acup.gunfeel.ammo.RubberPayload;
 import acup.gunfeel.ammo.RubberRule;
 //? if >=26 {
@@ -20,7 +21,7 @@ import net.neoforged.neoforge.common.NeoForge;
  * after the keys were read (MovementInputUpdateEvent: the player's own bindings are taken already, and a controller's
  * stick swaps too): forward and back, left and right, jump and sneak. Sprint, attack and use stay as they are. A boat or
  * a horse reads the same input, so it steers the other way too; riding, jump and sneak are not swapped (sneak would
- * dismount). Late among the mods: the input as they left it.
+ * dismount). Late among the mods: the input as they left it. Thrown down by a hit (RubberDownPayload), no jump either.
  */
 public final class RubberClient {
     private RubberClient() {
@@ -49,7 +50,20 @@ public final class RubberClient {
     }
 
     private static void input(MovementInputUpdateEvent e) {
-        if (left <= 0) return;
+        if (left > 0) swap(e);
+        if (ProneClient.down()) keepDown(e);
+    }
+
+    private static void keepDown(MovementInputUpdateEvent e) {
+        //? if <26 {
+        /*e.getInput().jumping = false;
+        *///?} else {
+        Input k = e.getInput().keyPresses;
+        if (k.jump()) e.getInput().keyPresses = new Input(k.forward(), k.backward(), k.left(), k.right(), false, k.shift(), k.sprint());
+        //?}
+    }
+
+    private static void swap(MovementInputUpdateEvent e) {
         //? if <26 {
         /*// 1.21.1: the input's keys and impulses are its public fields (worked out from the keys before this event)
         var in = e.getInput();

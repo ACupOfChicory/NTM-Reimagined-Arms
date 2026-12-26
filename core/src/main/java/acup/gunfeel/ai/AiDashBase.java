@@ -56,6 +56,11 @@ public class AiDashBase {
         return kind(tick) != PoseAction.NONE;
     }
 
+    /** broken off: it was thrown down */
+    void stop() {
+        kind = PoseAction.NONE;
+    }
+
     /** a shot flew close past it this tick (AiProne.watchShots) */
     void nearMiss(long tick) {
         nearMiss = tick;
