@@ -498,6 +498,8 @@
 - Smoke and gas clouds beyond `smokeDistance` or past `smokeMaxClouds` are drawn in a
   simpler way instead of not at all, and with an Iris shader pack a cloud seen at a slant
   no longer hides less than it should.
+- Fixed: Minecraft 26.2: with an Iris shader pack smoke and gas clouds were not drawn at all, and
+  one could see right through a smoke grenade.
 - The lower steps of `quality` draw voxel fire far away with fewer, bigger cubes and fewer
   sparks. The fire covers as much of the screen as before, and `high` looks as it did.
 

@@ -24,6 +24,9 @@ public final class SmokeClientSetup {
 
     public static void init(IEventBus modBus) {
         SmokeRender.register(modBus);
+        //? if >=26 {
+        SmokePackSlices.register(modBus);
+        //?}
         modBus.addListener(RegisterGuiLayersEvent.class,
                 //? if >=26 {
                 e -> e.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, Identifier.fromNamespaceAndPath("ntmgunfeel", "smoke"), SmokeFog::layer));

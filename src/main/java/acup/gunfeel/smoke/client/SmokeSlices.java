@@ -24,7 +24,8 @@ import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
  * clouds past the raymarch's reach or number, which are all farther than those it draws, so they lie under it. A cloud is
  * a stack of translucent quads half a block apart across the axis nearest to the view, one quad a cell, its corners as
  * opaque as the smoke there. They go through the game's own translucent quads (depth tested, sorted far to near), so
- * walls and mobs cut them and a shader pack takes them as it takes any translucent geometry. Rebuilt when the cloud
+ * walls and mobs cut them; with a shader pack on 26.2 through a layer of their own the pack knows ({@code
+ * SmokePackSlices}). Rebuilt when the cloud
  * steps, the axis changes or the eye has moved: a cloud hides what is behind it as the raymarch's does from where it is
  * looked at. The quads themselves are core's ({@link SmokeSliceMesh}); here the cloud's light, the
  * camera and the game's buffer.
@@ -108,7 +109,21 @@ public final class SmokeSlices {
         if (!draw.isEmpty()) {
             // 1.21.1: the game's buffer drawn at once: the stage's pose is the identity, the positions from the camera
             //? if >=26 {
-            e.getSubmitNodeCollector().submitCustomGeometry(e.getPoseStack(), RenderTypes.debugQuads(), (p, vc) -> {
+            if (SmokePackSlices.wanted()) {
+                SmokePackSlices.frame();
+                float[] rows = new float[draw.size()];
+                for (int k = 0; k < rows.length; k++) rows[k] = SmokePackSlices.row(draw.get(k).colours[0]);
+                e.getSubmitNodeCollector().submitCustomGeometry(e.getPoseStack(), SmokePackSlices.type(), (p, vc) -> {
+                    for (int k = 0; k < rows.length; k++) {
+                        Built b = draw.get(k);
+                        float ox = (float) (b.cloud.baseX() - cam.x), oy = (float) (b.cloud.baseY() - cam.y), oz = (float) (b.cloud.baseZ() - cam.z);
+                        float[] q = b.corners;
+                        int[] col = b.colours;
+                        for (int i = 0, n = b.count * 4; i < n; i++)
+                            vc.addVertex(p, ox + q[i * 3], oy + q[i * 3 + 1], oz + q[i * 3 + 2]).setUv(SmokeRamp.u(col[i] >>> 24), rows[k]);
+                    }
+                });
+            } else e.getSubmitNodeCollector().submitCustomGeometry(e.getPoseStack(), RenderTypes.debugQuads(), (p, vc) -> {
                 for (Built b : draw) {
                     float ox = (float) (b.cloud.baseX() - cam.x), oy = (float) (b.cloud.baseY() - cam.y), oz = (float) (b.cloud.baseZ() - cam.z);
                     float[] q = b.corners;
