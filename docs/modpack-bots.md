@@ -569,7 +569,7 @@ function, a quest's reward, `server.runCommand` in KubeJS. Each answers with a n
 
 | Command | Answers with |
 |---|---|
-| `/armsai raid start <raid> [<players>] [at <pos>]` | how many mobs came, 0 if none. **Asks nothing**: not `enabled`, not the conditions, not the cooldown |
+| `/armsai raid start <raid> [<players>] [at <pos>]` | how many mobs came, 0 if none. **Asks nothing**: not `enabled`, not the conditions, not the cooldown. At a place out of every player's simulation distance it does not come |
 | `/armsai raid try <raid> [<players>]` | the same, but the raid comes only if its conditions, chance, cooldown and limits let it |
 | `/armsai raid check <raid> [<player>]` | 1 if it may come now; shows every rule and what is so |
 | `/armsai raid stop [<raid>]` | how many raids were ended |

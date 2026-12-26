@@ -242,7 +242,7 @@ public final class AiRaids {
 
     /**
      * The raid comes to the player now, whatever its conditions say: its groups at one place out of everyone's sight (at:
-     * there), no more mobs than there is room for.
+     * there), where the chunks tick, no more mobs than there is room for.
      */
     static Brought bring(ServerPlayer p, BotRaid r, @Nullable Vec3 at) {
         ServerLevel level = AiFacts.level(p);
@@ -252,7 +252,9 @@ public final class AiRaids {
         if (r.limit().bots() > 0) room = Math.min(room, r.limit().bots());
         if (room == 0) return new Brought(0, "there is no room for more mobs of groups (" + WORLD_KEY + ", " + PLAYER_KEY + ")", true);
         if (!RaidEvents.mayCome(r, p, level)) return new Brought(0, "another mod forbade it", false);
-        Vec3 place = at != null ? at : AiRaidPlace.find(level, p, r.spawn(), level.getRandom());
+        double round = SpawnPlace.farthest(Math.min(room, RaidRules.biggest(BotPack.current(), r)));
+        if (at != null && !AiRaidPlace.ticks(level, at.x, at.z, round)) return new Brought(0, "the chunks there do not tick, its mobs would stand still: no player is near enough", false);
+        Vec3 place = at != null ? at : AiRaidPlace.find(level, p, r.spawn(), round, level.getRandom());
         if (place == null) return new Brought(0, "no place to come in at was found " + Math.round(r.spawn().min()) + " to " + Math.round(r.spawn().max())
                 + " blocks off" + (r.spawn().hidden() ? ", out of sight" : ""), true);
         int number = book.number();
