@@ -33,6 +33,12 @@ public abstract class MixinFlamerBurn {
     }
     *///?}
 
+    // who has lit a player since the last tick (HurtDoor)
+    @Inject(method = "handleTemperature", at = @At("HEAD"))
+    private static void gunfeel$lit(LivingEntity e, LivingHazards props, CallbackInfo ci) {
+        acup.gunfeel.HurtDoor.beforeBurns(e, props);
+    }
+
     @Inject(method = "handleTemperature", at = @At("RETURN"))
     private static void gunfeel$burn(LivingEntity e, LivingHazards props, CallbackInfo ci) {
         FlamerHits.burn(e, props);

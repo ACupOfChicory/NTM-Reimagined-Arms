@@ -25,6 +25,10 @@ import net.minecraft.world.item.enchantment.Enchantments;
 
 /** What the one door's rule (HurtDoorRule) asks of the game and of NTM: the armour worn, its charge and inserts, the blow. */
 final class HurtDoorReads implements HurtDoorRule.Reads {
+    HurtDoorReads() {
+        HurtDoorBase.charged(round -> round == com.hbm.items.weapon.sedna.factory.XFactoryAccelerator.tau_uranium_charge);
+    }
+
     private static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
     @Override
