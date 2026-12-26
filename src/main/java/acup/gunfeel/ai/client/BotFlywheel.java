@@ -10,6 +10,7 @@ import acup.gunfeel.ai.AiPose;
 import dev.engine_room.flywheel.api.visualization.VisualizationManager;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
 //?}
@@ -57,7 +58,8 @@ public final class BotFlywheel {
         for (Entity e : TAKEN) {
             if (!e.isRemoved() && e instanceof LivingEntity living && AiPose.bot(living)) continue;
             TAKEN.remove(e);
-            BotAnimator.forget(e);
+            // NTM's own two are drawn with the poses still: they go on from how they stand
+            if (!(e instanceof Mob mob && BotAnimation.animated(mob))) BotAnimator.forget(e);
             if (!e.isRemoved()) Visuals.add(e);
         }
     }
