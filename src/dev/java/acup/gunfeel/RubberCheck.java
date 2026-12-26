@@ -229,38 +229,38 @@ final class RubberCheck {
     }
 
     private static void push(double away, double least, double most) {
-        Mob[] cow = new Mob[1];
+        Mob[] villager = new Mob[1];
         Vec3[] at = new Vec3[2];
-        then(() -> cow[0] = mob("minecraft:cow", 0.5, 40.5, 1000), 20, t -> { });
+        then(() -> villager[0] = mob("minecraft:villager", 0.5, 40.5, 1000), 20, t -> { });
         int[] hit = {-1};
         then(() -> {
-            at[0] = cow[0].position();
-            shoot(cow[0], away, 0.8);
+            at[0] = villager[0].position();
+            shoot(villager[0], away, 0.8);
         }, 45, t -> {
-            Mob c = cow[0];
+            Mob c = villager[0];
             if (hit[0] < 0 && c.getHealth() < c.getMaxHealth()) {
                 hit[0] = t;
-                check(Math.abs(c.getMaxHealth() - c.getHealth() - RubberRule.DAMAGE) < 0.01, "a cow loses " + f(c.getMaxHealth() - c.getHealth()));
-                check(RubberServer.dazed(c), "a cow is dazed");
+                check(Math.abs(c.getMaxHealth() - c.getHealth() - RubberRule.DAMAGE) < 0.01, "a villager loses " + f(c.getMaxHealth() - c.getHealth()));
+                check(RubberServer.dazed(c), "a villager is dazed");
             }
             if (hit[0] < 0) return;
             if (t == hit[0] + 18) at[1] = c.position();
             if (t == hit[0] + RubberRule.DAZE_TICKS - 2) {
                 double d = at[0].z - c.getZ();
-                check(d >= least && d <= most, "from " + f(away) + " blocks a cow is pushed " + f(d) + ", " + f(least) + " to " + f(most));
+                check(d >= least && d <= most, "from " + f(away) + " blocks a villager is pushed " + f(d) + ", " + f(least) + " to " + f(most));
                 check(c.position().distanceTo(at[1]) < 0.05, "and stands where it came to, no step in the daze");
             }
             if (t == hit[0] + RubberRule.DAZE_TICKS + 1) check(!RubberServer.dazed(c), "its daze is over in a second and a half");
         });
         then(() -> {
-            check(hit[0] >= 0, "the slug from " + f(away) + " met the cow");
-            cow[0].discard();
+            check(hit[0] >= 0, "the slug from " + f(away) + " met the villager");
+            villager[0].discard();
         }, 2, t -> { });
     }
 
     private static void floor() {
         Mob[] it = new Mob[1];
-        then(() -> it[0] = mob("minecraft:cow", 0.5, 40.5, 18), 20, t -> { });
+        then(() -> it[0] = mob("minecraft:villager", 0.5, 40.5, 18), 20, t -> { });
         for (int i = 0; i < 2; i++) {
             String when = i == 0 ? "the first" : "the second";
             then(() -> shoot(it[0], 5, 0.8), 45, t -> {
