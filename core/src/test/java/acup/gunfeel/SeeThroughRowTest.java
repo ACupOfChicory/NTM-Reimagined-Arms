@@ -66,4 +66,37 @@ class SeeThroughRowTest {
         put(w, new Pos(9, 0, 0), new State(), 9);
         assertEquals(new Pos(9, 0, 0), now(w).pos);
     }
+
+    // one shape for all the blocks of a machine names the block its hit's point lies in, not the one the walk stands at
+    // (NTM's cargo elevator, two blocks and more high): a block both of whose names were passed is met for ever
+    private static Hit wide(State third) {
+        Scene w = new Scene();
+        Pos[] blocks = {new Pos(3, 0, 0), new Pos(4, 0, 0), new Pos(5, 0, 0)};
+        w.states.put(blocks[0], open());
+        w.states.put(blocks[1], open());
+        w.states.put(blocks[2], third);
+        w.states.put(new Pos(9, 0, 0), new State());
+        // the point on the first two's common side: named the second, put down to the first (HitOwner)
+        Hit whole = new Hit(new Point(4, .5, .5), Face.EAST, blocks[1], false);
+        BulletClip<?, ?, ?, ?, ?, ?>[] clip = new BulletClip<?, ?, ?, ?, ?, ?>[1];
+        var made = new BulletClip<>(new ClipAccess(w) {
+            @Override public Hit walk(Scene l, Point from, Point to, java.util.Set<Pos> skip) {
+                for (Pos at : blocks) if (shape(at, l, skip) >= 0) return whole;
+                Pos wall = new Pos(9, 0, 0);
+                return shape(wall, l, skip) >= 0 ? new Hit(new Point(9, .5, .5), Face.WEST, wall, false) : miss(to, -1, 0, 0);
+            }
+
+            @SuppressWarnings("unchecked")
+            private int shape(Pos at, Scene l, java.util.Set<Pos> skip) {
+                return ((BulletClip<Scene, State, Pos, Point, Hit, ?>) clip[0]).blockShape(l.state(at), l, at, skip);
+            }
+        });
+        clip[0] = made;
+        return assertTimeoutPreemptively(Duration.ofSeconds(5), () -> made.clip0(w, FROM, TO));
+    }
+
+    @Test void aBlockWhoseShapeNamesPassedOnesIsNotMetForEver() {
+        assertEquals(new Pos(9, 0, 0), wide(open()).pos, "open all the way: the wall behind");
+        assertEquals(new Pos(5, 0, 0), wide(new State()).pos, "its last block is there to meet");
+    }
 }

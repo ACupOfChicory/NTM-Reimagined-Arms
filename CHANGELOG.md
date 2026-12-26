@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: a shot at a cargo elevator two sections high or more could hang the server or the
+  game for good.
 - Chlorine in the lungs no longer ends a fast swim: whoever swims fast goes on. On land
   it stops a run, and it keeps a new sprint from starting, as before.
 - Fixed: where the shapes of blocks were renewed at the very moment a bullet met a block, that block

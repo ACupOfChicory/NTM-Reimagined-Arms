@@ -76,6 +76,7 @@ final class BulletClip<L,S,P,V,H,Q> {
     // a model inside its hitbox: only the model's cells stop a bullet (march), whatever the collision box
     // (scaffolding has none unless you stand on it). A shell (door, trapdoor) keeps its hitbox: see clip().
     int blockShape(S state, L level, P pos, Set<P> skip) {
+        if (skip instanceof Passed<P> passed) passed.at = pos;
         if (a.passable(state) || skip.contains(pos) || a.through(state)) return -1;
         long[] vox = a.shape(state);
         if (vox != null && !ShapeCells.shell(vox)) return 1;
@@ -127,13 +128,23 @@ final class BulletClip<L,S,P,V,H,Q> {
         return elsewhere(a.vx(at), a.vy(at), a.vz(at), a.x(pos), a.y(pos), a.z(pos));
     }
 
+    /** The blocks a bullet left behind on its way, and the one its walk looked at last (the walk's own cursor). */
+    private static final class Passed<P> extends HashSet<P> {
+        private static final long serialVersionUID = 1;
+        transient P at;
+    }
+
     H still(L level, V from, V to) {
-        Set<P> skip = new HashSet<>();
+        Passed<P> skip = new Passed<>();
         // to the end of the way, however many see-through blocks stand on it: each round leaves one more behind
         for (int i = 0;; i++) {
             H met = a.walk(level, from, to, skip);
             if (a.miss(met)) return met;
             H hit = owner(met);
+            // a shape wider than its block (NTM's cargo elevator is one box for all its blocks) names others than the one
+            // the walk stands at: when those were passed already, it is this one's turn, or the walk comes here for ever
+            if (skip.at != null && skip.contains(a.pos(hit)) && skip.contains(a.pos(met)))
+                hit = a.hit(a.location(met), a.face(met), a.immutable(skip.at));
             S state = a.state(level, a.pos(hit));
             a.step(level, i, hit, state);
             long[] vox = a.shape(state);
