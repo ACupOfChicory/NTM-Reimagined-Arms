@@ -276,7 +276,7 @@ final class RubberStand {
 
     /** a round from {@code by}'s eyes at {@code height} of the target over its feet */
     private static void shoot(LivingEntity by, BulletConfig round, LivingEntity at, double height) {
-        Vec3 eye = by.getEyePosition(), d = at.position().add(0, height, 0).subtract(eye).normalize();
+        Vec3 eye = by.getEyePosition(), d = at.position().add(at instanceof ServerPlayer && height < 0.5 ? 0.12 : 0, height, 0).subtract(eye).normalize();
         by.level().addFreshEntity(new BulletBaseMK4Entity(by.level(), by, round, 10F, 0F, eye.x, eye.y, eye.z, d.x, d.y, d.z));
     }
 

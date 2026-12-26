@@ -173,7 +173,8 @@ final class RubberCheck {
 
     /** the shooter {@code away} south of it, a slug from its eyes at {@code height} of the target over its feet */
     private static void shoot(LivingEntity at, double away, double height) {
-        Vec3 from = ground(at.getX(), at.getZ() + away);
+        // at a leg, not between the two
+        Vec3 from = ground(at.getX() + (height < 0.5 ? 0.12 : 0), at.getZ() + away);
         TurretBlastCheck.move(shooter, from, 180, 0);
         Vec3 eye = shooter.getEyePosition();
         double down = eye.y - (at.getY() + height);
@@ -285,11 +286,10 @@ final class RubberCheck {
         }, 60, t -> {
             if (t == 60) check(prey[0].getHealth() < 1000, "a vindicator strikes a player it stands by");
         });
-        then(() -> {
-            shoot(it[0], 5, 1.0);
-            // as the one it is after shot it, or it goes for the shooter
-            shot.setThrower(prey[0]);
-        }, 90, t -> {
+        then(() -> shoot(it[0], 5, 1.0), 90, t -> {
+            // it would go for the shooter now
+            it[0].setLastHurtByMob(null);
+            it[0].setTarget(prey[0]);
             if (hit[0] < 0 && RubberServer.dazed(it[0])) {
                 hit[0] = t;
                 had[0] = prey[0].getHealth();
