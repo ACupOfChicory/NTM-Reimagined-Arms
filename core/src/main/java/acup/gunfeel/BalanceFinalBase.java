@@ -325,6 +325,8 @@ public class BalanceFinalBase {
 
     static BalanceFinalRule.Armor armorOfWorn(Body b, State s, BooleanSupplier balanceOn,
             BiFunction<Body, Integer, String> worn) {
+        // the one door: a mob in a set is NTM's, its set's own numbers with it
+        if (HurtDoorBase.on() && !b.player()) return null;
         BalanceFinalRule.Armor[] slots = new BalanceFinalRule.Armor[4];
         String first = null;
         boolean same = true, any = false;
