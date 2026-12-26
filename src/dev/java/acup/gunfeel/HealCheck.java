@@ -86,6 +86,7 @@ public final class HealCheck {
                         health = target.getHealth();
                         return;
                     }
+                    check("the target stayed on its stone", target.getY() >= O.getY(), target.position());
                     StandSprint.stop(level.getServer());
                     HurtTableCheck.keys(Map.of());
                     BulletCheck.finish(file, LINES, fails == 0 ? 0 : 1);
@@ -114,6 +115,10 @@ public final class HealCheck {
     private static void check(String what, boolean ok, Object got) {
         if (!ok) fails++;
         LINES.add((ok ? "PASS\t" : "FAIL\t") + mode + what + "\t" + got);
+        if (target != null && target.getY() < O.getY() - 1) {
+            fails++;
+            LINES.add("FAIL\t" + mode + what + ": the target is off its stone\t" + target.position());
+        }
         if (ok) return;
         LINES.add("    now " + level.getGameTime() + ", health " + target.getHealth() + " at " + target.position() + ", effects " + target.getActiveEffects());
         LINES.add("    last hurt by " + target.getLastDamageSource() + ", around " + level.getEntities(target, target.getBoundingBox().inflate(16)));
@@ -145,6 +150,7 @@ public final class HealCheck {
 
     private static void setup() {
         level.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+        level.getGameRules().set(net.minecraft.world.level.gamerules.GameRules.SPAWN_MOBS, false, level.getServer());
         for (int x = -4; x <= 4; x++) for (int z = -4; z <= 8; z++) level.setBlockAndUpdate(O.offset(x, -1, z), Blocks.STONE.defaultBlockState());
         target = player("healTarget");
         level.addNewPlayer(target);
@@ -205,6 +211,8 @@ public final class HealCheck {
     private static void hurt(DamageSource source, float damage) {
         target.invulnerableTime = 0;
         target.hurtServer(level, source, damage);
+        // the blows of one check would push it off the stone, down to the slimes of the flat world
+        target.setDeltaMovement(Vec3.ZERO);
     }
 
     private static DamageSource blow() {
