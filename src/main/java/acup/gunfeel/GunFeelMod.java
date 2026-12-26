@@ -136,6 +136,7 @@ public final class GunFeelMod {
         HeadDamage.register();
         acup.gunfeel.hitmarker.HitMarkers.register();
         DamageCap.register();
+        HurtDoor.register();
         BalanceLog.register();
         BalanceKit.register();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class,

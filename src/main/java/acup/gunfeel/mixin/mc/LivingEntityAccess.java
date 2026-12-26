@@ -26,4 +26,8 @@ public interface LivingEntityAccess {
 
     @Accessor("lastHurt")
     void gunfeel$lastHurt(float damage);
+
+    // the hurts under way on it, the innermost on top (HurtDoor)
+    @Accessor("damageContainers")
+    java.util.Stack<net.neoforged.neoforge.common.damagesource.DamageContainer> gunfeel$hurts();
 }

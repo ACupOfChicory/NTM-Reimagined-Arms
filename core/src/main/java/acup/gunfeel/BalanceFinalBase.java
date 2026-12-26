@@ -597,6 +597,14 @@ public class BalanceFinalBase {
         return target != null && (SHELL_NOW.get() || ofTurret(source) || ofTurret(ExplosiveDamageBase.bulletNow())) && !target.player();
     }
 
+    /**
+     * The hurt under way of {@code source} is a turret's, of a round of the table or not, on anyone: its bullet, its beam,
+     * its shell or rocket going off, its fire.
+     */
+    static boolean turretStrikes(Object source) {
+        return SHELL_NOW.get() || turretHit(source) != null || ofTurret(source) || ofTurret(ExplosiveDamageBase.bulletNow());
+    }
+
     /** the points the game reads off a wearer whose own are {@code left} and whose set's {@code back} are given back: whole, 30 at most */
     static int armorWhole(double left, double back) {
         return (int) Math.floor(Math.max(0, Math.min(30, left + back)));

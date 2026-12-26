@@ -402,6 +402,10 @@ public final class BalanceKeys {
         // For the three sets: seconds after the last hit that took from the pool before it starts to come back. 5: as X875.
         a.put("balance.immune.refillPause", "5");
 
+        // Every hurt of a player by one rule, once, and one cap of their losses from everyone together (HurtDoorBase): in
+        // place of the armour, the pools and the cap a shooter below and above. Off until the rule has its table.
+        a.put("balance.door", "false");
+
         // One pool a player for DNS, FAU and euphemium: putting another kit on keeps where the pool is (its share of the full pool, the
         // window, the recovery), instead of a fresh pool of the other kit's (DNS emptied, then FAU on, was a full pool of 45
         // at once). false: a pool a kit, as X884.
@@ -439,6 +443,7 @@ public final class BalanceKeys {
         n.put("abilities.mobilityCap", "false");
         n.put("abilities.strengthCap", "0");
         n.put("abilities.bismuth", "false");
+        n.put("balance.door", "false");
         n.put("abilities.esp.players", "all");
         NTM = Collections.unmodifiableMap(n);
     }

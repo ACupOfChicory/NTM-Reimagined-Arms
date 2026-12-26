@@ -1,0 +1,163 @@
+package acup.gunfeel;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import java.lang.reflect.Proxy;
+import java.util.UUID;
+
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+import acup.gunfeel.HurtDoorBase.Strike;
+import acup.gunfeel.HurtDoorBase.Way;
+import acup.gunfeel.host.Body;
+
+/** The one door: which hurts go through it, which the cap holds, and that a hurt outside it is not touched. */
+class HurtDoorTest {
+    private static Body body() {
+        return (Body) Proxy.newProxyInstance(Body.class.getClassLoader(), new Class<?>[] {Body.class}, (p, m, a) -> switch (m.getName()) {
+            case "equals" -> p == a[0];
+            case "hashCode" -> System.identityHashCode(p);
+            case "toString" -> "body";
+            default -> throw new AssertionError(m.getName());
+        });
+    }
+
+    private record Hurt(@Nullable String type, boolean gas, boolean turret, boolean blast, @Nullable Body direct, @Nullable Body striker)
+            implements HurtDoorBase.Asked {
+    }
+
+    private final Body player = body(), other = body(), rocket = body();
+
+    private static Hurt nobody(String type) {
+        return new Hurt(type, false, false, false, null, null);
+    }
+
+    private Way way(Hurt hurt) {
+        return HurtDoorBase.way(hurt, player, null);
+    }
+
+    @AfterEach
+    void forget() {
+        HurtDoorBase.forgetLedgers();
+    }
+
+    @Test
+    void whatNoArmourIsForGoesPast() {
+        for (String type : HurtDoorBase.PAST) assertEquals(Way.PAST, way(nobody(type)), type);
+        // whoever is behind it
+        assertEquals(Way.PAST, way(new Hurt("minecraft:generic_kill", false, false, false, other, other)));
+        assertEquals(Way.PAST, way(new Hurt("minecraft:magic", true, false, false, null, other)), "our gas");
+    }
+
+    @Test
+    void theWorldIsNotCapped() {
+        for (String type : new String[] {"minecraft:fall", "minecraft:lava", "minecraft:falling_anvil", "hbm:acid", "hbm:meteorite", "hbm:blackhole",
+                "hbm:boxcar", "hbm:blender", "hbm:nuclear_blast"})
+            assertEquals(Way.FREE, way(nobody(type)), type);
+        assertEquals(Way.FREE, way(new Hurt("minecraft:explosion", false, false, true, null, null)), "a barrel's blast");
+    }
+
+    @Test
+    void whoStrikesIsCapped() {
+        assertEquals(Way.CAPPED, way(new Hurt("minecraft:player_attack", false, false, false, other, other)));
+        assertEquals(Way.CAPPED, way(new Hurt("minecraft:arrow", false, false, false, rocket, other)));
+        assertEquals(Way.CAPPED, way(new Hurt("hbm:physical", false, false, false, rocket, other)));
+        assertEquals(Way.CAPPED, way(new Hurt("hbm:physical", false, true, false, null, null)), "a turret names nobody");
+        assertEquals(Way.CAPPED, way(new Hurt("minecraft:explosion", false, false, true, other, other)), "a creeper");
+    }
+
+    @Test
+    void onesOwnFollyIsFreeAndOnesOwnRocketIsNot() {
+        for (String type : HurtDoorBase.SELF) assertEquals(Way.FREE, way(new Hurt(type, false, false, false, player, player)), type);
+        assertEquals(Way.FREE, way(new Hurt("hbm:physical", false, false, false, player, player)), "the Uzi at one's own head");
+        assertEquals(Way.CAPPED, way(new Hurt("hbm:physical", false, false, false, rocket, player)));
+        assertEquals(Way.CAPPED, way(new Hurt("hbm:explosive", false, false, true, player, player)));
+        assertEquals(Way.CAPPED, way(new Hurt("hbm:explosive", false, false, true, null, player)));
+    }
+
+    @Test
+    void thePlaceTellsWhatTheSourceDoesNot() {
+        Hurt mine = new Hurt("minecraft:explosion", false, false, true, null, null), beast = nobody("hbm:radiation");
+        assertEquals(Way.CAPPED, HurtDoorBase.way(mine, player, new Strike("mine_ap", true)));
+        assertEquals(Way.CAPPED, HurtDoorBase.way(beast, player, new Strike("rad_beast", true)));
+        assertEquals(Way.FREE, HurtDoorBase.way(mine, player, new Strike("nuke_boy", false)));
+    }
+
+    @Test
+    void aStrikeLastsAsLongAsItsCode() {
+        Strike mine = new Strike("mine_ap", true), charge = new Strike("charge_c4", true);
+        HurtDoorBase.during(mine, () -> {
+            HurtDoorBase.during(charge, () -> assertEquals(charge, HurtDoorBase.strikeNow()));
+            assertEquals(mine, HurtDoorBase.strikeNow());
+            HurtDoorBase.during(null, () -> assertNull(HurtDoorBase.strikeNow()));
+            assertEquals(mine, HurtDoorBase.strikeNow());
+        });
+        assertNull(HurtDoorBase.strikeNow());
+        assertThrows(IllegalStateException.class, () -> HurtDoorBase.during(mine, () -> {
+            throw new IllegalStateException();
+        }));
+        assertNull(HurtDoorBase.strikeNow());
+    }
+
+    @Test
+    void pastTheDoorTheRuleIsNotAsked() {
+        HurtDoorBase.Rule never = (t, h, arrived, part, strike) -> {
+            throw new AssertionError("asked");
+        };
+        assertNull(HurtDoorBase.enter(Way.PAST, never, player, this, 5F, 1F, null));
+    }
+
+    @Test
+    void withoutATableWhatComesIsTakenByThePart() {
+        assertEquals(9F, HurtDoorBase.enter(Way.CAPPED, HurtDoorBase.ARRIVED, player, this, 6F, 1.5F, null).health());
+        HurtDoorBase.Rule bad = (t, h, arrived, part, strike) -> arrived;
+        assertEquals(0F, HurtDoorBase.enter(Way.FREE, bad, player, this, Float.NaN, 1F, null).health());
+        assertEquals(0F, HurtDoorBase.enter(Way.FREE, bad, player, this, -3F, 1F, null).health());
+    }
+
+    private static HurtCapRule.Cut leave(Way way, UUID target, long now, float shield, float damage) {
+        var in = HurtDoorBase.enter(way, HurtDoorBase.ARRIVED, body(), "hurt", shield + damage, 1F, null);
+        assertNotNull(in);
+        in.mark().shielded(shield + damage, damage);
+        return HurtDoorBase.leave(in.mark(), target, null, now, damage);
+    }
+
+    @Test
+    void fourAtOnceTakeSeventeen() {
+        UUID target = new UUID(0, 1);
+        float all = 0;
+        for (int i = 0; i < 4; i++) all += leave(Way.CAPPED, target, 100, 0F, 15F).damage();
+        assertEquals(17F, all);
+        assertEquals(17F, HurtDoorBase.lately(target, 100, 20));
+        // another player has a room of their own
+        assertEquals(15F, leave(Way.CAPPED, new UUID(0, 2), 100, 0F, 15F).damage());
+        assertEquals(15F, leave(Way.CAPPED, target, 120, 0F, 15F).damage());
+    }
+
+    @Test
+    void theShieldIsInTheCapAndGetsItsRestBack() {
+        UUID target = new UUID(0, 3);
+        var cut = leave(Way.CAPPED, target, 100, 20F, 30F);
+        assertEquals(0F, cut.damage());
+        assertEquals(3F, cut.shield());
+    }
+
+    @Test
+    void aFallKills() {
+        UUID target = new UUID(0, 4);
+        var cut = leave(Way.FREE, target, 100, 5F, 60F);
+        assertEquals(60F, cut.damage());
+        assertEquals(0F, cut.shield());
+    }
+
+    @Test
+    void theSwitch() {
+        assertEquals("false", BalanceKeys.value(HurtDoorBase.KEY, true));
+        assertNotNull(BalanceKeys.ARMS.get(HurtDoorBase.KEY));
+    }
+}

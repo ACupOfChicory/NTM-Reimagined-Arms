@@ -1,0 +1,154 @@
+package acup.gunfeel;
+
+import java.util.Collections;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+import org.jspecify.annotations.Nullable;
+
+import acup.gunfeel.host.Body;
+import acup.gunfeel.host.Hurts;
+import acup.gunfeel.host.NtmBullets;
+
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+/**
+ * The one door (HurtDoorBase) in the game. A player's hurt is counted in LivingIncomingDamageEvent, last: whatever else
+ * changes or calls off damage by the event has had its say. From there the damage is the health it takes, so the half
+ * second of invulnerability compares health with health.
+ *
+ * <p>The mark is kept by the hurt's DamageContainer, a new one for every hurt: thorns or a second blast inside the first
+ * have their own. What lessens a hurt after the event asks for the mark: NTM's accepted damage and its early refusal
+ * (MixinHurtDoor), a helmet under an anvil (MixinHurtDoorHelmet), the part's multiplier (HeadDamage) and the older cap
+ * (DamageCap); the game's armour, enchantments and effects are the container's own reductions.
+ */
+public final class HurtDoor extends HurtDoorBase {
+    private HurtDoor() {
+    }
+
+    // DamageContainer compares by identity; a hurt called off after the event leaves its mark to the collector
+    private static final Map<DamageContainer, Mark> MARKS = Collections.synchronizedMap(new WeakHashMap<>());
+
+    // a version that has not all of the door's hooks does not open it: a hurt would be lessened twice
+    private static boolean open;
+
+    static volatile Rule rule = ARRIVED;
+
+    public static void register() {
+        open = true;
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, LivingIncomingDamageEvent.class, HurtDoor::incoming);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, LivingDamageEvent.Pre.class, HurtDoor::damage);
+        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> {
+            if (e.getServer().getTickCount() % 200 == 0) sweepLedgers(e.getServer().overworld().getGameTime());
+        });
+        // another world in the same game starts its ticks anew
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppingEvent.class, e -> forgetLedgers());
+    }
+
+    static boolean on() {
+        return open && BalanceOn.ON.getAsBoolean() && ReaimTimes.flag(KEY, false);
+    }
+
+    /** the hurt goes through the door: asked before it is marked (NTM's early refusal) */
+    public static boolean takes(LivingEntity target, DamageSource source) {
+        return target instanceof Player && !target.level().isClientSide() && on() && wayOf(target, source) != Way.PAST;
+    }
+
+    /** NTM's euphemium lets nothing in, with the door too */
+    public static boolean refuses(LivingEntity target) {
+        return EuphImmunity.Reads.fullSet(target, acup.gunfeel.host.ArmorSuits.EUPHEMIUM);
+    }
+
+    private static Way wayOf(LivingEntity target, DamageSource source) {
+        return way(new Source(source), EntityBody.of(target), strikeNow());
+    }
+
+    /** the hurt's mark, or null: not the door's */
+    static @Nullable Mark mark(DamageContainer hurt) {
+        return MARKS.isEmpty() ? null : MARKS.get(hurt);
+    }
+
+    /** {@code target}'s hurt under way went through the door */
+    public static boolean marked(LivingEntity target) {
+        return markNow(target) != null;
+    }
+
+    private static @Nullable Mark markNow(LivingEntity target) {
+        if (MARKS.isEmpty()) return null;
+        var hurts = ((acup.gunfeel.mixin.mc.LivingEntityAccess) target).gunfeel$hurts();
+        return hurts == null || hurts.isEmpty() ? null : mark(hurts.peek());
+    }
+
+    /** NTM's shield has left {@code after} of {@code before} of {@code target}'s marked hurt under way */
+    public static void shielded(LivingEntity target, float before, float after) {
+        Mark mark = markNow(target);
+        if (mark != null) mark.shielded(before, after);
+    }
+
+    private static void incoming(LivingIncomingDamageEvent e) {
+        LivingEntity target = e.getEntity();
+        if (!(target instanceof Player) || !(target.level() instanceof ServerLevel) || !on()) return;
+        DamageSource source = e.getSource();
+        Way way = wayOf(target, source);
+        if (way == Way.PAST) return;
+        var in = enter(way, rule, EntityBody.of(target), source, e.getAmount(), HeadDamage.part(target), strikeNow());
+        if (in == null) return;
+        MARKS.put(e.getContainer(), in.mark());
+        e.setAmount(in.health());
+        // the rule has counted all three
+        e.addReductionModifier(DamageContainer.Reduction.ARMOR, (hurt, taken) -> 0F);
+        e.addReductionModifier(DamageContainer.Reduction.ENCHANTMENTS, (hurt, taken) -> 0F);
+        e.addReductionModifier(DamageContainer.Reduction.MOB_EFFECTS, (hurt, taken) -> 0F);
+    }
+
+    private static void damage(LivingDamageEvent.Pre e) {
+        Mark mark = mark(e.getContainer());
+        if (mark == null || !(e.getEntity() instanceof Player target) || !(target.level() instanceof ServerLevel level)) return;
+        float damage = e.getNewDamage();
+        var cut = leave(mark, target.getUUID(), null, level.getGameTime(), damage);
+        if (cut.damage() < damage) e.setNewDamage(cut.damage());
+        if (cut.shield() > 0F) CapPort.CAP.withShield(EntityBody.of(target), (props, shield) -> new acup.gunfeel.host.CapNow.ShieldBack<>(null, true, cut.shield()));
+    }
+
+    /** a DamageSource as the way asks it */
+    private record Source(DamageSource source) implements Asked {
+        @Override public @Nullable String type() {
+            return BalanceArmorBase.HurtPort.HURTS.typeName(source);
+        }
+
+        @Override public boolean gas() {
+            return acup.gunfeel.gas.GasServer.gasNow();
+        }
+
+        @Override public boolean turret() {
+            return BalanceFinalBase.turretStrikes(source);
+        }
+
+        @Override public boolean blast() {
+            return BalanceArmorBase.HurtPort.HURTS.is(source, Hurts.EXPLOSION);
+        }
+
+        @Override public @Nullable Body direct() {
+            return BalanceArmorBase.HurtPort.HURTS.direct(source);
+        }
+
+        @Override public @Nullable Body striker() {
+            Body by = CapPort.BULLETS.shooter(source.getEntity());
+            return by != null ? by : CapPort.BULLETS.shooter(source.getDirectEntity());
+        }
+    }
+
+    private static final class CapPort {
+        static final acup.gunfeel.host.CapNow CAP = CoreServices.load(acup.gunfeel.host.CapNow.class, acup.gunfeel.host.CapNow.MISSING);
+        static final NtmBullets BULLETS = CoreServices.load(NtmBullets.class, NtmBullets.MISSING);
+    }
+}

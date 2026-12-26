@@ -1,0 +1,5 @@
+# 1.21.1-de: the shared src/main files of the one door of the balance (HurtDoor) the node does not build yet. The door
+# itself is built but stays shut there: the node's GunFeelMod does not register it.
+# A line: a path under src/main/java/acup/gunfeel/ and, after the tab, what is left. Ported: remove the line.
+mixin/MixinHurtDoor.java	NTM: DE's ArmorDamageHandler is com.hbm.util.EntityDamageUtil
+mixin/mc/MixinHurtDoorHelmet.java	LivingEntity.hurtServer is 26.2's

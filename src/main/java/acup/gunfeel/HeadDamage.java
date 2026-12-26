@@ -35,9 +35,16 @@ public final class HeadDamage {
         var p=PENDING.get();
         if(p==null || p.target()!=e.getEntity()) return;
         PENDING.remove();
+        // the one door has counted the part with the rest
+        if(HurtDoor.mark(e.getContainer())!=null) return;
         // a blast on the final scheme's ladder has no head nor limb (BalanceFinal.blastAt)
         if(BalanceFinal.blastNow(e.getEntity())) return;
         e.setNewDamage(e.getNewDamage()*p.multiplier());
+    }
+    /** the part's multiplier of the hurt under way on {@code target}, not taken yet; 1 for none (the one door, HurtDoor) */
+    static float part(LivingEntity target) {
+        var p=PENDING.get();
+        return p==null || p.target()!=target || BalanceFinal.blastNow(target) ? 1F : p.multiplier();
     }
     /** the NTM call that hurts the target with this damage */
     @FunctionalInterface public interface Hurt { boolean hurt(float damage); }

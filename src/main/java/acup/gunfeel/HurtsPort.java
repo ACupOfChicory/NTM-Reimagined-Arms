@@ -31,6 +31,7 @@ final class HurtsPort implements Hurts {
             case NTM_FIRE -> BalanceArmor.Reads.ntmFire(s);
             case NTM_ELECTRIC -> BalanceArmor.Reads.ntmElectric(s);
             case BYPASSES_INVULNERABILITY -> s.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
+            case EXPLOSION -> s.is(DamageTypeTags.IS_EXPLOSION);
             default -> throw new IllegalArgumentException("no question " + what);
         };
     }
