@@ -81,13 +81,19 @@ class OwnLineTest {
         }));
     }
 
-    /** the magazine asked for its round must not tell of another: what the older table has no pair for goes by it */
+    /** the round loaded may be the other barrel's: the shot goes by its own, whatever the magazine says */
     @Test
-    void aWrongMagazineShows() throws java.io.IOException {
-        List<String> wrong = strangers((reads, round) -> {
+    void theMagazineIsNotAsked() throws java.io.IOException {
+        assertEquals(List.of(), strangers((reads, round) -> {
             reads.loaded = "g12";
             return fired(reads, round);
-        });
+        }));
+    }
+
+    /** the check itself: a shot told by another round is seen */
+    @Test
+    void anotherRoundShows() throws java.io.IOException {
+        List<String> wrong = strangers((reads, round) -> fired(reads, "g12"));
         assertTrue(wrong.contains("autoshotgun_shredder.g12_anthrax as autoshotgun_shredder.g12"), wrong.toString());
     }
 }
