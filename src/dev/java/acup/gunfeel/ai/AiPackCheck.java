@@ -69,7 +69,7 @@ public final class AiPackCheck {
     private ServerPlayer player;
     private EmbeddedChannel channel;
     private float hurtTo = Float.MAX_VALUE;
-    private boolean heal = true;
+    private boolean heal = true, dead;
 
     private AiPackCheck(MinecraftServer server, Path file) {
         this.server = server;
@@ -125,6 +125,10 @@ public final class AiPackCheck {
             if (player != null) {
                 hurtTo = Math.min(hurtTo, player.getHealth());
                 if (heal && player.isAlive()) player.setHealth(player.getMaxHealth());
+                else if (heal && !dead) {
+                    dead = true;
+                    check("the player lives through \"" + (now == null ? "" : now.name) + "\"", false);
+                }
                 channel.releaseOutbound();
             }
             while (true) {
@@ -201,11 +205,16 @@ public final class AiPackCheck {
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         channel = new EmbeddedChannel(connection);
         NetworkRegistry.configureMockConnection(connection);
+        //? if >=26 {
+        // (what the configuration phase leaves behind: a config changed later is sent to whoever went through it)
+        net.neoforged.neoforge.network.ConfigSync.syncAllConfigs(new net.minecraft.server.network.ServerConfigurationPacketListenerImpl(server, connection, cookie));
+        //?}
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
         //? if >=26 {
         player.connection.markClientLoaded();
         //?}
-        run("attribute " + WHO + " minecraft:max_health base set 1000");
+        run("attribute " + WHO + " " + net.minecraft.core.registries.BuiltInRegistries.ATTRIBUTE.getKey(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH.value()) + " base set 1000");
+        player.setHealth(player.getMaxHealth());
         run("gamemode survival " + WHO);
         steel();
     }
@@ -224,7 +233,14 @@ public final class AiPackCheck {
         //?}
     }
 
-    /** whether anyone has shot at the player since hurtTo was let go */
+    /** from now on it counts who shoots at the player */
+    private void unhurt() {
+        hurtTo = Float.MAX_VALUE;
+        player.setLastHurtByMob(null);
+        player.setHealth(player.getMaxHealth());
+    }
+
+    /** whether anyone has shot at the player since {@link #unhurt} */
     private boolean shotAt() {
         return hurtTo < player.getMaxHealth() || player.getLastHurtByMob() != null;
     }
@@ -330,13 +346,13 @@ public final class AiPackCheck {
                             && AiFacts.item(player.getItemBySlot(EquipmentSlot.CHEST), "hbm:steel_plate"));
             BotPack p = AiPack.current();
             check("without an author's files: the examples alone, no raid and no takeover enabled, no mistake: " + p.counts() + " " + p.problems, !p.live && !p.takes && p.raids.size() == 2 && p.takeovers.size() == 1 && p.problems.isEmpty());
-            run("summon minecraft:zombie 8 -60 20 {Tags:[\"plain\"]}");
+            run("summon minecraft:zombie 40 -60 -30 {Tags:[\"plain\"],PersistenceRequired:1b}");
             run("execute positioned 8 -60 28 run armsai spawn fbi 1");
         });
         rest(LOOKS);
         then("as before", () -> {
             List<Mob> plain = named("plain");
-            check("a zombie of the world's is no AI mob: its own goals, no mark", plain.size() == 1 && AiBots.get(plain.get(0)) == null && !AiPose.bot(plain.get(0))
+            check("a zombie of the world's is no AI mob: its own goals, no mark: " + plain.size(), plain.size() == 1 && AiBots.get(plain.get(0)) == null && !AiPose.bot(plain.get(0))
                     && ((MobGoalsAccess) plain.get(0)).gunfeel$goals().getAvailableGoals().size() > 3);
             List<AiBot> own = bots();
             check("the AI's own mobs as before: of no group, no tier, no side; it goes for the player", own.size() == 1 && own.get(0).mark == null && own.get(0).side == null
@@ -388,8 +404,7 @@ public final class AiPackCheck {
             raidOfNtm();
             // (as NTM has just made them: they are looked at when the tick is over)
             gear = gears();
-            hurtTo = Float.MAX_VALUE;
-            player.setLastHurtByMob(null);
+            unhurt();
         });
         rest(3);
         then("the agents", () -> {
@@ -446,7 +461,7 @@ public final class AiPackCheck {
             List<Mob> husks = new ArrayList<>();
             for (Entity e : level().getAllEntities()) if (e instanceof Mob h && h.isAlive() && kind(h).equals("minecraft:husk")) husks.add(h);
             husks.sort(java.util.Comparator.comparingDouble(Entity::getY));
-            check("a place's condition is asked at the mob's: of two husks the high one is taken", husks.size() == 2 && AiBots.get(husks.get(0)) == null && AiBots.get(husks.get(1)) != null
+            check("a place's condition is asked at the mob's: of two husks the high one is taken: " + husks.stream().map(h -> held(h) + " " + AiTakeover.met(h)).toList(), husks.size() == 2 && AiBots.get(husks.get(0)) == null && AiBots.get(husks.get(1)) != null
                     && held(husks.get(1)).equals("hbm:gun_g3") && "stand:husks: the conditions did not hold".equals(AiTakeover.met(husks.get(0))));
             clear();
             for (int i = 0; i < 12; i++) run("execute positioned " + (60 - 8 * i) + " -60 50 run armsai spawn group example:zombie_guard");
@@ -591,7 +606,7 @@ public final class AiPackCheck {
             check(String.format(Locale.ROOT, "48 to 80 blocks off, not in the player's view: %.0f", near), near > 36 && near < 92
                     && all.stream().noneMatch(b -> AiRaidPlace.sees(level(), player, b.mob.getEyePosition(), true)));
             check("enemies of the player's, not of each other", all.stream().allMatch(b -> AiTeams.enemy(b.mob, player)) && !AiTeams.enemy(all.get(0).mob, all.get(1).mob));
-            hurtTo = Float.MAX_VALUE;
+            unhurt();
         });
         until("they find the player and shoot at it", 2400, this::shotAt);
         then("the fight", () -> note(String.format(Locale.ROOT, "the nearest %.0f blocks off, health down to %.1f", nearest(of(number)), hurtTo)));
@@ -752,7 +767,7 @@ public final class AiPackCheck {
                         && ((MobGoalsAccess) m).gunfeel$goals().getAvailableGoals().size() <= 3 && ((MobGoalsAccess) m).gunfeel$targets().getAvailableGoals().isEmpty());
             }
             run("gamemode survival " + WHO);
-            hurtTo = Float.MAX_VALUE;
+            unhurt();
         });
         fight(400);
         then("at the player", () -> {
@@ -784,13 +799,13 @@ public final class AiPackCheck {
         });
         rest(20);
         then("what is not fit", () -> {
-            for (String kind : List.of("chicken", "ghast", "wither_skeleton", "spider")) run("summon minecraft:" + kind + " 24 -40 24 {Tags:[\"unfit\"],NoAI:1b}");
+            for (String kind : List.of("enderman", "ghast", "wither_skeleton", "spider")) run("summon minecraft:" + kind + " 24 -40 24 {Tags:[\"unfit\"],NoAI:1b}");
             run("summon minecraft:zombie 24 -60 24 {Tags:[\"unfit\"],IsBaby:1b}");
         });
         rest(3);
         then("what is not fit", () -> {
             int n = named("unfit").size();
-            check("a chicken, a ghast, a wither skeleton, a spider, a baby are refused: " + n, n == 5 && run("armsai take @e[tag=unfit] example:zombie_guard") == 0 && bots().isEmpty());
+            check("an enderman, a ghast, a wither skeleton, a spider, a baby are refused: " + named("unfit").stream().map(AiPackCheck::kind).toList(), n == 5 && run("armsai take @e[tag=unfit] example:zombie_guard") == 0 && bots().isEmpty());
             clear();
         });
         rest(20);
@@ -856,6 +871,7 @@ public final class AiPackCheck {
 
     private void conditions() {
         then("the player's things", () -> {
+            run("gamemode survival " + WHO);
             for (String c : List.of("weather rain", "difficulty normal", "setblock 10 -60 10 minecraft:diamond_block", "setblock 11 -60 10 minecraft:diamond_block", "give " + WHO + " minecraft:bread 5",
                     "item replace entity " + WHO + " weapon.mainhand with minecraft:iron_sword", "experience set " + WHO + " 12 levels", "effect give " + WHO + " minecraft:speed 1000",
                     "team add red", "team join red " + WHO, "tag " + WHO + " add steel_age", "advancement grant " + WHO + " only minecraft:story/root", "recipe give " + WHO + " minecraft:clock",
