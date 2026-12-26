@@ -21,7 +21,7 @@ class BotPoseCacheSameTest {
         boolean on = BotPoseCache.on, verify = BotPoseCache.verify;
         long copies = BotPoseCache.COPIES.get(), worked = BotPoseCache.WORKED.get(), differ = BotPoseCache.DIFFER.get();
         BotPoserSameTest.Pair[] pairs = { new BotPoserSameTest.Pair(true, false), new BotPoserSameTest.Pair(true, false),
-                new BotPoserSameTest.Pair(false, false), new BotPoserSameTest.Pair(true, true) };
+                new BotPoserSameTest.Pair(true, false, 1), new BotPoserSameTest.Pair(true, true) };
         BotPoseCache.Model[] models = new BotPoseCache.Model[pairs.length];
         for (int i = 0; i < pairs.length; i++) {
             models[i] = BotPoseCache.Model.of(pairs[i].after.parts);

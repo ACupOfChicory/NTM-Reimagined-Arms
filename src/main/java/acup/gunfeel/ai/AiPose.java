@@ -105,6 +105,11 @@ public record AiPose(byte stance, byte lean, byte prevLean, int leanTick, byte a
         return p == null ? IDLE : p;
     }
 
+    /** whether the mob AI drives it, either side: the server puts a pose on every mob it takes over and takes it off as it lets one go */
+    public static boolean bot(LivingEntity e) {
+        return e.getExistingDataOrNull(Sync.TYPE) != null;
+    }
+
     /** the server: the pose, sent on only if it changed */
     static void set(LivingEntity e, AiPose p) {
         if (!p.equals(of(e))) e.setData(Sync.TYPE, p);

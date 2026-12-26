@@ -35,6 +35,7 @@ public final class ForeignMixinPlugin implements IMixinConfigPlugin {
             Map.entry("MixinGpuInstancerModel", "hitboxes from the models Flywheel has on the graphics card"),
             Map.entry("MixinGpuPoseShadow", "hitboxes from the models Flywheel has on the graphics card"),
             Map.entry("MixinSkinLayerVisualizer", "3D Skin Layers on players drawn by Flywheel"),
+            Map.entry("MixinBotVisualizer", "the bots' poses on the mobs Flywheel draws"),
             Map.entry("MixinSpawnLerp", "the fix for a mob just added, which may fly in from afar"),
             Map.entry("MixinFlywheelFrame", "Flywheel's part in the mod's frame times"),
             Map.entry("MixinParticleStandFlywheel", "Flywheel's part in the particle stand's times"),

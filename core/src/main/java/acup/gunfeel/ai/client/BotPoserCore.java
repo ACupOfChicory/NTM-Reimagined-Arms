@@ -647,6 +647,8 @@ public class BotPoserCore extends BotPoserBase {
     public static class Carry {
         final org.joml.Matrix4f fromLeft = new org.joml.Matrix4f();
         float w, k;
+        /** where the rifle is on a model with straight arms (BotStraight): no forearms there to work it out from */
+        org.joml.@Nullable Matrix4f placed;
 
         public float w() {
             return w;
@@ -717,7 +719,7 @@ public class BotPoserCore extends BotPoserBase {
      * that hand holds it (Carry), else the right hand's.
      */
     static org.joml.Matrix4f carried(Parts p, Carry c, org.joml.Matrix4f out) {
-        if (p.rightForearm() == null) return frame(p.rightArm(), out);
+        if (p.rightForearm() == null) return c.placed != null ? out.set(c.placed) : frame(p.rightArm(), out);
         float k = c.w > 0F ? c.k : 0F;
         if (k <= 0F || p.leftForearm() == null) return hand(p.rightArm(), p.rightForearm(), out);
         hand(p.leftArm(), p.leftForearm(), out).mul(c.fromLeft);
@@ -1151,7 +1153,7 @@ public class BotPoserCore extends BotPoserBase {
         for (BotBones part : new BotBones[] { p.head(), p.body(), p.rightArm(), p.leftArm(), p.rightLeg(), p.leftLeg() }) part.y += by;
     }
 
-    private static float limb(BotBones upper, @org.jspecify.annotations.Nullable BotBones lower, float x0, float y0, org.joml.Matrix4f m) {
+    static float limb(BotBones upper, @org.jspecify.annotations.Nullable BotBones lower, float x0, float y0, org.joml.Matrix4f m) {
         frame(upper, m);
         if (lower == null) return lowest(m, x0, y0, -2F, 4F, 12F, 4F);
         float low = lowest(m, x0, y0, -2F, 4F, HALF, 4F);

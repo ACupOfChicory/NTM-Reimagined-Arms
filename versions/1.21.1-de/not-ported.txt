@@ -43,3 +43,7 @@ HeldGunKeys.java	delta	as MixinHeldGunKeys
 mixin/MixinAimKeyPacket.java	delta	the server's part of MixinHeldGunKeys; DE hears of its keys by another packet
 mixin/MixinAimReturn.java	delta	as MixinAimKeyPacket
 AimReturns.java	delta	as MixinAimKeyPacket
+mixin/mc/MixinBotPoseBody.java	charlie	LivingEntityRenderer.submit is 26.2's; on 1.21.1 BotPosing puts the pose on again around the renderer's setupAnim
+mixin/mc/MixinBotPoseDrawn.java	charlie	ModelFeatureRenderer.prepareModel is 26.2's; on 1.21.1 BotPosing puts the pose on again around each setupAnim
+mixin/mc/MixinBotSkeletonHand.java	charlie	SkeletonModel's own translateToHand takes a state on 26.2; on 1.21.1 MixinBotHand1211 stands at the layer, for every model
+mixin/mc/MixinBotVisualizer.java	charlie	keeps Vanillin's visual off a bot; there is no Vanillin on 1.21.1

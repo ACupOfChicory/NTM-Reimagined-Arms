@@ -80,7 +80,7 @@ import org.spongepowered.asm.service.MixinServiceAbstract;
 class ForeignMixinsTest {
     private static final String CONFIG = "ntmgunfeel.mixins.json", PACKAGE = "acup/gunfeel/mixin/mc/";
     private static final Set<String> CRANKSHAFT = Set.of("VanillateEntityAccess", "MixinVanillateModelHit", "MixinSkinLayerVisualizer",
-            "MixinGpuInstancerModel", "MixinGpuPoseShadow", "MixinFlywheelFrame", "MixinParticleStandFlywheel", "MixinSpawnLerp");
+            "MixinGpuInstancerModel", "MixinGpuPoseShadow", "MixinFlywheelFrame", "MixinParticleStandFlywheel", "MixinSpawnLerp", "MixinBotVisualizer");
     private static final Set<String> OTHERS = Set.of("MixinPunchyMovesEngine", "MixinFireSodiumLight", "MixinSodiumRebuilds", "MixinAlexRenderSetup",
             "MixinAlexPostEffects");
     // in 1.21.1's own configs only
