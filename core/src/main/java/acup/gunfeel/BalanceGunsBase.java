@@ -30,8 +30,14 @@ public class BalanceGunsBase {
 
     static final org.slf4j.Logger LOGGER = org.slf4j.LoggerFactory.getLogger("ntm-gunfeel");
 
+    /** the table's multipliers and receivers: not with the one door, whose numbers are of NTM's own damage */
     public static boolean on() {
-        return ReaimTimes.flag("balanceGuns", true);
+        return ReaimTimes.flag("balanceGuns", true) && !HurtDoorBase.on();
+    }
+
+    /** a shot is remembered by its gun and round: the scheme or the one door asks for the pair */
+    static boolean pairsKept() {
+        return on() || HurtDoorBase.on();
     }
 
     private static BalanceGunsRule.Table table = null;
@@ -151,7 +157,9 @@ public class BalanceGunsBase {
     static float as(Object gunItem, Object from, Object as) { return as(gunItem, from, as, GunPort.READS); }
 
     static float as(Object gunItem, Object from, Object as, GunBalance reads) {
-        if (!on() || gunItem == null || from == null || as == null) return 1F;
+        if (!pairsKept() || gunItem == null || from == null || as == null) return 1F;
+        // with the door NTM's own damage of both rounds
+        if (!on()) return share(reads.damageMult(from), BalanceGunsRule.Shot.NONE, reads.damageMult(as), BalanceGunsRule.Shot.NONE);
         return share(reads.damageMult(from), pair(gunItem, from, reads), reads.damageMult(as), pair(gunItem, as, reads));
     }
 
@@ -191,11 +199,12 @@ public class BalanceGunsBase {
     }
 
     static float shot(Object projectile, Object shooter, Object ammo, float damage, GunBalance reads) {
-        if (shooter == null || ammo == null || !on()) return damage;
+        if (shooter == null || ammo == null || !pairsKept()) return damage;
         Object gun = gunOf(shooter, reads);
         if (gun == null) return damage;
         // The scheme's pair, whatever the table has for it.
         reads.fired(projectile, shooter, gun, ammo);
+        if (!on()) return fired(projectile, damage);
         BalanceGunsRule.Shot s = safePair(gun, ammo, reads);
         if (s.none()) return fired(projectile, damage);
         if (s.neg() != 0F || s.pen() != 0F || s.floor() != 1F || s.tier() >= 0)

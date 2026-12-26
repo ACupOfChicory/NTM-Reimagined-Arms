@@ -35,8 +35,8 @@ class BalanceKeysTest {
 
     @Test
     void theBalancesKeys() {
-        // 102 balance* (117 up to X977, 15 old lines gone), 20 of the choke, 24 of the power armour, 5 of the abilities
-        assertEquals(151, BalanceKeys.ARMS.size());
+        // 103 balance* (117 up to X977, 15 old lines gone; the one door's is new), 20 of the choke, 24 of the power armour, 5 of the abilities
+        assertEquals(152, BalanceKeys.ARMS.size());
         for (String k : BalanceKeys.ARMS.keySet()) assertTrue(BalanceKeys.is(k), k);
         for (String k : BalanceKeys.NTM.keySet()) assertTrue(BalanceKeys.ARMS.containsKey(k), k);
         // the keys of no line: the readers' own defaults, never the file's
@@ -53,7 +53,10 @@ class BalanceKeysTest {
         // .pools.gas, .head.guns, .head.gap, balance.immune.reloadHold): what they had on is fixed in the code.
         // Two values are not X977's any more: balance.immune.dns.pool 45 (was 40) and balance.immune.fau.pool 40 (was 45), as balance.final.pools
         StringBuilder s = new StringBuilder();
-        new java.util.TreeMap<>(BalanceKeys.ARMS).forEach((k, v) -> s.append(k).append('=').append(v).append('\n'));
+        var x977 = new java.util.TreeMap<>(BalanceKeys.ARMS);
+        // the one door is not X977's
+        assertEquals("true", x977.remove("balance.door"));
+        x977.forEach((k, v) -> s.append(k).append('=').append(v).append('\n'));
         assertEquals("4814e3c439e84e261304138f6982a30912e7fd362cfcee92888981d42d9359c1",
                 PinnedTest.sha256(s.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
     }

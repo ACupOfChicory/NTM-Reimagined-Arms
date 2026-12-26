@@ -34,6 +34,11 @@ public class BalanceFinalBase {
         return ReaimTimes.flag("balance.final", true) && BalanceArmorBase.on();
     }
 
+    /** What a shot, a grenade or a turret's round is of is written down: the scheme or the one door asks for it. */
+    public static boolean marks() {
+        return on() || HurtDoorBase.on();
+    }
+
     // ---------------------------------------------------------------- the keys
 
     /** what the keys say now, worked out again when the settings change */
@@ -411,7 +416,7 @@ public class BalanceFinalBase {
         try {
             String gun = reads.gunName(gunItem);
             String id = gun + "." + reads.ammoName(as);
-            if (enabled.getAsBoolean() && gun != null && state().pairs().containsKey(id)) {
+            if (enabled.getAsBoolean() && gun != null && (HurtDoorBase.on() || state().pairs().containsKey(id))) {
                 PAIR.put(projectile, id);
                 SHARE.put(projectile, share);
             }
@@ -431,7 +436,7 @@ public class BalanceFinalBase {
         try {
             String gun = reads.gunName(gunItem);
             String id = gun + "." + reads.ammoName(as);
-            if (enabled.getAsBoolean() && gun != null && state().pairs().containsKey(id)) {
+            if (enabled.getAsBoolean() && gun != null && (HurtDoorBase.on() || state().pairs().containsKey(id))) {
                 PAIR.put(projectile, id);
                 SHARE.put(projectile, share);
             }
@@ -455,11 +460,14 @@ public class BalanceFinalBase {
         }
     }
 
+    /** the Tau Cannon's charged shot: it is not the round the magazine has loaded */
+    static final String CHARGED = "tau_uranium_charge";
+
     static void fired0(Object projectile, Body shooter, Object gunItem, Object ammo, FinalShots reads) {
         String gun = reads.gunName(gunItem);
         if (gun == null || ammo == null) return;
         String id = gun + "." + reads.ammoName(ammo);
-        if (!state().pairs().containsKey(id)) {
+        if (!state().pairs().containsKey(id) && !id.endsWith("." + CHARGED)) {
             String loaded = reads.loadedAmmo(shooter, gunItem);
             if (loaded != null && state().pairs().containsKey(gun + "." + loaded)) id = gun + "." + loaded;
         }
@@ -508,6 +516,31 @@ public class BalanceFinalBase {
         // a beam's pair alone: an NTM blast after a bullet's shot (a fire's, a launcher's) is not the pair's
         var pr = state().pairs().get(l.pair());
         return pr != null && !pr.cat().equals("PHYS") ? new BlastShot(l.pair(), lastShot(shooter)) : null;
+    }
+
+    /**
+     * The pair of whatever {@code source}'s hurt under way is of: its projectile's or beam's; a blast's, on whoever stands
+     * in it: the round's whose impact is being dealt, or the beam's just fired. null: of no gun's.
+     */
+    static String firedAs(Object source, FinalShots reads) {
+        String id = pairOf(reads.direct(source));
+        if (id == null) id = pairOf(reads.bulletNow());
+        return id != null || !reads.vnt() ? id : blastPair(source, reads);
+    }
+
+    /** the same of a turret: its round's id, or null */
+    static String turretFiredAs(Object source, FinalShots reads) {
+        TurretHit hit = turretHit(source);
+        if (hit != null) return hit.round.id();
+        Object bullet = TURRET_SHOTS.isEmpty() ? null : reads.bulletNow();
+        var round = bullet == null ? null : TURRET_SHOTS.get(bullet);
+        return round == null ? null : round.id();
+    }
+
+    /** the filling of the hand grenade going off, not of one inside a shot's impact, or null */
+    static String grenadeNow(FinalShots reads) {
+        String filling = GRENADE.get();
+        return filling == null || reads.currentImpact() != null ? null : filling;
     }
 
     static boolean irSub(Object source, FinalShots reads) {
@@ -595,6 +628,14 @@ public class BalanceFinalBase {
      */
     static boolean turretOnMob(Body target, Object source) {
         return target != null && (SHELL_NOW.get() || ofTurret(source) || ofTurret(ExplosiveDamageBase.bulletNow())) && !target.player();
+    }
+
+    /**
+     * The hurt under way of {@code source} is a turret's, of a round of the table or not, on anyone: its bullet, its beam,
+     * its shell or rocket going off, its fire.
+     */
+    static boolean turretStrikes(Object source) {
+        return SHELL_NOW.get() || turretHit(source) != null || ofTurret(source) || ofTurret(ExplosiveDamageBase.bulletNow());
     }
 
     /** the points the game reads off a wearer whose own are {@code left} and whose set's {@code back} are given back: whole, 30 at most */

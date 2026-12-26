@@ -121,6 +121,25 @@ final class ModelHitZones {
     }
 
     /**
+     * A shot on a limb is on a leg, not an arm: by the nearest box of either, armour on it included. A model whose limbs
+     * have other names (a mob's) has no legs here.
+     */
+    static boolean leg(List<ModelBox> boxes,double x,double y,double z) {
+        boolean leg=false;double least=Double.POSITIVE_INFINITY;
+        for(var b:boxes) {
+            String part=b.part();int tree=part.indexOf("/tree/"),armor=part.indexOf("/armor/");
+            String name=(tree>=0?part.substring(tree+6):armor>=0?part.substring(0,armor):part).toLowerCase(java.util.Locale.ROOT);
+            name=name.substring(name.lastIndexOf('/')+1);
+            boolean lower=name.contains("leg") || name.contains("shin") || name.contains("foot") || name.contains("boot");
+            if(!lower && !name.contains("arm")) continue;
+            // within the box or out of it, the nearest face of it
+            double d=b.containsPoint(x,y,z)?0:surface(b,x,y,z);
+            if(d<least) { least=d;leg=lower; }
+        }
+        return leg;
+    }
+
+    /**
      * The groups of NTM's own suit models ("mesh/<group>"; T-51, HEV, AJR, NCR, BJ, FAU, Trenchmaster and the rest),
      * by the piece that draws them and the part of the body it covers, as NTM's ArmorWorldRenderer registers them: the
      * helmet, the chest, the arms, the legs, the boots, and the extras on the helmet (eyes, lamps, a light) or the chest

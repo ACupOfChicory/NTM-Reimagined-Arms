@@ -230,6 +230,8 @@ public final class DamageCap extends DamageCapBase {
         LivingEntity target = e.getEntity();
         Before shieldBefore = removeBeforeOf(target);
         if (!(target.level() instanceof ServerLevel level)) return;
+        // the one door has a cap of its own, everyone's together
+        if (HurtDoor.mark(e.getContainer()) != null) return;
         var hit = damageOf(EntityBody.of(target), level, shieldBefore, e, DamageReads.INSTANCE);
         if (hit == null) return;
         if (hit.result().damage() < hit.before()) e.setNewDamage(hit.result().damage());

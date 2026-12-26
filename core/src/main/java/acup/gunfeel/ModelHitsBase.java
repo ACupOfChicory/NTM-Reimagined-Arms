@@ -347,6 +347,16 @@ abstract class ModelHitsBase<L,E,P extends E> {
         }
         return HeadZone.contains(wornZones(root,pose,limbs),local.x(),local.y(),local.z());
     }
+    /** a point on a limb ({@link #limb}) is on a leg, not an arm; false where there is no pose */
+    final boolean leg(E target,Vec3d point) {
+        if(!enabled() || point==null) return false;
+        var parent=parent(target);E root=parent==null?target:parent;
+        if(!living(root)) return false;
+        var pose=pose(root,POSES.get(level(root)));
+        if(!usable(root,pose)) return false;
+        var local=unturn(point.subtract(impactOrigin(root,point)),angle(root,pose));
+        return ModelHitZones.leg(pose.boxes(),local.x(),local.y(),local.z());
+    }
     final List<HeadZone> headZones(E target) {
         var poses=POSES.get(level(target));var pose=poses==null?null:poses.get(id(target));
         if(!usable(target,pose) || !living(target)) return List.of();

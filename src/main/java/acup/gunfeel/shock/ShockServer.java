@@ -97,6 +97,7 @@ public final class ShockServer extends ShockServerBase {
         if (!(target.level() instanceof ServerLevel level)) return;
         if (!(target.getHealth() + target.getAbsorptionAmount() < before)) return;
         zap(level, target);
+        acup.gunfeel.HurtDoor.shocked(target);
         // the shooter's mark is the hit marker of any shot's (HitMarkers)
         shock(target);
     }

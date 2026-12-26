@@ -35,9 +35,25 @@ public final class HeadDamage {
         var p=PENDING.get();
         if(p==null || p.target()!=e.getEntity()) return;
         PENDING.remove();
+        // the one door has counted the part with the rest
+        if(HurtDoor.mark(e.getContainer())!=null) return;
         // a blast on the final scheme's ladder has no head nor limb (BalanceFinal.blastAt)
         if(BalanceFinal.blastNow(e.getEntity())) return;
         e.setNewDamage(e.getNewDamage()*p.multiplier());
+    }
+    /** the part of the body the hurt under way on {@code target} has hit (the one door, HurtDoor) */
+    static HurtNumbers.Part part(LivingEntity target) {
+        var p=PENDING.get();
+        if(p==null || p.target()!=target || p.multiplier()==1F) return HurtNumbers.Part.BODY;
+        if(p.multiplier()>1F) return HurtNumbers.Part.HEAD;
+        return LEG.get()==target ? HurtNumbers.Part.LEGS : HurtNumbers.Part.ARMS;
+    }
+    // the target of the last shot on a limb, when it was a leg; asked for the one door alone
+    private static final ThreadLocal<LivingEntity> LEG=new ThreadLocal<>();
+    private static void leg(LivingEntity target,ModelHeads.Hit hit,HitResult impact) {
+        if(target instanceof net.minecraft.world.entity.player.Player && hit.source().equals("limbs") && HurtDoorBase.on()
+                && ModelHits.leg(target,impact.getLocation())) LEG.set(target);
+        else LEG.remove();
     }
     /** the NTM call that hurts the target with this damage */
     @FunctionalInterface public interface Hurt { boolean hurt(float damage); }
@@ -75,6 +91,7 @@ public final class HeadDamage {
     public static float base(BulletBaseMK4Entity bullet,LivingEntity target,HitResult impact,float original) {
         // a player's bullet: the part its client saw it hit (ClientHits)
         var hit=ClientHits.part(bullet,target);if(hit==null)hit=hit(target,impact);LAST.set(new Last(new WeakReference<>(bullet),target.getUUID(),hit));
+        leg(target,hit,impact);
         return hit.applied()?bullet.damage:original;
     }
     /** the multiplier of the part the last {@link #base} or {@link #beamMultiplier} found */
@@ -85,6 +102,7 @@ public final class HeadDamage {
     }
     public static float beamMultiplier(LivingEntity target,HitResult impact) {
         var hit=hit(target,impact);
+        leg(target,hit,impact);
         return hit.applied()?ModelHeads.multiplier(hit.head(),hit.source().equals("limbs")):1F;
     }
     private static ModelHeads.Hit hit(LivingEntity target,HitResult impact) {
