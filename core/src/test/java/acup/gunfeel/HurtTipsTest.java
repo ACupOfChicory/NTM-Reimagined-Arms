@@ -20,11 +20,11 @@ import acup.gunfeel.host.Body;
 
 /** The tooltips' numbers on the jar's own table are the rule's. */
 class HurtTipsTest {
-    private static final HurtNumbers N;
+    private static final HurtNumbers N = table();
 
-    static {
+    private static HurtNumbers table() {
         try {
-            N = HurtNumbers.parse(java.nio.file.Files.readAllLines(java.nio.file.Path.of("src/main/resources/ntmgunfeel-one-balance.tsv")), "the test");
+            return HurtNumbers.parse(java.nio.file.Files.readAllLines(java.nio.file.Path.of("src/main/resources/ntmgunfeel-one-balance.tsv")), "the test");
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
@@ -83,10 +83,11 @@ class HurtTipsTest {
         double extra = HurtRule.extra(N, N.set("steel", null), HurtKind.BULLET, 16, 0, 0, List.of());
         assertTrue(extra > 1);
         assertEquals(off(f, 1, "steel", true, false, extra), press("greasegun", "p9_fmj", 1, worn("steel", true, 16)).me(), 1e-4);
+        // the strongest sets' own cap, and the shock that takes it away
+        assertEquals(8, press("fatman", "nuke_standard", 1000, worn("dns", true, 0)).me(), 1e-9);
         shocked = true;
+        assertEquals(17, press("fatman", "nuke_standard", 1000, worn("dns", true, 0)).me(), 1e-9);
         assertEquals(off(f, 1, "dns", true, true, 1), press("greasegun", "p9_fmj", 1, worn("dns", true, 0)).me(), 1e-4);
-        // the cap of its own is off with the shock
-        assertTrue(press("fatman", "nuke_standard", 1, worn("dns", true, 0)).me() > 8);
     }
 
     @Test
@@ -117,7 +118,8 @@ class HurtTipsTest {
     void whatIsNoArmourTellsNothing() {
         assertNull(HurtTips.setOf(N, "elytra", NONE));
         assertNull(HurtTips.setOf(N, "gas_mask_m65", NONE));
-        assertNotNull(HurtTips.setOf(N, "some_shell", new Guard(12, 4, 0, 0)));
+        // a table of its own: what it had not got is kept in it
+        assertNotNull(HurtTips.setOf(table(), "some_shell", new Guard(12, 4, 0, 0)));
     }
 
     @Test

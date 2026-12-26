@@ -49,26 +49,44 @@ final class TipCheck {
         steps.add(() -> check("at ntm no tooltip is changed", !BalanceTips.instead(), "changed " + BalanceTips.instead()));
     }
 
+    /** NTM spreads a worn out gun's rounds: one that took nothing went by, and the next is shot, this many in all */
+    private static final int TRIES = 4;
+    private static int missed;
+    private static boolean hit;
+
     private static void shot(List<Runnable> steps, HurtTableCheck.Kit kit, String name, String state, Consumer<ItemStack> made) {
         HurtTableCheck.Gun gun = HurtTableCheck.GUNS.stream().filter(g -> g.name().equals(name)).findFirst().orElseThrow();
         steps.add(() -> {
+            missed = 0;
+            hit = false;
             SuitCheck.wear(HurtTableCheck.target, kit, true);
             SuitCheck.fresh(kit);
         });
         rest(steps, 3);
-        steps.add(() -> {
-            SuitCheck.fresh(kit);
-            HurtTableCheck.shoot(gun, made);
-            var presses = BalanceTips.presses(HurtTableCheck.gunner.getMainHandItem(), HurtTableCheck.target);
-            told = presses.isEmpty() ? null : presses.getFirst();
-        });
-        rest(steps, 6);
-        steps.add(() -> {
-            float lost = 100F - HurtTableCheck.target.getHealth();
-            check(name + state + " on " + kit.name(), told != null && told.me() > 0 && Math.abs(told.me() - lost) <= 0.02 * told.me() + 0.01,
-                    told == null ? "nothing told" : String.format(Locale.ROOT, "told %.3f (bare %.3f), took %.3f", told.me(), told.bare(), lost));
-        });
-        rest(steps, 20);
+        int tries = state.isEmpty() ? 1 : TRIES;
+        for (int i = 1; i <= tries; i++) {
+            boolean last = i == tries;
+            steps.add(() -> {
+                if (hit) return;
+                SuitCheck.fresh(kit);
+                HurtTableCheck.shoot(gun, made);
+                var presses = BalanceTips.presses(HurtTableCheck.gunner.getMainHandItem(), HurtTableCheck.target);
+                told = presses.isEmpty() ? null : presses.getFirst();
+            });
+            rest(steps, 6);
+            steps.add(() -> {
+                if (hit) return;
+                float lost = 100F - HurtTableCheck.target.getHealth();
+                hit = lost > 0;
+                if (!hit && !last) {
+                    missed++;
+                    return;
+                }
+                check(name + state + " on " + kit.name(), told != null && told.me() > 0 && Math.abs(told.me() - lost) <= 0.02 * told.me() + 0.001,
+                        told == null ? "nothing told" : String.format(Locale.ROOT, "told %.4f (bare %.3f), took %.4f, went by before it: %d", told.me(), told.bare(), lost, missed));
+            });
+            rest(steps, 20);
+        }
     }
 
     private static void rest(List<Runnable> steps, int ticks) {
