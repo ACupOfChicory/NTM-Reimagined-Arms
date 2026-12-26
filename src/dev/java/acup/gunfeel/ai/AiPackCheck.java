@@ -866,6 +866,11 @@ public final class AiPackCheck {
         });
         until("the two sides fight: somebody falls", 2400, () -> bots().size() < before);
         then("the end of it", () -> {
+            for (AiBot b : bots()) {
+                double foe = bots().stream().filter(o -> AiTeams.enemy(b.mob, o.mob)).mapToDouble(o -> o.mob.distanceTo(b.mob)).min().orElse(Double.NaN);
+                note(String.format(Locale.ROOT, "%s of %s at %s: %.0f of %.0f health, a foe %.0f blocks off, spare %d, in the gun %d of %d", kind(b.mob), b.side, b.mob.blockPosition().toShortString(),
+                        b.mob.getHealth(), b.mob.getMaxHealth(), foe, b.gunner.ammo.reserve(), b.gunner.loaded(), b.gunner.capacity()));
+            }
             clear();
             clock(1, 6000);
         });
