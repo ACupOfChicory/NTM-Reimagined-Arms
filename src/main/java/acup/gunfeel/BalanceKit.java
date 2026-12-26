@@ -105,6 +105,50 @@ public final class BalanceKit extends BalanceKitBase {
         return h == null ? 0F : h[0];
     }
 
+    // ---- a fight between people (HealRule): only with the balance's door open, NTM's healing is as it was without it
+
+    // a class of its own: a version without the door may not have the numbers' file
+    private static final class Fights {
+        static final HealRule RULE = new HealRule(HurtNumbers.get());
+    }
+
+    /** {@code who} was hurt lately by a player, a turret or a mine: the healing rules of a fight hold */
+    static boolean fighting(LivingEntity who) {
+        return HurtDoorBase.on() && Fights.RULE.fighting(who.getUUID(), who.level().getGameTime());
+    }
+
+    /**
+     * {@code who} takes {@code hp} back from what it has struck (a vampire's blade). In a fight it counts to the most health
+     * a player gets back in a second, with regeneration and food. The health it has got.
+     */
+    public static float drink(LivingEntity who, float hp) {
+        if (who.level().isClientSide()) return 0F;
+        float now = HurtDoorBase.on() ? Fights.RULE.restored(who.getUUID(), who.level().getGameTime(), hp) : hp;
+        float before = who.getHealth();
+        if (now > 0F) who.heal(now);
+        return Math.max(0F, who.getHealth() - before);
+    }
+
+    private static void lost(HurtDoorBase.Loss loss) {
+        if (!HealRule.fights(loss)) return;
+        var target = java.util.Objects.requireNonNull(EntityBody.entity(loss.target()));
+        Fights.RULE.struck(target.getUUID(), target.level().getGameTime());
+    }
+
+    private static void registerFights() {
+        HurtDoorBase.onLoss(BalanceKit::lost);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent.class, e -> {
+            if (HurtDoorBase.on() && !e.isEndConquered()) Fights.RULE.forget(e.getEntity().getUUID());
+        });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.ServerTickEvent.Post.class, e -> {
+            if (e.getServer().getTickCount() % 200 == 0 && HurtDoorBase.on()) Fights.RULE.sweep(e.getServer().overworld().getGameTime());
+        });
+        // another world in the same game starts its ticks anew
+        NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> {
+            if (HurtDoorBase.on()) Fights.RULE.clear();
+        });
+    }
+
     public static boolean insertsOn() {
         return on("balance.inserts");
     }
@@ -247,6 +291,7 @@ public final class BalanceKit extends BalanceKitBase {
     }
 
     public static void register() {
+        registerFights();
         NeoForge.EVENT_BUS.addListener(ItemAttributeModifierEvent.class, BalanceKit::attributes);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent.class, BalanceKit::fbiJoins);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.ServerTickEvent.Post.class, e -> followSetting(e.getServer()));
