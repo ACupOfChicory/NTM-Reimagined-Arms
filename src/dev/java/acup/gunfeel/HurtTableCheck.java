@@ -97,6 +97,8 @@ public final class HurtTableCheck {
                     }
                     StandSprint.stop(level.getServer());
                     keys(Map.of());
+                    // a clean copy has no such folder yet
+                    java.nio.file.Files.createDirectories(java.nio.file.Path.of(file).getParent());
                     int fails = SuitCheck.write(file) + TipCheck.write(file);
                     BulletCheck.finish(file, LINES, fails == 0 ? 0 : 1);
                 } catch (Throwable t) {
