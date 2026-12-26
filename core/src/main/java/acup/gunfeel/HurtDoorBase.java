@@ -197,6 +197,11 @@ class HurtDoorBase {
             return null;
         }
 
+        /** whether the weapon has the power it strikes with: a dry one gives no shock */
+        default boolean powered(Object hurt) {
+            return true;
+        }
+
         /** the target has lost something to a marked hurt; {@code attack}: the common cap holds it */
         default void struck(Body target, boolean shocks, boolean attack) {
         }
@@ -252,7 +257,7 @@ class HurtDoorBase {
         float health = strike == null || strike.meets(target) ? rule.health(target, hurt, arrived, part, strike) : 0F;
         HurtWhat what = rule.what(hurt, strike);
         // the game takes no negative damage and makes one without a number the greatest there is
-        return new Entered(new Mark(way == Way.CAPPED, what, health > 0F && what != null && what.shocks(), strike == null ? null : strike.behind()), health > 0F ? health : 0F);
+        return new Entered(new Mark(way == Way.CAPPED, what, health > 0F && what != null && what.shocks() && rule.powered(hurt), strike == null ? null : strike.behind()), health > 0F ? health : 0F);
     }
 
     // ---------------------------------------------------------------- the common cap
