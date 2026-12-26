@@ -17,8 +17,8 @@
 - A tracer that cannot be drawn is left out and named once in the log, the game goes on.
 - Fixed: Minecraft 26.2: with an Iris shader pack smoke and gas clouds were not drawn at all, and
   one could see right through a smoke grenade.
-- Fixed: a shot at a cargo elevator two sections high or more could hang the server or the
-  game for good.
+- Fixed: Minecraft 1.21.1: a shot at a cargo elevator two sections high or more could hang the
+  server or the game for good.
 - Chlorine in the lungs no longer ends a fast swim: whoever swims fast goes on. On land
   it stops a run, and it keeps a new sprint from starting, as before.
 - Fixed: where the shapes of blocks were renewed at the very moment a bullet met a block, that block
