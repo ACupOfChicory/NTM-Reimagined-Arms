@@ -31,6 +31,7 @@ import net.minecraft.world.level.GameType;
 //                                         tools/hand_check.py's "cut"; the jump's sway goes by the real clock on a
 //                                         thread of its own (JumpingSway), so two runs differ after a jump
 //                                         game: the keys pressed on the server, all in real time (GameScenario);
+//                                         aimed: of the same, only the part in the sights, for guns that aim;
 //   -Dntmgunfeel.scenarioGuns=<id,...>    the guns (default: GUNS); "all": every NTM gun of the game
 //                                         and the mod's own;
 //                                         <id>#<n>: loaded with the n-th ammo its magazine takes (0 the first), one round;
@@ -59,6 +60,7 @@ final class TraceScenario {
     private static final int STRIP = 90;
 
     private static final boolean HOLD = "hold".equals(NAME);
+    private static final boolean LIVE = "game".equals(NAME) || "aimed".equals(NAME);
 
     private static final List<Item> guns = new ArrayList<>();
     private static final List<Integer> ammo = new ArrayList<>(); // beside guns: which ammo it is loaded with, -1 = as given
@@ -76,7 +78,7 @@ final class TraceScenario {
 
     // the whole run's limit (ClientSmoke): a gun plays in about 20 s, all 80 or so in half an hour
     static long timeout() {
-        return 900_000_000_000L + ("game".equals(NAME) ? 100_000_000_000L : 60_000_000_000L) * guns.size();
+        return 900_000_000_000L + (LIVE ? 100_000_000_000L : 60_000_000_000L) * guns.size();
     }
 
     static void start() {
@@ -101,8 +103,8 @@ final class TraceScenario {
             }
         }
         if (WIDE) wideArms();
-        if (NAME.equals("game")) {
-            GameScenario.start(guns);
+        if (LIVE) {
+            GameScenario.start(guns, NAME.equals("aimed"));
             return;
         }
         if (NAME.equals("draws")) {
@@ -229,7 +231,7 @@ final class TraceScenario {
     }
 
     static void frame() {
-        if (NAME.equals("game")) return; // it looks at the frames itself
+        if (LIVE) return; // it looks at the frames itself
         if (NAME.equals("draws")) {
             DrawScenario.frame();
             return;
