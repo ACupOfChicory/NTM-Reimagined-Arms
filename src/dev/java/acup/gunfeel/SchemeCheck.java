@@ -83,6 +83,10 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * against. A turret's hit on a mob is to be NTM's: the same run with every system of the mod off (compat.Compat) gives
  * NTM's own number, and the two results are compared line by line.
  *
+ * <p>-PschemePose: likewise the turrets on a mob whose body the server knows, as when a player looks at it: standing; and
+ * all of it a head, all of it a leg, so that whatever hits it hits that part. NTM knows no parts, and a turret's hit on a mob
+ * is NTM's: one number for all of them.
+ *
  * <p>-PschemeLeft: likewise what else the balance leaves to NTM, on mobs and players: a mob's shot of no pair of the table
  * and a blow that pierces.
  *
@@ -224,6 +228,10 @@ public final class SchemeCheck {
             mobs();
             return;
         }
+        if (Boolean.getBoolean(PROPERTY + ".pose")) {
+            posed();
+            return;
+        }
         if (Boolean.getBoolean(PROPERTY + ".left")) {
             left();
             return;
@@ -260,7 +268,7 @@ public final class SchemeCheck {
         for (String[] k : kills.subList(1, kills.size())) CASES.add(new LastHit(k[0].equals("mob"), k[1], k[2], k[3], Integer.parseInt(k[4])));
     }
 
-    private static void mobs() {
+    private static void seeMobs() {
         LINES.add("# what\tHP a hit (the middle one of them; a fire: of 15 s)\tthe least\tthe most\thits\ttimes it was to be hurt\tthe rounds shot");
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, true, LivingIncomingDamageEvent.class, e -> {
             if (CASES.get(now) instanceof MobHit c && c.mob == e.getEntity()) c.tries++;
@@ -268,6 +276,54 @@ public final class SchemeCheck {
         NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, e -> {
             if (!e.getLevel().isClientSide() && e.getEntity() instanceof BulletBaseMK4Entity b && CASES.get(now) instanceof MobHit c) c.flown(b.config);
         });
+    }
+
+    private static void posed() {
+        seeMobs();
+        for (Pose pose : Pose.values()) for (String set : pose == Pose.STANDING ? new String[] {"none", "t51"} : new String[] {"none"}) {
+            CASES.add(new MobHit("sentry", "9 mm AP", XFactory9mm.p9_ap, set, 4, pose));
+            CASES.add(new MobHit("chekhov", ".50 AP", XFactory50.bmg50_ap, set, 5, pose));
+            CASES.add(new MobHit("jeremy", "240 mm HE", XFactoryTurret.shell_normal, set, 18, pose));
+            CASES.add(new MobHit("jeremy", "240 mm APFSDS-T", XFactoryTurret.shell_ap, set, 18, pose));
+            CASES.add(new MobHit("richard", "HE", XFactoryRocket.rocket_ml[0], set, 14, pose));
+            CASES.add(new MobHit("richard", "shaped", XFactoryRocket.rocket_ml[1], set, 14, pose));
+            CASES.add(new MobHit("tauon", "uranium", XFactoryAccelerator.tau_uranium, set, 5, pose));
+            CASES.add(new MobHit("maxwell", "", null, set, 7, pose));
+            CASES.add(new MobHit("howard", "20 mm", XFactoryTurret.dgk_normal, set, 6, pose));
+            CASES.add(new MobHit("fritz", "diesel", null, set, 4, pose));
+            CASES.add(new MobHit("arty", "a shell", null, set, 13, pose));
+            CASES.add(new MobHit("himars", "a rocket", null, set, 13, pose));
+        }
+    }
+
+    /** what the server knows of a mob's body, in blocks from its feet */
+    private enum Pose {
+        STANDING(box("head", -.25, 1.5, -.25, .5, .5, .5), box("body", -.25, .75, -.125, .5, .75, .25), box("right_arm", -.5, .75, -.125, .25, .75, .25),
+                box("left_arm", .25, .75, -.125, .25, .75, .25), box("right_leg", -.25, 0, -.125, .25, .75, .25), box("left_leg", 0, 0, -.125, .25, .75, .25)),
+        HEAD(box("head", -.25, 0, -.25, .5, 2, .5)),
+        LEG(box("left_leg", -.25, 0, -.25, .5, 2, .5));
+
+        final List<ModelBox> boxes;
+
+        Pose(ModelBox... boxes) {
+            this.boxes = List.of(boxes);
+        }
+
+        private static ModelBox box(String part, double x, double y, double z, double wide, double high, double deep) {
+            return new ModelBox(part, x, y, z, wide, 0, 0, 0, high, 0, 0, 0, deep);
+        }
+
+        String told() {
+            return switch (this) {
+                case STANDING -> ", its body known";
+                case HEAD -> ", all a head";
+                case LEG -> ", all a leg";
+            };
+        }
+    }
+
+    private static void mobs() {
+        seeMobs();
         // a set's name with a dash: its plate and boots alone; the sets with a pool of ours are on a soldier of our AI's, whom
         // alone of the mobs the pools save
         for (String set : new String[] {"none", "t51-", "t51", "hev", "security", "dns", "fau", "euphemium"}) {
@@ -422,6 +478,8 @@ public final class SchemeCheck {
         private final BulletConfig round;
         private final double dist;
         private final List<Float> hits = new ArrayList<>();
+        // null: its body is not known, there is no part of it
+        private final Pose pose;
         private TurretBaseNTBlockEntity turret;
         private Mob mob;
         private Vec3 at;
@@ -432,7 +490,12 @@ public final class SchemeCheck {
         private String wrong;
 
         MobHit(String id, String ammo, BulletConfig round, String set, double dist) {
-            this.what = id + " " + ammo + " on a mob, " + set;
+            this(id, ammo, round, set, dist, null);
+        }
+
+        MobHit(String id, String ammo, BulletConfig round, String set, double dist, Pose pose) {
+            this.what = id + " " + ammo + " on a mob, " + set + (pose == null ? "" : pose.told());
+            this.pose = pose;
             this.id = id;
             this.ammo = ammo;
             this.round = round;
@@ -510,6 +573,11 @@ public final class SchemeCheck {
             if (t < 20) return false;
             if (lost > 1e-4F) hits.add(lost);
             burnt += lost;
+            if (pose != null) {
+                mob.setYBodyRot(180);
+                ModelHits.put(level, mob, 180, pose.boxes);
+                if (ModelHits.enabled() && !ModelHits.hasPose(mob)) throw new IllegalStateException(what + ": the pose is not taken");
+            }
             boolean fire = id.equals("fritz");
             // (a set may stop a round whole, or the pool did)
             if (fire ? t < 320 : hits.size() < (chance() ? 200 : 9) && !(hits.isEmpty() && tries >= 150) && t < 6000) {
