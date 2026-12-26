@@ -296,6 +296,54 @@ class HurtRuleTest {
         assertEquals(poison.hp(), 20D / 12 * poison.hp() * poison.share(1), 1e-3);
     }
 
+    // no way to get them in a survival world: they count as their nearest neighbours
+    private static final Set<String> CREATIVE = Set.of("autoshotgun_heretic", "bolter", "minigun_dual", "coilgun");
+
+    /** every round a gun takes, the mod's own among them, has its own line */
+    @Test
+    void everyRoundOfEveryGun() throws IOException {
+        HurtNumbers n = fresh();
+        int pairs = 0;
+        for (String table : List.of("ntmgunfeel-balance-guns.tsv", "ntmgunfeel-balance-final-pairs.tsv")) {
+            for (String line : Files.readAllLines(Path.of("src/main/resources", table))) {
+                String[] c = line.split("\t");
+                if (line.isBlank() || line.startsWith("#") || c[0].startsWith("turret") || CREATIVE.contains(c[0]) || c[1].equals("*") || c[1].endsWith("_equestrian")) continue;
+                n.shot(c[0], c[1], null);
+                pairs++;
+            }
+        }
+        assertEquals(List.of(), n.missing());
+        assertTrue(pairs > 400, "" + pairs);
+        for (String gun : List.of("maresleg", "maresleg_akimbo", "spas12", "autoshotgun", "autoshotgun_shredder", "liberator")) n.shot(gun, "g12_anthrax", null);
+        assertEquals(List.of(), n.missing());
+    }
+
+    /** the names the other parts of the balance ask by */
+    @Test
+    void theNamesOthersAskBy() throws IOException {
+        HurtNumbers n = fresh();
+        for (String s : List.of("tau.tau_uranium", "tau.tau_uranium_charge", "gl54.gl54_grenade_he", "gl54.gl54_grenade_airburst", "gl54.gl54_grenade_ap", "gl54.gl54_grenade_inc",
+                "amat.bmg50_nuclear", "amat_subtlety.bmg50_nuclear", "amat_penance.bmg50_nuclear", "tesla_cannon.capacitor", "tesla_cannon.capacitor_overcharge", "n_i_4_n_i.ni4ni_arc",
+                "maresleg.g12_shock", "folly.secret_folly_sm", "folly.secret_folly_nuke", "fatman.nuke_standard", "flamer.flame_balefire", "jet_lmg.r556_ap", "jet_hmg.bmg50_ap",
+                "jet_laser.capacitor", "jet_rocket.rocket_he", "jet_bomb.nuke_standard")) n.shot(s.substring(0, s.indexOf('.')), s.substring(s.indexOf('.') + 1), null);
+        for (String s : List.of("hand", "fist", "fist_light", "bayonet", "hangman_smack", "ballistic_gauntlet", "ullapool_caber", "mace", "elec_sword", "desh_sword", "schrabidium_hammer",
+                "schrabidium_sword", "cmb_sword", "meteorite_sword_baleful", "shimmer_axe", "memespoon", "iron_spear", "trident")) n.blade(s, null);
+        for (String s : List.of("grenade_he", "grenade_frag", "grenade_cluster", "grenade_cluster_heavy", "grenade_emp", "grenade_schrab", "mine_ap", "mine_he", "mine_shrap", "mine_fat",
+                "charge_dynamite", "charge_c4", "stick_dynamite", "ncrpa_rocket", "back_tesla")) n.once(s, null);
+        for (String s : List.of("poison", "wither", "harming", "syringe_poison", "syringe_taint", "bow", "crossbow")) n.magic(s, null);
+        for (String s : List.of("fire", "phosphorus", "balefire", "black")) n.burn(s);
+        for (String s : List.of("card_qos", "ink", "armor_polish", "morning_glory", "bandaid", "insert_yharonite")) assertNotNull(n.module(s), s);
+        for (String s : List.of("bj", "fau", "dns", "rpa", "ncrpa", "cobalt", "starmetal", "liquidator", "taurun", "trenchmaster", "t51", "hazmat_red", "hazmat_grey")) n.set(s, null);
+        for (String s : List.of("zombie", "creeper", "wither", "warden", "entity_glyphid", "entity_glyphid_behemoth", "entity_glyphid_brenda", "entity_mob_mask_man", "entity_radiation_blaze",
+                "entity_fbi")) assertNotSame(n.mob("no such mob"), n.mob(s), s);
+        assertEquals(List.of(), n.missing());
+        for (String s : List.of("chekhov", "sentry", "jeremy", "howard", "tauon", "maxwell")) assertNotNull(n.row("turrethp", s), s);
+        // the charge: a unit of it every half a second, each an equal share of the whole
+        Shot charge = n.shot("tau", "tau_uranium_charge", null), quick = n.shot("tau", "tau_uranium", null);
+        assertEquals(13 * 125, charge.hit().ntm());
+        assertTrue(charge.hit().share(2 * 125) * charge.hp() <= quick.hp() * 10 / quick.ticks(), "no gain in letting go at once");
+    }
+
     @Test
     void theOldJavasJarHasTheTable() throws IOException {
         assertTrue(Files.readAllLines(Path.of("port/1.7.10/shared-resources.txt")).contains("ntmgunfeel-one-balance.tsv"));
