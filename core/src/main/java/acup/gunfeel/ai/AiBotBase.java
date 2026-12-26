@@ -79,6 +79,8 @@ public abstract class AiBotBase {
 
     /** whose it is (a faction's id or its group's, BotPack), null: only of its team, as mobs with no group are */
     public @Nullable String side;
+    /** those its side is neutral to that hit it or its mates, by id, each till a tick (AiTeamsBase.wronged); null: none */
+    it.unimi.dsi.fastutil.ints.@Nullable Int2LongOpenHashMap grudges;
     /** what it was made by, as kept on the mob; null: with no group (a tag, /armsai spawn fbi) */
     public acup.gunfeel.ai.pack.@Nullable BotMark mark;
 

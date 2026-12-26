@@ -173,7 +173,8 @@ public abstract class AiSquadsBase {
 
     static String teamOf(AiBotBase b) {
         String t = b.body.team();
-        return t == null ? "" : t;
+        // (one with no team is of its group's side: BotPack)
+        return t != null ? t : b.side != null ? b.side : "";
     }
 
     /**
