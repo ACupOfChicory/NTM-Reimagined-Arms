@@ -132,6 +132,11 @@ final class ArmPoses {
         return true;
     }
 
+    // the thickness of an arm away from its grip, on top of armScale
+    private static float loadScale(boolean right) {
+        return (right ? Config.armLoadScaleRight : Config.armLoadScaleLeft) * (inspect ? Config.armInspectScale : 1F);
+    }
+
     // One arm (i: 0 right, 1 left) of the frame begin() set; r = its rest pose for this gun (kept between frames).
     // DRAWN: out and outCrop hold it; HIDDEN: the animation hides the hand now; NONE: no place for it.
     static int hand(int i, ArmRest r) {
@@ -201,10 +206,10 @@ final class ArmPoses {
             ArmMath.rollNow = loadRoll;
             ArmMath.restArm(there, right, slim, p, off, p, axisPoint,
                     right ? Config.armDirRight : Config.armDirLeft, right ? Config.armReachRight : Config.armReachLeft,
-                    right ? Config.armLoadScaleRight : Config.armLoadScaleLeft,
+                    loadScale(right),
                     pistolHoldFrame && Config.armPistolScale, Config.pistolHold);
             ArmMath.rollNow = Float.NaN;
-            if (Config.armPathOwnSize) ArmMath.sizeAsHeld(there, r, right ? Config.armLoadScaleRight : Config.armLoadScaleLeft);
+            if (Config.armPathOwnSize) ArmMath.sizeAsHeld(there, r, loadScale(right));
             ArmRest mix = r;
             if (there.valid) {
                 mix = new ArmRest();
@@ -280,7 +285,7 @@ final class ArmPoses {
             ArmMath.rollNow = loadRoll;
             ArmMath.restArm(there, right, slim, p, off, p, axisPoint,
                     right ? Config.armDirRight : Config.armDirLeft, right ? Config.armReachRight : Config.armReachLeft,
-                    right ? Config.armLoadScaleRight : Config.armLoadScaleLeft,
+                    loadScale(right),
                     pistolHoldFrame && Config.armPistolScale, Config.pistolHold);
             ArmMath.rollNow = Float.NaN;
             ArmRest mix = r;

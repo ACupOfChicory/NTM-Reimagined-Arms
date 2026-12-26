@@ -33,6 +33,9 @@
 - Many guns needed one shot more to kill than the balance's tables say: three hits of a
   third of the health left a sliver of it by rounding. Now they kill with
   the table's number of shots, never with fewer. Flamethrowers are unchanged.
+- The left hand folds the barrel of the Break-Action Revolver and the Atlas down as they are opened, in a
+  reload, a look over and a jam, and spins the Pepperbox's barrels as it is looked over: they
+  used to move by themselves.
 - A hand loads the Quad Rocket Launcher, the Lasrifle and the Missile Launcher, whose
   rockets and battery used to go in by themselves: the right hand brings the four rockets
   down to the tubes, the left hand opens the Lasrifle's lever, changes the battery and
@@ -56,6 +59,11 @@
   their new hold. Minecraft 26.2 and 1.21.1.
 - The left hand closes the Flare Gun's barrel once the flare is in: it used to close by
   itself.
+- The Little Macintosh, the Protège, the Heavy Revolver, the Break-Action Revolver, the
+  Atlas, the Pepperbox and the Comically Long Pistol are held from the hip as the Target
+  Pistol is: at its place on the screen, both hands seen, around the whole grip. The Little
+  Macintosh no longer fills the lower right of the screen. The guns and their sights are
+  where they were when aimed. Minecraft 26.2 and 1.21.1.
 - The hands on the N I 4 N I, on the Laser Pistol and on the aimed Protège no longer go
   through one another: they meet at the grip.
 - The right arm no longer rises beside the grip as a new cylinder goes into the Light

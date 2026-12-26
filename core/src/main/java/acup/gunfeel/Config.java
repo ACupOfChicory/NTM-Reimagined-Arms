@@ -158,6 +158,7 @@ public final class Config {
     // thickness of an arm loading shells (armRightCarry / armLeftCarry), on top of armScale
     public static float armLoadScaleRight = 1F;
     public static float armLoadScaleLeft = 1F;
+    public static float armInspectScale = 1F;
     // longest arm, in vanilla arms of its thickness (1 = never longer than the vanilla 4:12 arm); shorter arms are
     // cut, not squashed; 0 = the old way, stretched or squashed to reach armReach
     public static float armLength = 1.0F;
@@ -268,6 +269,7 @@ public final class Config {
             armBaseRight, armBaseLeft: arm thickness before armScale, the same on every gun (as on Maresleg); 0 = automatic (grows with the arm's length)
             armLength: arm length in vanilla arms of its thickness (1 = the whole vanilla arm, never cut or stretched, like TaCZ); 0 = stretched/squashed to armReach
             armLoadScaleRight, armLoadScaleLeft: thickness of each arm while it loads shells into the gun, on top of armScale, 1 = unchanged
+            armInspectScale: the same for an arm away from its grip while the gun is looked over, on top of armLoadScaleRight/Left, 1 = as in a reload
             armPistolScale: a pistol held by pistolHold gets each arm as much thicker as its hand is farther from the eye and thinner as it shows more of its edge, so both hands look the same size on every pistol, from the hip and aimed; off = the arm thickness of the other guns
             armLoadRollRight, armLoadRollLeft: turn of each arm around its own axis while it loads shells, degrees, NaN = armRollRight/Left
             armAroundTopDrop: while armLeftKeys holds the left hand over the part (90), lower it toward the part by this many arm pixels; none at the side
@@ -658,6 +660,7 @@ public final class Config {
         armBaseLeft = num(p, "armBaseLeft", armBaseLeft);
         armLoadScaleRight = num(p, "armLoadScaleRight", armLoadScaleRight);
         armLoadScaleLeft = num(p, "armLoadScaleLeft", armLoadScaleLeft);
+        armInspectScale = num(p, "armInspectScale", armInspectScale);
         armLength = num(p, "armLength", armLength);
         armLoadRollRight = num(p, "armLoadRollRight", armLoadRollRight);
         armLoadRollLeft = num(p, "armLoadRollLeft", armLoadRollLeft);
@@ -811,6 +814,7 @@ public final class Config {
         p.setProperty("armBaseLeft", Float.toString(armBaseLeft));
         p.setProperty("armLoadScaleRight", Float.toString(armLoadScaleRight));
         p.setProperty("armLoadScaleLeft", Float.toString(armLoadScaleLeft));
+        p.setProperty("armInspectScale", Float.toString(armInspectScale));
         p.setProperty("armLength", Float.toString(armLength));
         p.setProperty("armLoadRollRight", Float.toString(armLoadRollRight));
         p.setProperty("armLoadRollLeft", Float.toString(armLoadRollLeft));

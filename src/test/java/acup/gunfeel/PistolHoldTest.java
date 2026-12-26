@@ -239,16 +239,22 @@ class PistolHoldTest {
     // them, the others stand exactly at the measured place
     @Test
     void theJarsHipNumbersMoveTheirPistolsAndNoOthers() throws Exception {
-        var moved = java.util.Map.of(
+        var revolvers = java.util.Map.of(
+                "hbm:gun_heavy_revolver", new float[] {2.39F, 0.644F, 1.0867F},
+                "hbm:gun_heavy_revolver_lilmac", new float[] {0.8383F, 1.075F, 1.9587F},
+                "hbm:gun_heavy_revolver_protege", new float[] {2.39F, 0.643F, 1.112F},
+                "hbm:gun_lag", new float[] {2.1767F, 0.667F, 1.1267F},
+                "hbm:gun_light_revolver", new float[] {2.1967F, 0.884F, 1.2173F},
+                "hbm:gun_light_revolver_atlas", new float[] {2.5417F, 0.886F, 1.1547F},
+                "hbm:gun_pepperbox", new float[] {0.6117F, 0.958F, 1.6013F});
+        var moved = new java.util.HashMap<>(java.util.Map.of(
                 "hbm:gun_star_f", new float[] {1.2F, 1.07F, 1.56F},
-                "hbm:gun_heavy_revolver", new float[] {1.6833F, 1.01F, 1.36F},
                 "hbm:gun_laser_pistol", new float[] {3.09F, 0.664F, 1.19F},
                 "hbm:gun_laser_pistol_pew_pew", new float[] {3.03F, 0.623F, 1.1933F},
                 "hbm:gun_laser_pistol_morning_glory", new float[] {3.0817F, 0.693F, 1.1933F},
-                "hbm:gun_light_revolver", new float[] {1.3167F, 0.93F, 1.1067F},
                 "hbm:gun_flaregun", new float[] {3.13F, 1.018F, 1.368F},
-                "hbm:gun_pepperbox", new float[] {1F, 1F, 1.24F},
-                "hbm:gun_n_i_4_n_i", new float[] {2.0433F, 0.902F, 1.0867F});
+                "hbm:gun_n_i_4_n_i", new float[] {2.0433F, 0.902F, 1.0867F}));
+        moved.putAll(revolvers);
         var jar = new java.util.Properties();
         try (var in = PistolPlace.class.getResourceAsStream("/ntmgunfeel-guns.properties")) {
             jar.load(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));

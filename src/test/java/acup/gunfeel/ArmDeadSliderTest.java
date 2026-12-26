@@ -269,7 +269,7 @@ class ArmDeadSliderTest {
                                     assertEquals(s.label() + ": " + s.off(), s.text());
                                     assertTrue(s.text().length() <= 34, gun + " " + page + " " + s.text());
                                     assertTrue(Set.of("armReachRight", "armReachLeft", "armInspectReleaseMs", "armMaxScale", "armSlideTo",
-                                            "armLength", "armLoadRollRight", "armLoadRollLeft", "armLoadScaleRight", "armLoadScaleLeft", "armReleaseMove.0", "armReleaseMove.1", "armReleaseMove.2", "armReleaseMoveRight.0",
+                                            "armLength", "armLoadRollRight", "armLoadRollLeft", "armLoadScaleRight", "armLoadScaleLeft", "armInspectScale", "armReleaseMove.0", "armReleaseMove.1", "armReleaseMove.2", "armReleaseMoveRight.0",
                                             "armReleaseMoveRight.1", "armReleaseMoveRight.2").contains(s.id()),
                                             "Unexpected conditional slider without a pose probe: " + page + " " + s.id());
                                 }
