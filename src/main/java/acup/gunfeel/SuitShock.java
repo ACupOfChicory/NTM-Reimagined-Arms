@@ -84,8 +84,13 @@ public final class SuitShock {
     /** the DNS suit's flight, thrusting or hovering, as NTM's own tick has it (ArmorSuitEffects.jetpackServerTick) */
     static boolean flying(Player p) {
         if (ArmorSuitEffects.jetpackKind(p) != ArmorSuitEffects.Jetpack.DNS) return false;
-        PlayerState props = PlayerState.getOrCreate(p);
-        return props.jetpackActive() || !p.isShiftKeyDown() && !p.onGround() && props.enableBackpack && !p.isFallFlying();
+        PlayerState props = NtmApi.player(p);
+        //? if >=26 {
+        boolean thrust = props.jetpackActive();
+        //?} else {
+        /*boolean thrust = props.isJetpackActive();
+        *///?}
+        return thrust || !p.isShiftKeyDown() && !p.onGround() && props.enableBackpack && !p.isFallFlying();
     }
 
     // ---------------------------------------------------------------- the server

@@ -69,11 +69,19 @@ final class HurtDoorReads implements HurtDoorRule.Reads {
         LivingEntity e = (LivingEntity) EntityBody.entity(target);
         for (EquipmentSlot slot : WORN) {
             ItemStack armor = e.getItemBySlot(slot);
-            if (armor.isEmpty() || !ArmorModHandler.hasMods(armor)) continue;
+            if (armor.isEmpty() || !modded(armor)) continue;
             for (int i = 0; i < ArmorModHandler.MOD_SLOTS; i++)
                 if (ArmorModHandler.modItem(armor, i) instanceof ModPadsItem pads) left = pads.modDamage(e, (DamageSource) hurt, left, armor);
         }
         return left;
+    }
+
+    private static boolean modded(ItemStack armor) {
+        //? if >=26 {
+        return ArmorModHandler.hasMods(armor);
+        //?} else {
+        /*return ArmorModHandler.hasMods((com.hbm.backport.ItemInstance) (Object) armor); // DE's mixin puts it on ItemStack
+        *///?}
     }
 
     @Override
@@ -94,7 +102,7 @@ final class HurtDoorReads implements HurtDoorRule.Reads {
                 blast += level(e, stack, Enchantments.BLAST_PROTECTION);
                 fire += level(e, stack, Enchantments.FIRE_PROTECTION);
             }
-            if (!ArmorModHandler.hasMods(stack)) continue;
+            if (!modded(stack)) continue;
             if (inserts.isEmpty()) inserts = new ArrayList<>();
             for (int slot = 0; slot < ArmorModHandler.MOD_SLOTS; slot++) {
                 var insert = ArmorModHandler.modItem(stack, slot);

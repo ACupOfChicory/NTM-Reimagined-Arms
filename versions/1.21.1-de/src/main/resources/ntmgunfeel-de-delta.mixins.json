@@ -14,7 +14,11 @@
     "mc.MixinEntityModelBox",
     "mc.MixinGunHitServer",
     "MixinBalanceGunHit",
-    "MixinHeadDamage"
+    "MixinHeadDamage",
+    "MixinHurtDoor",
+    "MixinSuitShock",
+    "MixinSuitWeapons",
+    "mc.MixinHurtDoorHelmet"
   ],
   "client": [
     "GlyphidGeometryAccess",
@@ -25,6 +29,7 @@
     "MixinGpuEntityGeometry",
     "MixinMobModelHits",
     "MixinMobObjModelHits",
+    "MixinSuitFlight",
     "MixinThermalEdges",
     "MixinWholeModelGuns",
     "mc.EntityRenderDispatcherAccess",

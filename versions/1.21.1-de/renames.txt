@@ -153,6 +153,7 @@ com.hbm.explosion.vanillant.standard.SinglePointExplosionEntityProcessor -> com.
 com.hbm.explosion.vanillant.standard.WeaponExplosionEntityProcessor -> com.hbm.explosion.vanillant.standard.EntityProcessorCrossSmooth
 com.hbm.extprop.LivingHazards -> com.hbm.extprop.HbmLivingProps
 com.hbm.extprop.PlayerState -> com.hbm.extprop.HbmPlayerProps
+com.hbm.items.armor.ModPadsItem -> com.hbm.items.armor.ItemModPads
 com.hbm.handler.KeybindType -> com.hbm.handler.HbmKeybinds$EnumKeybind
 com.hbm.handler.resistance.DamageResistanceHandler -> com.hbm.util.DamageResistanceHandler
 com.hbm.hazard.Exposure -> com.hbm.hazard.HazardClass
