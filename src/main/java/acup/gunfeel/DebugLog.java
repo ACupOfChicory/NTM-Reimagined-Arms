@@ -27,20 +27,18 @@ public final class DebugLog {
     public static final org.slf4j.Logger LOGGER = ModLog.LOGGER;
     static final long SIZE = 8L * 1024 * 1024;
     static final int OLD = 2;
-    private static boolean done;
 
     private DebugLog() {
     }
 
-    // once, as early as the mod is loaded; console = the mod's every line in the game's log too (dev runs)
+    // as early as the mod is loaded, and once more as it starts: 1.21.1's loader reads the game's log settings anew after
+    // the mixin plugins and the mod's are gone with the old ones; where they are still there nothing is done. console = the mod's every line in the game's log too (dev runs)
     public static void setup(boolean console) {
         setup(console, "logs", SIZE);
     }
 
     // dir: where the file goes; size: how large it grows before it is moved to .1
     static synchronized void setup(boolean console, String dir, long size) {
-        if (done) return;
-        done = true;
         try {
             // the context the mod's loggers are in (log4j may keep one per class loader)
             LoggerContext ctx = ((org.apache.logging.log4j.core.Logger) LogManager.getLogger(NAME)).getContext();

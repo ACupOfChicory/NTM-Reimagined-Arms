@@ -36,8 +36,13 @@ class DebugLogTest {
     }
 
     @Test
-    void ownFileWarningsInTheGameLogKeptToItsSize(@TempDir Path dir) throws Exception {
+    void ownFileWarningsInTheGameLogKeptToItsSize(@TempDir Path dir, @TempDir Path early) throws Exception {
         LoggerContext ctx = ((org.apache.logging.log4j.core.Logger) LogManager.getLogger(DebugLog.NAME)).getContext();
+        // set up by the mixin plugin, and the loader reads the log settings anew: the mod sets it up again
+        DebugLog.setup(false, early.toString(), 64 * 1024);
+        assertTrue(ctx.getConfiguration().getLoggers().containsKey(DebugLog.NAME));
+        ctx.reconfigure();
+        assertFalse(ctx.getConfiguration().getLoggers().containsKey(DebugLog.NAME));
         Seen seen = new Seen();
         seen.start();
         ctx.getConfiguration().getRootLogger().addAppender(seen, null, null);
