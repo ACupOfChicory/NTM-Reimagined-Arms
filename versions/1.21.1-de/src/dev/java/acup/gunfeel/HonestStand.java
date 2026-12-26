@@ -80,6 +80,8 @@ final class HonestStand {
     private static volatile long frameWas, longestFrame;
     private static long tickBegan, tickWas, longestTick, taken, refused, timedOut;
     private static int posesBefore;
+    /** hits the liar told true: on a mob not of the crowd; its phase then says nothing of the guard */
+    private static final java.util.concurrent.atomic.AtomicInteger UNTOUCHED = new java.util.concurrent.atomic.AtomicInteger();
     private static volatile boolean comparing, again, done;
     private static volatile Throwable broken;
 
@@ -148,6 +150,7 @@ final class HonestStand {
         Phase f = PLAN.get(at);
         if (t > LOG) longestTick = Math.max(longestTick, tickBegan - tickWas);
         tickWas = tickBegan;
+        if (t == QUIET) strangers(level);
         if (t == LOG) log();
         if (t >= WARM && t < QUIET || t >= LOG && t < LOG + SHOTS) fire(level, f);
         // a second and more after the last: every report is in
@@ -164,6 +167,17 @@ final class HonestStand {
             });
         }
         t++;
+    }
+
+    // the world is saved with its crowd: the next run finds that among its own, and the liar has no false hit for it.
+    // Not when the world opens, its mobs come some ticks later
+    private static void strangers(ServerLevel level) {
+        var old = new ArrayList<net.minecraft.world.entity.Entity>();
+        level.getAllEntities().forEach(e -> {
+            if (!(e instanceof net.minecraft.world.entity.player.Player) && !(e instanceof EntityBulletBaseMK4) && !(e instanceof Mob m && INDEX.containsKey(m))) old.add(e);
+        });
+        if (!old.isEmpty()) GunFeel.LOGGER.info("[honest] {} left of the runs before, gone", old.size());
+        old.forEach(net.minecraft.world.entity.Entity::discard);
     }
 
     private static void begin(ServerLevel level, Phase f) throws Exception {
@@ -289,6 +303,7 @@ final class HonestStand {
             Vec3 middle = other.getBoundingBox().getCenter();
             return List.of(new HitReport.Claim(other.getId(), c.age(), new Vec3d(middle.x, middle.y, middle.z), c.zone()));
         }
+        UNTOUCHED.incrementAndGet();
         return List.of(c);
     }
 
@@ -302,6 +317,7 @@ final class HonestStand {
         ClientHitsBase.WHY.clear();
         PoseCheck.WHY.clear();
         ClientHitsBase.standLog = true;
+        UNTOUCHED.set(0);
         taken = ClientHitsBase.taken;
         refused = ClientHitsBase.refused;
         timedOut = ClientHitsBase.timedOut;
@@ -347,6 +363,7 @@ final class HonestStand {
         }
         tried = 0;
         if (!kept) ClientSmoke.check(false, "не измерено, машина не успевала " + TRIES + " раз: " + said);
+        else if (f.lies && UNTOUCHED.get() > 0) ClientSmoke.check(false, "стенд: обманщик не испортил " + UNTOUCHED.get() + " попаданий: " + said);
         else if (f.lies) ClientSmoke.check(WIRE.hitsCame >= 100 && yes == 0 && no >= 100, "нечестный клиент: " + said);
         // a wire that saw no report, a client that hit nobody and a head never hit measured nothing
         else ClientSmoke.check(WIRE.hitsCame >= 100 && yes >= 100 && no <= REFUSED * (yes + no) && heads >= 50 && off <= HEADS * heads, "честный клиент: " + said);
