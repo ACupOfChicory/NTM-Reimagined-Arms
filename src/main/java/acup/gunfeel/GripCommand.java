@@ -84,23 +84,23 @@ public final class GripCommand {
                 })))
                 .then(Commands.literal("quality").executes(c -> {
                     c.getSource().sendSuccess(() -> Component.literal("Качество: " + Config.quality
-                            + " (low, medium, high, realism). /gunfeel quality <пресет>"), false);
+                            + " (" + Quality.names() + "). /gunfeel quality <ступень>"), false);
                     return 1;
                 }).then(Commands.argument("preset", StringArgumentType.word())
-                        .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(new java.util.TreeSet<>(Config.PRESETS.keySet()), b))
+                        .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.Arrays.stream(Quality.values()).map(v -> v.id), b))
                         .executes(c -> {
                     String q = StringArgumentType.getString(c, "preset").toLowerCase(java.util.Locale.ROOT);
-                    if (!Config.PRESETS.containsKey(q)) {
-                        c.getSource().sendFailure(Component.literal("Нет такого пресета: " + q + " (low, medium, high, realism)"));
+                    if (Quality.find(q) == null) {
+                        c.getSource().sendFailure(Component.literal("Нет такой ступени: " + q + " (" + Quality.names() + ")"));
                         return 0;
                     }
                     try {
-                        Config.setInFile("quality", q);
+                        Quality.choose(Quality.of(q));
                     } catch (java.io.IOException e) {
                         c.getSource().sendFailure(Component.literal("Не записалось в конфиг: " + e.getMessage()));
                         return 0;
                     }
-                    c.getSource().sendSuccess(() -> Component.literal("Качество: " + q + " (дырки, их время и частицы; настройки, изменённые вручную, остаются)"), false);
+                    c.getSource().sendSuccess(() -> Component.literal("Качество: " + q + " (настройки, изменённые вручную, остаются)"), false);
                     return 1;
                 })))
                 .then(Commands.literal("testlog").executes(c -> TestLogClient.toggle(c.getSource())))

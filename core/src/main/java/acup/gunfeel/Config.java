@@ -386,11 +386,7 @@ public final class Config {
             Hand positions per gun: <gun>.right / <gun>.left there""";
 
     // quality presets: keys -> value; high is the built-in defaults
-    static final java.util.Map<String, java.util.Map<String, String>> PRESETS = java.util.Map.of(
-            "low", java.util.Map.of("holeMax", "100", "holeMaxMachines", "30", "holeLife", "10", "particleScale", "0.25"),
-            "medium", java.util.Map.of("holeMax", "250", "holeMaxMachines", "75", "holeLife", "20", "particleScale", "0.5"),
-            "high", java.util.Map.of("holeMax", "500", "holeMaxMachines", "150", "holeLife", "30", "particleScale", "1"),
-            "realism", java.util.Map.of("holeMax", "2500", "holeMaxMachines", "750", "holeLife", "150", "particleScale", "1"));
+    static final java.util.Map<String, java.util.Map<String, String>> PRESETS = QualityTable.presets();
 
     private static final Properties GLOBAL = new Properties();
     private static final Properties BUILTIN = snapshot();
@@ -545,7 +541,7 @@ public final class Config {
         scorchSize = num(p, "scorchSize", scorchSize);
         holeMax = Math.round(num(p, "holeMax", holeMax));
         holeMaxMachines = Math.round(num(p, "holeMaxMachines", holeMaxMachines));
-        quality = p.getProperty("quality", quality).trim();
+        quality = Quality.read(p.getProperty("quality", quality));
         particleScale = num(p, "particleScale", particleScale);
         modelTilt = p.getProperty("modelTilt", modelTilt).trim();
         hipY = num(p, "hipY", hipY);
@@ -678,7 +674,7 @@ public final class Config {
         armScaleLeft = num(p, "armScaleLeft", armScaleLeft);
         armAimScaleRight = num(p, "armAimScaleRight", armAimScaleRight);
         armAimScaleLeft = num(p, "armAimScaleLeft", armAimScaleLeft);
-        smokeQuality = p.getProperty("smokeQuality", smokeQuality).trim().toLowerCase(java.util.Locale.ROOT);
+        smokeQuality = Quality.readSmoke(p.getProperty("smokeQuality", smokeQuality));
         smokeMaxClouds = Math.clamp(Math.round(num(p, "smokeMaxClouds", smokeMaxClouds)), 1, 16);
         smokeDistance = Math.clamp(num(p, "smokeDistance", smokeDistance), 8F, 512F);
     }
@@ -846,6 +842,9 @@ public final class Config {
         }
         p.setProperty(key, value);
         SettingsFile.write(file, w -> p.store(w, HEADER));
+        // the next poll reads it: not one in a second, nor none (two writes may bear the same time)
+        nextCheck = 0;
+        stamp = Long.MIN_VALUE;
     }
 
     // a new file: the mod's own values. Not those in effect: they are the gun's in hand, and would become every gun's
