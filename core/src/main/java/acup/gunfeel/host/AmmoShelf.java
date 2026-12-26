@@ -95,6 +95,16 @@ public interface AmmoShelf {
     /** (26.2: IMagazine.isInfiniteBag) */
     boolean isInfiniteBag(Object stack);
 
+    /** The universal ammo bag lies in that inventory: every round is there without end. A version without the item has none. */
+    default boolean universal(Object inv) {
+        return false;
+    }
+
+    /** The round has an item to be its ammo; one without is never offered from the universal bag. */
+    default boolean hasItem(Object round) {
+        return true;
+    }
+
     // ---- unload (AmmoLockBase.unload): rounds back as items
 
     /** One item of the round's ammo, null or empty for none (26.2: ammoStack()). */
@@ -155,6 +165,8 @@ public interface AmmoShelf {
         @Override public int getCount(Object stack) { throw none(); }
         @Override public @Nullable Object ammoBag(Object stack) { throw none(); }
         @Override public boolean isInfiniteBag(Object stack) { throw none(); }
+        @Override public boolean universal(Object inv) { throw none(); }
+        @Override public boolean hasItem(Object round) { throw none(); }
         @Override public @Nullable Object ammoStack(Object round) { throw none(); }
         @Override public Object copyWithCount(Object stack, int n) { throw none(); }
         @Override public void shrink(Object stack, int n) { throw none(); }

@@ -29,7 +29,7 @@ public enum Feature {
     MARESLEG("maresleg", List.of("MixinGunConfigAnims", "MixinShotPace", "MixinPacedAnimation", "AnimationSequenceAccess"), List.of("PacedAnimation", "GunClips", "GunMotion")),
     SPRINT_FIRE("sprint_fire", List.of("MixinSprintFireClick", "MixinSprintFireDecider", "MixinSprintFireGun"), List.of("SprintFire", "KeyShots")),
     SPECTATOR("spectator", List.of("MixinSpectatorGun", "MixinSpectatorKeys", "MixinSpectatorHud"), List.of("SpectatorGuns", "SpectatorStand")),
-    GL54("gl54", List.of("MixinAmmoPress", "MixinAmmoPressScreen", "MixinGasCorrosion", "MixinArmorSets", "MixinGasAim"), List.of("PressLoading", "PressSync", "PressScreenExtras", "PressLayoutsPayload", "Gl54Items", "Gl54Gun", "Gl54Ammo", "Gl54Grenade", "FragBurst", "FragFx", "GrenadeType", "GrenadeMagazine", "MagItem", "MagTint", "MagMenu", "MagScreen", "Gl54SelectPayload", "Gl54Hud", "Gl54Anim", "Gl54Orchestra", "Gl54Casing", "Gl54Server", "Gl54Client", "ItemRenderGl54", "Gl54Range", "Gl54Fuse", "Gl54Reflex", "ReflexDraw", "ReflexMarks", "ReflexMath", "Gl54Laser", "Gl54LaserWorld", "Gl54Ballistics", "Gl54OffsetPayload")),
+    GL54("gl54", List.of("MixinAmmoPress", "MixinAmmoPressScreen", "MixinGasCorrosion", "MixinArmorSets", "MixinGasAim"), List.of("PressLoading", "PressSync", "PressScreenExtras", "PressLayoutsPayload", "Gl54Items", "Gl54Gun", "Gl54Ammo", "Gl54Grenade", "FragBurst", "FragFx", "GrenadeType", "GrenadeMagazine", "MagItem", "MagTint", "MagMenu", "MagScreen", "Gl54SelectPayload", "Gl54Hud", "Gl54Anim", "Gl54Orchestra", "Gl54Casing", "Gl54Held", "Gl54CasePayload", "Gl54CaseClient", "Gl54Server", "Gl54Client", "ItemRenderGl54", "Gl54Range", "Gl54Fuse", "Gl54Reflex", "ReflexDraw", "ReflexMarks", "ReflexMath", "Gl54Laser", "Gl54LaserWorld", "Gl54Ballistics", "Gl54OffsetPayload")),
     PRONE("prone", List.of(), List.of("Prone", "ProneClient", "ProneCrawlPayload", "ProneStandPayload", "CrawlKey", "CrawlPitch", "LocalPlayerCrawl", "LivingEntityCrawl", "ProneStand")),
     PRONE_FIRE("prone_fire", List.of("MixinProneFireClick", "MixinProneFireDecider", "MixinProneFireKeys"), List.of("ProneFire", "KeyShots", "ProneFireStand")),
     BALANCE("balance", List.of("MixinBalanceArmor", "MixinBlastGrenadeFilling", "MixinBalanceElectric", "MixinBalanceGunShot", "MixinBalanceGunBeam", "MixinBalanceFinalSub", "MixinBalanceFinalBeamSub", "MixinBalanceGunHit", "MixinReceiver", "MixinBalanceGunTooltip", "MixinArmorAbilities", "MixinArmorEsp", "MixinBalanceShield", "MixinBalanceShieldTick", "MixinBalanceShieldFlask", "MixinBalanceSyringe", "MixinBalanceInsert", "MixinEuphImmunity", "MixinEuphEffects", "MixinRadonTomb", "MixinBalanceDns", "MixinBalanceImmunity", "MixinFlamerBurn", "MixinFlamerBurnTick", "MixinFlamerPuddle", "MixinFlamerPuddleSpawn", "MixinFlamerImpact", "MixinBalanceTurretShot", "MixinBalanceTurretFritz", "MixinBalanceTurretBeam", "MixinBalanceTurretTauon", "MixinBalanceTurretSource", "MixinBalanceTurretShell"), List.of("BalanceArmor", "BalanceGuns", "ArmorAbilities", "BalanceKit", "EuphImmunity")),
@@ -47,13 +47,17 @@ public enum Feature {
     MINI_NUKE_CLOUD("mini_nuke_cloud", List.of("MixinMiniNukeSend", "MixinMiniNukeShell", "MixinMiniNukeSize", "MixinMiniNukeParams", "MixinMiniNukeMk5", "MixinMiniNukeCreeper", "MixinMiniNukeTorex", "MixinMiniNukeFx"), List.of("MiniNukeCloud", "MiniNukeStand")),
     FLAMER_ARC("flamer_arc", List.of("MixinFritzArc", "MixinFlamerGas"), List.of("FlamerGravity", "FireBulletFlight")),
     AMMO_BAG("ammo_bag", List.of("MixinAmmoBagOurs"), List.of("AmmoBagOurs")),
+    // what the bag gives is in the reloads of AMMO_CHOICE: without those it is an item that does nothing
+    UNIVERSAL_BAG("universal_bag", List.of(), List.of("UniversalBag")),
     NTM_GAS("ntm_gas", List.of("MistAccess", "MistCloudAccess", "MixinPhosgeneCreeper", "MixinChemthrowerCloud"), List.of("ChemClouds", "ChemStand")),
     NTM_WP("ntm_wp", List.of("MixinWpGrenade", "MixinWp40mm", "MixinWpRocket", "MixinWpArtillery", "MixinWpHimars"), List.of("WpSmoke", "WpStand")),
     NTM_FIRE("ntm_fire", List.of("MixinFireFlame", "MixinFireAshes", "MixinFireCompose", "MixinFireLinger", "FireLingerAccess", "MixinFireBullet", "MixinFireOver"), List.of("FireOver", "FireSupport")),
     STICKY_FUEL("sticky_fuel", List.of("MixinStickyFuelHit", "MixinDaybreakerFire"), List.of("StickyFuel", "FireLumps")),
     // its mixin is the HUD's (MixinClientRegistry): not listed here, so the crosshair going off leaves the HUD on
     DYNAMIC_CROSSHAIR("dynamic_crosshair", List.of(), List.of("DynamicCrosshair", "CrosshairSpread", "CrosshairClass", "CrosshairStyle", "CrosshairStand")),
-    OVERHEAT("overheat", List.of("MixinOverheat", "MixinOverheatDecider", "MixinOverheatTick"), List.of("Overheat", "OverheatServer", "OverheatSmoke", "OverheatClient", "AiCheckOverheat"));
+    OVERHEAT("overheat", List.of("MixinOverheat", "MixinOverheatDecider", "MixinOverheatTick"), List.of("Overheat", "OverheatServer", "OverheatSmoke", "OverheatClient", "AiCheckOverheat")),
+    // the flashes Flywheel draws: NTM's classes for that change more often than its guns, and nothing else goes with them
+    GPU_FLASHES("gpu_flashes", List.of("MixinGpuFlash", "MixinItemVisualFlash"), List.of("GpuFlashes"));
 
     public final String id;
     // simple names: mixins in acup.gunfeel.mixin, classes in acup.gunfeel

@@ -19,11 +19,11 @@ import net.minecraft.world.entity.LivingEntity;
 // MixinGasCorrosion). One wrapper for both: the acid takes the armour given back too.
 @Mixin(LivingEntity.class)
 public abstract class MixinVanillaBack {
-    // A turret's hit on a mob: the set's points back where the game reads them, before NTM takes the round's piercing off
-    // them (it does so between here and the wrapper below).
+    // A hit left to NTM: the set's points back where the game reads them, before NTM takes the round's piercing off them
+    // (it does so between here and the wrapper below).
     @ModifyExpressionValue(method = "getDamageAfterArmorAbsorb", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getArmorValue()I"))
-    private int gunfeel$turretMeets(int armor, DamageSource source, float damage) {
-        return BalanceKit.turretMeets((LivingEntity) (Object) this, source, armor);
+    private int gunfeel$setsArmor(int armor, DamageSource source, float damage) {
+        return BalanceKit.armorMet((LivingEntity) (Object) this, source, armor);
     }
 
     @WrapOperation(method = "getDamageAfterArmorAbsorb", at = @At(value = "INVOKE",
@@ -33,9 +33,7 @@ public abstract class MixinVanillaBack {
         float[] own = acup.gunfeel.BalanceFinal.mobOwnArmor(entity, source);
         if (own[0] > 0F) armor = Math.max(0F, armor - own[0]);
         if (own[1] > 0F) toughness = Math.max(0F, toughness - own[1]);
-        float[] back = BalanceKit.vanillaBack(entity, source);
-        if (back[0] > 0F) armor = Math.min(30F, armor + back[0]);
-        if (back[1] > 0F) toughness = Math.min(20F, toughness + back[1]);
+        toughness = BalanceKit.toughnessMet(entity, source, toughness);
         float k = GasServer.corrosion(entity);
         if (k > 0F) armor = acup.gunfeel.gas.GasModel.corrode(armor, k);
         return original.call(entity, damage, source, armor, toughness);

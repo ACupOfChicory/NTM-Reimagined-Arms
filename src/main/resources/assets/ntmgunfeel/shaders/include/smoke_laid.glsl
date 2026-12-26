@@ -1,0 +1,64 @@
+#version 330
+
+// The smoke of the two marches as it is laid on a pixel: smoke_composite.fsh lays it, light_over_smoke.fsh asks how much
+// was laid. Needs projection.glsl, smoke_info.glsl, smoke_ray.glsl imported and SmokeFront, SmokeFull, Depth0, Depth1
+// declared before it.
+
+// depth is reversed (near 1, far and the sky 0): a surface nearer than the opaque one is a translucent one.
+// The same test as in smoke_march.fsh (FRONT).
+bool nearer(float d1, float d0) {
+    return d1 > d0 + max(1e-7, d0 * 2e-4);
+}
+
+// SmokeFront filtered as texture() would, but a texel whose own pixel has no glass (the march skipped it, so it is
+// empty) is taken from SmokeFull: there the two marches end at the same surface. Else the empty texels next to a pane
+// thin the smoke in front of its edge. So is a texel whose glass lies beyond all the smoke (smokeEndsBefore, with a
+// smaller margin than the march's: what it left out is taken here).
+vec4 frontAt(vec2 uv) {
+    ivec2 low = textureSize(SmokeFront, 0);
+    vec2 size = vec2(textureSize(Depth0, 0));
+    vec2 scale = size / vec2(low);
+    mat4 pv = ProjMat * View;
+    vec2 c = uv * vec2(low) - 0.5;
+    ivec2 i0 = ivec2(floor(c));
+    vec2 f = c - vec2(i0);
+    vec4 sum = vec4(0.0);
+    for (int k = 0; k < 4; k++) {
+        ivec2 o = ivec2(k & 1, k >> 1);
+        ivec2 t = clamp(i0 + o, ivec2(0), low - 1);
+        // the pixel the march read the depth at (smoke_march.fsh: gl_FragCoord times the scale)
+        vec2 at = (vec2(t) + 0.5) * scale;
+        ivec2 dpx = ivec2(at);
+        float d1 = texelFetch(Depth1, dpx, 0).r;
+        bool g = nearer(d1, texelFetch(Depth0, dpx, 0).r) && !smokeEndsBefore(at, size, d1, 0.15, pv);
+        vec4 v = g ? texelFetch(SmokeFront, t, 0) : texelFetch(SmokeFull, t, 0);
+        vec2 w = mix(1.0 - f, f, vec2(o));
+        sum += v * (w.x * w.y);
+    }
+    return sum;
+}
+
+// with the camera in a cloud (Extra.y, the march coarser then): SmokeFull upscaled by depth, a texel whose depth is
+// far from this pixel's counts for little, so the smoke does not bleed over the edge of a wall
+vec4 fullByDepth(vec2 uv, float here) {
+    ivec2 low = textureSize(SmokeFull, 0);
+    vec2 scale = vec2(textureSize(Depth0, 0)) / vec2(low);
+    vec2 c = uv * vec2(low) - 0.5;
+    ivec2 i0 = ivec2(floor(c));
+    vec2 f = c - vec2(i0);
+    float zh = 1.0 / max(here, 1e-7);
+    vec4 sum = vec4(0.0);
+    float wsum = 0.0;
+    for (int k = 0; k < 4; k++) {
+        ivec2 o = ivec2(k & 1, k >> 1);
+        ivec2 t = clamp(i0 + o, ivec2(0), low - 1);
+        float zt = 1.0 / max(texelFetch(Depth0, ivec2((vec2(t) + 0.5) * scale), 0).r, 1e-7);
+        vec2 w2 = mix(1.0 - f, f, vec2(o));
+        // a slope's next texel is a few % off in depth and still counts about fully, a wall's edge (tens of %) hardly
+        float rel = abs(zt - zh) / min(zt, zh);
+        float w = w2.x * w2.y / (1.0 + rel * rel * 400.0);
+        sum += texelFetch(SmokeFull, t, 0) * w;
+        wsum += w;
+    }
+    return wsum > 0.0 ? sum / wsum : texture(SmokeFull, uv);
+}

@@ -14,7 +14,8 @@ import acup.gunfeel.host.MagShelf;
  * loads, whether a swap would change anything, the swap itself (one magazine off its stack, the old one poured or given
  * back, to the floor when there is no room), the dev stand's and a mob's fill, and the inventory's magazines as lists.
  * The gun, the stacks and the inventory are the version's, reached through {@link MagShelf}; the rules of a swap are
- * {@link MagSwap}'s and {@link MagLogic}'s. All on the thread the game reloads on.
+ * {@link MagSwap}'s and {@link MagLogic}'s. With the universal ammo bag in the inventory there is a full magazine of every
+ * kind besides those that lie there, all without end: a swap takes none and gives none back. All on the thread the game reloads on.
  */
 public final class MagReload {
     private static final class Ports {
@@ -83,6 +84,10 @@ public final class MagReload {
         List<List<String>> mags = magazines(inv, p);
         MagSwap swap = MagSwap.of(g, mags, wanted(gun, inv, p), p.locked(gun));
         if (swap == null) return;
+        if (p.universal(inv)) {
+            p.setGunMag(gun, swap.gun());
+            return;
+        }
         // one magazine off the stack it lay in (magazines stack to 4)
         p.removeItem(inv, swap.taken(), 1);
         p.setGunMag(gun, swap.gun());
@@ -112,7 +117,10 @@ public final class MagReload {
         }
     }
 
-    /** The contents of every slot of the container (a list of the same size; null where there is no magazine with grenades). */
+    /**
+     * The contents of every slot of the container (a list of the same size; null where there is no magazine with grenades);
+     * with the universal bag there a full magazine of each kind after them.
+     */
     public static List<List<String>> magazines(@Nullable Object inv) {
         return magazines(inv, Ports.SHELF);
     }
@@ -121,21 +129,27 @@ public final class MagReload {
         List<List<String>> out = new ArrayList<>();
         if (inv == null) return out;
         for (int i = 0; i < p.getContainerSize(inv); i++) out.add(p.contents(p.getItem(inv, i)));
+        if (p.universal(inv)) for (GrenadeKind k : GrenadeKind.values()) out.add(Collections.nCopies(MagLogic.CAPACITY, k.key));
         return out;
     }
 
-    /** How many magazines lie in each slot (a stack of identical ones). */
+    /** How many of {@link #magazines} there are (a stack of identical ones); with the universal bag each {@link MagLogic#INFINITE}. */
     public static int[] counts(@Nullable Object inv) {
         return counts(inv, Ports.SHELF);
     }
 
     static int[] counts(@Nullable Object inv, MagShelf p) {
+        if (inv != null && p.universal(inv)) {
+            int[] all = new int[p.getContainerSize(inv) + GrenadeKind.values().length];
+            java.util.Arrays.fill(all, MagLogic.INFINITE);
+            return all;
+        }
         int[] out = new int[inv == null ? 0 : p.getContainerSize(inv)];
         for (int i = 0; i < out.length; i++) out[i] = p.getCount(p.getItem(inv, i));
         return out;
     }
 
-    /** The grenades in the inventory's magazines with exactly those contents (stacks counted); 0 for no contents. */
+    /** The grenades in the inventory's magazines with exactly those contents (stacks counted), {@link MagLogic#INFINITE} for no end; 0 for no contents. */
     public static int count(@Nullable List<String> contents, @Nullable Object inv) {
         return count(contents, inv, Ports.SHELF);
     }

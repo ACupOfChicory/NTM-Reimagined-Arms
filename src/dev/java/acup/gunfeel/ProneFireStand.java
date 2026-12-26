@@ -66,6 +66,7 @@ final class ProneFireStand {
     private static net.minecraft.world.item.Item lastHeld;
     private static int tool;
     private static int key; // the fire key pressed: 0 = the first, 1 = the second
+    private static int button; // and NTM's button for it that went down (press)
     private static boolean second; // the held click is a second trigger's (steps 240, 270)
     private static boolean rotate, firstSample;
     private static int tick;
@@ -109,7 +110,7 @@ final class ProneFireStand {
         server.submit(() -> {
             ServerLevel level = server.overworld();
             for (int x = -8; x <= 8; x++) for (int z = -30; z <= 20; z++) {
-                level.setBlock(O.offset(x, -1, z), Blocks.STONE.defaultBlockState(), 3);
+                level.setBlock(O.offset(x, -1, z), Blocks.BEDROCK.defaultBlockState(), 3); // a shot must not hole the floor
                 for (int y = 0; y <= 6; y++) level.setBlock(O.offset(x, y, z), Blocks.AIR.defaultBlockState(), 3);
             }
             ServerPlayer p = player(server);
@@ -223,8 +224,11 @@ final class ProneFireStand {
         return Minecraft.getInstance().getSingleplayerServer().getTickCount();
     }
 
+    // The second trigger is on the right button only for a gun that does not aim: for the others the mod aims with that
+    // button and gives the middle one their second trigger (AimButton). Let go is the button that was pressed.
     private static void press(boolean down) throws Exception {
-        gunChanged.invoke(null, key, down);
+        if (down) button = key == 1 && AimButton.swapFor(Minecraft.getInstance().player) ? 2 : key;
+        gunChanged.invoke(null, button, down);
     }
 
     private static <T> T onServer(java.util.function.Function<ServerPlayer, T> f) {
@@ -284,6 +288,7 @@ final class ProneFireStand {
             ServerPlayer p = player(server);
             p.teleportTo(p.level(), EX, O.getY(), EZ, Set.of(), 0F, 0F, false);
             p.setDeltaMovement(0, 0, 0);
+            p.resetFallDistance();
             p.setHealth(p.getMaxHealth());
             p.setItemInHand(InteractionHand.MAIN_HAND, loaded(item));
         }).join();
@@ -474,7 +479,11 @@ final class ProneFireStand {
                     mc.options.keyUp.setDown(true);
                     wait(8, 232);
                 }
-                case 232 -> click("ползком, " + BuiltInRegistries.ITEM.getKey(tools()[tool]), 233);
+                case 232 -> {
+                    // the mortar far away: its blast near the player throws them up, out of the crawl
+                    if (tools()[tool] == ModItems.GUN_CHARGE_THROWER.get()) mc.player.setXRot(-30F);
+                    click("ползком, " + BuiltInRegistries.ITEM.getKey(tools()[tool]), 233);
+                }
                 case 233 -> {
                     mc.options.keyUp.setDown(false);
                     tool++;
@@ -602,8 +611,8 @@ final class ProneFireStand {
                     int db = BULLETS.size() - b0, dc = cycles - c0, spent = a0 - onServer(ProneFireStand::ammo);
                     String state = serverState();
                     boolean lying = mc.player.getPose() == Pose.SWIMMING;
-                    GunFeel.LOGGER.info("[pronefire] {}: пуль {}, патронов ушло {}, выстрелов на клиенте {}, состояние {}, поза {}, сервер видит {} блока/с",
-                            name, db, spent, dc, state, mc.player.getPose(), f(knownSpeed()));
+                    GunFeel.LOGGER.info("[pronefire] {}: пуль {}, патронов ушло {}, выстрелов на клиенте {}, состояние {}, поза {}, сервер видит {} блока/с, место {}",
+                            name, db, spent, dc, state, mc.player.getPose(), f(knownSpeed()), mc.player.position());
                     if (second) {
                         boolean crawls = tool % 2 == 1;
                         int rounds = crawls ? 0 : SECOND_ROUNDS[tool / 2];

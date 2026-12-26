@@ -483,12 +483,17 @@ neoForge {
             programArgument("--width"); programArgument(providers.gradleProperty("standWidth").getOrElse("1280"))
             programArgument("--height"); programArgument(providers.gradleProperty("standHeight").getOrElse("720"))
             // the names 26.2's runs have them under (build.gradle.kts, configureEach): one command for both versions
-            for (key in listOf("trace", "traceScenario", "seed", "scenario", "scenarioGuns", "scenarioArmor"))
+            for (key in listOf("trace", "traceScenario", "seed", "scenario", "scenarioGuns", "scenarioSkin", "scenarioArmor"))
                 providers.gradleProperty(key).orNull?.let { systemProperty("ntmgunfeel.$key", it) }
             if (providers.gradleProperty("traceHex").isPresent) systemProperty("ntmgunfeel.traceHex", "true")
+            if (providers.gradleProperty("traceParts").isPresent) systemProperty("ntmgunfeel.traceParts", "true")
             // -Pframes=<folder>: FrameStand's pictures; -PframeScenes=<name,...>, -PframeRuns=<n>, -PframeFault=<name>
             for (key in listOf("frames", "frameScenes", "frameRuns", "frameFault"))
                 providers.gradleProperty(key).orNull?.let { systemProperty("ntmgunfeel.$key", it) }
+            // -Pgl54CaseStand: the GL-54's spent case against the gun's ejection port (Gl54CaseStand)
+            if (providers.gradleProperty("gl54CaseStand").isPresent) systemProperty("ntmgunfeel.gl54CaseStand", "true")
+            // -PbagStand=<dir>: the universal ammo bag, every gun with every round it takes, five guns played, frames (UniversalBagStand)
+            providers.gradleProperty("bagStand").orNull?.let { systemProperty("ntmgunfeel.bagStand", it) }
             // -PheldKeysStand: the aim key held on the way back to a gun (HeldKeysStand)
             if (providers.gradleProperty("heldKeysStand").isPresent) systemProperty("ntmgunfeel.heldKeysStand", "true")
         }

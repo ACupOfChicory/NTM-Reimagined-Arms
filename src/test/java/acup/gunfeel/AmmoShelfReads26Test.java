@@ -58,6 +58,8 @@ class AmmoShelfReads26Test {
         WANT.put("setFromBag", List.of("CHECKCAST net/minecraft/world/item/ItemStack", "CHECKCAST com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase", "com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase.index:I", "indy makeConcatWithConstants [gunfeel_frombag\u0001]", "IFEQ", "ICONST_1", "GOTO", "ICONST_0", "com/hbm/items/weapon/sedna/GunBaseNTItem.setValueInt(Lnet/minecraft/world/item/ItemStack;Ljava/lang/String;I)V", "RETURN"));
         WANT.put("setType", List.of("CHECKCAST com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase", "CHECKCAST net/minecraft/world/item/ItemStack", "CHECKCAST com/hbm/items/weapon/sedna/BulletConfig", "com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase.setType(Lnet/minecraft/world/item/ItemStack;Lcom/hbm/items/weapon/sedna/BulletConfig;)V", "RETURN"));
         WANT.put("unchoose", List.of("CHECKCAST net/minecraft/world/item/ItemStack", "ldc gunfeel_ammonext", "ICONST_0", "com/hbm/items/weapon/sedna/GunBaseNTItem.setValueInt(Lnet/minecraft/world/item/ItemStack;Ljava/lang/String;I)V", "RETURN"));
+        WANT.put("universal", List.of("CHECKCAST net/minecraft/world/Container", "acup/gunfeel/UniversalBag.in(Lnet/minecraft/world/Container;)Z", "IRETURN"));
+        WANT.put("hasItem", List.of("CHECKCAST com/hbm/items/weapon/sedna/BulletConfig", "com/hbm/items/weapon/sedna/BulletConfig.ammoItem:Ljava/util/function/Supplier;", "IFNULL", "ICONST_1", "GOTO", "ICONST_0", "IRETURN"));
         WANT.put("ammoStack", List.of("CHECKCAST com/hbm/items/weapon/sedna/BulletConfig", "com/hbm/items/weapon/sedna/BulletConfig.ammoStack()Lnet/minecraft/world/item/ItemStack;", "ARETURN"));
         WANT.put("copyWithCount", List.of("CHECKCAST net/minecraft/world/item/ItemStack", "net/minecraft/world/item/ItemStack.copyWithCount(I)Lnet/minecraft/world/item/ItemStack;", "ARETURN"));
         WANT.put("shrink", List.of("CHECKCAST net/minecraft/world/item/ItemStack", "net/minecraft/world/item/ItemStack.shrink(I)V", "RETURN"));
@@ -143,6 +145,7 @@ class AmmoShelfReads26Test {
                 mags = "Lcom/hbm/items/weapon/sedna/mags/", sp = "Lnet/minecraft/server/level/ServerPlayer;";
         List<String> want = List.of("locked(" + st + ")Z", "chosen(" + st + ")" + bc, "primary(" + st + ")" + mags + "Magazine;",
                 "accepted(" + mags + "Magazine;)Ljava/util/List;", "count(" + bc + c + ")I", "pick(Ljava/util/List;" + bc + st + c + ")" + bc,
+                "topUp(" + mags + "MagazineSingleTypeBase;" + st + c + ")" + bc, "endless(" + mags + "MagazineBelt;" + st + c + ")Z",
                 "belt(" + mags + "MagazineBelt;" + st + ")Ljava/util/List;", "reload(" + mags + "MagazineSingleTypeBase;" + st + c + "I)Z",
                 "toggle(" + sp + ")V", "select(" + sp + "I)V");
         ClassNode n = node(AmmoLock.class);

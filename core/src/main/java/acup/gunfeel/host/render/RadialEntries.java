@@ -21,7 +21,7 @@ public interface RadialEntries {
     // Whether this choice is a GL-54 entry; 26.2: instanceof GrenadeType.
     boolean grenades(int choice);
 
-    // Magazine count for a GL-54 entry; 26.2: GrenadeType.magazines.
+    // Magazine count for a GL-54 entry, or INFINITE; 26.2: GrenadeType.magazines.
     int magazines(int choice);
 
     // Grenades in firing order, or null; 26.2: GrenadeType.contents.

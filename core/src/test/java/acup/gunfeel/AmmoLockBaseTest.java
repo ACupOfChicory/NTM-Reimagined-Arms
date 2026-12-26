@@ -419,7 +419,9 @@ class AmmoLockBaseTest {
                 type = mag.getType(gun);
                 if (type == null) type = mag.accepted().get(0);
             } else {
-                if (!gun.locked() && gun.chosen() != null && count(gun.chosen(), inv) == 0) gun.unchoose();
+                // not as it was: a choice this magazine does not take is not counted (it may have no item to count)
+                Round next = gun.locked() ? null : gun.chosen();
+                if (next != null && mag.accepted().contains(next) && count(next, inv) == 0) gun.unchoose();
                 type = pick(mag.accepted(), mag.getType(gun), gun, inv);
                 if (type == null) return true;
             }
@@ -841,6 +843,56 @@ class AmmoLockBaseTest {
         assertEquals(0, bs.count);
     }
 
+    // a choice the gun does not take: another gun's round, one without an item (a config of NTM's that is no ammo: asked
+    // whether a stack is its item it throws), and no round (a number out of the list, AmmoLock.chosen's null)
+    static final class NoItem extends Round {
+        NoItem(Log log) {
+            super(log, "noitem", -2, 1);
+        }
+
+        @Override boolean matchesAmmo(Stack s) {
+            throw new NullPointerException("ammoItem");
+        }
+    }
+
+    @Test
+    void aChoiceTheGunDoesNotTakeIsNone() {
+        for (int choice = 0; choice < 3; choice++) for (int loaded : new int[] {0, 4, 10}) for (boolean lock : new boolean[] {false, true}) {
+            Log log = new Log();
+            Round a = new Round(log, "a", 0, 1), b = new Round(log, "b", 1, 1), other = new Round(log, "other", 2, 1);
+            Stack bs = new Stack(log, "bs", 1, 20, null, false), as = new Stack(log, "as", 0, 20, null, false), os = new Stack(log, "os", 2, 20, null, false);
+            Mag mag = new Mag(log, 0, 10, 10, List.of(a, b));
+            mag.type = a;
+            mag.amount = loaded;
+            Gun gun = new Gun(log);
+            gun.lock = lock;
+            gun.next = choice == 0 ? other : choice == 1 ? new NoItem(log) : null;
+            Inv inv = invOf(log, os, bs, as);
+            String where = gun.next + " loaded " + loaded + " locked " + lock;
+            Round want = loaded > 0 || lock ? a : b; // empty and not locked: the first there is, as NTM does
+            assertEquals(lock ? a : b, AmmoLockBase.pick(mag.acceptedBullets, a, gun, inv, SHELF), where);
+            assertTrue(AmmoLockBase.reload(mag, gun, inv, 100, SHELF), where);
+            assertEquals(want, mag.type, where);
+            assertEquals(10, mag.amount, where);
+            assertEquals(20, os.count, where);
+            assertEquals(40 - (10 - loaded), as.count + bs.count, where);
+        }
+    }
+
+    @Test
+    void anotherMagazineOfTheGunKeepsTheChoice() {
+        // the choice is about the gun's first magazine: a second one that does not take it neither loads nor drops it
+        Log log = new Log();
+        Round a = new Round(log, "a", 0, 1), b = new Round(log, "b", 1, 1);
+        Mag second = new Mag(log, 1, 10, 10, List.of(b));
+        Gun gun = new Gun(log);
+        gun.next = a;
+        assertTrue(AmmoLockBase.reload(second, gun, invOf(log, new Stack(log, "bs", 1, 20, null, false)), 100, SHELF));
+        assertEquals(a, gun.next);
+        assertEquals(b, second.type);
+        assertEquals(10, second.amount);
+    }
+
     @Test
     void aLockedGunWaitsForItsOwnRound() {
         Log log = new Log();
@@ -1020,7 +1072,7 @@ class AmmoLockBaseTest {
     void withoutAGameItThrows() {
         assertThrows(UnsupportedOperationException.class, () -> AmmoShelf.MISSING.locked(null));
         assertEquals(-1, AmmoLockBase.INFINITE);
-        assertEquals(32, AmmoShelf.class.getMethods().length);
+        assertEquals(34, AmmoShelf.class.getMethods().length);
         assertThrows(UnsupportedOperationException.class, () -> AmmoShelf.MISSING.inventory(new Object()));
     }
 }

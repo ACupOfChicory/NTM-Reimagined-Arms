@@ -148,7 +148,7 @@ final class RadialLooks {
         if (f.countText[i] == null || f.counts[i] != c || f.countGl[i] != gl) {
             f.counts[i] = c;
             f.countGl[i] = gl;
-            f.countText[i] = gl ? "×" + c : c == RadialEntries.INFINITE ? "∞" : Integer.toString(c);
+            f.countText[i] = c == RadialEntries.INFINITE ? "∞" : gl ? "×" + c : Integer.toString(c);
         }
         return f.countText[i];
     }

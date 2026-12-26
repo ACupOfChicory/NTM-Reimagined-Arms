@@ -20,6 +20,7 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexBuffer;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import acup.gunfeel.Config;
 import acup.gunfeel.FrameCover;
@@ -261,6 +262,7 @@ public final class SmokeRender {
         } finally {
             // whatever happened, the frame must not leave with the alpha cleared (the composite put it back in its part only)
             alphaCleared = false;
+            SmokeLights.drop();
             FrameCover.end();
             mark(7);
             TIMER.end();
@@ -373,6 +375,7 @@ public final class SmokeRender {
             }
             // the glass composite wrote the alpha back as 1
             alphaCleared = false;
+            if (mode == SmokePlan.ALPHA) SmokeLights.lay(e.getModelViewMatrix(), main);
             SmokeStats.add(SmokeStats.COMPOSITE, System.nanoTime() - tc);
             mark(6);
             port.rotate(params);
@@ -427,7 +430,7 @@ public final class SmokeRender {
         bind(p, "Depth1", 5, postDepth.tex);
     }
 
-    private static void scissor() {
+    static void scissor() {
         if (rect == null) {
             GlStateManager._disableScissorTest();
             return;
@@ -525,11 +528,47 @@ public final class SmokeRender {
 
     private static void use(Program p) {
         GlStateManager._glUseProgram(p.id);
-        if (p.proj >= 0) {
-            MAT.clear();
-            PROJ.get(MAT);
-            GlStateManager._glUniformMatrix4(p.proj, false, MAT);
+        matrix(p.proj, PROJ);
+    }
+
+    // into the program in use; at -1: it has none
+    static void matrix(int at, Matrix4fc m) {
+        if (at < 0) return;
+        MAT.clear();
+        m.get(MAT);
+        GlStateManager._glUniformMatrix4(at, false, MAT);
+    }
+
+    // ---- for the lights drawn over the smoke (SmokeLights)
+
+    /** this frame's projection, turned round as the depths are (the class's note) */
+    static Matrix4fc projection() {
+        return PROJ;
+    }
+
+    /** Before the frame's things are drawn: whether the smoke may be laid over them by the depth and the frame's alpha. */
+    static boolean mayWait() {
+        return !SmokeAtlas.drawn().isEmpty() && SmokeAtlas.view() != 0 && wanted() && chainTarget() == null;
+    }
+
+    /** what the glass composite read and the clouds themselves, for the program in use: units 1 to 5 */
+    static void bindLaid(java.util.function.ToIntFunction<String> at) {
+        String[] names = {"SmokeAtlas", "SmokeFront", "SmokeFull", "Depth0", "Depth1"};
+        int[] textures = {SmokeAtlas.view(), FRONT.tex, TARGET.tex, DEPTH.tex, POST_DEPTH.tex};
+        for (int i = 0; i < names.length; i++) {
+            GlStateManager._activeTexture(GL13.GL_TEXTURE1 + i);
+            GlStateManager._bindTexture(textures[i]);
+            int place = at.applyAsInt(names[i]);
+            if (place >= 0) GlStateManager._glUniform1i(place, 1 + i);
         }
+    }
+
+    /** a program of the root's core/<name> drawing vertices of this format, the smoke info at its binding */
+    static int program(String name, String defines, VertexFormat format) throws IOException {
+        int id = link(name, source("core/" + name + ".vsh", defines), source("core/" + name + ".fsh", defines),
+                format.getElementAttributeNames().toArray(String[]::new));
+        GL31.glUniformBlockBinding(id, GL31.glGetUniformBlockIndex(id, "SmokeInfo"), BINDING);
+        return id;
     }
 
     // a texture on a unit for the program's sampler of that name (the program in use)
@@ -540,7 +579,7 @@ public final class SmokeRender {
         if (at >= 0) GlStateManager._glUniform1i(at, unit);
     }
 
-    // the root's shader with its imports put in and the define after #version
+    // the root's shader with its imports put in and the defines (by a space) after #version
     static String source(String path, String define) throws IOException {
         String text = read(ResourceLocation.fromNamespaceAndPath("ntmgunfeel", "shaders/" + path));
         StringBuilder out = new StringBuilder();
@@ -550,6 +589,7 @@ public final class SmokeRender {
             if (t.startsWith("#moj_import")) {
                 String what = t.substring(t.indexOf('<') + 1, t.indexOf('>'));
                 if (what.equals("minecraft:projection.glsl")) out.append("uniform mat4 ProjMat;\n");
+                else if (SmokeLights.IMPORTS.containsKey(what)) out.append(SmokeLights.IMPORTS.get(what));
                 else if (what.startsWith("ntmgunfeel:")) out.append(include(what.substring("ntmgunfeel:".length())));
                 else throw new IllegalStateException("smoke shader " + path + ": an import it cannot put in: " + what);
                 continue;
@@ -557,7 +597,7 @@ public final class SmokeRender {
             out.append(line).append('\n');
             if (first && t.startsWith("#version")) {
                 first = false;
-                if (define != null) out.append("#define ").append(define).append('\n');
+                if (define != null) for (String d : define.split(" ")) out.append("#define ").append(d).append('\n');
             }
         }
         return out.toString();
@@ -582,11 +622,13 @@ public final class SmokeRender {
         }
     }
 
-    private static int link(String name, String vsh, String fsh) {
+    // attributes: the vertex's parts by their places, for a program drawn from a mesh
+    private static int link(String name, String vsh, String fsh, String... attributes) {
         int v = compile(name, GL20.GL_VERTEX_SHADER, vsh), f = compile(name, GL20.GL_FRAGMENT_SHADER, fsh);
         int p = GL20.glCreateProgram();
         GL20.glAttachShader(p, v);
         GL20.glAttachShader(p, f);
+        for (int i = 0; i < attributes.length; i++) GL20.glBindAttribLocation(p, i, attributes[i]);
         GL20.glLinkProgram(p);
         GL20.glDeleteShader(v);
         GL20.glDeleteShader(f);
@@ -753,6 +795,7 @@ public final class SmokeRender {
         POST_DEPTH.close();
         depthW = depthH = targetW = targetH = 0;
         closePrograms();
+        SmokeLights.release();
         if (params != acup.gunfeel.host.render.RenderPort.NONE) RenderPort1211.INSTANCE.free(params);
         if (timer != null) GL15.glDeleteQueries(timer);
         timer = null;

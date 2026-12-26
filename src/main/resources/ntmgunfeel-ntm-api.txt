@@ -14,6 +14,7 @@ AMMO_CHOICE field com/hbm/client/Keybinds GUN_SECONDARY Lcom/hbm/client/Keybinds
 AMMO_CHOICE field com/hbm/client/Keybinds GUN_TERTIARY Lcom/hbm/client/Keybinds$GameplayKey;
 AMMO_CHOICE field com/hbm/client/Keybinds RELOAD Lcom/hbm/client/Keybinds$GameplayKey;
 AMMO_CHOICE field com/hbm/handler/KeybindType RELOAD Lcom/hbm/handler/KeybindType;
+AMMO_CHOICE field com/hbm/items/weapon/sedna/BulletConfig ammoItem Ljava/util/function/Supplier;
 AMMO_CHOICE field com/hbm/items/weapon/sedna/BulletConfig ammoReloadCount I
 AMMO_CHOICE field com/hbm/items/weapon/sedna/BulletConfig armorPiercingPercent F
 AMMO_CHOICE field com/hbm/items/weapon/sedna/BulletConfig armorThresholdNegation F
@@ -28,6 +29,8 @@ AMMO_CHOICE field com/hbm/items/weapon/sedna/mags/MagazineBelt acceptedBullets L
 AMMO_CHOICE field com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase acceptedBullets Ljava/util/List;
 AMMO_CHOICE field com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase capacity I
 AMMO_CHOICE field com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase index I
+AMMO_CHOICE method com/hbm/items/armor/ArmorSuitEffects spendsRound (Lnet/minecraft/world/Container;)Z
+AMMO_CHOICE method com/hbm/items/tool/CasingBagItem collectCasings (Lnet/minecraft/world/Container;Lcom/hbm/items/weapon/sedna/BulletConfig;I)V
 AMMO_CHOICE method com/hbm/items/weapon/sedna/BulletConfig ammoStack ()Lnet/minecraft/world/item/ItemStack;
 AMMO_CHOICE method com/hbm/items/weapon/sedna/BulletConfig matchesAmmo (Lnet/minecraft/world/item/ItemStack;)Z
 AMMO_CHOICE method com/hbm/items/weapon/sedna/GunBaseNTItem getConfig (Lnet/minecraft/world/item/ItemStack;I)Lcom/hbm/items/weapon/sedna/GunConfig;
@@ -41,6 +44,7 @@ AMMO_CHOICE method com/hbm/items/weapon/sedna/Receiver getBaseDamage (Lnet/minec
 AMMO_CHOICE method com/hbm/items/weapon/sedna/Receiver getMagazine (Lnet/minecraft/world/item/ItemStack;)Lcom/hbm/items/weapon/sedna/mags/Magazine;
 AMMO_CHOICE method com/hbm/items/weapon/sedna/Receiver getSplitProjectiles (Lnet/minecraft/world/item/ItemStack;)F
 AMMO_CHOICE method com/hbm/items/weapon/sedna/mags/Magazine getType (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/Container;)Ljava/lang/Object;
+AMMO_CHOICE method com/hbm/items/weapon/sedna/mags/MagazineBelt getFirstConfig (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/Container;)Lcom/hbm/items/weapon/sedna/BulletConfig;
 AMMO_CHOICE method com/hbm/items/weapon/sedna/mags/MagazineBelt getMagType (Lnet/minecraft/world/item/ItemStack;)I
 AMMO_CHOICE method com/hbm/items/weapon/sedna/mags/MagazineBelt getType (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/Container;)Lcom/hbm/items/weapon/sedna/BulletConfig;
 AMMO_CHOICE method com/hbm/items/weapon/sedna/mags/MagazineBelt setMagType (Lnet/minecraft/world/item/ItemStack;I)V
@@ -431,8 +435,10 @@ CORE field com/hbm/lib/ModDamageTypes FIRE Lnet/minecraft/resources/ResourceKey;
 CORE field com/hbm/lib/ModDamageTypes NUCLEAR_BLAST Lnet/minecraft/resources/ResourceKey;
 CORE field com/hbm/lib/ModDamageTypes RADIATION Lnet/minecraft/resources/ResourceKey;
 CORE field com/hbm/lib/ModifiedDamageSource knockbackMultiplier D
+CORE field com/hbm/render/item/weapon/sedna/WeaponItemRenderer FLASH_LIGHT I
 CORE method com/hbm/blockentity/machine/CargoElevatorBlockEntity extension ()D
 CORE method com/hbm/blockentity/machine/CargoElevatorBlockEntity height ()I
+CORE method com/hbm/blockentity/turret/TurretBaseNTBlockEntity getBlockPos ()Lnet/minecraft/core/BlockPos;
 CORE method com/hbm/blocks/generic/GenericDoorBlock withSkin (Lnet/minecraft/world/level/block/state/BlockState;I)Lnet/minecraft/world/level/block/state/BlockState;
 CORE method com/hbm/blocks/generic/RedBrickBlock isShaftSeal (Lnet/minecraft/world/level/block/state/BlockState;)Z
 CORE method com/hbm/blocks/generic/WoodBarrierBlock panel (Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;)Z
@@ -442,6 +448,7 @@ CORE method com/hbm/client/HeldItemAnimations getActiveAnimation ()Lcom/hbm/rend
 CORE method com/hbm/client/HeldItemAnimations sampleChannels (Ljava/lang/String;)[D
 CORE method com/hbm/client/Keybinds isGunHeld ()Z
 CORE method com/hbm/client/Keybinds isGunKey (Lnet/minecraft/client/KeyMapping;)Z
+CORE method com/hbm/client/effect/DetailEffects casing (DDDDDDFFFFLjava/lang/String;ZIDI)V
 CORE method com/hbm/client/weapon/GunClientState getAim ()F
 CORE method com/hbm/client/weapon/GunClientState getAnimationAge (I)I
 CORE method com/hbm/client/weapon/GunClientState getLastAnimation (I)Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
@@ -808,7 +815,6 @@ GL54 method com/hbm/packet/PacketWire sendToServer (Lcom/hbm/packet/threading/Th
 GL54 method com/hbm/packet/layout/AmmoPressRecipeLayout encode (II)Lcom/hbm/packet/threading/EncodedPayload;
 GL54 method com/hbm/packet/layout/MuzzleFlashLayout encode (I)Lcom/hbm/packet/threading/EncodedPayload;
 GL54 method com/hbm/particle/casing/Casing name ()Ljava/lang/String;
-GL54 method com/hbm/particle/helper/CasingCreator composeEffect (Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;DDDDDDDFFLjava/lang/String;ZIDI)V
 GL54 method com/hbm/registration/Registrar registerDataComponent (Ljava/lang/String;Lnet/minecraft/core/component/DataComponentType;)Lcom/hbm/registration/RegistryHandle;
 GL54 method com/hbm/registration/Registrar registerItem (Ljava/lang/String;Ljava/util/function/Function;Ljava/util/function/Supplier;)Lcom/hbm/registration/RegistryHandle;
 GL54 method com/hbm/registration/Registrar registerMenu (Ljava/lang/String;Lnet/minecraft/world/inventory/MenuType$MenuSupplier;)Lcom/hbm/registration/RegistryHandle;
@@ -839,6 +845,15 @@ GL54 method com/hbm/render/item/weapon/sedna/WeaponItemRenderer submitRestBody (
 GL54 method com/hbm/render/loader/HFRWavefrontObject boundsOfParts ([I)[F
 GL54 method com/hbm/render/util/Vertices emit (Lcom/mojang/blaze3d/vertex/VertexConsumer;Lcom/mojang/blaze3d/vertex/PoseStack$Pose;FFFIFFIFFF)V
 GL54 method com/hbm/sound/EntitySounds play (Lnet/minecraft/world/entity/Entity;DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V
+GPU_FLASHES class com/hbm/client/render/GunItemRenderer$BakedMuzzle
+GPU_FLASHES class com/hbm/client/render/GunItemRenderer$Shot
+GPU_FLASHES class com/hbm/client/render/flywheel/GunItemVisual
+GPU_FLASHES class com/hbm/render/item/weapon/sedna/MuzzleFlash
+GPU_FLASHES class com/hbm/render/loader/UnitQuad
+GPU_FLASHES method com/hbm/client/render/GunItemRenderer$BakedMuzzle kind ()Lcom/hbm/render/item/weapon/sedna/MuzzleFlash;
+GPU_FLASHES method com/hbm/render/item/weapon/sedna/MuzzleFlash depth ()Z
+GPU_FLASHES method com/hbm/render/item/weapon/sedna/MuzzleFlash renderType ()Lnet/minecraft/client/renderer/rendertype/RenderType;
+GPU_FLASHES method com/hbm/render/loader/UnitQuad emit (Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;Lorg/joml/Matrix4fc;II)V
 GUN_MECHANISMS class com/hbm/inventory/material/Material
 GUN_MECHANISMS class com/hbm/inventory/material/MaterialShape
 GUN_MECHANISMS field com/hbm/inventory/material/MaterialShape MECHANISM Lcom/hbm/inventory/material/MaterialShape;
@@ -1478,3 +1493,8 @@ TRACERS field com/hbm/items/weapon/sedna/BulletConfig velocity F
 TRACERS method com/hbm/client/render/BulletMK4Renderer setRenderer (Lcom/hbm/items/weapon/sedna/BulletConfig;Lcom/hbm/client/render/BulletMK4Renderer$Tracer;)V own
 TRACERS method com/hbm/client/render/BulletMK4Renderer$State <init> ()V
 TRACERS method com/hbm/client/render/BulletMK4Renderer$Tracer draw (Lcom/hbm/client/render/BulletMK4Renderer$State;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;)V
+UNIVERSAL_BAG class com/hbm/registration/RegistryHandle
+UNIVERSAL_BAG field com/hbm/items/CreativeContents$Tab CONSUMABLES Lcom/hbm/items/CreativeContents$Tab;
+UNIVERSAL_BAG method com/hbm/items/CreativeContents insertAfter (Lcom/hbm/items/CreativeContents$Tab;Lnet/minecraft/resources/Identifier;Ljava/util/function/Supplier;)V
+UNIVERSAL_BAG method com/hbm/registration/Registrar registerItem (Ljava/lang/String;Ljava/util/function/Function;Ljava/util/function/Supplier;)Lcom/hbm/registration/RegistryHandle;
+UNIVERSAL_BAG method com/hbm/registration/RegistryHandle get ()Ljava/lang/Object;

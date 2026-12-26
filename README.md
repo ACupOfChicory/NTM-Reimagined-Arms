@@ -475,9 +475,12 @@ same build.
 
 Requirements for the 26.2 build:
 
-- Minecraft 26.2 with NeoForge;
-- NTM-NEXT (`hbm`), tested with 1.0.3, and what it needs (CrankShaft 1.6.0
-  or newer on the client).
+- Minecraft 26.2 with NeoForge 26.2.0.90 or newer;
+- NTM-NEXT (`hbm`), tested with 1.1.0, and what it needs: CrankShaft 1.7.2
+  or newer on the client;
+- NTM-NEXT 1.1.0 does not start with older versions of these mods, if you have
+  them: Sodium 0.9.2-beta.1, Iris 1.11.4, Sophisticated Core 1.5.15,
+  Sophisticated Storage 1.5.123, Sophisticated Backpacks 3.26.14.
 
 With another NTM version the mod loads, but parts whose NTM interfaces changed
 are turned off with a warning. Their items stay in the world, doing nothing.
@@ -590,7 +593,8 @@ Often used server keys (`ntm-gunfeel-server.properties`):
 | `gunshotRange` | `1` | How far shots are heard, players and AI bots alike: silenced 16 blocks, energy weapons 24, pistols 48, shotguns and launchers 64, rifles 80, machine guns 96, anti-materiel rifles 128; the part over 16 scaled (`0`: 16 for all, as in NTM) |
 | `gunOverheat` | `1` | The M2's and the AM-180's barrels heat up: times the heat each shot adds (`0`: they never heat) |
 | `miniNukeCloud` | `true` | NTM's small nuclear blasts drawn as the mushroom cloud of NTM's bombs, sized to the blast (`false`: NTM's own flash and wave) |
-| `gunHitKnockback`, `gunHitTilt` | `false` | `true`: a player hit by an NTM gun's bullet or beam is thrown back as in vanilla; their view tilts with the hit |
+| `gunHitKnockback` | `false` | `true`: a player hit by an NTM gun's bullet or beam is thrown back as in vanilla |
+| `gunHitTilt` | `true` | The view of a player hit by an NTM gun's bullet or beam tilts as with any other hit, by their Damage Tilt slider (`false`: it does not) |
 | `bulletBreakConcrete` | `false` | Bullets wear and break concrete |
 | `bulletPierceMachines` | `false` | Bullets pierce machines |
 | `bulletMachineGlass` | `true` | Machine windows are glass |

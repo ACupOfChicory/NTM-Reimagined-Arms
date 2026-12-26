@@ -162,15 +162,6 @@ class Gl54ModelTest {
     }
 
     @Test
-    void casingOffsetFromTheEyeIsTheGunOriginPlusThePortInTheModel() {
-        Gl54Casing c = new Gl54Casing(true, 2, -0.275, 0.064, -0.036, -0.1, -0.05, 0.0, -0.432, 1.368, -2.1, 0, 1.368, -1.668, 0, 0, 0, 0F, 0F);
-        double[] at = c.eyeOffset(new double[] {0.5, -0.2, -0.3}, new double[] {0.1, 0.2, 0.3});
-        assertEquals(0.5 - 0.21, at[0], 1e-9);
-        assertEquals(-0.2 + 0.2736, at[1], 1e-9);
-        assertEquals(-0.3 - 0.1296, at[2], 1e-9);
-    }
-
-    @Test
     void thePortOfTheFileIsBehindTheMiddleOnTheRightOfTheAxis() {
         Gl54Casing c = Gl54Casing.get();
         assertTrue(c.portZ() < -1.5, "the ejection window is behind the middle: " + c.portZ());

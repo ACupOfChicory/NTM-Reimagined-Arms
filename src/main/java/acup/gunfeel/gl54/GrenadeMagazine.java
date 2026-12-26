@@ -179,6 +179,7 @@ public final class GrenadeMagazine extends MagazineSingleTypeBase {
         }
 
         @Override public String kind(Object stack) { return ((ItemStack) stack).getItem() instanceof GrenadeItem g ? g.kind : null; }
+        @Override public boolean universal(Object inv) { return acup.gunfeel.UniversalBag.in((Container) inv); }
         @Override public boolean emptyMagazine(Object stack) { return ((ItemStack) stack).getItem() == Gl54Items.MAG_EMPTY.get(); }
         @Override public void setItem(Object inv, int slot, Object stack) { ((Container) inv).setItem(slot, (ItemStack) stack); }
 

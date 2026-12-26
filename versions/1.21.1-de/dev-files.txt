@@ -2,5 +2,8 @@
 # line. The rest of src/dev is 26.2's alone. The node's own files (versions/1.21.1-de/src/dev) need no line.
 ExitWatch.java
 FrameStand.java
+Gl54CaseStand.java
 SectionRows.java
 StandNtm.java
+TraceScenario.java
+UniversalBagStand.java

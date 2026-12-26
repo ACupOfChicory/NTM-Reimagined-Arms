@@ -3,7 +3,7 @@ https://github.com/HbmMods/Hbm-s-Nuclear-Tech-GIT
 Лицензия: GNU LGPL версии 3 (README и файлы LICENSE, LICENSE.LESSER репозитория).
 
 NTM NEXT, порт на Minecraft 26.2 — movblock, на основе мода HbmMods.
-Разобрана версия: hbm-neoforge-1.0.5.jar, лицензия в метаданных мода —
+Разобрана версия: hbm-neoforge-1.1.0.jar, лицензия в метаданных мода —
 LGPL-3.0-only (META-INF/neoforge.mods.toml).
 
 NTM Reimagined Arms — аддон к NTM: он вызывает код NTM в игре, но не копирует

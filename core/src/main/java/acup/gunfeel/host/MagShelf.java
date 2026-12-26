@@ -72,6 +72,11 @@ public interface MagShelf {
     /** (26.2: ItemStack.isEmpty) */
     boolean isEmpty(Object stack);
 
+    /** The universal ammo bag lies there: a full magazine of every kind without end. A version without the item has none. */
+    default boolean universal(Object inv) {
+        return false;
+    }
+
     // ---- giving a magazine back
 
     /** (26.2: inv instanceof Inventory) */
@@ -113,6 +118,7 @@ public interface MagShelf {
         @Override public void setContents(Object stack, List<String> rounds) { throw none(); }
         @Override public Object magazine(List<String> rounds) { throw none(); }
         @Override public boolean isEmpty(Object stack) { throw none(); }
+        @Override public boolean universal(Object inv) { throw none(); }
         @Override public boolean isPlayerInventory(Object inv) { throw none(); }
         @Override public void add(Object inv, Object stack) { throw none(); }
         @Override public void drop(Object inv, Object stack) { throw none(); }
