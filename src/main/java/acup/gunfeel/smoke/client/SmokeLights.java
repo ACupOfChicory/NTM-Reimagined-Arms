@@ -65,11 +65,17 @@ public final class SmokeLights {
     private static final Identifier SHADER = Identifier.fromNamespaceAndPath("ntmgunfeel", "core/light_over_smoke");
 
     // what NTM's shaders do to the light, each a define of ours
-    static final int TEXTURED = 1, LIGHTMAP = 2, FOG = 4, SIDED = 8, CULL = 16;
+    static final int TEXTURED = 1, LIGHTMAP = 2, FOG = 4, SIDED = 8, CULL = 16, TURNED = 32;
     static final RenderPipeline BEAM = pipeline("beam", FOG), BEAM_CULL = pipeline("beam_cull", FOG | CULL), BEAM_NO_FOG = pipeline("beam_no_fog", 0),
             FLARE = pipeline("flare", TEXTURED | FOG), FLARE_NO_FOG = pipeline("flare_no_fog", TEXTURED | LIGHTMAP),
             FLARE_NO_FOG_CULL = pipeline("flare_no_fog_cull", TEXTURED | LIGHTMAP | CULL),
             FLASH = pipeline("flash", TEXTURED | LIGHTMAP | FOG | SIDED);
+    /**
+     * The same flash as Flywheel draws it (GpuFlashes): its shader turns the normal of a face seen from behind, the game's
+     * does not, and so the two light such a face differently, up to two and a half times. Over the smoke it is to be as
+     * bright as beside it.
+     */
+    static final RenderPipeline GPU_FLASH = pipeline("gpu_flash", TEXTURED | LIGHTMAP | FOG | SIDED | TURNED);
     /** NTM's pipelines of light by their location, and ours that draws the same light again */
     static final Map<String, RenderPipeline> AGAIN = Map.of(
             "minecraft:pipeline/ntm_beam_additive", BEAM,
@@ -95,6 +101,7 @@ public final class SmokeLights {
         if ((how & LIGHTMAP) != 0) b.withShaderDefine("LIGHTMAP").withBindGroupLayout(BindGroupLayouts.SAMPLER2);
         if ((how & FOG) != 0) b.withShaderDefine("FOG").withBindGroupLayout(BindGroupLayouts.FOG);
         if ((how & SIDED) != 0) b.withShaderDefine("SIDED").withBindGroupLayout(BindGroupLayouts.LIGHTING);
+        if ((how & TURNED) != 0) b.withShaderDefine("TURNED");
         return b.build();
     }
 
@@ -122,7 +129,10 @@ public final class SmokeLights {
         }
     }
 
-    private static final Map<RenderType, Kept> KEPT = new LinkedHashMap<>();
+    private record Light(RenderType type, RenderPipeline again) {
+    }
+
+    private static final Map<Light, Kept> KEPT = new LinkedHashMap<>();
     // a pipeline's answer from AGAIN, asked for each thing submitted; itself: not a light
     private static final Map<RenderPipeline, RenderPipeline> KNOWN = new IdentityHashMap<>();
     private static boolean keeping, broken;
@@ -131,12 +141,25 @@ public final class SmokeLights {
     }
 
     public static void register(IEventBus modBus) {
-        modBus.addListener(RegisterRenderPipelinesEvent.class, e -> AGAIN.values().forEach(e::registerPipeline));
+        modBus.addListener(RegisterRenderPipelinesEvent.class, e -> {
+            AGAIN.values().forEach(e::registerPipeline);
+            e.registerPipeline(GPU_FLASH);
+        });
         // the level's things are written after this event, the hand's and the screens' after the smoke is laid
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, SubmitCustomGeometryEvent.class, e -> {
             drop();
             keeping = !broken && SmokeRender.mayWait();
         });
+    }
+
+    private static BufferBuilder written(RenderType type, RenderPipeline again) {
+        return KEPT.computeIfAbsent(new Light(type, again), l -> new Kept(type, again)).written();
+    }
+
+    /** again() for what Flywheel draws in place of the game. */
+    static RenderPipeline onGpu(RenderPipeline p) {
+        RenderPipeline a = again(p);
+        return a == FLASH ? GPU_FLASH : a;
     }
 
     static RenderPipeline again(RenderPipeline p) {
@@ -157,7 +180,7 @@ public final class SmokeLights {
             queued.render(pose, vc);
             if (!keeping) return;
             try {
-                thing.render(pose, KEPT.computeIfAbsent(type, t -> new Kept(t, again)).written());
+                thing.render(pose, written(type, again));
             } catch (RuntimeException x) {
                 fail(x);
             }
@@ -169,7 +192,7 @@ public final class SmokeLights {
         if (broken) return;
         try {
             if (GpuFlashes.any()) GpuFlashes.write(Minecraft.getInstance().gameRenderer.mainCamera().position(), WeaponItemRenderer.FLASH_LIGHT,
-                    type -> KEPT.computeIfAbsent(type, t -> new Kept(t, again(t.pipeline()))).written());
+                    type -> written(type, onGpu(type.pipeline())));
             boolean any = false;
             for (Kept k : KEPT.values()) any |= k.written != null;
             if (!any) return;

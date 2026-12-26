@@ -139,6 +139,29 @@ class SmokeLightsTest {
         for (String other : List.of("PER_FACE_LIGHTING", "DISSOLVE", "ALPHA_CUTOUT", "APPLY_TEXTURE_MATRIX")) assertFalse(was.has(other), said);
     }
 
+    // Flywheel's shader turns the normal of a face seen from behind (RenderPassShaders' diffuse factor), the game's does not
+    @Test
+    void whatFlywheelDrawsIsLitAsFlywheelLightsIt() throws IOException {
+        var game = SmokeLights.FLASH;
+        var gpu = SmokeLights.onGpu(ntmFlash());
+        assertEquals(SmokeLights.GPU_FLASH, gpu);
+        var flags = new java.util.HashSet<>(gpu.getShaderDefines().flags());
+        assertTrue(flags.remove("TURNED"), flags.toString());
+        assertEquals(new java.util.HashSet<>(game.getShaderDefines().flags()), flags, "the rest is the same flash");
+        assertEquals(game.getVertexFormatBinding(0), gpu.getVertexFormatBinding(0));
+        assertEquals(game.getColorTargetState(), gpu.getColorTargetState());
+        assertEquals(game.isCull(), gpu.isCull());
+        assertNull(SmokeLights.onGpu(RenderPipelines.LIGHTNING), "what is no light of NTM's stays none");
+        assertTrue(text("core/light_over_smoke.vsh").contains("vBack = minecraft_mix_light(Light0_Direction, Light1_Direction, -Normal, Color);"));
+        assertTrue(text("core/light_over_smoke.fsh").contains("(gl_FrontFacing ? vColor : vBack)"));
+    }
+
+    // a pipeline of the name NTM's flash has: again() goes by the name alone
+    private static RenderPipeline ntmFlash() {
+        return RenderPipeline.builder().withLocation("pipeline/ntm_weapon_flash_lit").withVertexShader("core/entity").withFragmentShader("core/entity")
+                .withVertexBinding(0, DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.QUADS).build();
+    }
+
     // what is under the light and what lies over it come from the same smoke the composite laid
     @Test
     void theSmokeIsTheOneThatWasLaid() throws IOException {

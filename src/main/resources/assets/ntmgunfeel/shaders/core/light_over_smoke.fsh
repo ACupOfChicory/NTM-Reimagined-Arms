@@ -22,6 +22,9 @@ uniform sampler2D Depth1;
 
 in vec3 vPos;
 in vec4 vColor;
+#ifdef TURNED
+in vec4 vBack;
+#endif
 #ifdef TEXTURED
 in vec2 vUv;
 #endif
@@ -130,7 +133,11 @@ void main() {
     float d1 = texelFetch(Depth1, px, 0).r;
     // behind what is seen now: reversed depth
     if (gl_FragCoord.z < d1) discard;
+#ifdef TURNED
+    vec4 light = (gl_FrontFacing ? vColor : vBack) * ColorModulator;
+#else
     vec4 light = vColor * ColorModulator;
+#endif
 #ifdef TEXTURED
     light *= texture(Sampler0, vUv);
 #endif
