@@ -171,6 +171,28 @@
   Atlas, the Comically Long Pistol, the Laser Pistol, the Pew Pew and the Morning
   Glory, and on the last three the hands no longer slip along the gun in a reload
   or an inspection.
+- Anti-cheat: servers check the hits players' clients report, on by default
+  (`anticheat = false` turns it off): a hit counts only at a point of
+  the way the server's own bullet flew, not beside it or behind a wall, and a
+  bullet that does not go through mobs hits one. The mob or player hit must have
+  been there when the shooter could see it, up to a second back for a slow
+  connection. A refused hit does not take the shot away: the server decides it.
+  A hit reported on the head that was not on it on the server stays a hit, on the
+  part the server finds.
+  A client that floods the server with reports, models, ammo choices or lying down
+  and getting up has what is over dropped.
+  A bullet waits for its shooter's reports no longer than a second and a half in all;
+  from there the server flies it.
+  The body poses clients send, by which the server decides its own hits (bots,
+  turrets, lasers), must be the size and shape of the mob they are of, and stand
+  where it was; a player's own client no longer tells how that player stands: while
+  no other client draws them, the server builds their body itself (standing,
+  crouching, crawling, swimming, gliding, riding, asleep). The host of a world
+  opened to the network, and a single player, are believed of themselves.
+- Fixed: a player who runs on while a bullet fired point-blank waits for its hit no
+  longer has it start from where they are by then.
+- Fixed: a bullet that goes through a player or a mob and enters another part of the
+  same one no longer loses its shooter's own hits on the ones behind.
 - The arm on the MK108, the light revolver and the flamethrower has the length of
   any other arm again. It was drawn out, most of all on the MK108.
 - The arms are no longer drawn out by a tenth to reach a far part of the gun on the
