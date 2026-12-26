@@ -46,6 +46,20 @@ public class ArmorAbilitiesBase {
         return amp;
     }
 
+    /** the most every boost of a set's wearer makes their pace together, times their own */
+    static final double PACE = 1.35;
+
+    /**
+     * What the pace is multiplied by to leave the boosts together at {@link #PACE}: {@code added} to {@code base},
+     * {@code byBase} of the game's "multiplied base" ones, {@code byTotal} the product of its "multiplied total" ones.
+     * Only the boosts: whatever slows is not asked, and slows still.
+     */
+    static double paceCut(double base, double added, double byBase, double byTotal) {
+        if (!(base > 0)) return 1;
+        double pace = (1 + added / base) * (1 + byBase) * byTotal;
+        return pace > PACE ? PACE / pace : 1;
+    }
+
     static int dashes(String suit, int ntm, Keys k) {
         return suit.equals("BISMUTH") && k.bismuth() ? Math.min(ntm, BISMUTH_DASHES) : ntm;
     }

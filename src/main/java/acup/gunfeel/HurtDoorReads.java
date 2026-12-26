@@ -5,9 +5,7 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
-import com.hbm.extprop.PlayerState;
 import com.hbm.handler.ArmorModHandler;
-import com.hbm.items.armor.ArmorSuitEffects;
 import com.hbm.items.armor.ModArmorItem;
 import com.hbm.items.armor.ModPadsItem;
 
@@ -103,21 +101,31 @@ final class HurtDoorReads implements HurtDoorRule.Reads {
                 if (insert != null && insert != net.minecraft.world.item.Items.AIR) inserts.add(BuiltInRegistries.ITEM.getKey(insert).getPath());
             }
         }
-        // a set may do without its helmet, or take another set's piece for its own: NTM knows which
-        boolean whole = false;
-        if (e.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof ModArmorItem plate && plate.suit() != ModArmorItem.Suit.NONE) {
-            whole = ArmorSuitEffects.hasFullSet(e, plate.suit(), false);
-            if (whole) on = ArmorSuitEffects.hasFullSet(e, plate.suit(), true);
+        // NTM's own word on the charge is no with a shock too: the pieces are asked. A set may do without its helmet, or take another
+        // set's piece for its own: NTM knows which
+        ModArmorItem.Suit suit = SuitShock.worn(e);
+        boolean whole = suit != null;
+        if (whole) {
+            var bonus = com.hbm.items.armor.ArmorFullSetBonus.get(suit);
+            boolean bare = bonus != null && bonus.noHelmet();
+            on = true;
+            for (EquipmentSlot slot : WORN) {
+                ItemStack stack = e.getItemBySlot(slot);
+                if (!(bare && slot == EquipmentSlot.HEAD) && stack.getItem() instanceof ModArmorItem armor && !armor.isEnabled(stack)) on = false;
+            }
         }
-        return new HurtDoorRule.Worn(pieces[0], pieces[1], pieces[2], pieces[3], whole, on, whole && on && e instanceof Player p && flying(p), protection, projectile,
+        return new HurtDoorRule.Worn(pieces[0], pieces[1], pieces[2], pieces[3], whole, on, whole && on && e instanceof Player p && SuitShock.flying(p), protection, projectile,
                 blast, fire, inserts);
     }
 
-    /** the DNS suit's flight, thrusting or hovering, as NTM's own tick has it (ArmorSuitEffects.jetpackServerTick) */
-    private static boolean flying(Player p) {
-        if (ArmorSuitEffects.jetpackKind(p) != ArmorSuitEffects.Jetpack.DNS) return false;
-        PlayerState props = PlayerState.getOrCreate(p);
-        return props.jetpackActive() || !p.isShiftKeyDown() && !p.onGround() && props.enableBackpack && !p.isFallFlying();
+    @Override
+    public boolean shocked(Body player) {
+        return SuitShock.on((LivingEntity) EntityBody.entity(player));
+    }
+
+    @Override
+    public void struck(Body target, boolean shocks, boolean attack) {
+        if (EntityBody.entity(target) instanceof net.minecraft.server.level.ServerPlayer p) SuitShock.struck(p, shocks, attack);
     }
 
     private static int level(LivingEntity e, ItemStack stack, ResourceKey<Enchantment> which) {

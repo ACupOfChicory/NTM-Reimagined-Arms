@@ -63,6 +63,11 @@ public final class HurtDoor extends HurtDoorBase {
         return target instanceof Player && on();
     }
 
+    /** a hit that took something off {@code target} and shocks a set, not told so by its weapon's name (the shock shell's) */
+    public static void shocked(LivingEntity target) {
+        if (burns(target)) rule.struck(EntityBody.of(target), true, true);
+    }
+
     /** the longest NTM's burning lasts on a player, ticks */
     public static int burnTicks() {
         double[] v = HurtNumbers.get().row("rule", "BURN_TICKS");
@@ -123,6 +128,8 @@ public final class HurtDoor extends HurtDoorBase {
         var cut = leave(mark, target.getUUID(), mark.capped ? rule.own(EntityBody.of(target)) : null, level.getGameTime(), damage);
         if (cut.damage() < damage) e.setNewDamage(cut.damage());
         if (cut.shield() > 0F) CapPort.CAP.withShield(EntityBody.of(target), (props, shield) -> new acup.gunfeel.host.CapNow.ShieldBack<>(null, true, cut.shield()));
+        // after the cap: the hurt that shocks still meets the whole set
+        if (damage > 0F) rule.struck(EntityBody.of(target), mark.shocks, mark.capped);
     }
 
     /**

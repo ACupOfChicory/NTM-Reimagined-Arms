@@ -460,11 +460,14 @@ public class BalanceFinalBase {
         }
     }
 
+    /** the Tau Cannon's charged shot: it is not the round the magazine has loaded */
+    static final String CHARGED = "tau_uranium_charge";
+
     static void fired0(Object projectile, Body shooter, Object gunItem, Object ammo, FinalShots reads) {
         String gun = reads.gunName(gunItem);
         if (gun == null || ammo == null) return;
         String id = gun + "." + reads.ammoName(ammo);
-        if (!state().pairs().containsKey(id)) {
+        if (!state().pairs().containsKey(id) && !id.endsWith("." + CHARGED)) {
             String loaded = reads.loadedAmmo(shooter, gunItem);
             if (loaded != null && state().pairs().containsKey(gun + "." + loaded)) id = gun + "." + loaded;
         }

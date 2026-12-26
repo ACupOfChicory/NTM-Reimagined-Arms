@@ -59,6 +59,12 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
 
         Worn worn(Body player);
 
+        /** an electric shock holds {@code player}'s set now (SuitStates) */
+        boolean shocked(Body player);
+
+        /** {@code target} has lost something to a hurt: {@code shocks} its set, {@code attack}: by one who strikes */
+        void struck(Body target, boolean shocks, boolean attack);
+
         /** what is left of a fall by the inserts made against falls alone (NTM's pads) */
         float pads(Body target, Object hurt);
     }
@@ -97,19 +103,29 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
             default -> 0;
         };
         double extra = HurtRule.extra(n, set, kind, worn.protection(), own, target.effectAmplifier(Body.EFFECT_RESISTANCE) + 1, worn.inserts());
-        // no shock yet: whoever is under one is still whole
+        boolean shocked = reads.shocked(target);
         if (b.world) {
-            double hp = HurtRule.world(n, kind, b.force.hp(), set, worn.on(), false, extra);
+            double hp = HurtRule.world(n, kind, b.force.hp(), set, worn.on(), shocked, extra);
             return (float) (kind == HurtKind.FALL ? hp * reads.pads(target, hurt) : hp);
         }
-        return (float) HurtRule.hurt(n, b.force, b.share, set, worn.on(), worn.flying(), false, extra);
+        return (float) HurtRule.hurt(n, b.force, b.share, set, worn.on(), worn.flying(), shocked, extra);
     }
 
     @Override
     public HurtCapRule.@Nullable Cap own(Body target) {
         Worn worn = reads.worn(target);
-        var apex = worn.whole() && worn.on() ? set(numbers, worn).apex() : null;
+        var apex = worn.whole() && worn.on() && !reads.shocked(target) ? set(numbers, worn).apex() : null;
         return apex == null ? null : new HurtCapRule.Cap(apex.capHp(), apex.capTicks());
+    }
+
+    @Override
+    public boolean shocks(Object hurt, @Nullable Strike strike) {
+        return HurtWhat.of(reads.clues(hurt, 0F), strike).shocks();
+    }
+
+    @Override
+    public void struck(Body target, boolean shocks, boolean attack) {
+        reads.struck(target, shocks, attack);
     }
 
     private Brought brought(HurtWhat what, HurtWhat.Clues clues, Body target, Object hurt, float arrived, Part part, @Nullable Strike strike) {
@@ -197,7 +213,7 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
         Body owner = reads.owner(hurt);
         if (owner == null) return 1;
         Worn worn = reads.worn(owner);
-        return worn.whole() ? HurtRule.boost(set(n, worn), worn.on(), false, blade) : 1;
+        return worn.whole() ? HurtRule.boost(set(n, worn), worn.on(), reads.shocked(owner), blade) : 1;
     }
 
     // ---------------------------------------------------------------- kinds

@@ -1,6 +1,7 @@
 package acup.gunfeel;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -54,6 +55,8 @@ class HurtDoorRuleTest {
 
     private final Body target = body(0), owner = body(0);
     private final Map<Body, Worn> worn = new HashMap<>();
+    private final java.util.Set<Body> shocked = new java.util.HashSet<>();
+    private final List<String> struck = new java.util.ArrayList<>();
     private double blocks, swing = 1;
     private float pads = 1;
     private boolean owned;
@@ -93,6 +96,16 @@ class HurtDoorRuleTest {
         @Override
         public Worn worn(Body player) {
             return worn.getOrDefault(player, Worn.NOTHING);
+        }
+
+        @Override
+        public boolean shocked(Body player) {
+            return shocked.contains(player);
+        }
+
+        @Override
+        public void struck(Body target, boolean shocks, boolean attack) {
+            struck.add(shocks + " " + attack);
         }
 
         @Override
@@ -262,14 +275,44 @@ class HurtDoorRuleTest {
         worn.put(target, suit("dns", "_plate", "_legs", false, false));
         near(7.26, Math.round(hp(folly, f.ntm()) * 100) / 100.0);
         assertNull(rule.own(target), "without its charge");
+        worn.put(target, suit("dns", "_plate", "_legs", true, false));
+        shocked.add(target);
+        near(5.34, Math.round(hp(folly, f.ntm()) * 100) / 100.0);
+        assertNull(rule.own(target), "in a shock the common cap alone");
+        shocked.clear();
         worn.remove(target);
         double bare = hp(folly, f.ntm());
         owned = true;
         near(bare, hp(folly, f.ntm()));
         worn.put(owner, suit("dns", "_plate", "_legs", true, false));
         near(bare * 1.5, hp(folly, f.ntm()));
+        shocked.add(owner);
+        near(bare, hp(folly, f.ntm()));
+        shocked.clear();
         worn.put(owner, suit("dns", "_plate", "_legs", false, false));
         near(bare, hp(folly, f.ntm()));
+    }
+
+    @Test
+    void whatShocks() {
+        assertTrue(rule.shocks(shot("tesla_cannon.capacitor", true), null));
+        assertTrue(rule.shocks(shot("n_i_4_n_i.ni4ni_arc", false), null));
+        assertTrue(rule.shocks(blow("minecraft:player_attack", "elec_sword"), null), "its blow is a blow, not a current");
+        assertTrue(rule.shocks(world("hbm:electric"), new Strike(HurtWhat.once("grenade_emp"), true)));
+        assertFalse(rule.shocks(world("hbm:electric"), new Strike(HurtWhat.once("back_tesla"), true)), "a coil on the back strikes all the time");
+        assertFalse(rule.shocks(world("hbm:electric"), null), "a fence");
+        assertFalse(rule.shocks(shot("g3.r556_ap", false), null));
+        assertFalse(rule.shocks(blow("minecraft:player_attack", "desh_sword"), null));
+    }
+
+    @Test
+    void theMarkCarriesTheShock() {
+        Told tesla = shot("tesla_cannon.capacitor", true);
+        assertTrue(HurtDoorBase.enter(HurtDoorBase.Way.CAPPED, rule, target, tesla, 35F, Part.BODY, null).mark().shocks);
+        assertFalse(HurtDoorBase.enter(HurtDoorBase.Way.CAPPED, rule, target, tesla, 0F, Part.BODY, null).mark().shocks, "it took nothing");
+        assertFalse(HurtDoorBase.enter(HurtDoorBase.Way.CAPPED, rule, target, shot("g3.r556_ap", false), 9F, Part.BODY, null).mark().shocks);
+        rule.struck(target, true, false);
+        assertEquals(List.of("true false"), struck);
     }
 
     @Test

@@ -9,6 +9,7 @@ import com.hbm.items.armor.ModArmorItem.Suit;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 
 /**
  * The balance's armour abilities (server settings abilities.*): what NTM's full sets give, cut to the set's tier.
@@ -26,6 +27,7 @@ import net.minecraft.resources.Identifier;
  * sees within the range; all — NTM's (everyone through walls within 64 blocks). A gun's thermal sight (AMAT Penance)
  * shows players as a tier 8 set: within the range and in sight (off — none, all — NTM's).
  * </ul>
+ * With the one door open (HurtDoor) every boost of a set's wearer together, potions too, makes the pace at most x1.35.
  * Everything else of the sets (haste, fire resistance, step, hard landing, DNS and euphemium immunity) is NTM's.
  */
 public final class ArmorAbilities extends ArmorAbilitiesBase {
@@ -96,6 +98,36 @@ public final class ArmorAbilities extends ArmorAbilitiesBase {
         }
         return out == null ? ntm : List.copyOf(out);
     }
+
+    private static final Identifier PACE_ID = Identifier.fromNamespaceAndPath("ntmgunfeel", "suit_pace");
+
+    /** with {@code cut} every boost of {@code p}'s pace together gives no more than {@link #PACE}, a sprint's own aside */
+    static void pace(net.minecraft.server.level.ServerPlayer p, boolean cut) {
+        var speed = p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        if (speed == null) return;
+        var had = speed.getModifier(PACE_ID);
+        double k = 1;
+        if (cut) {
+            double added = 0, byBase = 0, byTotal = 1;
+            for (AttributeModifier m : speed.getModifiers()) {
+                if (m.amount() <= 0 || m.id().equals(SPRINT_ID)) continue;
+                switch (m.operation()) {
+                    case ADD_VALUE -> added += m.amount();
+                    case ADD_MULTIPLIED_BASE -> byBase += m.amount();
+                    case ADD_MULTIPLIED_TOTAL -> byTotal *= 1 + m.amount();
+                }
+            }
+            k = paceCut(speed.getBaseValue(), added, byBase, byTotal);
+        }
+        if (k >= 1) {
+            if (had != null) speed.removeModifier(PACE_ID);
+        } else if (had == null || Math.abs(had.amount() - (k - 1)) > 1e-6) {
+            speed.addOrUpdateTransientModifier(new AttributeModifier(PACE_ID, k - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+    }
+
+    // the game's own (LivingEntity.SPEED_MODIFIER_SPRINTING)
+    private static final Identifier SPRINT_ID = Identifier.withDefaultNamespace("sprinting");
 
     public static int dashes(ArmorFullSetBonus bonus, int ntm) {
         if (ntm <= 0 || !acup.gunfeel.compat.Feature.BALANCE.on()) return ntm;

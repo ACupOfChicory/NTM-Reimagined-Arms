@@ -137,6 +137,7 @@ public final class GunFeelMod {
         acup.gunfeel.hitmarker.HitMarkers.register();
         DamageCap.register();
         HurtDoor.register(new HurtDoorReads());
+        SuitShock.register();
         BalanceLog.register();
         BalanceKit.register();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class,
@@ -205,6 +206,7 @@ public final class GunFeelMod {
                     if(Feature.TRACERS.on())ctx.enqueueWork(()->Tracers.impact(p));
                 });
                 r.playToClient(ServerSettingsPayload.TYPE, ServerSettingsPayload.CODEC, (p, ctx) -> ServerSettingsClient.receive(p));
+                r.playToClient(SuitHitPayload.TYPE, SuitHitPayload.CODEC, (p, ctx) -> ctx.enqueueWork(() -> SuitShock.told(ctx.player(), p)));
                 r.playToClient(ProneStandPayload.TYPE, ProneStandPayload.CODEC, (p, ctx) -> {
                     if (Feature.PRONE.on()) ctx.enqueueWork(ProneClient::serverStood);
                 });
@@ -250,6 +252,7 @@ public final class GunFeelMod {
                 r.playToClient(HelloPayload.TYPE, HelloPayload.CODEC);
                 r.playToClient(ServerSettingsPayload.TYPE, ServerSettingsPayload.CODEC);
                 r.playToClient(ProneStandPayload.TYPE, ProneStandPayload.CODEC);
+                r.playToClient(SuitHitPayload.TYPE, SuitHitPayload.CODEC);
                 acup.gunfeel.gl54.frag.FragNet.payloads(r, false);
                 r.playToClient(acup.gunfeel.gl54.Gl54CasePayload.TYPE, acup.gunfeel.gl54.Gl54CasePayload.CODEC);
                 r.playToClient(acup.gunfeel.gl54.PressLayoutsPayload.TYPE, acup.gunfeel.gl54.PressLayoutsPayload.CODEC);

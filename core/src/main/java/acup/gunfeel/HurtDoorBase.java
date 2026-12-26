@@ -146,6 +146,15 @@ class HurtDoorBase {
         /** {@code arrived}: NTM's damage, before any armour; {@code part}: the part of the body a shot has hit */
         float health(Body target, Object hurt, float arrived, HurtNumbers.Part part, @Nullable Strike strike);
 
+        /** the hurt takes the abilities of a set away for a while */
+        default boolean shocks(Object hurt, @Nullable Strike strike) {
+            return false;
+        }
+
+        /** the target has lost something to a marked hurt; {@code attack}: the common cap holds it */
+        default void struck(Body target, boolean shocks, boolean attack) {
+        }
+
         /** the stricter cap on losses the target's set has of its own, or null */
         default HurtCapRule.@Nullable Cap own(Body target) {
             return null;
@@ -157,12 +166,13 @@ class HurtDoorBase {
 
     /** One hurt that went through the door, kept with it by the version. */
     static final class Mark {
-        final boolean capped;
+        final boolean capped, shocks;
         /** what NTM's shield took of it */
         private float shield;
 
-        Mark(boolean capped) {
+        Mark(boolean capped, boolean shocks) {
             this.capped = capped;
+            this.shocks = shocks;
         }
 
         /** NTM's shield has left {@code after} of {@code before} */
@@ -183,7 +193,7 @@ class HurtDoorBase {
         if (way == Way.PAST) return null;
         float health = rule.health(target, hurt, arrived, part, strike);
         // the game takes no negative damage and makes one without a number the greatest there is
-        return new Entered(new Mark(way == Way.CAPPED), health > 0F ? health : 0F);
+        return new Entered(new Mark(way == Way.CAPPED, health > 0F && rule.shocks(hurt, strike)), health > 0F ? health : 0F);
     }
 
     // ---------------------------------------------------------------- the common cap

@@ -304,6 +304,8 @@ public final class BalanceFinal extends BalanceFinalBase {
             var k = g.grenade();
             return k != null ? k.key : g.kind;
         }
+        // the Tau Cannon's charged shot is made of the same uranium: the door asks the table for a line of its own
+        if (HurtDoorBase.on() && ammo != null && ammo == com.hbm.items.weapon.sedna.factory.XFactoryAccelerator.tau_uranium_charge) return CHARGED;
         return BalanceGuns.ammoName(ammo);
     }
     private static String loadedAmmo0(LivingEntity shooter, net.minecraft.world.item.Item gunItem) {

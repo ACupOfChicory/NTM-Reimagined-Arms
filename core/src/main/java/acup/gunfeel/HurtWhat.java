@@ -150,6 +150,19 @@ record HurtWhat(Of of, String name, @Nullable String ammo, boolean blast, boolea
     /** the damage types of a blow with what is in the hand, NTM's second blows among them */
     static final Set<String> BLOWS = Set.of("minecraft:player_attack", "minecraft:mace_smash", "minecraft:spear", "hbm:health_drain", "hbm:bolt");
 
+    // electric by any round of theirs; the shock shell hits as a slug and says so itself (ShockServer)
+    private static final Set<String> SHOCK_GUNS = Set.of("tesla_cannon", "n_i_4_n_i");
+
+    /** its hit takes a set's abilities away for a while: told by the thing, an Electric Sword's blow is a blow */
+    boolean shocks() {
+        return switch (of) {
+            case SHOT -> SHOCK_GUNS.contains(name);
+            case ONCE -> name.equals("grenade_emp");
+            case BLADE -> name.equals("elec_sword");
+            default -> false;
+        };
+    }
+
     /** Nothing of the table answers for it and somebody should: the unknown, and a blast nobody owned up to. */
     boolean untold() {
         return of == Of.UNKNOWN || of == Of.WORLD && blast;

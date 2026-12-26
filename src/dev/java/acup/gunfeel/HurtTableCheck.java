@@ -56,21 +56,21 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 // What every kind of hurt takes off a player on a dedicated server (./gradlew runCheckHurts -PnoAssets): a tsv, a line a
 // hit, with the switch at arms, at ntm, and at arms with the one door open (balance.door). It names nothing of the door,
-// so the same file runs on a tree without it, and the two tables are compared line by line: whatever leaves NTM's
-// numbers or today's changed shows there. The player has 100 HP, so a hit over the cap shows whole.
+// so the table's part runs on a tree without it (SuitCheck, after it, does not), and the two tables are compared line by
+// line: whatever leaves NTM's numbers or today's changed shows there. The player has 100 HP, so a hit over the cap shows whole.
 public final class HurtTableCheck {
     public static final String PROPERTY = "ntmgunfeel.checkHurts";
     private static final BlockPos O = new BlockPos(0, 120, 0);
-    private static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+    static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
     private HurtTableCheck() {
     }
 
     private static final List<Runnable> STEPS = new ArrayList<>();
     private static final List<String> LINES = new ArrayList<>();
-    private static ServerLevel level;
+    static ServerLevel level;
     private static Mannequin shooter;
-    private static FakePlayer target, gunner;
+    static FakePlayer target, gunner;
 
     public static void registerIfAsked() {
         String file = System.getProperty(PROPERTY);
@@ -82,6 +82,7 @@ public final class HurtTableCheck {
             try {
                 setup();
                 plan();
+                SuitCheck.plan(STEPS);
             } catch (Throwable t) {
                 crashed(file, t);
             }
@@ -93,7 +94,8 @@ public final class HurtTableCheck {
                     }
                     StandSprint.stop(level.getServer());
                     keys(Map.of());
-                    BulletCheck.finish(file, LINES, 0);
+                    int fails = SuitCheck.write(file);
+                    BulletCheck.finish(file, LINES, fails == 0 ? 0 : 1);
                 } catch (Throwable t) {
                     crashed(file, t);
                 }
@@ -144,7 +146,7 @@ public final class HurtTableCheck {
 
     // ---------------------------------------------------------------- what is worn
 
-    private record Kit(String name, Supplier<Item> head, Supplier<Item> chest, Supplier<Item> legs, Supplier<Item> feet, float shield, float yellow, boolean resistance) {
+    record Kit(String name, Supplier<Item> head, Supplier<Item> chest, Supplier<Item> legs, Supplier<Item> feet, float shield, float yellow, boolean resistance) {
         ItemStack of(EquipmentSlot slot) {
             var item = switch (slot) {
                 case HEAD -> head;
@@ -166,7 +168,16 @@ public final class HurtTableCheck {
             new Kit("dns", ModItems.DNS_HELMET::get, ModItems.DNS_PLATE::get, ModItems.DNS_LEGS::get, ModItems.DNS_BOOTS::get, 0F, 0F, false),
             new Kit("euphemium", ModItems.EUPHEMIUM_HELMET::get, ModItems.EUPHEMIUM_PLATE::get, ModItems.EUPHEMIUM_LEGS::get, ModItems.EUPHEMIUM_BOOTS::get, 0F, 0F, false));
 
-    private static void full(ItemStack stack) {
+    static Kit kit(String name) {
+        return KITS.stream().filter(k -> k.name().equals(name)).findFirst().orElseThrow();
+    }
+
+    /** a blow of the shooter's */
+    static void mobHit(float damage) {
+        target.hurtServer(level, source(new Hit("", DamageTypes.MOB_ATTACK, 1, damage, 1F)), damage);
+    }
+
+    static void full(ItemStack stack) {
         if (stack.isEmpty()) return;
         if (stack.isDamageableItem()) stack.setDamageValue(0);
         if (stack.getItem() instanceof ModArmorItem armor && armor.isPowered()) armor.setCharge(stack, armor.maxPower(stack));
@@ -281,7 +292,7 @@ public final class HurtTableCheck {
 
     // ---------------------------------------------------------------- armed: NTM's own guns, a blade, a mob, a burning
 
-    private record Gun(String name, Supplier<Item> gun, Supplier<BulletConfig> round) {
+    record Gun(String name, Supplier<Item> gun, Supplier<BulletConfig> round) {
     }
 
     private static final List<Gun> GUNS = List.of(
@@ -296,7 +307,7 @@ public final class HurtTableCheck {
     private static float health, yellow, shield;
     private static long charge;
 
-    private static void begin(Kit kit) {
+    static void begin(Kit kit) {
         floor();
         place();
         target.removeAllEffects();
@@ -335,7 +346,8 @@ public final class HurtTableCheck {
             });
             rest(6);
             STEPS.add(() -> end(mode, kit, "gun " + g.name()));
-            rest(20);
+            // a shocked set takes the next shot otherwise, for as long as a shock and its rest last
+            rest(g.name().startsWith("tesla") ? 230 : 20);
         }
         STEPS.add(() -> {
             gunner.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.DESH_SWORD.get()));
@@ -371,7 +383,7 @@ public final class HurtTableCheck {
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static void shoot(Gun g) {
+    static void shoot(Gun g) {
         BulletConfig round = g.round().get();
         ItemStack stack = new ItemStack(g.gun().get());
         GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
@@ -438,7 +450,7 @@ public final class HurtTableCheck {
         return Float.toString(v);
     }
 
-    private static void keys(Map<String, String> keys) {
+    static void keys(Map<String, String> keys) {
         Path file = net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve(ReaimTimes.FILE);
         try {
             if (keys.isEmpty()) {
