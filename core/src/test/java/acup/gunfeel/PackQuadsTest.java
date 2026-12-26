@@ -2,6 +2,7 @@ package acup.gunfeel;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -61,6 +62,27 @@ class PackQuadsTest {
                 for (int k = 1; k < 4; k++) assertEquals(rgb >> 16 - 8 * (k - 1) & 255, p[k], 4.2F);
             }
         }
+    }
+
+    // the sight's light: an opaque core as it is, a glow over black as bright as it was, a coating a little more opaque
+    @Test
+    void lightKeepsItsBrightness() {
+        assertEquals(0, PackQuads.straight(0));
+        assertEquals(0xFFFF2010, PackQuads.straight(0xFFFF2010));
+        for (int glow : new int[] {0x00640C08, 0x08020306, 0x00010000, 0x40302010}) {
+            int s = PackQuads.straight(glow), a = s >>> 24;
+            assertTrue(a >= glow >>> 24);
+            for (int shift = 0; shift < 24; shift += 8) assertEquals(glow >> shift & 255, (s >> shift & 255) * a / 255F, 1F);
+        }
+    }
+
+    @Test
+    void aCornerOfNothingTakesTheOthersColour() {
+        List<float[]> q = quad(0xFFFF2010, 0xFFFF2010, 0, 0);
+        assertEquals(4, q.size(), "one colour, one piece");
+        float[] end = q.get(2), p = read(end[3], end[4]);
+        assertEquals(0, p[0], 0.3F);
+        assertEquals(255, p[1], 4.2F);
     }
 
     // a tracer: bright and full at the head, dark and faint at the tail

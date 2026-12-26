@@ -115,6 +115,18 @@ public final class ReflexDraw {
             }
         });
         if (probe != null) POINTS = probe;
+        //? if >=26 {
+        // a shader pack: Iris knows nothing of PIPELINE
+        RenderType pack = acup.gunfeel.PackRibbons.light();
+        if (pack != null) {
+            collector.submitCustomGeometry(pose, pack, (p, to) -> {
+                var vc = acup.gunfeel.PackRibbons.lit(to);
+                // (a colour goes on after its place, already turned by the pose)
+                marks.write((x, y, z, argb) -> vc.addVertex(p, x, y, z).setColor(argb));
+            });
+            return;
+        }
+        //?}
         collector.submitCustomGeometry(pose, type(), (p, vc) -> marks.write((x, y, z, argb) -> vc.addVertex(p, x, y, z).setColor(argb)));
     }
 

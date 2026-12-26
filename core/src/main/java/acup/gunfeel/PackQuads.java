@@ -33,6 +33,16 @@ public final class PackQuads {
         return Math.round(r * 31 / 255) << 11 | Math.round(g * 63 / 255) << 5 | Math.round(b * 31 / 255);
     }
 
+    /**
+     * A premultiplied colour (light: its opacity less than its brightness adds to what is behind) as the nearest one of plain
+     * blending: at least as opaque as it is bright, since these quads have no other.
+     */
+    public static int straight(int argb) {
+        int r = argb >> 16 & 255, g = argb >> 8 & 255, b = argb & 255, a = Math.max(argb >>> 24, Math.max(r, Math.max(g, b)));
+        if (a == 0) return 0;
+        return a << 24 | (r * 255 + a / 2) / a << 16 | (g * 255 + a / 2) / a << 8 | (b * 255 + a / 2) / a;
+    }
+
     /** One corner more; with the fourth the quad goes out. */
     public void corner(float x, float y, float z, int colour, Out out) {
         at[corners * 3] = x;
@@ -41,6 +51,9 @@ public final class PackQuads {
         argb[corners++] = colour;
         if (corners < 4) return;
         corners = 0;
+        // nothing at a corner has no colour either: another's, or the quad would darken towards it
+        int some = argb[0] != 0 ? argb[0] : argb[1] != 0 ? argb[1] : argb[2] != 0 ? argb[2] : argb[3];
+        for (int i = 0; i < 4; i++) if (argb[i] == 0) argb[i] = some & 0xFFFFFF;
         int n = pieces(0, 1, 3, 2), m = pieces(1, 2, 0, 3);
         for (int i = 0; i < n; i++)
             for (int j = 0; j < m; j++) {

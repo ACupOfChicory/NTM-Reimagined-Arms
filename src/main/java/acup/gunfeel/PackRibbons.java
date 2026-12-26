@@ -23,9 +23,9 @@ import net.minecraft.resources.Identifier;
  * 26.2: the layer the ribbons (RibbonPasses26) go through with an Iris shader pack in use, the game's debug_quads being
  * unknown to Iris ({@link PackLayers}). The pack's program for textured quads without a colour is the only one that lets the
  * faint end of a tracer through and does not give a whole quad the colour of one corner, so opacity and colour come from a
- * picture ({@link PackQuads}). Depth, blending and order are debug_quads's.
+ * picture ({@link PackQuads}). Depth, blending and order are debug_quads's. The GL-54's sight (ReflexDraw) goes the same way.
  */
-final class PackRibbons {
+public final class PackRibbons {
     static final RenderPipeline PIPELINE = RenderPipeline.builder()
             .withLocation(id("pipeline/pack_ribbons"))
             .withVertexShader("core/position_tex")
@@ -41,7 +41,7 @@ final class PackRibbons {
     private static final Identifier PICTURE = id("dynamic/pack_colours");
 
     private static Boolean known;
-    private static RenderType type;
+    private static RenderType type, light;
 
     private PackRibbons() {
     }
@@ -55,22 +55,41 @@ final class PackRibbons {
         return known;
     }
 
+    /** The light of the sight with a shader pack in use: the layer its quads go through, in the order they are written. */
+    public static RenderType light() {
+        if (!acup.gunfeel.smoke.client.SmokeRender.irisPack() || !known()) return null;
+        type();
+        return light;
+    }
+
+    /** What writes that light's places and premultiplied colours. */
+    public static VertexConsumer lit(VertexConsumer to) {
+        return new Coloured(to) {
+            @Override
+            public VertexConsumer setColor(int argb) {
+                return super.setColor(PackQuads.straight(argb));
+            }
+        };
+    }
+
     /** The layer; its picture is painted once. */
     static RenderType type() {
         if (type == null) {
             NativeImage image = new NativeImage(PackQuads.WIDTH, PackQuads.HEIGHT, false);
             for (int y = 0; y < PackQuads.HEIGHT; y++) for (int x = 0; x < PackQuads.WIDTH; x++) image.setPixel(x, y, PackQuads.pixel(x, y));
             Minecraft.getInstance().getTextureManager().register(PICTURE, new DynamicTexture(PICTURE::toString, image));
-            type = HoleRender.create("ntmgunfeel_pack_ribbons", RenderSetup.builder(PIPELINE)
-                    .withTexture("Sampler0", PICTURE, () -> RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR))
-                    .sortOnUpload()
-                    .createRenderSetup());
+            light = HoleRender.create("ntmgunfeel_pack_light", setup().createRenderSetup());
+            type = HoleRender.create("ntmgunfeel_pack_ribbons", setup().sortOnUpload().createRenderSetup());
         }
         return type;
     }
 
+    private static RenderSetup.RenderSetupBuilder setup() {
+        return RenderSetup.builder(PIPELINE).withTexture("Sampler0", PICTURE, () -> RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+    }
+
     /** What writes a ribbon's places and colours, onto the layer's own consumer. */
-    static final class Coloured implements VertexConsumer {
+    static class Coloured implements VertexConsumer {
         private final PackQuads quads = new PackQuads();
         private final PackQuads.Out out;
         private float x, y, z;
