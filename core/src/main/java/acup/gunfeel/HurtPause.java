@@ -32,11 +32,28 @@ final class HurtPause {
         if (delay >= LONE) LAST.put(owner, new Press(now, delay));
     }
 
+    /** ticks between the NCRPA suit's rockets: NTM's ten make it eight times the table's */
+    static final int SHOULDER = 80;
+
+    // the owner's, not the held gun's as NTM has it: another gun in the hand does not reload the suit
+    private static final Map<UUID, Long> ROCKETS = new ConcurrentHashMap<>();
+
+    static boolean shoulderHeld(UUID owner, long now) {
+        Long last = ROCKETS.get(owner);
+        return last != null && now >= last && now - last < SHOULDER;
+    }
+
+    static void shoulderFired(UUID owner, long now) {
+        ROCKETS.put(owner, now);
+    }
+
     static void sweep(long now) {
+        ROCKETS.values().removeIf(at -> now < at || now - at >= SHOULDER);
         LAST.values().removeIf(p -> now < p.at || now - p.at >= p.pause);
     }
 
     static void forget() {
         LAST.clear();
+        ROCKETS.clear();
     }
 }

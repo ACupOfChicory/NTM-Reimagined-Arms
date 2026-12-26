@@ -58,8 +58,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 // What every kind of hurt takes off a player on a dedicated server (./gradlew runCheckHurts -PnoAssets): a tsv, a line a
 // hit, with the switch at arms, at ntm, and at arms with the one door open (balance.door). It names nothing of the door,
-// so the table's part runs on a tree without it (SuitCheck, after it, does not), and the two tables are compared line by
-// line: whatever leaves NTM's numbers or today's changed shows there. The player has 100 HP, so a hit over the cap shows whole.
+// so the table's part runs on a tree without it (SuitCheck and BlastCheck, after it, do not), and the two tables are compared
+// line by line: whatever leaves NTM's numbers or today's changed shows there. The player has 100 HP, so a hit over the cap shows whole.
 public final class HurtTableCheck {
     public static final String PROPERTY = "ntmgunfeel.checkHurts";
     private static final BlockPos O = new BlockPos(0, 120, 0);
@@ -85,6 +85,7 @@ public final class HurtTableCheck {
                 setup();
                 plan();
                 SuitCheck.plan(STEPS);
+                BlastCheck.plan(STEPS);
             } catch (Throwable t) {
                 crashed(file, t);
             }
@@ -96,7 +97,7 @@ public final class HurtTableCheck {
                     }
                     StandSprint.stop(level.getServer());
                     keys(Map.of());
-                    int fails = SuitCheck.write(file);
+                    int fails = SuitCheck.write(file) + BlastCheck.write(file);
                     BulletCheck.finish(file, LINES, fails == 0 ? 0 : 1);
                 } catch (Throwable t) {
                     crashed(file, t);
@@ -110,6 +111,7 @@ public final class HurtTableCheck {
         try {
             // what the sets' part has told before it
             SuitCheck.write(file);
+            BlastCheck.write(file);
         } catch (java.io.IOException e) {
             LINES.add("    the sets' lines are lost: " + e);
         }
@@ -382,7 +384,7 @@ public final class HurtTableCheck {
     }
 
     /** one period of NTM's fire: one tick of damage, whatever the age it starts at (nothing else ages the target) */
-    private static void burnOnce() {
+    static void burnOnce() {
         target.invulnerableTime = 0;
         for (int i = 0; i < 40; i++) {
             target.tickCount++;

@@ -37,6 +37,21 @@ class HurtPauseTest {
     }
 
     @Test
+    void theSuitsRocketIsItsOwners() {
+        assertFalse(HurtPause.shoulderHeld(ONE, 100));
+        HurtPause.shoulderFired(ONE, 100);
+        assertTrue(HurtPause.shoulderHeld(ONE, 100));
+        assertTrue(HurtPause.shoulderHeld(ONE, 179));
+        assertFalse(HurtPause.shoulderHeld(ONE, 180));
+        assertFalse(HurtPause.shoulderHeld(TWO, 101));
+        assertFalse(HurtPause.held(ONE, 40, 101), "a launcher in the hand is another matter");
+        HurtPause.sweep(179);
+        assertTrue(HurtPause.shoulderHeld(ONE, 179));
+        HurtPause.sweep(180);
+        assertFalse(HurtPause.shoulderHeld(ONE, 179));
+    }
+
+    @Test
     void aRifleHoldsNothing() {
         HurtPause.fired(ONE, delay("amat", "bmg50_ap"), 100);
         assertFalse(HurtPause.held(ONE, delay("panzerschreck", "rocket_he"), 101));

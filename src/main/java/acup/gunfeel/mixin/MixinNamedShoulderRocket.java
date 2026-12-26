@@ -21,10 +21,12 @@ public abstract class MixinNamedShoulderRocket {
         HurtDoor.shoulderRocket(ctx.getPlayer(), () -> original.call(stack, ctx, steer));
     }
 
-    // an empty launcher clicks as often as NTM's
+    // the pause begins with a rocket: an empty launcher clicks as often as NTM's. NTM's own, the held gun's, stays
     @WrapOperation(method = "fireRocket", at = @At(value = "INVOKE",
             target = "Lcom/hbm/items/weapon/sedna/GunBaseNTItem;setTimer(Lnet/minecraft/world/item/ItemStack;II)V"), require = 1)
-    private static void gunfeel$pause(ItemStack stack, int index, int pause, Operation<Void> original, @Local(name = "amount") int amount) {
-        original.call(stack, index, amount > 0 ? HurtDoor.shoulderPause(pause) : pause);
+    private static void gunfeel$pause(ItemStack stack, int index, int pause, Operation<Void> original, @Local(name = "amount") int amount,
+            @Local(argsOnly = true) LambdaContext ctx) {
+        original.call(stack, index, pause);
+        if (amount > 0) HurtDoor.shoulderFired(ctx.getPlayer());
     }
 }

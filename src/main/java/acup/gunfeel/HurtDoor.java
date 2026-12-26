@@ -235,9 +235,9 @@ public final class HurtDoor extends HurtDoorBase {
         else blast.run();
     }
 
-    /** ticks between the NCRPA suit's rockets: NTM's {@code pause} makes it eight times the table's */
-    public static int shoulderPause(int pause) {
-        return on() ? Math.max(pause, 80) : pause;
+    /** a rocket has left the NCRPA suit */
+    public static void shoulderFired(@Nullable LivingEntity owner) {
+        if (owner != null && on()) HurtPause.shoulderFired(owner.getUUID(), owner.level().getGameTime());
     }
 
     /** the least pause of a press of {@code gun} with the round it has now, by the table; 0: none known */
@@ -257,6 +257,7 @@ public final class HurtDoor extends HurtDoorBase {
     }
 
     public static void shoulderRocket(@Nullable LivingEntity owner, Runnable shot) {
+        if (owner != null && on() && HurtPause.shoulderHeld(owner.getUUID(), owner.level().getGameTime())) return;
         goesOff(HurtWhat.once(HurtWhat.SHOULDER_ROCKET), owner, shot);
     }
 
