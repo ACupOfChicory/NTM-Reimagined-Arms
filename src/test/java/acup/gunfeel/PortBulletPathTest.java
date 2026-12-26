@@ -76,7 +76,7 @@ class PortBulletPathTest extends BulletPathContract {
         ((Map<?,?>)field(OldPassableClip.class,"SHAPE_OF").get(null)).clear();
         ((Map<?,?>)field(OldStructures.class,"WORLD").get(null)).clear();
         Object shapes=field(PassableClip.class,"SHAPES").get(null);
-        ((Map<?,?>)field(BulletShapes.class,"SHAPE_OF").get(shapes)).clear();
+        ((Map<?,?>)field(BulletShapes.class,"shapeOf").get(shapes)).clear();
         Structures.clear();
     }
     @AfterEach void restore() throws Exception {

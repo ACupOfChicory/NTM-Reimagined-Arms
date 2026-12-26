@@ -28,6 +28,13 @@ public final class WaterSurface {
         return !fs.isSource() && fs.hasProperty(FlowingFluid.FALLING) && fs.getValue(FlowingFluid.FALLING);
     }
 
+    // a point in such water: under its cell's liquid height. Nothing is kept meanwhile: asked from any thread (Flywheel's)
+    public static boolean wetAt(BlockGetter level, double x, double y, double z) {
+        BlockPos at = BlockPos.containing(x, y, z);
+        FluidState fs = level.getFluidState(at);
+        return wet(fs) && y < at.getY() + fs.getHeight(level, at);
+    }
+
     public static boolean wet(BlockGetter level, int x, int y, int z) {
         return wet(level.getFluidState(new BlockPos(x, y, z)));
     }

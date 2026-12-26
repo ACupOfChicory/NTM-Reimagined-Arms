@@ -270,12 +270,7 @@ public final class WaterFx {
     // a point in water for the effects (any liquid but lava)
     @Hook(HookPoint.WATER_MUZZLE)
     public static boolean wetAt(Level level, Vec3 p) {
-        Level prev = WaterLevelView.point(level);
-        try {
-            return SPLASH.wetAt(p.x, p.y, p.z);
-        } finally {
-            WaterLevelView.point(prev);
-        }
+        return WaterSurface.wetAt(level, p.x, p.y, p.z);
     }
 
     public static void fired(Level level, Vec3 muzzle, Vec3 dir, @Nullable BulletConfig config) {

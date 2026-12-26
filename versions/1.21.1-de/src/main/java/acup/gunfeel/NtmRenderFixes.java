@@ -36,6 +36,8 @@ import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.fml.loading.FMLPaths;
 
+import acup.gunfeel.settings.GameSettings;
+
 // 1.21.1's own (Config.ntmRenderFixes): NTM DE's reinforced laminate and its pane drawn translucent, block and item.
 // Their textures are half clear (alpha 103-255, none 0), but DE's block model asks for "minecraft:cutout" (copied from
 // NTM 26.2, which takes the layer from the texture's alpha and never reads render_type), so the block is drawn opaque;
@@ -52,7 +54,7 @@ public final class NtmRenderFixes {
     }
 
     private static void wrap(ModelEvent.ModifyBakingResult event) {
-        if (!on(FMLPaths.CONFIGDIR.get().resolve("ntm-gunfeel.properties"))) {
+        if (GameSettings.oldFiles() && !on(FMLPaths.CONFIGDIR.get().resolve(Config.FILE))) {
             GunFeel.LOGGER.info("NTM render fixes off (ntmRenderFixes=false): the laminate drawn as NTM DE draws it");
             return;
         }

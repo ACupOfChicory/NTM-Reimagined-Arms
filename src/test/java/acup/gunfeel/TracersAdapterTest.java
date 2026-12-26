@@ -139,15 +139,23 @@ class TracersAdapterTest {
         assertSame(discarded, ribbons.begin());
     }
 
-    @Test void releasedCallbackStillFailsIfItArrivesInALaterFrame() {
-        var ribbons = new TracerRibbons(RenderPort26.INSTANCE, HOST);
+    @Test void releasedCallbackDrawsNothingIfItArrivesInALaterFrame() {
+        var said = new ArrayList<String>();
+        var ribbons = new TracerRibbons(RenderPort26.INSTANCE, new TracerRibbons.Host() {
+            public float width() { return HOST.width(); }
+            public long start() { return 0; }
+            public void drawn(int count, long started) { fail("drawn"); }
+            public void overflow() { fail("unexpected overflow"); }
+            public void failed(RuntimeException x) { said.add(x.getMessage()); }
+        });
         var queue = new TracersBitTest.Queue();
         ribbons.beginFrame(1);
         var batch = ribbons.begin();
         batch.add(1, 2, 3, 3, 1, 4, 0, 0, 0, 1, 2, .001F);
         RenderPort26.submitAt(queue.event(new PoseStack()), Vec3.ZERO, 0, Intent.QUEUE, batch);
         ribbons.beginFrame(2);
-        assertEquals("tracer part without submission", assertThrows(IllegalStateException.class, queue::draw).getMessage());
+        assertEquals(0, queue.draw().stream().filter(s -> s.startsWith("argb")).count());
+        assertEquals(List.of("tracer part without submission"), said);
     }
 
     @Test void acceptedButDiscardedSubmissionsReturnAtTheNextFrame() {

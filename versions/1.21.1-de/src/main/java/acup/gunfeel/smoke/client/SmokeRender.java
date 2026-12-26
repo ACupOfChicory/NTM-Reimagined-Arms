@@ -122,6 +122,8 @@ public final class SmokeRender {
     private static int depthW, depthH, targetW, targetH;
     // the frame's alpha was cleared in afterOpaque and not yet put back
     private static boolean alphaCleared;
+    // this frame is a shader pack's: the smoke waits for its picture (afterLevel)
+    private static boolean overPack;
     // the part of the screen this frame's smoke can colour (x, y from the bottom left, width, height), or null: all of it
     private static int[] rect;
 
@@ -164,12 +166,12 @@ public final class SmokeRender {
 
     /** Whether the volume is marched: smokeQuality not off or slices, no shader pack in use, the pass did not fail. */
     public static boolean wanted() {
-        return PLAN.wanted(Config.smokeQuality, IRIS, System.nanoTime());
+        return PLAN.wantedOverPack(Config.smokeQuality, IRIS, System.nanoTime());
     }
 
     /** Whether the clouds are drawn as slices ({@link SmokeSlices}) instead: asked for, or the march cannot be used. */
     public static boolean slicesWanted() {
-        return PLAN.slicesWanted(Config.smokeQuality, IRIS, System.nanoTime());
+        return PLAN.slicesWantedOverPack(Config.smokeQuality, IRIS, System.nanoTime());
     }
 
     /** Clouds and groups of them marched in the last frame (the stand). */
@@ -187,6 +189,31 @@ public final class SmokeRender {
         return RenderPort1211.irisPack();
     }
 
+    private static Object irisHand;
+    private static java.lang.reflect.Method irisHandActive;
+    private static boolean irisHandLooked;
+
+    /** Whether Iris is drawing the hand now: with a shader pack it does so amid the level, by a projection of its own. */
+    static boolean irisHand() {
+        if (!irisHandLooked) {
+            irisHandLooked = true;
+            try {
+                Class<?> c = Class.forName("net.irisshaders.iris.pathways.HandRenderer");
+                irisHandActive = c.getMethod("isActive");
+                irisHand = c.getField("INSTANCE").get(null);
+            } catch (ReflectiveOperationException | LinkageError e) {
+                irisHandActive = null;
+            }
+        }
+        if (irisHandActive == null) return false;
+        try {
+            return (Boolean) irisHandActive.invoke(irisHand);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            irisHandActive = null;
+            return false;
+        }
+    }
+
     /** How glass was told from the rest in the last frame that marched: "none", "alpha" or "chain" (SmokePlan). */
     public static String glassMode() {
         return PLAN.modeName();
@@ -195,7 +222,7 @@ public final class SmokeRender {
     private static final List<SmokeAtlasSlots.Slot> VISIBLE = new ArrayList<>();
     private static final int[] GRID_BOX = new int[6], RECT = new int[4], CORNER = new int[2], VIEWPORT = new int[4];
     // the projection turned round (z negated: see the class), the projection times the view as the level is drawn
-    private static final Matrix4f FLIP = new Matrix4f().scaling(1F, 1F, -1F);
+    static final Matrix4f FLIP = new Matrix4f().scaling(1F, 1F, -1F);
     private static final Matrix4f PROJ = new Matrix4f(), PROJ_VIEW = new Matrix4f();
     private static Matrix4f projView;
     private static final java.nio.FloatBuffer MAT = org.lwjgl.BufferUtils.createFloatBuffer(16);
@@ -217,7 +244,7 @@ public final class SmokeRender {
      */
     @Hook(HookPoint.SMOKE_DRAW)
     public static void afterOpaque(RenderLevelStageEvent e) {
-        copied = false;
+        copied = overPack = false;
         rect = null;
         VISIBLE.clear();
         if (!wanted() || SmokeAtlas.drawn().isEmpty()) return;
@@ -238,7 +265,8 @@ public final class SmokeRender {
             depthH = main.height;
             flipDepth(main.getDepthTextureId(), DEPTH.ensure(depthW, depthH, false));
             copied = true;
-            if (SmokePlan.clearsAlpha(chainTarget() != null)) {
+            overPack = irisPack();
+            if (!overPack && SmokePlan.clearsAlpha(chainTarget() != null)) {
                 // the frame before glass and water, and its alpha at 0: what they draw then leaves their cover in it
                 blit(main.frameBufferId, OPAQUE_COLOR.ensure(main.width, main.height, false), main.width, main.height);
                 FrameCover.begin();
@@ -256,6 +284,17 @@ public final class SmokeRender {
     /** AFTER_WEATHER (the root's AfterWeather, see there why this late): the clouds marched and laid over the frame. */
     @Hook(HookPoint.SMOKE_DRAW)
     public static void afterWeather(RenderLevelStageEvent e) {
+        if (!overPack) lay(e);
+    }
+
+    /** AFTER_LEVEL (the root's AfterLevel): with a shader pack the smoke goes over its finished picture. */
+    @Hook(HookPoint.SMOKE_DRAW)
+    public static void afterLevel(RenderLevelStageEvent e) {
+        if (overPack) lay(e);
+        overPack = false;
+    }
+
+    private static void lay(RenderLevelStageEvent e) {
         State saved = State.save();
         try {
             marchAndLay(e);
@@ -290,9 +329,9 @@ public final class SmokeRender {
             TARGET.ensure(w, h, true);
             targetW = w;
             targetH = h;
-            RenderTarget chain = alphaCleared ? null : chainTarget();
+            RenderTarget chain = alphaCleared || overPack ? null : chainTarget();
             // the vanilla chain's layers are not folded here (see the class): a chain is the root's changed chain
-            int mode = PLAN.lay(alphaCleared, chain != null, false, standOld);
+            int mode = overPack ? PLAN.layOverPack() : PLAN.lay(alphaCleared, chain != null, false, standOld);
             mark(2);
             RenderTarget with = mode == SmokePlan.CHAIN ? chain : main;
             Tex postDepth = null;
@@ -370,12 +409,17 @@ public final class SmokeRender {
                         bind(p, "InSampler", 0, TARGET.tex);
                         GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
                     }
+                    case SmokePlan.COMPOSITE_PACK -> {
+                        Program p = into(main, COMPOSITE_PACK, true);
+                        smoke(p, postDepth);
+                        GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
+                    }
                     default -> throw new IllegalStateException("smoke step " + PLAN.after[i]);
                 }
             }
             // the glass composite wrote the alpha back as 1
             alphaCleared = false;
-            if (mode == SmokePlan.ALPHA) SmokeLights.lay(e.getModelViewMatrix(), main);
+            if (mode == SmokePlan.ALPHA || mode == SmokePlan.PACK) SmokeLights.lay(e.getModelViewMatrix(), main, mode == SmokePlan.PACK);
             SmokeStats.add(SmokeStats.COMPOSITE, System.nanoTime() - tc);
             mark(6);
             port.rotate(params);
@@ -424,13 +468,29 @@ public final class SmokeRender {
 
     // the two marches and the depths the glass composites read
     private static void smoke(Program p, Tex postDepth) {
-        bind(p, "SmokeFront", 2, FRONT.tex);
+        bind(p, "SmokeFront", 2, front());
         bind(p, "SmokeFull", 3, TARGET.tex);
         bind(p, "Depth0", 4, DEPTH.tex);
         bind(p, "Depth1", 5, postDepth.tex);
     }
 
-    static void scissor() {
+    // over a shader pack's picture all of the smoke lies before glass too
+    private static int front() {
+        return PLAN.mode() == SmokePlan.PACK ? TARGET.tex : FRONT.tex;
+    }
+
+    /** between afterOpaque and afterWeather: whether smoke will be laid over the main frame by its depth and its alpha */
+    public static boolean waits() {
+        return copied && alphaCleared && wanted();
+    }
+
+    /** the opaque world's depth turned round (1 - depth), kept where {@link #scissor} leaves the frame open */
+    public static int opaqueDepth() {
+        return DEPTH.tex;
+    }
+
+    /** what is drawn is kept to the part of the screen this frame's smoke can colour */
+    public static void scissor() {
         if (rect == null) {
             GlStateManager._disableScissorTest();
             return;
@@ -501,9 +561,10 @@ public final class SmokeRender {
             COMPOSITE_GLASS = new Program("smoke_composite_glass", SCREEN, "core/smoke_composite.fsh", null),
             COMPOSITE_CHAIN_MAIN = new Program("smoke_composite_chain_main", SCREEN, "core/smoke_composite.fsh", "CHAIN_MAIN"),
             COMPOSITE_CHAIN_GLASS = new Program("smoke_composite_chain_glass", SCREEN, "core/smoke_composite.fsh", "CHAIN_GLASS"),
+            COMPOSITE_PACK = new Program("smoke_composite_pack", SCREEN, "core/smoke_composite.fsh", "PACK"),
             COMPOSITE = new Program("smoke_composite", SCREEN, BLIT, null),
             DEPTH_FLIP = new Program("smoke_depth_flip", SCREEN, FLIP_FSH, null);
-    private static final Program[] PROGRAMS = {MARCH, MARCH_FRONT, COMPOSITE_GLASS, COMPOSITE_CHAIN_MAIN, COMPOSITE_CHAIN_GLASS, COMPOSITE, DEPTH_FLIP};
+    private static final Program[] PROGRAMS = {MARCH, MARCH_FRONT, COMPOSITE_GLASS, COMPOSITE_CHAIN_MAIN, COMPOSITE_CHAIN_GLASS, COMPOSITE_PACK, COMPOSITE, DEPTH_FLIP};
     private static int vao;
 
     // all of them, or none (a failure throws: the slices stand in, see fail)
@@ -548,13 +609,13 @@ public final class SmokeRender {
 
     /** Before the frame's things are drawn: whether the smoke may be laid over them by the depth and the frame's alpha. */
     static boolean mayWait() {
-        return !SmokeAtlas.drawn().isEmpty() && SmokeAtlas.view() != 0 && wanted() && chainTarget() == null;
+        return !SmokeAtlas.drawn().isEmpty() && SmokeAtlas.view() != 0 && wanted() && (irisPack() || chainTarget() == null);
     }
 
     /** what the glass composite read and the clouds themselves, for the program in use: units 1 to 5 */
     static void bindLaid(java.util.function.ToIntFunction<String> at) {
         String[] names = {"SmokeAtlas", "SmokeFront", "SmokeFull", "Depth0", "Depth1"};
-        int[] textures = {SmokeAtlas.view(), FRONT.tex, TARGET.tex, DEPTH.tex, POST_DEPTH.tex};
+        int[] textures = {SmokeAtlas.view(), front(), TARGET.tex, DEPTH.tex, POST_DEPTH.tex};
         for (int i = 0; i < names.length; i++) {
             GlStateManager._activeTexture(GL13.GL_TEXTURE1 + i);
             GlStateManager._bindTexture(textures[i]);

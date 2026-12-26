@@ -124,7 +124,7 @@ public final class SmokeClouds extends SmokeCloudSet<SmokeClouds.Cloud> {
      */
     @Hook(HookPoint.SMOKE_BURST)
     public static int spawn(ServerLevel level, Vec3 pos, Vec3 direction, SmokeKind kind, float scale) {
-        if (!enabled()) return -1;
+        if (!enabled(kind)) return -1;
         SmokeClouds all = of(level);
         BlockPos origin = BlockPos.containing(pos);
         return all.burst(origin.getX(), origin.getY(), origin.getZ(), direction.x, direction.y, direction.z, kind, scale, all.told(level, origin));
@@ -138,7 +138,8 @@ public final class SmokeClouds extends SmokeCloudSet<SmokeClouds.Cloud> {
      */
     public static boolean feed(ServerLevel level, int id, Vec3 pos, Vec3 direction, float scale) {
         SmokeClouds all = get(level);
-        if (all == null || !enabled() || !(scale > 0F)) return false;
+        Cloud fed = all == null ? null : all.cloud(id);
+        if (fed == null || !enabled(fed.kind()) || !(scale > 0F)) return false;
         return all.feedAt(id, pos.x, pos.y, pos.z, direction.x, direction.z, scale, all.told(level, null));
     }
 
@@ -195,9 +196,19 @@ public final class SmokeClouds extends SmokeCloudSet<SmokeClouds.Cloud> {
         return SmokeWind.at(level.getSeed(), level.getGameTime(), rain, thunder);
     }
 
-    /** Whether this server lets smoke out at all (the {@code smoke} key). */
+    /** Whether this server lets clouds of this kind out: the {@code smoke} key for all, and the smoke's or the gas's own. */
+    public static boolean enabled(SmokeKind kind) {
+        return acup.gunfeel.ReaimTimes.flag(SERVER_KEY, true) && acup.gunfeel.ReaimTimes.flag(acup.gunfeel.gas.GasKind.gas(kind) ? GAS_KEY : SMOKE_KEY, true);
+    }
+
+    /** Whether this server lets gas out. */
+    public static boolean gas() {
+        return enabled(acup.gunfeel.gas.GasKind.PHOSGENE.smoke());
+    }
+
+    /** Whether this server lets smoke out. */
     public static boolean enabled() {
-        return acup.gunfeel.ReaimTimes.flag(SERVER_KEY, true);
+        return enabled(SmokeKind.SMOKE);
     }
 
     /** Once a level tick on the server. */
@@ -212,8 +223,8 @@ public final class SmokeClouds extends SmokeCloudSet<SmokeClouds.Cloud> {
         COST.tick(System.nanoTime() - t0, n);
     }
 
-    /** The server key that lets smoke out at all (ntm-gunfeel-server.properties). */
-    public static final String SERVER_KEY = "smoke";
+    /** The server's key that lets any cloud out at all, and the settings' own of smoke and of gas. */
+    public static final String SERVER_KEY = "smoke", SMOKE_KEY = "smokeClouds", GAS_KEY = "gasClouds";
     private static final SmokeServerCost COST = new SmokeServerCost();
 
     /** The server's time on the clouds over the last 100 ticks with any. */

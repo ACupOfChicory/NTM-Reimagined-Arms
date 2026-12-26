@@ -19,6 +19,9 @@ public final class GunFeelMod {
     public GunFeelMod(IEventBus modBus, Dist dist, ModContainer container) {
         Compat.setModVersion(container.getModInfo().getVersion().toString());
         DebugLog.setup(!net.neoforged.fml.loading.FMLEnvironment.isProduction());
+        // the settings, before anything reads one; a developer's game goes by the older files too (GameSettings)
+        acup.gunfeel.settings.SettingsServer.start(!net.neoforged.fml.loading.FMLEnvironment.isProduction(), dist.isClient());
+        if (dist.isClient()) acup.gunfeel.settings.client.SettingsClient.init(container);
         // the one line of the mod's in the game's log at start (a logger of its own, past DebugLog's)
         org.slf4j.LoggerFactory.getLogger("NTM Reimagined Arms").info("NTM Reimagined Arms {}: its own log in {}", Compat.modVersion(), DebugLog.FILE);
         if (!Compat.inRange()) {
@@ -115,7 +118,9 @@ public final class GunFeelMod {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.ServerTickEvent.Post.class,
                 e -> {
                     if (Feature.BULLETS.on()) BulletServer.tick();
+                    ModelMeshPayload.tick();
                     ServerSettingsPayload.tick(e.getServer());
+                    acup.gunfeel.settings.SettingsServer.tick(e.getServer());
                     if (Feature.BALANCE.on()) BalanceGuns.sync();
                     acup.gunfeel.ai.imitation.Imitation.tick(e.getServer());
                 });
@@ -123,6 +128,8 @@ public final class GunFeelMod {
                 e -> {
                     ModelHits.tick(e.getLevel());
                     if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel level) {
+                        ClientHits.remember(level);
+                        PlayerBodies.tick(level);
                         acup.gunfeel.smoke.SmokeClouds.serverTick(level);
                         acup.gunfeel.ai.TacticalMap.tickLevel(level);
                         acup.gunfeel.ai.AiTerrain.tickLevel(level);
@@ -144,7 +151,10 @@ public final class GunFeelMod {
         BalanceKit.register();
         HealFight.register();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class,
-                e -> acup.gunfeel.ai.imitation.Imitation.started(e.getServer()));
+                e -> {
+                    acup.gunfeel.settings.SettingsServer.started();
+                    acup.gunfeel.ai.imitation.Imitation.started(e.getServer());
+                });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppingEvent.class,
                 e -> acup.gunfeel.ai.imitation.Imitation.stopping());
         // the AI's tactical map: what it copied of a chunk goes with the chunk, comes back with it
@@ -156,6 +166,7 @@ public final class GunFeelMod {
                 e -> {
                     acup.gunfeel.ai.TacticalMap.forgetAll();
                     acup.gunfeel.ai.AiTerrain.forgetAll();
+                    ClientHitsBase.SIGHT.clear();
                 });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.ChunkWatchEvent.Sent.class,
                 acup.gunfeel.smoke.SmokeNet::watched);
@@ -179,12 +190,14 @@ public final class GunFeelMod {
                 e -> {
                     acup.gunfeel.smoke.SmokeNet.forget(e.getEntity().getUUID());
                     acup.gunfeel.ai.AiDebug.forget(e.getEntity().getUUID());
+                    ClientHitsBase.SIGHT.left(e.getEntity().getId());
                 });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent.class,
                 e -> {
                     if (e.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) {
                         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, HelloPayload.ours());
                         ServerSettingsPayload.join(sp);
+                        acup.gunfeel.settings.SettingsServer.join(sp);
                     }
                 });
         if (Feature.PRONE.on()) Prone.registerServer();
@@ -277,10 +290,12 @@ public final class GunFeelMod {
                 if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp) ctx.enqueueWork(() -> acup.gunfeel.smoke.SmokeNet.resync(sp, p));
             });
             r.playToServer(AmmoSelectPayload.TYPE, AmmoSelectPayload.CODEC, (p, ctx) -> {
-                if (Feature.AMMO_CHOICE.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp && !acup.gunfeel.SpectatorGuns.blocks(sp)) AmmoLock.select(sp, p.config());
+                if (Feature.AMMO_CHOICE.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp && !acup.gunfeel.SpectatorGuns.blocks(sp)
+                        && ClientHits.allow(sp, acup.gunfeel.guard.Floods.What.SELECT)) AmmoLock.select(sp, p.config());
             });
             r.playToServer(acup.gunfeel.gl54.Gl54SelectPayload.TYPE, acup.gunfeel.gl54.Gl54SelectPayload.CODEC, (p, ctx) -> {
-                if (Feature.GL54.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp && !acup.gunfeel.SpectatorGuns.blocks(sp))
+                if (Feature.GL54.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp && !acup.gunfeel.SpectatorGuns.blocks(sp)
+                        && ClientHits.allow(sp, acup.gunfeel.guard.Floods.What.SELECT))
                     ctx.enqueueWork(() -> acup.gunfeel.gl54.GrenadeMagazine.select(sp, p.contents()));
             });
             r.playToServer(acup.gunfeel.gl54.Gl54OffsetPayload.TYPE, acup.gunfeel.gl54.Gl54OffsetPayload.CODEC, (p, ctx) -> {
@@ -294,7 +309,10 @@ public final class GunFeelMod {
                 if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp) ModelHits.receive(sp, p);
             });
             r.playToServer(ModelMeshPayload.TYPE, ModelMeshPayload.CODEC, (p, ctx) -> {
-                if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp) p.receive(sp.getUUID());
+                if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp) p.take(sp.getUUID());
+            });
+            r.playToServer(acup.gunfeel.settings.SettingChangePayload.TYPE, acup.gunfeel.settings.SettingChangePayload.CODEC, (p, ctx) -> {
+                if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp) ctx.enqueueWork(() -> acup.gunfeel.settings.SettingChangePayload.handle(sp, p));
             });
             r.playToServer(TestLogPayload.TYPE, TestLogPayload.CODEC, (p, ctx) -> {
                 if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp) TestLogPayload.handle(sp, p);
@@ -303,7 +321,8 @@ public final class GunFeelMod {
                 if (Feature.PRONE.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp) ctx.enqueueWork(() -> Prone.receive(sp, p.crawl()));
             });
             r.playToServer(AmmoLockPayload.TYPE, AmmoLockPayload.CODEC, (p, ctx) -> {
-                if (Feature.AMMO_CHOICE.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp && !acup.gunfeel.SpectatorGuns.blocks(sp)) AmmoLock.toggle(sp);
+                if (Feature.AMMO_CHOICE.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp && !acup.gunfeel.SpectatorGuns.blocks(sp)
+                        && ClientHits.allow(sp, acup.gunfeel.guard.Floods.What.SELECT)) AmmoLock.toggle(sp);
             });
         });
     }

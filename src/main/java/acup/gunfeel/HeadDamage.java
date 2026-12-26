@@ -92,12 +92,16 @@ public final class HeadDamage {
         // a player's bullet: the part its client saw it hit (ClientHits)
         var hit=ClientHits.part(bullet,target);if(hit==null)hit=hit(target,impact);LAST.set(new Last(new WeakReference<>(bullet),target.getUUID(),hit));
         leg(target,hit,impact);
-        return hit.applied()?bullet.damage:original;
+        // a turret's hit on a mob is NTM's from end to end: its own number, its own bonus for the head
+        return hit.applied() && !turretOnMob(bullet,target)?bullet.damage:original;
+    }
+    private static boolean turretOnMob(BulletBaseMK4Entity bullet,LivingEntity target) {
+        return BalanceFinalBase.turretOnMob(EntityBody.of(target),bullet);
     }
     /** the multiplier of the part the last {@link #base} or {@link #beamMultiplier} found */
     public static float multiplier(BulletBaseMK4Entity bullet,LivingEntity target) {
         var last=LAST.get();
-        if(last==null || last.bullet().get()!=bullet || !last.target().equals(target.getUUID()) || !last.hit().applied()) return 1F;
+        if(last==null || last.bullet().get()!=bullet || !last.target().equals(target.getUUID()) || !last.hit().applied() || turretOnMob(bullet,target)) return 1F;
         return ModelHeads.multiplier(last.hit().head(),last.hit().source().equals("limbs"));
     }
     public static float beamMultiplier(LivingEntity target,HitResult impact) {

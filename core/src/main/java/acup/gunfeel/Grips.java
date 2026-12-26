@@ -14,7 +14,10 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 
-// Per-gun settings, config/ntm-gunfeel-guns.properties, keys "<gun id>.<setting>":
+import acup.gunfeel.settings.GameSettings;
+
+// Per-gun settings, the jar's ntmgunfeel-guns.properties, and in a developer's game config/ntm-gunfeel-guns.properties on
+// top (GameSettings.oldFiles), keys "<gun id>.<setting>":
 //   hbm\:gun_maresleg.right = 0.5,0.05,0.30      hand positions (see below)
 //   hbm\:gun_maresleg.armRollLeft = -55          any setting from ntm-gunfeel.properties
 // Hand positions: z = fraction of the gun length, stock (0) to muzzle (1); x and y = fractions of the
@@ -27,7 +30,7 @@ public final class Grips {
     }
 
     public static final Grip DEFAULT = new Grip(new float[] {0.5F, 0F, 0.33F}, new float[] {0.5F, 0F, 0.70F}, null, null);
-    private static final String FILE = "ntm-gunfeel-guns.properties";
+    public static final String FILE = "ntm-gunfeel-guns.properties";
     // what this gun's settings are: the ones shipped in the jar (BUILTIN), with the player's file (USER) on top.
     // The file keeps only what differs from the jar; "" there hides a shipped value.
     private static final Map<String, String> BUILTIN = builtin();
@@ -52,6 +55,11 @@ public final class Grips {
 
     public static int version() {
         return version;
+    }
+
+    /** the jar's value of a key ("<gun id>.<setting>"), null = none */
+    public static @org.jspecify.annotations.Nullable String codeValue(String key) {
+        return BUILTIN.get(key);
     }
 
     private Grips() {
@@ -461,11 +469,13 @@ public final class Grips {
     }
 
     private static Path file() throws IOException {
-        if (file == null) file = GameDirs.get().config().resolve(FILE);
+        if (file == null) file = GameSettings.config().resolve(FILE);
         return file;
     }
 
     static void poll() {
+        // the hands are the mod's own: a player's file does not count, a developer's does
+        if (!GameSettings.oldFiles()) return;
         try {
             Path f = file();
             if (!Files.exists(f)) return;

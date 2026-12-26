@@ -14,8 +14,12 @@ import com.hbm.render.loader.UnitQuad;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
+import acup.gunfeel.water.WaterFx;
+import acup.gunfeel.water.WaterSurface;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.Vec3i;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -47,6 +51,18 @@ public final class GpuFlashes {
     /** One with a depth of its own (MuzzleFlash.depth) is not dimmed by the smoke behind it, and SmokeLights has no such light. */
     public static boolean wanted(MuzzleFlash kind) {
         return !kind.depth();
+    }
+
+    /** The muzzle is in water, where a shot makes a bubble in place of its flash (WaterFx). Asked from Flywheel's threads. */
+    public static boolean underWater(Object visual, PoseStack.Pose muzzle) {
+        var level = Minecraft.getInstance().level;
+        Vec3i origin = visual instanceof Placed p ? p.gunfeel$origin() : null;
+        return level != null && origin != null && WaterFx.on() && wet(level, origin, muzzle);
+    }
+
+    static boolean wet(BlockGetter level, Vec3i origin, PoseStack.Pose muzzle) {
+        Matrix4f m = muzzle.pose();
+        return WaterSurface.wetAt(level, (double) origin.getX() + m.m30(), (double) origin.getY() + m.m31(), (double) origin.getZ() + m.m32());
     }
 
     /** The flash as placed just now; no quads: over. The pose is NTM's own and is copied. */

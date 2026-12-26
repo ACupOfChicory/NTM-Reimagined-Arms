@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -16,7 +17,9 @@ import org.junit.jupiter.api.Test;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.Vec3;
 
 /** The flashes Flywheel draws: noted while they burn, where they are, and no longer than their visual is seen. */
@@ -80,6 +83,19 @@ class GpuFlashesTest {
         assertNotNull(GpuFlashes.of(other), "of another gun");
         GpuFlashes.gone(visual);
         assertFalse(GpuFlashes.any());
+    }
+
+    // the cell asked about is the muzzle's own, from where the visual counts
+    @Test
+    void theWaterIsLookedForAtTheMuzzle() {
+        List<BlockPos> asked = new ArrayList<>();
+        BlockGetter level = (BlockGetter) java.lang.reflect.Proxy.newProxyInstance(BlockGetter.class.getClassLoader(), new Class<?>[] {BlockGetter.class}, (p, m, a) -> {
+            if (!m.getName().equals("getFluidState")) throw new AssertionError(m);
+            asked.add(((BlockPos) a[0]).immutable());
+            throw new IllegalStateException("asked");
+        });
+        assertThrows(IllegalStateException.class, () -> GpuFlashes.wet(level, visual.gunfeel$origin(), at(5.5F, -6.5F, -7.25F)));
+        assertEquals(List.of(new BlockPos(3000005, 57, -2999992)), asked);
     }
 
     // on a thing that moves by itself the pose is counted from that thing, not from the world
