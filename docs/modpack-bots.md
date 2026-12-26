@@ -2,7 +2,8 @@
 
 You can turn zombies, skeletons, piglins and other mobs of a person's size into soldiers that fight
 with NTM's guns, sort them into groups and tiers, set who fights whom, and have them raid players
-under the conditions you choose. It is all done with JSON files; no other mod is needed.
+under the conditions you choose. Mobs that come into the world by themselves can become such soldiers
+too. It is all done with JSON files; no other mod is needed.
 
 Nothing changes until you add files of your own: the mod's examples are switched off.
 
@@ -10,6 +11,7 @@ Nothing changes until you add files of your own: the mod's examples are switched
 - [Where the files go](#where-the-files-go)
 - [Which mobs can be bots](#which-mobs-can-be-bots)
 - [Tiers](#tiers-bot_tier), [groups](#groups-bot_group), [factions](#factions-bot_faction), [raids](#raids-bot_raid)
+- [Mobs that come by themselves](#mobs-that-come-by-themselves-bot_takeover), such as NTM's own FBI raid
 - [Conditions](#conditions-when), [events](#events-on), [what follows](#what-follows-then)
 - [Commands](#commands): starting a raid from a function, a quest or a command block
 - [When a raid does not come](#when-a-raid-does-not-come)
@@ -140,7 +142,7 @@ twice over, and the patrol joins it half of the time:
 ## Where the files go
 
 `data/<namespace>/ntmgunfeel/<kind>/<name>.json`, where the kind is `bot_tier`, `bot_group`,
-`bot_faction` or `bot_raid`. The file above is called `example:night_patrol` everywhere else.
+`bot_faction`, `bot_raid` or `bot_takeover`. The file above is called `example:night_patrol` everywhere else.
 
 The `data` folder can be in any of these:
 
@@ -279,6 +281,110 @@ a peaceful world.
 A raid is **won** when all of its mobs are down. It is **lost** when its time is up or the player has
 been far away for half a minute; then the mobs leave as soon as nobody sees them. Leaving the game
 does not reset anything: cooldowns and raids that are on are saved with the world.
+
+## Mobs that come by themselves: `bot_takeover`
+
+A raid brings mobs of its own. A takeover changes those that come anyway: a mob that the game, a
+spawner, a structure or another mod puts into the world becomes one of your group as it appears.
+
+The example gives the mod's AI to the agents of **NTM's own FBI raid**. Without it they fight as NTM
+has them. The raid itself is turned on and set in NTM's settings (its `mob_config`, the part `raids`):
+when it comes, to whom and with how many agents stays NTM's. This file only changes who comes. Set
+`enabled` to `true` to have it so:
+
+`data/example/ntmgunfeel/bot_takeover/ntm_fbi_raid.json`
+```json
+{
+  "enabled": false,
+  "mobs": "hbm:entity_fbi",
+  "spawned": "event",
+  "group": "example:fbi_agents",
+  "hunt": true
+}
+```
+
+`data/example/ntmgunfeel/bot_group/fbi_agents.json`
+```json
+{
+  "faction": "example:fbi",
+  "members": [
+    { "entity": "hbm:entity_fbi" }
+  ]
+}
+```
+
+`data/example/ntmgunfeel/bot_faction/fbi.json`
+```json
+{
+  "name": "FBI",
+  "relations": {
+    "players": "hostile"
+  },
+  "default_relation": "neutral"
+}
+```
+
+The agents keep the guns and the armour NTM gave them, because the group names none. Give the group a
+`tier`, or its member `weapons` and `armor`, and they come with those instead. NTM's FBI drones fly,
+so they stay NTM's; the agents still smash machines as NTM has it.
+
+| Field | Without it | |
+|---|---|---|
+| `enabled` | `true` | |
+| `mobs` | needed | which mobs: an id, a `#tag`, or a list of them |
+| `group` | needed | the group they join: its faction, its tier, and the member line for this mob if it has one |
+| `spawned` | any way | how they appeared, one word or a list, see below |
+| `when` | always | the [conditions](#conditions-when) |
+| `chance` | `1` | the share of them that is taken |
+| `hunt` | `false` | they know from the start where the nearest player is, as the mobs of a raid do |
+
+Another one, for husks of the desert at night:
+
+`data/mypack/ntmgunfeel/bot_takeover/desert_bandits.json`
+```json
+{
+  "mobs": ["minecraft:husk"],
+  "spawned": ["natural", "reinforcement"],
+  "group": "desert_bandits",
+  "when": {
+    "day": { "min": 10 },
+    "biomes": "desert"
+  },
+  "chance": 0.2
+}
+```
+
+`data/mypack/ntmgunfeel/bot_group/desert_bandits.json`
+```json
+{
+  "tier": "example:conscript",
+  "members": [
+    { "entity": "minecraft:husk" }
+  ]
+}
+```
+
+- **It is decided once**, as the mob first appears, and never again: not when its chunk is loaded, not
+  when you change the files, not in another dimension. Mobs that were there before stay as they are;
+  `/armsai take` is for those.
+- The conditions are asked of the nearest player in the mob's dimension; those of the place (`y`,
+  `light`, `can_see_sky`, `biomes`, `structures`, `blocks_near`, `distance_to`, `chunk_radiation`,
+  `pollution`) and the place of a `predicate` and a `function` are the mob's. With no player in the
+  dimension, only a takeover without `when` works.
+- If several takeovers are about the same mob, the first by name whose rules all hold has it.
+- What the mob has stays its own unless the group gives something in its place. It needs one of NTM's
+  guns from either. Unlike the mobs of a raid it disappears far from players, if its kind does.
+- The [limit on living bots](#limits-of-the-server) counts these too. A mob over the limit stays an
+  ordinary one.
+- `/armsai takeover list` tells how many mobs each takeover took, how many it left, and why;
+  `/armsai takeover check <takeover> <mob>` tells it of one mob.
+
+The ways a mob appears, in the game's own words: `natural`, `chunk_generation` (with new land),
+`structure`, `spawner`, `trial_spawner`, `patrol`, `reinforcement`, `jockey`, `breeding`,
+`conversion` (it turned from another mob), `mob_summoned` (by another mob), `triggered`, `event` (NTM's
+raids), `command` (`/summon` without data), `spawn_egg`, `dispenser`, `bucket`. Not every mod says how
+it made a mob: such a one is `unknown`, and so is one of `/summon` with data. If `spawned` does not let
+through a mob you expected, `/armsai takeover check` shows its word.
 
 ## Conditions: `when`
 
@@ -471,6 +577,8 @@ function, a quest's reward, `server.runCommand` in KubeJS. Each answers with a n
 | `/armsai spawn group <group> [at <pos>]`, `… <group> <players>` | how many mobs came |
 | `/armsai take <targets> [<group>]` | how many mobs that are already there became bots |
 | `/armsai release <targets>` | how many bots became ordinary mobs again |
+| `/armsai takeover check <takeover> <mob>` | 1 if a mob like this one would be taken now; shows every rule and what was decided of it |
+| `/armsai takeover list` | how many mobs were taken since the server started |
 | `/armsai pack list`, `check`, `example` | records read; mistakes; files written |
 
 With no player named, a raid comes to the one who runs the command, else to the nearest player.
@@ -527,5 +635,6 @@ In `config/ntm-gunfeel-server.properties`:
 | `aiRaidBots` | `48` | the most bots of your groups alive at once in the whole world |
 | `aiRaidBotsPlayer` | `24` | the most of them in the raids on one player |
 
-A raid that does not fit waits until there is room for all of it. Each bot costs the server more than
+A raid that does not fit waits until there is room for all of it; a mob that comes by itself and does
+not fit stays an ordinary one. Each bot costs the server more than
 an ordinary mob, so raise these with care.

@@ -443,7 +443,8 @@ page. They are alphas: expect bugs and back up your world.
 - Modpack authors can make bots of zombies, skeletons, piglins and other mobs of
   a person's size, sort them into groups, tiers and factions, and have them raid
   players under conditions of their own (armour, time, quests, radiation and many
-  more), all with JSON files: see [Bots for modpack authors](docs/modpack-bots.md).
+  more), or give the AI to mobs that come by themselves, such as the agents of
+  NTM's FBI raid. It is all done with JSON files: see [Bots for modpack authors](docs/modpack-bots.md).
 - Bots can learn from your fights: `/armsai record on|off` (operators) records
   how you fight, and `/armsai course` lays out a ground to fight on
   (`/armsai course clear` removes it). Recording is off by default.
@@ -645,7 +646,7 @@ Often used server keys (`ntm-gunfeel-server.properties`):
   `clear`, `ammo`, `info`, `debug`), give them armour and rounds (`spawn …
   armor … ammo …`, `kit`), record fights (`record on|off`), lay out a
   practice ground (`course`); for modpack authors `spawn group`, `take`,
-  `release`, `raid` and `pack` ([what they do](docs/modpack-bots.md#commands)).
+  `release`, `raid`, `takeover` and `pack` ([what they do](docs/modpack-bots.md#commands)).
 
 If something goes wrong, the mod writes its log to `logs/ntm-gunfeel-debug.log`;
 attach it to a bug report.
