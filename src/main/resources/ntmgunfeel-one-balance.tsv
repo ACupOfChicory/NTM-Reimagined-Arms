@@ -614,7 +614,7 @@ mob	entity_glyphid_blaster	40	1	1
 mob	entity_glyphid_digger	40	1	1.5
 mob	entity_glyphid_behemoth	10	0.5	1.6
 mob	entity_glyphid_brenda	41	0.3	1.5
-mob	entity_glyphid_nuclear	300	1.5	2
+mob	entity_glyphid_nuclear	50	0.4	3
 mob	entity_mob_volatile_creeper	20	0.6	1
 mob	entity_radiation_blaze	40	0.8	0.85
 mob	entity_mob_mask_man	33	0.9	0.55
