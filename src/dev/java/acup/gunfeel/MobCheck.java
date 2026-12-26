@@ -275,6 +275,58 @@ public final class MobCheck {
         rest(20);
     }
 
+    /**
+     * A nuclear creeper goes off twenty blocks away in the open, no block broken: the table's share of its wave, once the
+     * door knows whose the wave is. NTM's wave has no name: till the door gives it one the line waits, neither PASS nor FAIL.
+     */
+    private static void nuclearCreeper(String kit) {
+        List<String> names = new ArrayList<>();
+        List<Float> came = new ArrayList<>();
+        java.util.function.Consumer<LivingIncomingDamageEvent> ear = e -> {
+            if (e.getEntity() != target) return;
+            var what = HurtWhat.of(new HurtDoor.Source(e.getSource(), e.getAmount()), HurtDoorBase.strikeNow());
+            names.add(what.of() + " " + what.name());
+            came.add(e.getAmount());
+        };
+        STEPS.add(() -> {
+            clear();
+            rule("mob_griefing", false);
+            wear(target, HurtTableCheck.kit(kit));
+            target.snapTo(8.5, -60, 8.5, 0F, 0F);
+        });
+        rest(5);
+        STEPS.add(() -> {
+            HurtDoorBase.forgetLedgers();
+            target.setHealth(100F);
+            target.invulnerableTime = 0;
+            NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, LivingIncomingDamageEvent.class, ear);
+            LivingEntity creeper = mob("hbm:entity_mob_nuclear_creeper", 0, 0, true);
+            creeper.snapTo(8.5, -60, 28.5, 0F, 0F);
+            ((com.hbm.entity.mob.CreeperNuclearEntity) creeper).detonate(level);
+        });
+        rest(20);
+        STEPS.add(() -> {
+            NeoForge.EVENT_BUS.unregister(ear);
+            double lost = 100 - target.getHealth(), want = 0;
+            for (float c : came) want += table("entity_mob_nuclear_creeper", c, HurtKind.BLAST, kit);
+            want = Math.min(HurtNumbers.get().capHp(), want);
+            String got = came + " came as " + names + ", " + lost + " lost, the table's " + want;
+            check("a nuclear creeper's wave reaches the player in " + kit, !came.isEmpty(), got);
+            if (names.contains("MOB entity_mob_nuclear_creeper")) near("a nuclear creeper on " + kit, want, lost);
+            else OUT.add("WAITS\ta nuclear creeper on " + kit + ": the door does not name its wave yet\t" + got);
+            clear();
+            RadiationSystemNT.setRadForCoord(level, target.blockPosition(), 0);
+            rule("mob_griefing", true);
+        });
+        rest(5);
+    }
+
+    private static void rule(String name, boolean on) {
+        var server = level.getServer();
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), "gamerule " + name + " " + on);
+        if (level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING) != on) throw new IllegalStateException(name + " is not " + on);
+    }
+
     // ---------------------------------------------------------------- the RAD Beast
 
     private static Goal pulse(LivingEntity beast) {
@@ -820,7 +872,8 @@ public final class MobCheck {
         fight("bare");
         fight("iron");
         fight("t51");
-        for (String id : List.of("minecraft:zombie", "hbm:entity_glyphid_behemoth", "hbm:entity_glyphid_brenda")) for (String kit : List.of("bare", "iron", "t51")) blow(id, kit);
+        for (String id : List.of("minecraft:zombie", "hbm:entity_glyphid_brawler", "hbm:entity_glyphid_blaster", "hbm:entity_glyphid_digger", "hbm:entity_glyphid_behemoth", "hbm:entity_glyphid_brenda",
+                "hbm:entity_glyphid_nuclear")) for (String kit : List.of("bare", "iron", "t51")) blow(id, kit);
         for (String kit : List.of("bare", "iron", "t51")) creeper(kit);
         for (String kit : List.of("bare", "iron", "t51")) beasts("arms", kit, false);
         beasts("arms", "bare", true);
@@ -842,6 +895,8 @@ public final class MobCheck {
         health("hbm:entity_radiation_blaze", 120, false);
         health("hbm:entity_glyphid_behemoth", 125, true);
         health("hbm:entity_glyphid_brenda", 250, true);
+        health("hbm:entity_glyphid_nuclear", 100, false);
+        health("hbm:entity_glyphid_digger", 50, false);
         health("hbm:entity_mob_hunter_chopper", 750, true);
         health("hbm:entity_balls_o_tron", 15000, true);
         health("hbm:entity_ufo", 20000, false);
@@ -863,6 +918,7 @@ public final class MobCheck {
         boost("arms", "dns", HurtNumbers.get().set("dns", null).apex().hit());
         ufo("laserAttack");
         ufo("rocketAttack");
+        for (String kit : List.of("bare", "t51")) nuclearCreeper(kit);
         // last: it breaks the floor as it falls
         keys("ntm");
         chopper("ntm");
