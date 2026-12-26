@@ -101,6 +101,7 @@
   "item.ntmgunfeel.gl54_kind.unknown": "неизвестный",
   "ntmgunfeel.gl54.order": "Порядок",
   "ntmgunfeel.gl54.low_ammo": "LOW AMMO",
+  "message.ntmgunfeel.heal_wait": "Следующая аптечка через %s с",
   "message.ntmgunfeel.gl54_mag_no_room": "Нет свободного места, чтобы отделить один магазин от стопки",
   "item.ntmgunfeel.gl54_grenade": "Граната 20 мм (%s)",
   "item.ntmgunfeel.gl54_mag.window": "Магазин 20 мм",

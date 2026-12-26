@@ -19,6 +19,7 @@ run-spread/
 run-cap/
 run-hurts/
 run-hurts-1.21.1-de/
+run-heals/
 run-balance/
 run-scheme/
 run-pack/
@@ -27,6 +28,8 @@ run-mechanisms/
 run-boom/
 run-doors/
 run-crater/
+run-slope/
+run-slope-1.21.1-de/
 run-ai/
 run-fire-stand/
 run-client-check/

@@ -49,10 +49,16 @@ public abstract class MixinFlamerBurn {
     private static boolean gunfeel$told(String kind, int period, LivingEntity e, java.util.function.BooleanSupplier hurt) {
         if (!(e instanceof net.minecraft.world.entity.player.Player)) return hurt.getAsBoolean();
         boolean[] done = {false};
-        acup.gunfeel.HurtDoor.burning(kind, period, () -> done[0] = hurt.getAsBoolean());
+        acup.gunfeel.HurtDoor.burning(e, kind, period, () -> done[0] = hurt.getAsBoolean());
         return done[0];
     }
     *///?}
+
+    // who has lit a player since the last tick (HurtDoor)
+    @Inject(method = "handleTemperature", at = @At("HEAD"))
+    private static void gunfeel$lit(LivingEntity e, LivingHazards props, CallbackInfo ci) {
+        acup.gunfeel.HurtDoor.beforeBurns(e, props);
+    }
 
     @Inject(method = "handleTemperature", at = @At("RETURN"))
     private static void gunfeel$burn(LivingEntity e, LivingHazards props, CallbackInfo ci) {

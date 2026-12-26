@@ -18,7 +18,9 @@
     "MixinHurtDoor",
     "MixinSuitShock",
     "MixinSuitWeapons",
-    "mc.MixinHurtDoorHelmet"
+    "mc.MixinHurtDoorHelmet",
+    "MixinAimKeyPacket",
+    "MixinAimReturn"
   ],
   "client": [
     "GlyphidGeometryAccess",

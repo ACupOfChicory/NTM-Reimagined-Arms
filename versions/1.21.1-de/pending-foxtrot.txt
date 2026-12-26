@@ -1,2 +1,11 @@
 # 1.21.1-de: the shared src/main files of the one door of the balance (HurtDoor) the node does not build yet.
 # A line: a path under src/main/java/acup/gunfeel/ and, after the tab, what is left. Ported: remove the line.
+mixin/MixinNamedMine.java	NTM: a blast named for HurtDoor, shut there
+mixin/MixinNamedCharge.java	NTM: a blast named for HurtDoor, shut there
+mixin/MixinNamedGrenade.java	NTM: a blast named for HurtDoor, shut there
+mixin/MixinNamedDynamite.java	NTM: a blast named for HurtDoor, shut there
+mixin/MixinNamedShrapnel.java	NTM: a blast named for HurtDoor, shut there
+mixin/MixinNamedWave.java	NTM: a blast named for HurtDoor, shut there
+mixin/MixinNamedBackTesla.java	NTM: a blast named for HurtDoor, shut there
+mixin/MixinNamedShoulderRocket.java	NTM: a blast named for HurtDoor, shut there
+mixin/MixinNamedFragment.java	NTM: the names of HurtDoor's blasts, shut there
