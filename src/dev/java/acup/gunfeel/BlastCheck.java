@@ -272,6 +272,66 @@ final class BlastCheck {
         rest(25);
     }
 
+    // ---------------------------------------------------------------- the crabs' discharge
+
+    private static final Map<String, float[]> ZAPS = new java.util.LinkedHashMap<>();
+
+    /**
+     * A crab stands by a player of 20 HP for a second and a tick, nobody else near: NTM shares the discharge among all who
+     * are, the crab too, and takes it from the player's own health. Remembered: the first discharge's HP and the whole second's.
+     */
+    private static void crab(String mode, String worn, boolean taint) {
+        var crab = new net.minecraft.world.entity.Mob[1];
+        String key = mode + (taint ? " a Taint Crab" : " a Tesla Crab") + " at " + worn;
+        var target = HurtTableCheck.target;
+        steps.add(() -> {
+            target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(20);
+            begin(HurtTableCheck.kit(worn));
+            target.setHealth(20F);
+            // away from the stand's shooter: its share would be taken off the player's
+            crab[0] = taint ? mob(com.hbm.entity.ModEntities.TAINT_CRAB::get, -8) : mob(com.hbm.entity.ModEntities.TESLA_CRAB::get, -2);
+            crab[0].setNoAi(true);
+            crab[0].setNoGravity(true);
+            HurtTableCheck.level.addFreshEntity(crab[0]);
+            ZAPS.put(key, new float[2]);
+        });
+        for (int i = 0; i <= 20; i++) {
+            boolean first = i == 0;
+            steps.add(() -> {
+                // nothing ticks a player without a client: the pause between two hurts passes here
+                if (!first && target.invulnerableTime > 0) target.invulnerableTime--;
+                crab[0].tick();
+                float[] zap = ZAPS.get(key);
+                zap[1] = 20F - target.getHealth();
+                if (first) zap[0] = zap[1];
+            });
+        }
+        steps.add(() -> {
+            crab[0].discard();
+            target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(100);
+            tidy();
+        });
+        rest(25);
+    }
+
+    private static final List<String> CRAB_KITS = List.of("bare", "iron", "t51", "hev");
+
+    private static void crabs(String mode) {
+        for (boolean taint : new boolean[]{false, true}) for (String worn : CRAB_KITS) crab(mode, worn, taint);
+    }
+
+    /** a mob without a line of its own hurts nobody more than NTM has it */
+    private static void noStronger() {
+        ZAPS.forEach((key, ours) -> {
+            if (!key.startsWith("arms")) return;
+            String name = key.substring(4).trim();
+            float[] ntm = ZAPS.get("ntm " + name);
+            check(name + ": no stronger than NTM's", ours[0] <= ntm[0] + 0.05 && ours[1] <= ntm[1] + 0.05,
+                    String.format(Locale.ROOT, "one discharge %.2f, NTM's %.2f; 21 ticks %.2f, NTM's %.2f", ours[0], ntm[0], ours[1], ntm[1]));
+        });
+        check("NTM's crabs do hurt a bare player", ZAPS.get("ntm a Tesla Crab at bare")[0] > 0 && ZAPS.get("ntm a Taint Crab at bare")[0] > 0, "");
+    }
+
     // ---------------------------------------------------------------- the fires
 
     private static void burns(HurtTableCheck.Kit bare, String name, String what, By by, boolean capped, int after, Runnable light) {
@@ -347,6 +407,7 @@ final class BlastCheck {
         goes(bare, "a Digger's stone", "entity_glyphid_digger", By.MOB, stone, 6, BlastCheck::digger);
         goes(bare, "a Tesla Crab's discharge", "entity_tesla_crab", By.MOB, Double.NaN, 1, () -> mob(com.hbm.entity.ModEntities.TESLA_CRAB::get, 2).tick());
         goes(bare, "a Taint Crab's discharge", "entity_taint_crab", By.MOB, Double.NaN, 1, () -> mob(com.hbm.entity.ModEntities.TAINT_CRAB::get, 4).tick());
+        crabs("arms");
         for (String worn : List.of("bare", "t51", "hev")) goes(HurtTableCheck.kit(worn), "a touch of MASS at " + worn, "entity_mass", By.MOB, Double.NaN, 1, BlastCheck::mass);
         for (String worn : List.of("bare", "t51", "hev"))
             goes(HurtTableCheck.kit(worn), "a Nuclear Creeper that breaks nothing at " + worn, "entity_mob_nuclear_creeper", By.MOB, Double.NaN, 4, () -> creeper(false, false));
@@ -391,6 +452,8 @@ final class BlastCheck {
             });
             rest(25);
         }
+        crabs("ntm");
+        steps.add(BlastCheck::noStronger);
         pauses(bare, "ntm: ", false);
     }
 }
