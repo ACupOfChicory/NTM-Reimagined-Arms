@@ -19,6 +19,7 @@ import acup.gunfeel.HurtNumbers.Force;
 import acup.gunfeel.HurtNumbers.Guard;
 import acup.gunfeel.HurtNumbers.Part;
 import acup.gunfeel.HurtNumbers.Shot;
+import acup.gunfeel.gl54.frag.FragSpec;
 
 /** The one balance's rule on the jar's numbers against what the balance's model says, and what it does with the unknown. */
 class HurtRuleTest {
@@ -352,6 +353,17 @@ class HurtRuleTest {
         for (String line : Files.readAllLines(Path.of("src/main/resources/ntmgunfeel-one-balance.tsv"))) {
             String[] c = line.split("\t");
             if (c[0].equals("shot") && !c[5].equals("-") && !c[1].equals("gl54")) assertTrue(seen.contains("shot " + c[1] + " " + c[2]), line);
+        }
+    }
+
+    /** a fragment grenade has no blast, its line stands for the fragments that meet a body: the piercing one's all, in the body itself; the others' few, a block away */
+    @Test
+    void theFragmentsOfAGrenade() {
+        for (FragSpec f : List.of(FragSpec.AIRBURST, FragSpec.AP, FragSpec.INCENDIARY)) {
+            String round = "gl54_grenade_" + (f == FragSpec.AIRBURST ? "airburst" : f == FragSpec.AP ? "ap" : "inc");
+            double all = f.rays() * (double) f.damage(), line = N.shot("gl54", round, null).blast().ntm();
+            if (f == FragSpec.AP) assertEquals(all, line, 1e-3, round);
+            else assertTrue(line > 0.08 * all && line < 0.16 * all, round + " " + line + " of " + all);
         }
     }
 
