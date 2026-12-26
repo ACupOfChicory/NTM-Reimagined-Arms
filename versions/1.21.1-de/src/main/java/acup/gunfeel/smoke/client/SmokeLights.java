@@ -181,6 +181,8 @@ public final class SmokeLights {
         if (how < 0) return drawn;
         return (pose, vc) -> {
             drawn.render(pose, vc);
+            // Iris draws the hand's amid the level, by the hand's own projection
+            if (SmokeRender.irisHand()) return;
             try {
                 fogStart = RenderSystem.getShaderFogStart();
                 fogEnd = RenderSystem.getShaderFogEnd();

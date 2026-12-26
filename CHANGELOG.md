@@ -8,8 +8,11 @@
   fragment holes. No step gives an advantage: smoke hides the same at every step, so
   `smokeQuality = off` is gone and is read as the `minimal` step. It changes in game, at
   once: `/gunfeel quality <step>`. Minecraft 26.2 and 1.21.1.
-- Smoke and gas under a shader pack have the lighter and darker spots and the shadows they have
-  without one, and a man behind several clouds of gas no longer shows through them.
+- Smoke and gas under an Iris shader pack look as they do without one and hide just as much:
+  some packs threw away their pale parts, others made them a blinding white. Glass in front
+  of a cloud is seen under the smoke there. Minecraft 26.2 and 1.21.1.
+- The simplest smoke (`smokeQuality = slices`, far clouds) has the lighter and darker spots and
+  the shadows of the full one, and a man behind several clouds of gas no longer shows through it.
   Minecraft 26.2 and 1.21.1.
 - Minecraft 26.2: this build is made for NTM NEXT 1.1.0 and tested with it, so update NTM
   together with the mod. NTM 1.1.0 needs NeoForge 26.2.0.90 and CrankShaft 1.7.2 or newer,

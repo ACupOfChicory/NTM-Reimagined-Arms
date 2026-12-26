@@ -236,6 +236,6 @@ class SmokeShaderLinkTest {
             for (String b : blocks) org.junit.jupiter.api.Assertions.assertTrue(haveBlocks.contains(b), f.getName() + ": uniform block " + b + " is not in its layout");
             checked++;
         }
-        org.junit.jupiter.api.Assertions.assertTrue(checked >= 14, "pipelines checked: " + checked);
+        org.junit.jupiter.api.Assertions.assertTrue(checked >= 15, "pipelines checked: " + checked);
     }
 }

@@ -47,8 +47,8 @@ import net.neoforged.neoforge.common.NeoForge;
  * hole in its shape. Instead their geometry is drawn once more right after the smoke is laid, and adds what the smoke
  * behind them took (light_over_smoke.fsh). The smoke before them dims them as before.
  *
- * Only in a frame the smoke is laid over by its depth and the frame's alpha (SmokeRender.waits): not with the vanilla
- * transparency chain or a shader pack, nor with the smoke drawn as slices.
+ * Only in a frame the smoke is laid over by its depth and the frame's alpha (SmokeRender.waits) or over a shader pack's
+ * finished picture: not with the vanilla transparency chain, nor with the smoke drawn as slices.
  */
 public final class SmokeLights {
     static final BindGroupLayout LAID = BindGroupLayout.builder()
@@ -152,7 +152,8 @@ public final class SmokeLights {
         if (again == null) return queued;
         return (pose, vc) -> {
             queued.render(pose, vc);
-            if (!keeping) return;
+            // (Iris draws the hand's amid the level, by the hand's own projection)
+            if (!keeping || SmokeRender.irisHand()) return;
             try {
                 thing.render(pose, KEPT.computeIfAbsent(type, t -> new Kept(t, again)).written());
             } catch (RuntimeException x) {

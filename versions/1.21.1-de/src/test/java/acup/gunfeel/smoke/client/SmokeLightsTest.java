@@ -135,7 +135,9 @@ class SmokeLightsTest {
         var lay = calls("acup/gunfeel/smoke/client/SmokeRender", "marchAndLay");
         int lights = lay.indexOf("SmokeLights.lay");
         assertTrue(lights >= 0 && lights < lay.indexOf("RenderPort1211.rotate"), "before the frame's smoke info is let go");
-        assertTrue(calls("acup/gunfeel/smoke/client/SmokeRender", "afterWeather").contains("SmokeLights.drop"), "a frame's lights are not kept past it");
+        assertTrue(calls("acup/gunfeel/smoke/client/SmokeRender", "lay").contains("SmokeLights.drop"), "a frame's lights are not kept past it");
+        for (String at : new String[] {"afterWeather", "afterLevel"})
+            assertTrue(calls("acup/gunfeel/smoke/client/SmokeRender", at).contains("SmokeRender.lay"), at);
         var submit = calls("acup/gunfeel/mixin/MixinBackportGeometryHits", "gunfeel$geometry");
         assertTrue(submit.indexOf("NtmMeshHits.wrap") >= 0 && submit.indexOf("NtmMeshHits.wrap") < submit.indexOf("SmokeLights.wrap"));
         assertTrue(calls("acup/gunfeel/GunFeelMod", "<init>").contains("SmokeLights.register"));
