@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A gun whose ammo was chosen in the ammo wheel can be reloaded when empty after an NTM
+  update that adds or moves ammo: the game crashed if the kept choice had come to mean
+  something that is no ammo. A choice the gun does not take now counts as none.
 - A mob in a whole set of armour takes from NTM's turrets just what it takes without the
   mod: its armour used to stop some five sixths of a cannon shell. Bullets, beams,
   blasts, fire and artillery alike; players are hurt by the balance's tables as before.
