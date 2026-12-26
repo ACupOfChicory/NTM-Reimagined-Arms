@@ -239,6 +239,26 @@ final class BlastCheck {
     private static final HurtTableCheck.Gun FATMAN = new HurtTableCheck.Gun("fatman.nuke_high", ModItems.GUN_FATMAN::get, () -> com.hbm.items.weapon.sedna.factory.XFactoryCatapult.nuke_high);
     private static final HurtTableCheck.Gun FOLLY = new HurtTableCheck.Gun("folly.secret_folly_nuke", ModItems.GUN_FOLLY::get, () -> com.hbm.items.weapon.sedna.factory.XFactoryFolly.folly_nuke);
 
+    private static final HurtTableCheck.Gun TOTS = new HurtTableCheck.Gun("fatman.nuke_tots", ModItems.GUN_FATMAN::get, () -> com.hbm.items.weapon.sedna.factory.XFactoryCatapult.nuke_tots);
+    private static final HurtTableCheck.Gun HIVE = new HurtTableCheck.Gun("fatman.nuke_hive", ModItems.GUN_FATMAN::get, () -> com.hbm.items.weapon.sedna.factory.XFactoryCatapult.nuke_hive);
+
+    /** the B92 with {@code charges} is let go at the target */
+    private static void b92(int charges) {
+        ItemStack stack = new ItemStack(ModItems.GUN_B92.get());
+        com.hbm.items.weapon.GunB92Item.setPower(stack, charges);
+        var gunner = HurtTableCheck.gunner;
+        gunner.setItemSlot(EquipmentSlot.MAINHAND, stack);
+        stack.getItem().releaseUsing(stack, HurtTableCheck.level, gunner, stack.getUseDuration(gunner) - 20);
+    }
+
+    /** one with all its charges is cocked once more by {@code holder} */
+    private static void overload(net.minecraft.world.entity.LivingEntity holder) {
+        ItemStack stack = new ItemStack(ModItems.GUN_B92.get());
+        com.hbm.items.weapon.GunB92Item.setPower(stack, com.hbm.items.weapon.GunB92Item.MAX_POWER);
+        com.hbm.items.weapon.GunB92Item.setAnimation(stack, com.hbm.items.weapon.GunB92Item.RELOAD_FRAME);
+        stack.getItem().inventoryTick(stack, HurtTableCheck.level, holder, EquipmentSlot.MAINHAND);
+    }
+
     /** {@code g} is fired from seven blocks: the laser at the target's body, a shell at the floor a block before it (a Folly's flies through whoever is too near) */
     private static void afar(HurtTableCheck.Gun g) {
         var target = HurtTableCheck.target;
@@ -262,7 +282,7 @@ final class BlastCheck {
 
     /** a round whose blast NTM leaves to a wave or a beam: told by the gun and the round, of the player's, under the cap */
     private static void rounds() {
-        for (var g : List.of(LASER, FATMAN, FOLLY)) for (String worn : List.of("bare", "t51", "hev")) {
+        for (var g : List.of(LASER, TOTS, HIVE, FATMAN, FOLLY)) for (String worn : List.of("bare", "t51", "hev")) {
             String gun = g.name().substring(0, g.name().indexOf('.')), round = g.name().substring(gun.length() + 1);
             goes(HurtTableCheck.kit(worn), g.name() + " at " + worn, gun, By.PLAYER, Double.NaN, 15, () -> afar(g));
             steps.add(() -> check(g.name() + " at " + worn + ": its round", !LOSSES.isEmpty() && LOSSES.stream().allMatch(l -> l.what() != null && round.equals(l.what().ammo())),
@@ -495,6 +515,12 @@ final class BlastCheck {
         }
         mobsBeside("arms");
         rounds();
+        for (String worn : List.of("bare", "t51", "hev")) {
+            goes(HurtTableCheck.kit(worn), "a B92 at " + worn, "b92", By.PLAYER, Double.NaN, 15, () -> b92(1));
+            goes(HurtTableCheck.kit(worn), "ten charges of a B92 at " + worn, "b92", By.PLAYER, Double.NaN, 15, () -> b92(10));
+            goes(HurtTableCheck.kit(worn), "another's B92 cocked too often at " + worn, "b92_overload", By.PLAYER, Double.NaN, 15, () -> overload(HurtTableCheck.gunner));
+            goes(HurtTableCheck.kit(worn), "one's own B92 cocked too often at " + worn, "b92_overload", By.SELF, Double.NaN, 15, () -> overload(HurtTableCheck.target));
+        }
         goes(bare, "grenade_schrab", "grenade_schrab", By.PLAYER, once("grenade_schrab"), 30,
                 () -> grenade(EnumGrenadeShell.NUKE, EnumGrenadeFilling.SCHRAB, null, gunner));
 
@@ -520,6 +546,19 @@ final class BlastCheck {
             rest(25);
         }
         mobsBeside("ntm");
+        for (boolean overload : new boolean[]{false, true}) {
+            steps.add(() -> {
+                begin(bare);
+                if (overload) overload(HurtTableCheck.gunner);
+                else b92(1);
+            });
+            rest(15);
+            steps.add(() -> {
+                check("ntm: a B92" + (overload ? " cocked too often" : "") + " hurts past the cap and nothing is told", LOSSES.isEmpty() && lost() > 17.05, "lost " + lost() + ", " + told());
+                tidy();
+            });
+            rest(25);
+        }
         for (var g : List.of(FATMAN, FOLLY)) {
             steps.add(() -> {
                 begin(bare);

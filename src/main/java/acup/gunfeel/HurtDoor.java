@@ -280,6 +280,11 @@ public final class HurtDoor extends HurtDoorBase {
         goesOff(HurtWhat.grenade(filling, sleeve), by, blast);
     }
 
+    /** {@code item} of {@code by}'s goes off by itself, no gun and no grenade; {@code by} may be the one it hurts */
+    public static void goesOff(String item, net.minecraft.world.entity.@Nullable Entity by, Runnable blast) {
+        goesOff(HurtWhat.once(item), by, blast);
+    }
+
     /** a grenade's sleeve lets its fragments out */
     public static void sleeve(net.minecraft.world.entity.@Nullable Entity by, Runnable fragments) {
         goesOff(HurtWhat.once(HurtWhat.SLEEVE), by, fragments);

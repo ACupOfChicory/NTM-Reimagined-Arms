@@ -1,0 +1,19 @@
+package acup.gunfeel.mixin;
+
+import org.spongepowered.asm.mixin.Mixin;
+
+import com.hbm.entity.projectile.B92BeamEntity;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+
+import acup.gunfeel.HurtDoor;
+import net.minecraft.server.level.ServerLevel;
+
+// Server: the wave a B92's beam leaves is the shooter's (HurtDoor)
+@Mixin(value = B92BeamEntity.class, remap = false)
+public abstract class MixinNamedB92Beam {
+    @WrapMethod(method = "explode", require = 1)
+    private void gunfeel$named(ServerLevel level, Operation<Void> original) {
+        HurtDoor.goesOff("b92", ((B92BeamEntity) (Object) this).getThrower(), () -> original.call(level));
+    }
+}

@@ -25,3 +25,5 @@ mixin/MixinNamedRubble.java	NTM: a hurt named for HurtDoor, shut there
 mixin/MixinNamedUfo.java	NTM: a hurt named for HurtDoor, shut there
 mixin/MixinNamedMass.java	NTM: a hurt named for HurtDoor, shut there
 mixin/MixinNamedCrabs.java	NTM: a hurt named for HurtDoor, shut there
+mixin/MixinNamedB92.java	NTM: DE has it as GunB92; a hurt named for HurtDoor, shut there
+mixin/MixinNamedB92Beam.java	NTM: DE has it as EntityB92Beam; a blast named for HurtDoor, shut there
