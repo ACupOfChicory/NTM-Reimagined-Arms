@@ -5,8 +5,10 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -17,6 +19,7 @@ import acup.gunfeel.HurtNumbers.Force;
 import acup.gunfeel.HurtNumbers.Guard;
 import acup.gunfeel.HurtNumbers.Part;
 import acup.gunfeel.HurtNumbers.Shot;
+import acup.gunfeel.gl54.frag.FragSpec;
 
 /** The one balance's rule on the jar's numbers against what the balance's model says, and what it does with the unknown. */
 class HurtRuleTest {
@@ -300,8 +303,8 @@ class HurtRuleTest {
         assertEquals(poison.hp(), 20D / 12 * poison.hp() * poison.share(1), 1e-3);
     }
 
-    // no way to get them in a survival world: they count as their nearest neighbours
-    private static final Set<String> CREATIVE = Set.of("autoshotgun_heretic", "bolter", "minigun_dual", "coilgun");
+    // a round the old table gives this gun, which does not take it
+    private static final Set<String> NOT_TAKEN = Set.of("g3_zebra r556_duplex");
 
     /** every round a gun takes, the mod's own among them, has its own line */
     @Test
@@ -311,7 +314,7 @@ class HurtRuleTest {
         for (String table : List.of("ntmgunfeel-balance-guns.tsv", "ntmgunfeel-balance-final-pairs.tsv")) {
             for (String line : Files.readAllLines(Path.of("src/main/resources", table))) {
                 String[] c = line.split("\t");
-                if (line.isBlank() || line.startsWith("#") || c[0].startsWith("turret") || CREATIVE.contains(c[0]) || c[1].equals("*") || c[1].endsWith("_equestrian")) continue;
+                if (line.isBlank() || line.startsWith("#") || c[0].startsWith("turret") || NOT_TAKEN.contains(c[0] + " " + c[1]) || c[1].equals("*") || c[1].endsWith("_equestrian")) continue;
                 n.shot(c[0], c[1], null);
                 pairs++;
             }
@@ -321,6 +324,83 @@ class HurtRuleTest {
         for (String gun : List.of("maresleg", "maresleg_akimbo", "spas12", "autoshotgun", "autoshotgun_shredder", "liberator")) n.shot(gun, "g12_anthrax", null);
         assertEquals(List.of(), n.missing());
     }
+
+    /** a blast is whole in its middle and gone where its line ends, by what NTM's own brings there; a press of several is all of them */
+    @Test
+    void aBlastIsWholeInItsMiddle() throws IOException {
+        int lines = 0;
+        Set<String> seen = new HashSet<>();
+        for (String line : Files.readAllLines(Path.of("core/src/test/tables/one-blasts.tsv"))) {
+            if (line.startsWith("#") || line.isBlank()) continue;
+            String[] c = line.split("\t");
+            double middle = Double.parseDouble(c[3]), edge = Double.parseDouble(c[4]);
+            int blasts = Integer.parseInt(c[5]);
+            Shot s = c[0].equals("once") ? null : c[0].equals("shot") ? N.shot(c[1], c[2], null) : N.turret(c[1], c[2], null);
+            java.util.function.DoubleUnaryOperator share = s == null ? N.once(c[1], null)::blastShare : s::blastShare;
+            assertEquals(1D / blasts, share.applyAsDouble(middle), 2e-3, "in the middle: " + line);
+            assertEquals(0, share.applyAsDouble(edge), 0.01, "at its edge: " + line);
+            double half = share.applyAsDouble((middle + edge) / 2);
+            assertTrue(half > 0.3 / blasts && half < 0.7 / blasts, "half way " + half + ": " + line);
+            if (s != null) {
+                assertEquals(blasts, s.blasts(), line);
+                assertEquals(s.blast().hp(), blasts * share.applyAsDouble(middle) * s.blast().hp(), s.blast().hp() * 2e-3 * blasts, line);
+            }
+            seen.add(c[0] + " " + c[1] + " " + c[2]);
+            lines++;
+        }
+        assertTrue(lines > 80, "" + lines);
+        // no line of a blast is left out, but those of the GL-54's fragments
+        for (String line : Files.readAllLines(Path.of("src/main/resources/ntmgunfeel-one-balance.tsv"))) {
+            String[] c = line.split("\t");
+            if (c[0].equals("shot") && !c[5].equals("-") && !c[1].equals("gl54")) assertTrue(seen.contains("shot " + c[1] + " " + c[2]), line);
+        }
+    }
+
+    /** a fragment grenade has no blast, its line stands for the fragments that meet a body: the piercing one's all, in the body itself; the others' few, a block away */
+    @Test
+    void theFragmentsOfAGrenade() {
+        for (FragSpec f : List.of(FragSpec.AIRBURST, FragSpec.AP, FragSpec.INCENDIARY)) {
+            String round = "gl54_grenade_" + (f == FragSpec.AIRBURST ? "airburst" : f == FragSpec.AP ? "ap" : "inc");
+            double all = f.rays() * (double) f.damage(), line = N.shot("gl54", round, null).blast().ntm();
+            if (f == FragSpec.AP) assertEquals(all, line, 1e-3, round);
+            else assertTrue(line > 0.08 * all && line < 0.16 * all, round + " " + line + " of " + all);
+        }
+    }
+
+    /** a table of before the count of blasts reads as one blast a press */
+    @Test
+    void aLineWithoutBlastsIsOne() throws IOException {
+        List<String> old = new java.util.ArrayList<>();
+        for (String line : Files.readAllLines(Path.of("src/main/resources/ntmgunfeel-one-balance.tsv"))) {
+            String[] c = line.split("\t");
+            old.add(c[0].equals("shot") && c.length > 20 ? String.join("\t", java.util.Arrays.copyOf(c, 20)) : line);
+        }
+        HurtNumbers n = HurtNumbers.parse(old, "the test");
+        assertEquals(1, n.shot("fatman", "nuke_tots", null).blasts());
+        assertEquals(1, n.shot("fatman", "nuke_tots", null).blastShare(280), 1e-6);
+        assertEquals(8, N.shot("fatman", "nuke_tots", null).blasts());
+    }
+
+    /** a gun with the kit of another caliber (NTM's XWeaponModManager) has a line for every round it then takes */
+    @Test
+    void aGunWithAnotherCalibersKit() throws IOException {
+        HurtNumbers n = fresh();
+        Map<String, List<String>> rounds = Map.of("p22", List.of("sp", "fmj", "jhp", "ap"), "p9", List.of("sp", "fmj", "jhp", "ap"), "p45", List.of("sp", "fmj", "jhp", "ap", "du"),
+                "m357", List.of("sp", "fmj", "jhp", "ap", "express"), "m44", List.of("sp", "fmj", "jhp", "ap", "express"), "r556", List.of("sp", "fmj", "jhp", "ap"),
+                "r762", List.of("sp", "fmj", "jhp", "ap", "du", "he"), "bmg50", List.of("sp", "fmj", "jhp", "ap", "du", "he"));
+        Map<String, List<String>> kits = Map.of("henry", List.of("p22", "p9", "p45", "m357", "r556", "r762", "bmg50"), "uzi", List.of("p22", "p45"), "uzi_akimbo", List.of("p22", "p45"),
+                "star_f", List.of("p9"), "star_f_akimbo", List.of("p9"), "greasegun", List.of("p45"), "lag", List.of("p45", "m357", "m44"), "carbine", List.of("r556"), "g3", List.of("r762"));
+        Map<String, List<String>> all = new HashMap<>(kits);
+        for (String minigun : List.of("minigun", "minigun_dual")) all.put(minigun, List.of("r556", "bmg50"));
+        all.forEach((gun, calibers) -> calibers.forEach(c -> rounds.get(c).forEach(r -> n.shot(gun, c + "_" + r, null))));
+        assertEquals(List.of(), n.missing());
+        // the gun stays itself: its role with any round
+        all.forEach((gun, calibers) -> calibers.forEach(c -> assertEquals(n.shot(gun, OWN.get(gun), null).role(), n.shot(gun, c + "_sp", null).role(), gun)));
+    }
+
+    private static final Map<String, String> OWN = Map.ofEntries(Map.entry("henry", "m44_sp"), Map.entry("uzi", "p9_sp"), Map.entry("uzi_akimbo", "p9_sp"), Map.entry("star_f", "p22_sp"),
+            Map.entry("star_f_akimbo", "p22_sp"), Map.entry("greasegun", "p9_sp"), Map.entry("lag", "p9_sp"), Map.entry("carbine", "r762_sp"), Map.entry("g3", "r556_sp"),
+            Map.entry("minigun", "r762_sp"), Map.entry("minigun_dual", "r762_sp"));
 
     /** the names the other parts of the balance ask by */
     @Test
@@ -333,25 +413,25 @@ class HurtRuleTest {
         for (String s : List.of("hand", "fist", "fist_light", "bayonet", "hangman_smack", "ballistic_gauntlet", "ullapool_caber", "mace", "elec_sword", "desh_sword", "schrabidium_hammer",
                 "schrabidium_sword", "cmb_sword", "meteorite_sword_baleful", "shimmer_axe", "memespoon", "iron_spear", "trident")) n.blade(s, null);
         for (String s : List.of("grenade_he", "grenade_frag", "grenade_cluster", "grenade_cluster_heavy", "grenade_emp", "grenade_schrab", "mine_ap", "mine_he", "mine_shrap", "mine_fat",
-                "charge_dynamite", "charge_c4", "stick_dynamite", "ncrpa_rocket", "back_tesla")) n.once(s, null);
+                "charge_dynamite", "charge_c4", "stick_dynamite", "ncrpa_rocket", "back_tesla", "b92", "b92_overload")) n.once(s, null);
         for (String s : List.of("poison", "wither", "harming", "syringe_poison", "syringe_taint", "bow", "crossbow")) n.magic(s, null);
         for (String s : List.of("fire", "phosphorus", "balefire", "black")) n.burn(s);
         for (String s : List.of("card_qos", "ink", "armor_polish", "morning_glory", "bandaid", "insert_yharonite")) assertNotNull(n.module(s), s);
         for (String s : List.of("bj", "fau", "dns", "rpa", "ncrpa", "cobalt", "starmetal", "liquidator", "taurun", "trenchmaster", "t51", "hazmat_red", "hazmat_grey")) n.set(s, null);
-        for (String s : List.of("zombie", "creeper", "wither", "warden", "entity_glyphid", "entity_glyphid_behemoth", "entity_glyphid_brenda", "entity_mob_mask_man", "entity_radiation_blaze",
+        for (String s : List.of("zombie", "creeper", "wither", "warden", "entity_glyphid", "entity_glyphid_behemoth", "entity_glyphid_brenda", "entity_mob_mask_man", "entity_radiation_blaze", "entity_mob_nuclear_creeper",
                 "entity_fbi")) assertNotSame(n.mob("no such mob"), n.mob(s), s);
         assertEquals(List.of(), n.missing());
         for (String s : List.of("chekhov", "sentry", "jeremy", "howard", "tauon", "maxwell")) assertNotNull(n.row("turrethp", s), s);
         // a ruin stands half of a whole one; the siege ones only a blast breaks, but they hurt by lines of their own
         for (String s : List.of("sentry", "howard")) assertEquals(n.row("turrethp", s)[0] / 2, n.row("turrethp", s + "_damaged")[0], 1e-3, s);
         for (String s : List.of("arty", "himars")) assertNull(n.row("turrethp", s), s);
-        for (String s : List.of("arty.arty", "arty.arty_he", "arty.arty_mini_nuke", "himars.himars_standard", "himars.himars_single_tb")) {
+        for (String s : List.of("arty.arty", "arty.arty_he", "arty.arty_mini_nuke", "arty.arty_nuke", "himars.himars_standard", "himars.himars_single_tb")) {
             Shot shell = n.turret(s.substring(0, s.indexOf('.')), s.substring(s.indexOf('.') + 1), null);
             assertTrue(shell.blast().hp() > 17 && shell.hit() == null && shell.radius() <= 40, s);
             assertEquals(0, shell.blastShare(1), 0.01, s);
         }
         assertEquals(List.of(), n.missing());
-        assertEquals(new HurtNumbers.Mob(400, 1, 1), n.mob("entity_balls_o_tron_seg"));
+        assertEquals(new HurtNumbers.Mob(105, 1, 1), n.mob("entity_balls_o_tron_seg"));
         // the charge: a unit of it every half a second, each an equal share of the whole. NTM's unit is 5, the gun's 25 is not in it
         Shot charge = n.shot("tau", "tau_uranium_charge", null), quick = n.shot("tau", "tau_uranium", null);
         assertEquals(13 * 5, charge.hit().ntm());
