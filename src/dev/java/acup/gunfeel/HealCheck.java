@@ -394,9 +394,11 @@ public final class HealCheck {
             hurt(blow(), 30F);
             before = target.getHealth();
         });
-        rest(100);
+        // the totem gives them for a hundred ticks
+        rest(20);
+        step(() -> check("after a totem in a fight: yellow hearts within +4", target.getAbsorptionAmount() == 4F, target.getAbsorptionAmount()));
+        rest(80);
         gained("after a totem in a fight: 0.4 HP a second", 2, 0.5);
-        step(() -> check("after a totem in a fight: yellow hearts within +4", target.getAbsorptionAmount() > 0F && target.getAbsorptionAmount() <= 4F, target.getAbsorptionAmount()));
     }
 
     private static void revivalsAsNtm() {
