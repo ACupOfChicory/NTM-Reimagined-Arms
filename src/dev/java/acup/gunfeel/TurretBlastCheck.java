@@ -72,6 +72,18 @@ public final class TurretBlastCheck {
     /** a shot has this long to come and hurt, and its last hurt this long to be over */
     private static final int WAIT = 200, REST = 25, BURN = 200;
 
+    /** an agent that burns: NTM's own is proof against fire, and the Fritz's flame would do nothing to it */
+    private static final class Agent extends FBIEntity {
+        Agent(ServerLevel level) {
+            super(ModEntities.FBI.get(), level);
+        }
+
+        @Override
+        public boolean fireImmune() {
+            return false;
+        }
+    }
+
     /** {@code turret}: whose blast it is, a turret's or a player's */
     private record Shot(String what, boolean turret, Supplier<Entity> make) {
     }
@@ -280,7 +292,7 @@ public final class TurretBlastCheck {
         if (tick < 100) return false;
         if (tick == 100) {
             ground();
-            agent = new FBIEntity(ModEntities.FBI.get(), level);
+            agent = new Agent(level);
             agent.setNoAi(true);
             move(agent, AT, 0, 0);
             agent.getAttribute(Attributes.MAX_HEALTH).setBaseValue(10000);
@@ -298,7 +310,7 @@ public final class TurretBlastCheck {
         agent.setYBodyRot(side ? 90 : 0);
         // (the body turns after the head)
         agent.setYHeadRot(side ? 90 : 0);
-        // bare: an agent's clothes stop a flame
+        // bare: no armour takes a part of a hit
         for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) agent.setItemSlot(slot, ItemStack.EMPTY);
         // no client draws it
         var pose = new ArrayList<>(AiLeanBase.boxes(Stance.STAND, false, 0F, agent.yBodyRot));
