@@ -66,6 +66,7 @@ final class ProneFireStand {
     private static net.minecraft.world.item.Item lastHeld;
     private static int tool;
     private static int key; // the fire key pressed: 0 = the first, 1 = the second
+    private static int button; // and NTM's button for it that went down (press)
     private static boolean second; // the held click is a second trigger's (steps 240, 270)
     private static boolean rotate, firstSample;
     private static int tick;
@@ -223,8 +224,11 @@ final class ProneFireStand {
         return Minecraft.getInstance().getSingleplayerServer().getTickCount();
     }
 
+    // The second trigger is on the right button only for a gun that does not aim: for the others the mod aims with that
+    // button and gives the middle one their second trigger (AimButton). Let go is the button that was pressed.
     private static void press(boolean down) throws Exception {
-        gunChanged.invoke(null, key, down);
+        if (down) button = key == 1 && AimButton.swapFor(Minecraft.getInstance().player) ? 2 : key;
+        gunChanged.invoke(null, button, down);
     }
 
     private static <T> T onServer(java.util.function.Function<ServerPlayer, T> f) {
