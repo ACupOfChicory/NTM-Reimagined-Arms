@@ -21,6 +21,7 @@ public final class Config {
     // Hip-fire Y position relative to NTM's (1 = unchanged).
     public static float hipY = 1.0F;
     public static float hipZ = 0.75F;
+    public static String hipAnim = "";
     // Camera recoil: degrees per unit of NTM recoil, curve duration, roll shake.
     public static float cameraScale = 0.55F;
     public static float cameraTime = 1.0F;
@@ -212,6 +213,9 @@ public final class Config {
             modelTilt: "pitch,yaw,roll" degrees, the gun turned around its hip-fire position (none when aimed), empty = none
             hipY: gun Y position in hip fire, 1 = NTM default; with pistolHold, 0 = screen centre
             hipZ: gun distance in hip fire, 1 = NTM default, less = closer and bigger; with pistolHold, less = closer
+            hipAnim: "INSPECT 0..2800 0.6,1,0.75; RELOAD 700..1300 ,,0.6" = hipX, hipY and hipZ in these ms of an NTM
+              animation (one left empty stays as always); the way there and the way back, 250 ms each, are within
+              them: -250..700 is there from the animation's start
             cameraScale: camera kick, degrees per unit of NTM recoil (0.55: lever shotgun ~5.5 deg)
             cameraTime: duration of the camera kick, 1 = as the preset
             cameraShake: camera roll shake on each shot, 0 = off
@@ -550,6 +554,7 @@ public final class Config {
         modelTilt = p.getProperty("modelTilt", modelTilt).trim();
         hipY = num(p, "hipY", hipY);
         hipZ = num(p, "hipZ", hipZ);
+        hipAnim = p.getProperty("hipAnim", hipAnim).trim();
         cameraScale = num(p, "cameraScale", cameraScale);
         cameraTime = Math.max(0.05F, num(p, "cameraTime", cameraTime));
         cameraShake = num(p, "cameraShake", cameraShake);
@@ -709,6 +714,7 @@ public final class Config {
         p.setProperty("modelTilt", modelTilt);
         p.setProperty("hipY", Float.toString(hipY));
         p.setProperty("hipZ", Float.toString(hipZ));
+        p.setProperty("hipAnim", hipAnim);
         p.setProperty("cameraScale", Float.toString(cameraScale));
         p.setProperty("cameraTime", Float.toString(cameraTime));
         p.setProperty("cameraShake", Float.toString(cameraShake));
