@@ -1,0 +1,170 @@
+package acup.gunfeel;
+
+import com.hbm.entity.grenade.GrenadeUniversalEntity;
+import com.hbm.items.ModItems;
+import com.hbm.items.weapon.grenade.GrenadeFillingItem.EnumGrenadeFilling;
+import com.hbm.items.weapon.grenade.GrenadeFuzeItem.EnumGrenadeFuze;
+import com.hbm.items.weapon.grenade.GrenadeShellItem.EnumGrenadeShell;
+import com.hbm.items.weapon.grenade.GrenadeUniversalItem;
+import com.hbm.items.weapon.sedna.factory.XFactory50;
+import com.hbm.items.weapon.sedna.factory.XFactory9mm;
+import com.hbm.items.weapon.sedna.factory.XFactoryEnergy;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+// The one door by the parts of the body, on a server (after BlastCheck, on HurtTableCheck's stand): the target has the pose a
+// player's client would have sent. Without one there is a head by the height alone, no arm and no leg, and a blast takes the
+// body whole, which is all the other parts of the stand can see.
+final class HurtPartsCheck {
+    private HurtPartsCheck() {
+    }
+
+    private static final List<String> OUT = new ArrayList<>();
+    private static int fails;
+    private static List<Runnable> steps;
+    // what the scene before has taken: the measure of those after it
+    private static double measure;
+
+    /** a point of the body to shoot at, blocks aside of its middle and above its feet */
+    private record Spot(String name, HurtNumbers.Part part, double aside, double up) {
+    }
+
+    // the body first: the others are measured by it
+    private static final List<Spot> SPOTS = List.of(
+            new Spot("body", HurtNumbers.Part.BODY, 0, 1.1),
+            new Spot("head", HurtNumbers.Part.HEAD, 0, 1.75),
+            new Spot("right arm", HurtNumbers.Part.ARMS, .375, 1.1),
+            new Spot("left arm", HurtNumbers.Part.ARMS, -.375, 1.1),
+            new Spot("right leg", HurtNumbers.Part.LEGS, .125, .35),
+            new Spot("left leg", HurtNumbers.Part.LEGS, -.125, .35));
+
+    private static void check(String what, boolean ok, String got) {
+        if (!ok) fails++;
+        OUT.add((ok ? "PASS\t" : "FAIL\t") + what + "\t" + got);
+    }
+
+    private static void near(String what, double want, double got) {
+        check(what, got > 0 && Math.abs(want - got) <= 0.02 * want + 0.005, String.format(Locale.ROOT, "want %.3f, got %.3f", want, got));
+    }
+
+    /** how many failed; the lines go beside {@code table} */
+    static int write(String table) throws java.io.IOException {
+        Files.write(Path.of(table).resolveSibling("parts.tsv"), OUT, StandardCharsets.UTF_8);
+        OUT.forEach(System.out::println);
+        return fails;
+    }
+
+    private static void rest(int ticks) {
+        for (int i = 0; i < ticks; i++) steps.add(() -> {
+        });
+    }
+
+    private static double lost() {
+        return 100 - HurtTableCheck.target.getHealth();
+    }
+
+    /** a player standing, their parts in blocks from the feet: as their client draws them */
+    private static void pose() {
+        var target = HurtTableCheck.target;
+        ModelHits.put(HurtTableCheck.level, target, target.yBodyRot, List.of(
+                new ModelBox("head", -.25, 1.5, -.25, .5, 0, 0, 0, .5, 0, 0, 0, .5),
+                new ModelBox("body", -.25, .75, -.125, .5, 0, 0, 0, .75, 0, 0, 0, .25),
+                new ModelBox("right_arm", -.5, .75, -.125, .25, 0, 0, 0, .75, 0, 0, 0, .25),
+                new ModelBox("left_arm", .25, .75, -.125, .25, 0, 0, 0, .75, 0, 0, 0, .25),
+                new ModelBox("right_leg", -.25, 0, -.125, .25, 0, 0, 0, .75, 0, 0, 0, .25),
+                new ModelBox("left_leg", 0, 0, -.125, .25, 0, 0, 0, .75, 0, 0, 0, .25)));
+    }
+
+    private static void begin(HurtTableCheck.Kit kit, boolean posed) {
+        SuitCheck.wear(HurtTableCheck.target, kit, true);
+        SuitCheck.fresh(kit);
+        HurtTableCheck.target.setYBodyRot(180F);
+        ModelHits.clear(HurtTableCheck.level);
+        if (posed) pose();
+        if (ModelHits.hasPose(HurtTableCheck.target) != posed) check(kit.name() + ": the pose", false, posed ? "not taken" : "still there");
+    }
+
+    /** the gunner, in his place, looks at the spot */
+    private static void aim(Spot at) {
+        var gunner = HurtTableCheck.gunner;
+        var target = HurtTableCheck.target;
+        double x = target.getX() + at.aside() - gunner.getX(), z = target.getZ() - .125 - gunner.getZ();
+        double down = gunner.getEyeY() - target.getY() - at.up();
+        float yaw = (float) -Math.toDegrees(Math.atan2(x, z));
+        gunner.setYRot(yaw);
+        gunner.setYHeadRot(yaw);
+        gunner.setXRot((float) Math.toDegrees(Math.atan2(down, Math.sqrt(x * x + z * z))));
+    }
+
+    private static void shots(String kitName, HurtTableCheck.Gun gun) {
+        var kit = HurtTableCheck.kit(kitName);
+        for (Spot at : SPOTS) {
+            String name = gun.name() + " at " + kitName + ", " + at.name();
+            steps.add(() -> {
+                begin(kit, true);
+                aim(at);
+                HurtTableCheck.shoot(gun);
+            });
+            rest(4);
+            steps.add(() -> {
+                double got = lost();
+                if (at.part() == HurtNumbers.Part.BODY) {
+                    measure = got;
+                    // a hit the cap has cut tells nothing of its part
+                    check(name, got > 0 && got * HurtNumbers.get().part(HurtNumbers.Part.HEAD) < 17, String.format(Locale.ROOT, "%.3f", got));
+                } else near(name, measure * HurtNumbers.get().part(at.part()), got);
+            });
+            rest(25);
+        }
+    }
+
+    // The same blast at the same place on a body with a pose and without: the balance's numbers are of the whole body's
+    // distance, and no part counts for more in it
+    private static void blast(String kitName, EnumGrenadeShell shell, EnumGrenadeFilling filling, double ahead, double up) {
+        var kit = HurtTableCheck.kit(kitName);
+        String name = String.format(Locale.ROOT, "%s %.1f before %s, %.1f up", filling.name().toLowerCase(Locale.ROOT), ahead, kitName, up);
+        for (boolean posed : new boolean[] {false, true}) {
+            steps.add(() -> {
+                begin(kit, posed);
+                var target = HurtTableCheck.target;
+                var g = new GrenadeUniversalEntity(HurtTableCheck.level, HurtTableCheck.gunner, GrenadeUniversalItem.make(shell, filling, EnumGrenadeFuze.S3, null));
+                // aside, out of the gunner's way
+                g.setPos(target.getX() + ahead, target.getY() + up, target.getZ());
+                g.explode();
+            });
+            rest(2);
+            steps.add(() -> {
+                if (posed) near(name + ", with a pose", measure, lost());
+                else {
+                    measure = lost();
+                    check(name + ", without", measure > 0, String.format(Locale.ROOT, "%.3f%s", measure, measure > 16.9 ? " (the cap)" : ""));
+                }
+            });
+            rest(25);
+        }
+    }
+
+    static void plan(List<Runnable> to) {
+        steps = to;
+        steps.add(() -> HurtTableCheck.keys(java.util.Map.of("balance", "arms")));
+        var smg = new HurtTableCheck.Gun("greasegun.p9_fmj", ModItems.GUN_GREASEGUN::get, () -> XFactory9mm.p9_fmj);
+        var laser = new HurtTableCheck.Gun("laser_pistol.capacitor", ModItems.GUN_LASER_PISTOL::get, () -> XFactoryEnergy.energy_las);
+        var rifle = new HurtTableCheck.Gun("amat_subtlety.bmg50_sm", ModItems.GUN_AMAT_SUBTLETY::get, () -> XFactory50.bmg50_sm);
+        shots("bare", smg);
+        shots("iron", smg);
+        shots("t51", smg);
+        shots("t51", laser);
+        shots("dns", rifle);
+        for (String kit : new String[] {"bare", "t51"}) {
+            for (double ahead : new double[] {.6, 1.5, 3}) blast(kit, EnumGrenadeShell.FRAG, EnumGrenadeFilling.HE, ahead, .1);
+            blast(kit, EnumGrenadeShell.FRAG, EnumGrenadeFilling.HE, 1.5, 1.7);
+            blast(kit, EnumGrenadeShell.FRAG, EnumGrenadeFilling.POWDER, 1.5, .1);
+        }
+        steps.add(() -> ModelHits.clear(HurtTableCheck.level));
+    }
+}

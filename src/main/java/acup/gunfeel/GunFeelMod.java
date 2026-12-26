@@ -145,6 +145,7 @@ public final class GunFeelMod {
         TurretHits.register();
         TurretMending.register();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.ExplosionEvent.Detonate.class, TurretBlasts::game);
+        HurtNamesCheck.register();
         BalanceLog.register();
         BalanceKit.register();
         HealFight.register();

@@ -9,11 +9,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
-import com.hbm.extprop.PlayerState;
 import com.hbm.handler.ArmorModHandler;
 import com.hbm.items.ModItems;
 import com.hbm.items.armor.ArmorPAMeleeBase;
-import com.hbm.items.armor.ArmorPAWeapons;
 import com.hbm.items.armor.ModArmorItem;
 import com.hbm.items.tool.SwordAbilityPowerItem;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
@@ -22,14 +20,11 @@ import com.hbm.items.weapon.sedna.factory.XFactory12ga;
 import com.mojang.authlib.GameProfile;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -114,12 +109,7 @@ public final class MeleeCheck {
     }
 
     private static FakePlayer player(String name) {
-        FakePlayer p = new FakePlayer(level, new GameProfile(UUID.nameUUIDFromBytes(name.getBytes()), name)) {
-            @Override
-            public boolean canHarmPlayer(Player by) {
-                return true;
-            }
-        };
+        FakePlayer p = HurtStandGame.target(level, new GameProfile(UUID.nameUUIDFromBytes(name.getBytes()), name));
         p.setGameMode(GameType.SURVIVAL);
         return p;
     }
@@ -130,7 +120,7 @@ public final class MeleeCheck {
         target = player("meleeTarget");
         target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(BODY);
         level.addNewPlayer(target);
-        target.connection.markClientLoaded();
+        HurtStandGame.loaded(target);
         target.setInvulnerable(false);
         for (int i = 0; i < BY.length; i++) {
             BY[i] = player("meleeBy" + i);
@@ -153,13 +143,13 @@ public final class MeleeCheck {
     // two blocks from the target, looking at the middle of its body
     private static void place() {
         for (FakePlayer p : BY) {
-            p.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 2.5, 0F, (float) Math.toDegrees(Math.atan2(p.getEyeHeight() - 1.1, 2)));
+            HurtStandGame.move(p, O.getX() + 0.5, O.getY(), O.getZ() + 2.5, 0F, (float) Math.toDegrees(Math.atan2(p.getEyeHeight() - 1.1, 2)));
             p.setYHeadRot(0F);
             p.setDeltaMovement(Vec3.ZERO);
             p.setOnGround(true);
             p.fallDistance = 0;
         }
-        target.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 4.5, 180F, 0F);
+        HurtStandGame.move(target, O.getX() + 0.5, O.getY(), O.getZ() + 4.5, 180F, 0F);
         target.setDeltaMovement(Vec3.ZERO);
         target.setOnGround(true);
     }
@@ -217,13 +207,13 @@ public final class MeleeCheck {
         target.setAbsorptionAmount(0F);
         target.invulnerableTime = 0;
         target.hurtMarked = false;
-        PlayerState.getOrCreate(target).shield = 0F;
+        NtmApi.player(target).shield = 0F;
         BY[0].setHealth(500F);
         LOSSES.clear();
     }
 
     private static ItemStack item(String id) {
-        ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(id.indexOf(':') < 0 ? "hbm:" + id : id)));
+        ItemStack stack = new ItemStack(HurtStandGame.item(id.indexOf(':') < 0 ? "hbm:" + id : id));
         if (stack.isEmpty()) throw new IllegalStateException("no item " + id);
         if (stack.getItem() instanceof SwordAbilityPowerItem powered) powered.setCharge(stack, powered.getMaxCharge(stack));
         return stack;
@@ -324,7 +314,7 @@ public final class MeleeCheck {
             fresh("t51");
             var sharpness = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SHARPNESS);
             BY[0].getMainHandItem().enchant(sharpness, 5);
-            BY[0].addEffect(new MobEffectInstance(MobEffects.STRENGTH, 200, 1));
+            BY[0].addEffect(new MobEffectInstance(HurtStandGame.STRENGTH, 200, 1));
         });
         rest(30);
         step(() -> {
@@ -343,7 +333,7 @@ public final class MeleeCheck {
             fresh("fau");
             BY[0].attack(target);
             near("Schrabidium Hammer: the first blow", 3.0346, lost(), 0.03);
-            check("Schrabidium Hammer shows its rest", BY[0].getCooldowns().isOnCooldown(BY[0].getMainHandItem()), "");
+            check("Schrabidium Hammer shows its rest", HurtStandGame.rests(BY[0], BY[0].getMainHandItem()), "");
         });
         rest(12);
         step(() -> {
@@ -354,7 +344,7 @@ public final class MeleeCheck {
         rest(39);
         step(() -> {
             was[0] = lost();
-            check("Schrabidium Hammer's rest is over", !BY[0].getCooldowns().isOnCooldown(BY[0].getMainHandItem()), "");
+            check("Schrabidium Hammer's rest is over", !HurtStandGame.rests(BY[0], BY[0].getMainHandItem()), "");
             BY[0].attack(target);
             near("Schrabidium Hammer after its 40 ticks", 3.0346, lost() - was[0], 0.03);
         });
@@ -387,7 +377,7 @@ public final class MeleeCheck {
             walk[0] = speed();
             BY[0].attack(target);
             near("a stun: speed x0.6", walk[0] * 0.6, speed(), 1e-6);
-            check("a stun: no Slowness, no Weakness", !target.hasEffect(MobEffects.SLOWNESS) && !target.hasEffect(MobEffects.WEAKNESS), target.getActiveEffects());
+            check("a stun: no Slowness, no Weakness", !target.hasEffect(HurtStandGame.SLOWNESS) && !target.hasEffect(MobEffects.WEAKNESS), target.getActiveEffects());
         });
         rest(17);
         step(() -> check("a stun lasts most of a second", slowed(), speed()));
@@ -417,10 +407,10 @@ public final class MeleeCheck {
         // a mob is struck as NTM has it
         take(item("desh_sword"));
         step(() -> {
-            LivingEntity mob = EntityTypes.HUSK.create(level, EntitySpawnReason.COMMAND);
-            mob.snapTo(O.getX() + 0.5, O.getY(), O.getZ() + 4.5, 0F, 0F);
+            LivingEntity mob = HurtStandGame.husk(level);
+            HurtStandGame.move(mob, O.getX() + 0.5, O.getY(), O.getZ() + 4.5, 0F, 0F);
             BY[0].attack(mob);
-            check("a mob has NTM's stun", mob.hasEffect(MobEffects.SLOWNESS) && mob.hasEffect(MobEffects.WEAKNESS), mob.getActiveEffects());
+            check("a mob has NTM's stun", mob.hasEffect(HurtStandGame.SLOWNESS) && mob.hasEffect(MobEffects.WEAKNESS), mob.getActiveEffects());
         });
 
         for (String blade : new String[]{"cmb_sword", "schrabidium_sword", "bismuth_axe"}) {
@@ -570,13 +560,21 @@ public final class MeleeCheck {
     }
 
     private static void fist(boolean light) {
-        hidden(ArmorPAMeleeBase.class, "hitEntity", false, ArmorPAWeapons.melee(BY[0]), new Class<?>[]{Player.class, LivingEntity.class, net.minecraft.world.entity.Entity.class, boolean.class},
+        hidden(ArmorPAMeleeBase.class, "hitEntity", false, HurtStandGame.fists(BY[0]), new Class<?>[]{Player.class, LivingEntity.class, net.minecraft.world.entity.Entity.class, boolean.class},
                 BY[0], BY[0], target, light);
     }
 
     private static void whip() {
-        hidden(GunAnimationActions.class, "pistolWhip", true, null, new Class<?>[]{ItemStack.class, GunBaseNTItem.LambdaContext.class},
-                BY[0].getMainHandItem(), new GunBaseNTItem.LambdaContext(null, BY[0], BY[0].getInventory(), 0));
+        ItemStack gun = BY[0].getMainHandItem();
+        var ctx = new GunBaseNTItem.LambdaContext(null, BY[0], BY[0].getInventory(), 0);
+        //? if >=26 {
+        hidden(GunAnimationActions.class, "pistolWhip", true, null, new Class<?>[]{ItemStack.class, GunBaseNTItem.LambdaContext.class}, gun, ctx);
+        //?} else {
+        /*// the tick of the inspection it strikes in
+        GunBaseNTItem.setLastAnim(gun, 0, com.hbm.render.anim.AnimationEnums.GunAnimation.INSPECT);
+        GunBaseNTItem.setAnimTimer(gun, 0, 16);
+        GunAnimationActions.ORCHESTRA_HANGMAN.accept(gun, ctx);
+        *///?}
     }
 
     /** calls NTM's private method. Not by reflection: that looks at every method of the class, and the client's have no types on a server */
@@ -638,7 +636,7 @@ public final class MeleeCheck {
         var effects = new java.util.TreeSet<String>();
         target.getActiveEffects().forEach(e -> effects.add(e.getEffect().getRegisteredName() + " " + e.getAmplifier() + " " + e.getDuration()));
         LINES.add(String.join("\t", "RAW", name, "lost " + lost(), "given " + (BY[0].getHealth() - 500F), "effects " + effects, "speed " + speed(),
-                "motion " + motion.x + " " + motion.y + " " + motion.z, "marked " + target.hurtMarked, "waits " + BY[0].getCooldowns().isOnCooldown(BY[0].getMainHandItem()),
+                "motion " + motion.x + " " + motion.y + " " + motion.z, "marked " + target.hurtMarked, "waits " + HurtStandGame.rests(BY[0], BY[0].getMainHandItem()),
                 "fire " + target.getRemainingFireTicks()));
     }
 
