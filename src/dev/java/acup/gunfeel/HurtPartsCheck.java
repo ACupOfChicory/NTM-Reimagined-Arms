@@ -50,7 +50,7 @@ final class HurtPartsCheck {
 
     private static void near(String what, double want, double got, String why) {
         boolean ok = got > 0 && Math.abs(want - got) <= 0.02 * want + 0.005;
-        check(what, ok, String.format(Locale.ROOT, "want %.3f, got %.3f", want, got) + (ok && !what.contains("left arm") ? "" : why));
+        check(what, ok, String.format(Locale.ROOT, "want %.3f, got %.3f", want, got) + (ok ? "" : why));
     }
 
     /** how many failed; the lines go beside {@code table} */
@@ -182,6 +182,14 @@ final class HurtPartsCheck {
         var smg = new HurtTableCheck.Gun("greasegun.p9_fmj", ModItems.GUN_GREASEGUN::get, () -> XFactory9mm.p9_fmj);
         var laser = new HurtTableCheck.Gun("laser_pistol.capacitor", ModItems.GUN_LASER_PISTOL::get, () -> XFactoryEnergy.energy_las);
         var rifle = new HurtTableCheck.Gun("amat_subtlety.bmg50_sm", ModItems.GUN_AMAT_SUBTLETY::get, () -> XFactory50.bmg50_sm);
+        // the server turns a player's body by itself, and one who stands keeps it up to 50 degrees off their look: a swing
+        // brings it to the look, or the pose, given at the look, would stand turned
+        steps.add(() -> {
+            HurtTableCheck.begin(HurtTableCheck.kit("bare"));
+            HurtTableCheck.target.attackAnim = 1F;
+        });
+        rest(40);
+        steps.add(() -> HurtTableCheck.target.attackAnim = 0F);
         shots("bare", smg);
         shots("iron", smg);
         shots("t51", smg);
