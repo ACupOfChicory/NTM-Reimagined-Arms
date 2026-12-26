@@ -25,6 +25,7 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>A mob with no pose, or one whose parts mark no head and no limb, takes NTM's damage. So does a blast that is not
  * a plain one: a CrossSmooth of another damage class (fire, plasma, electric) and the nuclear ones ({@link #NUCLEAR}).
+ * So does a player whose hurts go through the one door (HurtDoorBase.wholeBlast).
  */
 public final class BlastParts extends BlastPartsBase {
     private BlastParts() {
@@ -91,6 +92,8 @@ public final class BlastParts extends BlastPartsBase {
         var runs = RUNS.get();
         Run run = runs.peek();
         if (run == null || !run.plain || level.isClientSide() || !(entity instanceof LivingEntity living) || size <= 0) return whole;
+        // the one door's numbers are of NTM's damage: its distance to the body and what it sees of it, whatever the body's pose
+        if (HurtDoorBase.wholeBlast(EntityBody.of(entity))) return whole;
         List<Part> parts = parts(living);
         if (parts.isEmpty()) return whole;
         if (run.nuclear == null) run.nuclear = nuclear();

@@ -171,6 +171,21 @@ class HurtDoorRuleTest {
         assertEquals(0, hp(ap, Double.NaN));
     }
 
+    /** the body of a shell has struck a part, its blast has none */
+    @Test
+    void aBlastHasNoPart() {
+        Told rocketBlast = shot("panzerschreck.rocket_heat", true), rocket = shot("panzerschreck.rocket_heat", false);
+        Strike mine = new Strike(HurtWhat.once("mine_ap"), true);
+        Told went = new Told("minecraft:explosion", 0, true, null, false, null, null, null, null, null, null);
+        double blast = hp(rocketBlast, 10), blown = hp(went, 25, Part.BODY, mine), hit = hp(rocket, 10);
+        assertTrue(blast > 0 && blown > 0 && hit > 0, blast + " " + blown + " " + hit);
+        for (Part part : Part.values()) {
+            assertEquals(blast, hp(rocketBlast, 10, part, null), part + " of a rocket's blast");
+            assertEquals(blown, hp(went, 25, part, mine), part + " of a mine's");
+            near(hit * N.part(part), hp(rocket, 10, part, null));
+        }
+    }
+
     @Test
     void aMobsGunIsWeaker() {
         Told ap = new Told("hbm:physical", 0, false, null, false, "g3.r556_ap", null, false, "entity_fbi", "bullet", null);

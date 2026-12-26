@@ -224,6 +224,7 @@ class HurtDoorTest {
             assertFalse(HurtDoorBase.on(), "a version that has not its hooks");
             HurtDoorBase.open(() -> false);
             assertFalse(HurtDoorBase.on(), "NTM's balance");
+            assertFalse(HurtDoorBase.wholeBlast(living(true)), "a blast by the parts of the body, as without the door");
         } finally {
             HurtDoorBase.open(null);
         }
