@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Minecraft 1.21.1: the heads of the FBI agents and of other mobs with the mod's AI no longer
+  fly off as they are shot. One mob hit was enough for all of its kind to lose the head till
+  the game was restarted, and the part of the body a bullet hit was judged by that model.
 - Minecraft 26.2: this build is made for NTM NEXT 1.1.0 and tested with it, so update NTM
   together with the mod. NTM 1.1.0 needs NeoForge 26.2.0.90 and CrankShaft 1.7.2 or newer,
   and newer Sodium, Iris and Sophisticated mods if you have them: the README lists the
