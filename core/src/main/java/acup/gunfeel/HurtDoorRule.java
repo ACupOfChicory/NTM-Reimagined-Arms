@@ -55,6 +55,9 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
         /** how far the striker's hand is ready for a full blow, 0..1; 1 when it is no blow of a player's hand */
         double swing(Object hurt);
 
+        /** whether the item dealing the hurt has its charge; true for one that needs none */
+        boolean powered(Object hurt);
+
         /** the player behind the hurt, or null */
         @Nullable Body owner(Object hurt);
 
@@ -122,6 +125,11 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
     @Override
     public HurtWhat what(Object hurt, @Nullable Strike strike) {
         return HurtWhat.of(reads.clues(hurt, 0F), strike);
+    }
+
+    @Override
+    public boolean powered(Object hurt) {
+        return reads.powered(hurt);
     }
 
     @Override
