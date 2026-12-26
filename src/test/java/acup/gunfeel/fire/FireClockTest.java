@@ -43,7 +43,7 @@ class FireClockTest {
     void theClientsFireDoesNotReadTheWorldsTime() throws IOException {
         for (String c : new String[] {"VoxelFire", "FireStream", "FireStream$Shot", "FireStream$Flights", "FireStreamClient"}) read(c);
         assertEquals(Set.of(), world, "these read the world's time");
-        for (String m : new String[] {"VoxelFire.puddle", "VoxelFire.puddles", "VoxelFire.serverFlame", "VoxelFire.vanillaBurning", "VoxelFire.mobs",
+        for (String m : new String[] {"VoxelFire.puddle", "VoxelFire.puddles", "VoxelFire.serverFlame", "VoxelFire.mobs",
                 "FireStream.aim", "FireStream.aims", "FireStream.tick", "FireStream.burst", "FireStream.frame", "FireStream$Flights.time"})
             assertTrue(own.contains(m), m + " reads the client's ticks: " + own);
         assertEquals(1, counted.size(), "the ticks are counted in one place: " + counted);

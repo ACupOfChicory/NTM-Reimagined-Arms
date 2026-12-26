@@ -1,0 +1,72 @@
+# Parts of the guns that move with no hand at them, and why: read by part_check.py, which fails on one that is not here.
+# "open": a hand is still to be given to it. Comma lists, * for any letters; the first row that fits counts.
+# An animation may have the time in which the parts go alone, RELOAD@1480-1600 ms: at any other a hand is with them.
+# With /0.4 after it a hand leads the parts for that share of their way at least.
+# guns	animations	parts	reason
+pa_melee,pa_ranged	*	*	power fists: no hands are drawn
+*_akimbo,*_dani,*_dual,*_eott	*	*	a pair: each hand holds a gun
+minigun,minigun_*,tau	*	Barrels,Rotor	a motor turns it
+drill	*	Drill*,Piston*	a motor turns it
+*	CYCLE,CYCLE_DRY	Hammer,Trigger,Safety	the trigger's own work
+heavy_revolver*,debug,light_revolver*,n_i_4_n_i,pepperbox	CYCLE,CYCLE_DRY	Bullets,Casings,Cylinder,CylinderHighlights,Drum	the trigger turns the cylinder
+aberrator,carbine,lag,star_f	CYCLE,CYCLE_DRY	Slide	the shot throws it back, or its spring shuts it
+star_f	CYCLE,CYCLE_DRY	Bullet	the slide takes the next round up as it shuts
+g3,g3_zebra	CYCLE,CYCLE_DRY	Guide_And_Bolt,Handle,Plug	the shot throws the bolt back; let go, its spring shuts it, the plug with it
+amat*,mas36	CYCLE	Bolt	a hand works it, and its last push is ahead of the hand
+autoshotgun*	CYCLE,CYCLE_DRY	Barrel,Belt,Hood,RecoilSpring,Shells	the kick, and the feed it drives
+mk108	CYCLE	Barrel,Belt	the kick, and the feed it drives
+folly	CYCLE	Barrel	the kick
+greasegun	CYCLE	Flap	the kick throws it
+gl54	CYCLE	BoltCarrier,ChargingHandle	the shot throws them back
+fatman	CYCLE	Gauge,MiniNuke,Piston	the spring that throws the bomb
+maresleg_broken	CYCLE	Lever	the gun is spun round the hand in its lever
+aberrator,congolake,henry*	*	Sight	it swings with the gun
+congolake	*	Loop	a sling's ring, it swings with the gun
+double_barrel*	*	Buckle	a sling's buckle, it swings with the gun
+aberrator,amat*,bolter,carbine,g3,g3_zebra,lag,stg77	RELOAD	Magazine,Mag,Bullet	let go, it falls; the hand goes for the new one or to the bolt
+am180	INSPECT	Mag,MagPlate	thrown up and caught
+am180	RELOAD	Mag,MagPlate	it falls away from the hand
+am180	RELOAD	Bolt	the hand is at the magazine
+amat*	INSPECT	Scope	thrown up and caught
+autoshotgun*	INSPECT	Magazine,Shells	thrown up and caught
+g3,g3_zebra	INSPECT	Magazine	thrown up and caught
+mk108	INSPECT	Grenade	thrown up and caught
+aberrator,lag	RELOAD	Hammer,Slide	let go, its spring shuts it
+amat*,mas36,uzi	RELOAD	Bolt,Slide	let go, it runs on by itself
+star_f	RELOAD@1480-1620,INSPECT@1570-1700	Slide,Bullet	let go, its spring shuts it, a round with it
+carbine	INSPECT@1640-1770,JAMMED	Slide,Bullet	let go, its spring shuts it, a round with it
+g3,g3_zebra	RELOAD	Plug	it goes with the bolt's handle
+stg77	RELOAD,INSPECT	Handle,Breech,Lever	let go, its spring shuts it; the breech goes with it
+mas36	INSPECT	Bolt	let go, it runs on by itself
+mas36	RELOAD	Bullet,Clip	the bolt throws the clip out and takes the round
+autoshotgun*	RELOAD	Belt,Lever,LockSpring,Magazine	the feed goes with the drum, the lock is a spring's
+mk108	RELOAD	Belt,Drum	the belt hangs from the drum
+mk108	RELOAD	Lid	it goes up from the first moment, the hand is on its way
+charge_thrower	RELOAD	Hook	the cocked spring throws it
+heavy_revolver*,debug	RELOAD,INSPECT,JAMMED	Bullets,Casings,Cylinder,Pivot	a flick of the gun opens and shuts it, the cases fall
+light_revolver*	RELOAD,INSPECT,JAMMED	Barrel,Drum,Latch	open: the left hand breaks the gun open
+double_barrel*	RELOAD	Barrel,BarrelShort,Lever,Shells	the hands are at the shells, a flick of the gun shuts it
+double_barrel*	INSPECT@240-460/0.3	Lever	turned by the hand, then it goes with the barrels
+double_barrel*	INSPECT@240-460	Shells	they ride in the barrels
+double_barrel*	INSPECT@1080-1320	Barrel,Lever,Shells	shut by a flick of the gun, the lever by its spring
+liberator	RELOAD,INSPECT	Barrel,Latch,Shell*	the left hand is at the barrels, the latch goes in the same time
+henry*	RELOAD,JAMMED	Front,Bullet	the left hand is at the next round
+hangman	RELOAD,JAMMED	Lid	it opens from the first moment, then the hand is at the magazine
+folly	RELOAD	Breech,Shell	the hand turns the wheel that drives it
+laser_pistol*	RELOAD	Battery,Latch	it opens from the first moment, then both hands are at the battery
+lasrifle	INSPECT@340-820/0.5,JAMMED@840-1320/0.5	Battery	it drops out and the hand catches it
+lasrifle	RELOAD@1840-2220,INSPECT@940-1320,JAMMED@1440-1820	Battery,Lever	the hand is at the lever, the battery goes the last of its way with it
+missile_launcher*	*	Barrel,Front,Missile	the hand is at the missile
+maresleg*	RELOAD,RELOAD_END,JAMMED	Lever,Shell	the hand is below the screen, on its way to a shell or back
+fatman	RELOAD	Gauge,Handle,Lid,MiniNuke,Piston	the hand is at the bomb, the piston draws it in
+fatman	INSPECT@1240-1520	Gauge,Handle	let go, its spring draws it back
+fliegerfaust	RELOAD	Rocket*	they ride in the drum a hand holds
+quadro,stinger	RELOAD	Rocket,Rockets	it slides on from the hand into its tube
+congolake	RELOAD	Pump,Shell,ShellFore	let go, it runs on; the shell goes with the feed
+flaregun	RELOAD	Barrel,Flare	open: the left hand shuts the barrel
+pepperbox	RELOAD	Cylinder	turned by the hand, it runs on
+pepperbox	INSPECT	Cylinder	open: the left hand turns it
+amat*	EQUIP	Bipod*	open: the left hand puts the legs down
+mas36	EQUIP	Bolt,Bullet,Stock	open: the left hand unfolds the stock
+greasegun,uzi	EQUIP	Stock,StockBack,StockFront	it goes before the eye: a hand there would hide all of it
+greasegun	INSPECT	Flap	a flick of the gun opens it

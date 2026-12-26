@@ -261,6 +261,8 @@ public abstract class TracerStepsContract {
     public static final class PassableClip {
         // a moving build's block (Sable): none in these scenes
         public static boolean moving(BlockHitResult h) { return false; }
+        // a model's sloping face: every face of these scenes is a block's side
+        public static Slope slope(BlockHitResult h) { return null; }
         public static boolean paidOnce(BlockHitResult h) { log("paidOnce",h);boolean once=(scene.index+h.getBlockPos.getX)%2==0;scene.coverage.add("once:"+once);return once; }
         public static BlockHitResult exit(ClientLevel l,BlockHitResult h,Vec3 unit) { log("exit",h,unit);return scene.index%11==0?null:new BlockHitResult(h.getLocation.add(unit.scale(.15)),h.getDirection,h.getBlockPos,false); }
         public static float pierced(ClientLevel l,BlockHitResult h,BlockHitResult out,float damage,BulletConfig c,Object p) { log("pierce",h,out,damage,p);return scene.index%5==0?-1F:damage-.3F; }
@@ -453,6 +455,7 @@ public abstract class TracerStepsContract {
         public boolean hat(BlockState state) { return state.instrument() == NoteBlockInstrument.HAT; }
         public boolean glowstone(BlockState state) { return state.is(Blocks.GLOWSTONE); }
         public boolean ricochetRule(ClientLevel level, BlockHitResult hit, BlockState state) { return !PassableClip.moving(hit) && BulletRules.ricochet(Cells.ruleState(level, hit.getBlockPos(), state)); }
+        public Slope slope(BlockHitResult hit) { return PassableClip.slope(hit); }
         public float angle(BulletConfig config) { return config.ricochetAngle; }
         public LiquidPath.Settings settings() { return WaterPath.Settings.current(); }
         public WaterClass waterClass(BulletConfig config) { return WaterClasses.of(config); }

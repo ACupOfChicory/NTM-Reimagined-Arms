@@ -10,6 +10,7 @@ import com.hbm.lib.ModifiedDamageSource;
 
 import acup.gunfeel.BalanceFinal;
 import acup.gunfeel.BalanceGuns;
+import acup.gunfeel.GunHit;
 import net.minecraft.world.damagesource.DamageSource;
 
 // The balance's gun damage (BalanceGuns): a balanced shot's hit gets its pair's additions to the ammo's armour threshold
@@ -32,10 +33,12 @@ public abstract class MixinBalanceGunHit {
     @Inject(method = "of", at = @At("RETURN"))
     private static void gunfeel$made(DamageSource source, boolean bypass, double knockback, float neg, float pen, CallbackInfoReturnable<ModifiedDamageSource> cir) {
         BalanceFinal.sourceMade(source, cir.getReturnValue());
+        GunHit.sourceMade(source, cir.getReturnValue());
     }
 
     @Inject(method = "bypassingCooldown", at = @At("RETURN"))
     private static void gunfeel$past(DamageSource source, CallbackInfoReturnable<ModifiedDamageSource> cir) {
         BalanceFinal.sourceMade(source, cir.getReturnValue());
+        GunHit.sourceMade(source, cir.getReturnValue());
     }
 }

@@ -1,0 +1,7 @@
+{
+  "faction": "example:undead",
+  "tier": "example:veteran",
+  "members": [
+    { "entity": "minecraft:zombie", "count": { "min": 4, "max": 6 } }
+  ]
+}

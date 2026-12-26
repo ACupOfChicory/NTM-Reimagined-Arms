@@ -54,4 +54,13 @@ public final class GunClips {
                         .to(-110.0, 0.0, 0.0, 1000)
                         .to(25.0, 0.0, 0.0, 750, IType.SIN_FULL).bus());
     }
+
+    // Target Pistol: NTM draws the slide back at 250 ms, while the hand is on its way to the magazine, and holds it there by
+    // itself. Here the hand that has brought the magazine draws it, at 1400, and lets go as NTM's closing sound plays, at 1500,
+    // when the round goes in (its BULLET bus). The length, the sounds and the moment the gun is loaded are NTM's.
+    public static final int STAR_F_SLIDE_MS = 1400;
+
+    public static BusAnimation starFReload(BusAnimation ntm) {
+        return ntm.addBus("SLIDE", new GunMotion().hold(STAR_F_SLIDE_MS).to(0, 0, -1, 90, IType.SIN_FULL).hold(10).to(0, 0, 0, 75, IType.SIN_UP).bus());
+    }
 }

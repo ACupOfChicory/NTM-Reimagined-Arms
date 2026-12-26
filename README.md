@@ -440,6 +440,11 @@ page. They are alphas: expect bugs and back up your world.
   throwing, signalling with a hand, crouching, leaning and lying with the gun.
   Arms and legs bend at the elbows and knees, and the armour they wear is
   drawn on them.
+- Modpack authors can make bots of zombies, skeletons, piglins and other mobs of
+  a person's size, sort them into groups, tiers and factions, and have them raid
+  players under conditions of their own (armour, time, quests, radiation and many
+  more), or give the AI to mobs that come by themselves, such as the agents of
+  NTM's FBI raid. It is all done with JSON files: see [Bots for modpack authors](docs/modpack-bots.md).
 - Bots can learn from your fights: `/armsai record on|off` (operators) records
   how you fight, and `/armsai course` lays out a ground to fight on
   (`/armsai course clear` removes it). Recording is off by default.
@@ -541,6 +546,7 @@ Often used client keys (`ntm-gunfeel.properties`):
 | `quality` | `high` | Impact effects: `low`, `medium`, `high`, `realism` |
 | `hitVolume` | `2` | Loudness of hit sounds, 0 to 4 |
 | `hipX`, `hipY`, `hipZ` | `0.6`, `1`, `0.75` | Gun place at the hip; on pistols a share of their own place |
+| `hipAnim` | empty | Another `hipX`, `hipY`, `hipZ` for a part of an animation: `INSPECT 0..2800 0.6,1,0.75` |
 | `tracers` | `true` | Tracers |
 | `bulletHoles` | `true` | Bullet holes and marks |
 | `waterSplash` | `true` | Splashes, rings, foam and bubbles on water |
@@ -593,7 +599,8 @@ Often used server keys (`ntm-gunfeel-server.properties`):
 | `gunshotRange` | `1` | How far shots are heard, players and AI bots alike: silenced 16 blocks, energy weapons 24, pistols 48, shotguns and launchers 64, rifles 80, machine guns 96, anti-materiel rifles 128; the part over 16 scaled (`0`: 16 for all, as in NTM) |
 | `gunOverheat` | `1` | The M2's and the AM-180's barrels heat up: times the heat each shot adds (`0`: they never heat) |
 | `miniNukeCloud` | `true` | NTM's small nuclear blasts drawn as the mushroom cloud of NTM's bombs, sized to the blast (`false`: NTM's own flash and wave) |
-| `gunHitKnockback`, `gunHitTilt` | `false` | `true`: a player hit by an NTM gun's bullet or beam is thrown back as in vanilla; their view tilts with the hit |
+| `gunHitKnockback` | `false` | `true`: a player hit by an NTM gun's bullet or beam is thrown back as in vanilla |
+| `gunHitTilt` | `true` | The view of a player hit by an NTM gun's bullet or beam tilts as with any other hit, by their Damage Tilt slider (`false`: it does not) |
 | `bulletBreakConcrete` | `false` | Bullets wear and break concrete |
 | `bulletPierceMachines` | `false` | Bullets pierce machines |
 | `bulletMachineGlass` | `true` | Machine windows are glass |
@@ -624,6 +631,7 @@ Often used server keys (`ntm-gunfeel-server.properties`):
 | `aiRadius` | `128` | AI soldiers think only this far from a player, 32 to 256 |
 | `aiRecoil` | `1` | Recoil of AI soldiers' guns; `0` for none |
 | `aiThreads` | `2` | Background threads that work out where AI soldiers can hide, 1 to 8 |
+| `aiRaidBots`, `aiRaidBotsPlayer` | `48`, `24` | The most bots of a modpack's groups alive at once: in the world, in the raids on one player |
 | `aiImitation` | `false` | AI soldiers decide with a model trained on recorded fights |
 | `gunWeightSlow`, `gunWeightHeavySpeed`, `gunWeightSuperHeavySpeed` | `true`, `0.94`, `0.88` | Heavy and super-heavy guns in hand slow the player a little |
 
@@ -639,7 +647,8 @@ Often used server keys (`ntm-gunfeel-server.properties`):
 - `/armsai` (operators): bring in, remove and inspect AI soldiers (`spawn`,
   `clear`, `ammo`, `info`, `debug`), give them armour and rounds (`spawn …
   armor … ammo …`, `kit`), record fights (`record on|off`), lay out a
-  practice ground (`course`).
+  practice ground (`course`); for modpack authors `spawn group`, `take`,
+  `release`, `raid`, `takeover` and `pack` ([what they do](docs/modpack-bots.md#commands)).
 
 If something goes wrong, the mod writes its log to `logs/ntm-gunfeel-debug.log`;
 attach it to a bug report.

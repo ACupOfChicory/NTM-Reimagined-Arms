@@ -96,9 +96,10 @@ final class PistolPlace {
             hipDefaultY = defaultHip(gun, "hipY");
             hipDefaultZ = defaultHip(gun, "hipZ");
         }
-        HIP_SCALES[0] = hipScale(Config.hipX, hipDefaultX);
-        HIP_SCALES[1] = hipScale(Config.hipY, hipDefaultY);
-        HIP_SCALES[2] = hipScale(Config.hipZ, hipDefaultZ);
+        float[] hip = HipAnim.hip();
+        HIP_SCALES[0] = hipScale(hip[0], hipDefaultX);
+        HIP_SCALES[1] = hipScale(hip[1], hipDefaultY);
+        HIP_SCALES[2] = hipScale(hip[2], hipDefaultZ);
         return HIP_SCALES;
     }
 

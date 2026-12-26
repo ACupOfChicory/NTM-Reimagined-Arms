@@ -24,6 +24,9 @@ public interface MobGoalsAccess {
     /*void gunfeel$setMoveControl(MoveControl control);
     *///?}
 
+    @Accessor("persistenceRequired")
+    void gunfeel$setStays(boolean stays);
+
     @Accessor("jumpControl")
     void gunfeel$setJumpControl(JumpControl control);
 }

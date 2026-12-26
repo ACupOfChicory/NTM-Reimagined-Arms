@@ -196,6 +196,8 @@ public final class BalanceFinal extends BalanceFinalBase {
             turretBeamOnMob(source);
             return;
         }
+        // its source names no place either: the view's tilt goes from the turret
+        GunHit.shotFrom(turret.getBlockPos().getX() + 0.5, turret.getBlockPos().getZ() + 0.5, target, source);
         if (!BalanceFinalBase.marks()) return;
         String name = turretName(turret);
         turretBeam(turret instanceof acup.gunfeel.mixin.TurretMaxwellAccess maxwell ? TurretRule.maxwell(maxwell.gunfeel$red(), maxwell.gunfeel$black())

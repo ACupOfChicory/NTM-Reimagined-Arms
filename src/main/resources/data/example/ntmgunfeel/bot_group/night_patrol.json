@@ -1,0 +1,8 @@
+{
+  "faction": "example:undead",
+  "tier": "example:conscript",
+  "members": [
+    { "entity": "minecraft:zombie", "count": 3 },
+    { "entity": "minecraft:skeleton", "count": 1, "tier": "example:veteran", "leader": true, "name": "Commander" }
+  ]
+}

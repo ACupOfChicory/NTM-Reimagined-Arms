@@ -21,6 +21,7 @@ public final class Config {
     // Hip-fire Y position relative to NTM's (1 = unchanged).
     public static float hipY = 1.0F;
     public static float hipZ = 0.75F;
+    public static String hipAnim = "";
     // Camera recoil: degrees per unit of NTM recoil, curve duration, roll shake.
     public static float cameraScale = 0.55F;
     public static float cameraTime = 1.0F;
@@ -157,6 +158,7 @@ public final class Config {
     // thickness of an arm loading shells (armRightCarry / armLeftCarry), on top of armScale
     public static float armLoadScaleRight = 1F;
     public static float armLoadScaleLeft = 1F;
+    public static float armInspectScale = 1F;
     // longest arm, in vanilla arms of its thickness (1 = never longer than the vanilla 4:12 arm); shorter arms are
     // cut, not squashed; 0 = the old way, stretched or squashed to reach armReach
     public static float armLength = 1.0F;
@@ -212,6 +214,9 @@ public final class Config {
             modelTilt: "pitch,yaw,roll" degrees, the gun turned around its hip-fire position (none when aimed), empty = none
             hipY: gun Y position in hip fire, 1 = NTM default; with pistolHold, 0 = screen centre
             hipZ: gun distance in hip fire, 1 = NTM default, less = closer and bigger; with pistolHold, less = closer
+            hipAnim: "INSPECT 0..2800 0.6,1,0.75; RELOAD 700..1300 ,,0.6" = hipX, hipY and hipZ in these ms of an NTM
+              animation (one left empty stays as always); the way there and the way back, 250 ms each, are within
+              them: -250..700 is there from the animation's start
             cameraScale: camera kick, degrees per unit of NTM recoil (0.55: lever shotgun ~5.5 deg)
             cameraTime: duration of the camera kick, 1 = as the preset
             cameraShake: camera roll shake on each shot, 0 = off
@@ -264,6 +269,7 @@ public final class Config {
             armBaseRight, armBaseLeft: arm thickness before armScale, the same on every gun (as on Maresleg); 0 = automatic (grows with the arm's length)
             armLength: arm length in vanilla arms of its thickness (1 = the whole vanilla arm, never cut or stretched, like TaCZ); 0 = stretched/squashed to armReach
             armLoadScaleRight, armLoadScaleLeft: thickness of each arm while it loads shells into the gun, on top of armScale, 1 = unchanged
+            armInspectScale: the same for an arm away from its grip while the gun is looked over, on top of armLoadScaleRight/Left, 1 = as in a reload
             armPistolScale: a pistol held by pistolHold gets each arm as much thicker as its hand is farther from the eye and thinner as it shows more of its edge, so both hands look the same size on every pistol, from the hip and aimed; off = the arm thickness of the other guns
             armLoadRollRight, armLoadRollLeft: turn of each arm around its own axis while it loads shells, degrees, NaN = armRollRight/Left
             armAroundTopDrop: while armLeftKeys holds the left hand over the part (90), lower it toward the part by this many arm pixels; none at the side
@@ -550,6 +556,7 @@ public final class Config {
         modelTilt = p.getProperty("modelTilt", modelTilt).trim();
         hipY = num(p, "hipY", hipY);
         hipZ = num(p, "hipZ", hipZ);
+        hipAnim = p.getProperty("hipAnim", hipAnim).trim();
         cameraScale = num(p, "cameraScale", cameraScale);
         cameraTime = Math.max(0.05F, num(p, "cameraTime", cameraTime));
         cameraShake = num(p, "cameraShake", cameraShake);
@@ -653,6 +660,7 @@ public final class Config {
         armBaseLeft = num(p, "armBaseLeft", armBaseLeft);
         armLoadScaleRight = num(p, "armLoadScaleRight", armLoadScaleRight);
         armLoadScaleLeft = num(p, "armLoadScaleLeft", armLoadScaleLeft);
+        armInspectScale = num(p, "armInspectScale", armInspectScale);
         armLength = num(p, "armLength", armLength);
         armLoadRollRight = num(p, "armLoadRollRight", armLoadRollRight);
         armLoadRollLeft = num(p, "armLoadRollLeft", armLoadRollLeft);
@@ -709,6 +717,7 @@ public final class Config {
         p.setProperty("modelTilt", modelTilt);
         p.setProperty("hipY", Float.toString(hipY));
         p.setProperty("hipZ", Float.toString(hipZ));
+        p.setProperty("hipAnim", hipAnim);
         p.setProperty("cameraScale", Float.toString(cameraScale));
         p.setProperty("cameraTime", Float.toString(cameraTime));
         p.setProperty("cameraShake", Float.toString(cameraShake));
@@ -805,6 +814,7 @@ public final class Config {
         p.setProperty("armBaseLeft", Float.toString(armBaseLeft));
         p.setProperty("armLoadScaleRight", Float.toString(armLoadScaleRight));
         p.setProperty("armLoadScaleLeft", Float.toString(armLoadScaleLeft));
+        p.setProperty("armInspectScale", Float.toString(armInspectScale));
         p.setProperty("armLength", Float.toString(armLength));
         p.setProperty("armLoadRollRight", Float.toString(armLoadRollRight));
         p.setProperty("armLoadRollLeft", Float.toString(armLoadRollLeft));

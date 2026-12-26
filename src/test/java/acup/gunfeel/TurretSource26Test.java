@@ -1,5 +1,6 @@
 package acup.gunfeel;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -88,6 +89,9 @@ class TurretSource26Test {
         registries(unsafe);
         Entity bullet = (Entity) unsafe.allocateInstance(Marker.class);
         bullet.setId(1);
+        Field motion = Entity.class.getDeclaredField("deltaMovement");
+        motion.setAccessible(true);
+        motion.set(bullet, new net.minecraft.world.phys.Vec3(-3, 0, 0.5));
         LivingEntity shooter = (LivingEntity) unsafe.allocateInstance(ArmorStand.class);
         var reads = (FinalShots) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {FinalShots.class}, (p, m, a) -> 0F);
         BalanceFinalBase.turretFired(bullet, TurretRule.SENTRY, "p9_fmj", reads);
@@ -104,6 +108,15 @@ class TurretSource26Test {
         assertTrue(kept.containsKey(turrets), "a turret's bullet");
         assertTrue(!kept.containsKey(blast), "a blast");
         assertTrue(!kept.containsKey(guns), "a gun's bullet");
+        // the hit's side (GunHit): a turret's bullet comes from where it flew, a gun's from where the game finds
+        assertArrayEquals(new double[] {3, -0.5}, side(shooter, turrets));
+        assertArrayEquals(new double[] {1, 2}, side(shooter, guns));
+    }
+
+    private static double[] side(LivingEntity target, DamageSource source) {
+        double[][] out = new double[1][];
+        GunHit.indicate(target, source, 1, 2, (x, z) -> out[0] = new double[] {x, z});
+        return out[0];
     }
 
     // the game's registries without a game: a loader in production with no mods (as NtmHurt26Test)

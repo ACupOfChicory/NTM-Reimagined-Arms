@@ -82,9 +82,12 @@ public final class HurtTableCheck {
             StandSprint.start(started.getServer());
             int[] at = {0};
             try {
+                // the parts write their own files beside the table before it is written: on a clean build nothing has made the folder
+                Files.createDirectories(Path.of(file).toAbsolutePath().getParent());
                 setup();
                 plan();
                 SuitCheck.plan(STEPS);
+                WearCheck.plan(STEPS, file);
                 BlastCheck.plan(STEPS);
             } catch (Throwable t) {
                 crashed(file, t);

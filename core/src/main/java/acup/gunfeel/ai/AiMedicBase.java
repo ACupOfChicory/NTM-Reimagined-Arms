@@ -203,7 +203,7 @@ public abstract class AiMedicBase {
         // the one it goes to is dead, whole again, no more of its side, the way too long, it is pinned down or one of
         // them near (itself too: it stops treating itself): given up
         if (!to.alive() || !wounded(staff, to) || !by && tick - m.at > RUN_MAX || !staff.free(bot, tick)
-                || to.player() && (to.creative() || to.spectator() || !AiTeamsBase.own(bot.body, to)) || bot.mover().failed() && bot.mover().goalIs(patientCell(staff, to))) {
+                || to.player() && (to.creative() || to.spectator() || !AiTeamsBase.mate(bot.body, to)) || bot.mover().failed() && bot.mover().goalIs(patientCell(staff, to))) {
             if (to != bot.body && !onIt) gaveUp++;
             m.to = -1;
             m.treating = Long.MIN_VALUE;
@@ -282,7 +282,7 @@ public abstract class AiMedicBase {
         }
         for (int i = 0; i < n; i++) {
             Body p = players[i];
-            if (p.spectator() || p.creative() || !wounded(staff, p) || !AiTeamsBase.own(bot.body, p)) continue;
+            if (p.spectator() || p.creative() || !wounded(staff, p) || !AiTeamsBase.mate(bot.body, p)) continue;
             double share = p.health() / p.maxHealth(), d = new Vec3d(p.x(), p.y(), p.z()).distanceToSqr(bot.body.x(), bot.body.y(), bot.body.z());
             // one hit by a mob a moment ago is out in sight of them, as far as it can tell
             if (d > REACH * REACH || p.lastHurtBy() != null && p.age() - p.lastHurtTime() < PLAYER_HIT || patientTaken(staff, level, bot, p.id())) continue;
