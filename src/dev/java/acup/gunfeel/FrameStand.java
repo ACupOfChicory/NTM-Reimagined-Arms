@@ -202,6 +202,7 @@ final class FrameStand {
         all.add(new Scene("hit", "hbm:gun_g3", XFactory762mm.r762_fmj, l -> zombie(l, 0.5, 9.5), pull(0, 5), new int[] {4, 6, 8, 12, 20, 40}, none,
                 "noon", true));
         overlays(all);
+        BotFrames.scenes(all);
         //? if >=26 {
         NextFrames.scenes(all, FAULTS);
         //?}
@@ -1383,7 +1384,7 @@ final class FrameStand {
         s.before.accept(level);
     }
 
-    private static Item item(String id) {
+    static Item item(String id) {
         //? if >=26 {
         Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(Identifier.parse(id));
         //?} else {
