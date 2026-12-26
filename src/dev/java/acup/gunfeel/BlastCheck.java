@@ -314,13 +314,40 @@ final class BlastCheck {
         rest(25);
     }
 
+    /**
+     * What a UFO's end three blocks away and a touch of MASS take, off a player of 20 HP and off one of 1024: the first is
+     * what a player lives through, the second shows NTM's whole damage and whether it asks for the target's health
+     */
+    private static void ends(String mode, HurtTableCheck.Kit kit, boolean ufo, int health) {
+        var target = HurtTableCheck.target;
+        steps.add(() -> {
+            target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(health);
+            begin(kit);
+            target.setHealth(health);
+            if (ufo) ufo();
+            else mass();
+        });
+        rest(4);
+        steps.add(() -> {
+            float lost = health - target.getHealth();
+            ZAPS.put(mode + (ufo ? " a UFO shot down" : " a touch of MASS") + " at " + kit.name() + ", " + health + " HP", new float[]{lost, lost});
+            target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(100);
+            tidy();
+        });
+        rest(25);
+    }
+
     // NTM's discharge passes by iron, T-51b and HEV (its faraday_armor); diamond and DNS are not of those
-    private static void crabs(String mode) {
+    private static void mobsBeside(String mode) {
         var diamond = new HurtTableCheck.Kit("diamond", () -> net.minecraft.world.item.Items.DIAMOND_HELMET, () -> net.minecraft.world.item.Items.DIAMOND_CHESTPLATE,
                 () -> net.minecraft.world.item.Items.DIAMOND_LEGGINGS, () -> net.minecraft.world.item.Items.DIAMOND_BOOTS, 0F, 0F, false);
         for (boolean taint : new boolean[]{false, true}) {
             for (String worn : List.of("bare", "iron", "t51", "hev", "dns")) crab(mode, HurtTableCheck.kit(worn), taint);
             crab(mode, diamond, taint);
+        }
+        for (boolean ufo : new boolean[]{false, true}) for (int health : new int[]{20, 1024}) {
+            for (String worn : List.of("bare", "iron", "t51", "hev", "dns")) ends(mode, HurtTableCheck.kit(worn), ufo, health);
+            ends(mode, diamond, ufo, health);
         }
     }
 
@@ -331,7 +358,7 @@ final class BlastCheck {
             String name = key.substring(4).trim();
             float[] ntm = ZAPS.get("ntm " + name);
             check(name + ": no stronger than NTM's", ours[0] <= ntm[0] + 0.05 && ours[1] <= ntm[1] + 0.05,
-                    String.format(Locale.ROOT, "one discharge %.2f, NTM's %.2f; 21 ticks %.2f, NTM's %.2f", ours[0], ntm[0], ours[1], ntm[1]));
+                    String.format(Locale.ROOT, "the first %.2f, NTM's %.2f; in all %.2f, NTM's %.2f", ours[0], ntm[0], ours[1], ntm[1]));
         });
         check("NTM's crabs do hurt a bare player", ZAPS.get("ntm a Tesla Crab at bare")[0] > 0 && ZAPS.get("ntm a Taint Crab at bare")[0] > 0, "");
     }
@@ -411,7 +438,6 @@ final class BlastCheck {
         goes(bare, "a Digger's stone", "entity_glyphid_digger", By.MOB, stone, 6, BlastCheck::digger);
         goes(bare, "a Tesla Crab's discharge", "entity_tesla_crab", By.MOB, Double.NaN, 1, () -> mob(com.hbm.entity.ModEntities.TESLA_CRAB::get, 2).tick());
         goes(bare, "a Taint Crab's discharge", "entity_taint_crab", By.MOB, Double.NaN, 1, () -> mob(com.hbm.entity.ModEntities.TAINT_CRAB::get, 4).tick());
-        crabs("arms");
         for (String worn : List.of("bare", "t51", "hev")) goes(HurtTableCheck.kit(worn), "a touch of MASS at " + worn, "entity_mass", By.MOB, Double.NaN, 1, BlastCheck::mass);
         for (String worn : List.of("bare", "t51", "hev"))
             goes(HurtTableCheck.kit(worn), "a Nuclear Creeper that breaks nothing at " + worn, "entity_mob_nuclear_creeper", By.MOB, Double.NaN, 4, () -> creeper(false, false));
@@ -432,6 +458,7 @@ final class BlastCheck {
             goes(HurtTableCheck.kit(worn), "a charged one that breaks nothing at " + worn, "entity_mob_nuclear_creeper", By.MOB, Double.NaN, 4, () -> creeper(true, false));
             goes(HurtTableCheck.kit(worn), "a charged Nuclear Creeper at " + worn, "entity_mob_nuclear_creeper", By.MOB, Double.NaN, 15, () -> creeper(true, true));
         }
+        mobsBeside("arms");
         goes(bare, "grenade_schrab", "grenade_schrab", By.PLAYER, once("grenade_schrab"), 30,
                 () -> grenade(EnumGrenadeShell.NUKE, EnumGrenadeFilling.SCHRAB, null, gunner));
 
@@ -456,7 +483,7 @@ final class BlastCheck {
             });
             rest(25);
         }
-        crabs("ntm");
+        mobsBeside("ntm");
         steps.add(BlastCheck::noStronger);
         pauses(bare, "ntm: ", false);
     }
