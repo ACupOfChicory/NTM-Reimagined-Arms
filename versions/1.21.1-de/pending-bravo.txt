@@ -9,3 +9,5 @@ RenderPort26.java	827	26.2 only: 1.21.1 draws through versions/1.21.1-de RenderP
 RibbonPasses26.java	243	26.2 only: 1.21.1's ribbons are drawn by versions/1.21.1-de
 RenderedMesh.java	926	26.2 only: 1.21.1 draws through versions/1.21.1-de RenderedMesh
 mixin/mc/ClientInputAccess.java	17	26.2 only: 1.21.1 RubberClient sets Input's public fields (echo gave this line to bravo)
+SuitWear.java	NTM: DE has its own suits, charge and fuel; the balance's door is shut there, no loss is ever told
+mixin/mc/MixinHurtDoorWear.java	with SuitWear; the balance's door is shut there
