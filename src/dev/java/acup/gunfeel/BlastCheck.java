@@ -15,7 +15,6 @@ import com.hbm.entity.grenade.GrenadeBouncyGenericEntity;
 import com.hbm.entity.grenade.GrenadeUniversalEntity;
 import com.hbm.entity.logic.NukeExplosionMK3Entity;
 import com.hbm.extprop.LivingHazards;
-import com.hbm.interfaces.TriggerHandler;
 import com.hbm.items.ModItems;
 import com.hbm.items.armor.ArmorNCRPARanged;
 import com.hbm.items.weapon.grenade.GrenadeExtraItem.EnumGrenadeExtra;
@@ -109,7 +108,7 @@ final class BlastCheck {
     private static void tidy() {
         for (Entity e : HurtTableCheck.level.getEntitiesOfClass(Entity.class, new AABB(HurtTableCheck.target.blockPosition()).inflate(40),
                 e -> e instanceof FireLingeringEntity || e instanceof NukeExplosionMK3Entity || e instanceof net.minecraft.world.entity.projectile.Projectile)) e.discard();
-        LivingHazards burns = LivingHazards.getOrCreate(HurtTableCheck.target);
+        LivingHazards burns = NtmApi.hazards(HurtTableCheck.target);
         burns.fire = burns.phosphorus = burns.balefire = burns.blackFire = 0;
     }
 
@@ -122,7 +121,7 @@ final class BlastCheck {
     private static void block(Block block) {
         BlockPos at = HurtTableCheck.target.blockPosition();
         HurtTableCheck.level.setBlockAndUpdate(at, block.defaultBlockState());
-        ((TriggerHandler) block).trigger(HurtTableCheck.level, at, null);
+        HurtStandGame.trigger(block, HurtTableCheck.level, at);
         if (HurtTableCheck.level.getBlockState(at).is(block)) HurtTableCheck.level.removeBlock(at, false);
     }
 
@@ -137,7 +136,7 @@ final class BlastCheck {
     }
 
     private static EnumGrenadeShell shell(EnumGrenadeFilling filling) {
-        for (EnumGrenadeShell shell : EnumGrenadeShell.values()) if (filling.compatible(shell)) return shell;
+        for (EnumGrenadeShell shell : EnumGrenadeShell.values()) if (HurtStandGame.fits(filling, shell)) return shell;
         throw new IllegalStateException("no shell for " + filling);
     }
 
@@ -289,7 +288,7 @@ final class BlastCheck {
                 () -> grenade(EnumGrenadeShell.FRAG, EnumGrenadeFilling.WP, null, gunner));
         burns(bare, "one's own phosphorus", "fire", By.SELF, true, 25,
                 () -> grenade(EnumGrenadeShell.FRAG, EnumGrenadeFilling.WP, null, HurtTableCheck.target));
-        burns(bare, "nobody's fire", "fire", By.WORLD, false, 1, () -> LivingHazards.getOrCreate(HurtTableCheck.target).fire = 40);
+        burns(bare, "nobody's fire", "fire", By.WORLD, false, 1, () -> NtmApi.hazards(HurtTableCheck.target).fire = 40);
 
         // the last with the balance: its wave eats the ground
         goes(bare, "grenade_schrab", "grenade_schrab", By.PLAYER, once("grenade_schrab"), 30,

@@ -196,3 +196,17 @@ com.hbm.render.item.weapon.sedna.CoilgunItemRenderer -> com.hbm.render.item.weap
 com.hbm.render.item.weapon.sedna.M2ItemRenderer -> com.hbm.render.item.weapon.sedna.ItemRenderM2
 com.hbm.render.item.weapon.sedna.StingerItemRenderer -> com.hbm.render.item.weapon.sedna.ItemRenderStinger
 com.hbm.render.item.weapon.sedna.WeaponItemRenderer -> com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase
+com.hbm.items.tool.BoltgunItem -> com.hbm.items.tool.ItemBoltgun
+com.hbm.items.tool.MemespoonItem -> com.hbm.items.tool.ItemMemespoon
+com.hbm.items.tool.WeaponSpecialItem -> com.hbm.items.tool.ItemWeaponSpecial
+com.hbm.items.tool.SwordAbilityItem -> com.hbm.items.tool.ItemSwordAbility
+com.hbm.items.armor.ModTwoKickItem -> com.hbm.items.armor.ItemModTwoKick
+com.hbm.items.armor.ModTeslaItem -> com.hbm.items.armor.ItemModTesla
+com.hbm.items.armor.FueledModArmorItem -> com.hbm.items.armor.ModArmorItemFueled
+com.hbm.blocks.bomb.ChargeC4Block -> com.hbm.blocks.bomb.BlockChargeC4
+com.hbm.blocks.bomb.ChargeDynamiteBlock -> com.hbm.blocks.bomb.BlockChargeDynamite
+com.hbm.blocks.bomb.LandmineBlock -> com.hbm.blocks.bomb.BlockLandmine
+com.hbm.items.weapon.grenade.GrenadeExtraItem -> com.hbm.items.weapon.grenade.ItemGrenadeExtra
+com.hbm.entity.projectile.ShrapnelEntity -> com.hbm.entity.projectile.EntityShrapnel
+com.hbm.entity.logic.NukeExplosionMK3Entity -> com.hbm.entity.logic.EntityNukeExplosionMK3
+com.hbm.items.tool.SwordAbilityPowerItem -> com.hbm.items.tool.ItemSwordAbilityPower

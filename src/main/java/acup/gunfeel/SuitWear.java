@@ -6,7 +6,6 @@ import java.util.WeakHashMap;
 import com.hbm.items.armor.FueledModArmorItem;
 import com.hbm.items.armor.ModArmorItem;
 
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -63,8 +62,14 @@ final class SuitWear {
             armor.setCharge(stack, armor.getCharge(stack) - SuitWearRule.units(share * unbreaking(level, stack), armor.maxPower(), roll));
         } else {
             // elytra and the like do not wear by hits
-            var worn = stack.get(DataComponents.EQUIPPABLE);
-            if (worn == null || !worn.damageOnHurt() || !stack.isDamageableItem()) return;
+            //? if >=26 {
+            var worn = stack.get(net.minecraft.core.component.DataComponents.EQUIPPABLE);
+            boolean wears = worn != null && worn.damageOnHurt();
+            //?} else {
+            /*var worn = com.hbm.backport.item.armor.Equippable.get(stack);
+            boolean wears = stack.getItem() instanceof net.minecraft.world.item.ArmorItem && (worn == null || worn.damageOnHurt());
+            *///?}
+            if (!wears || !stack.isDamageableItem()) return;
             int units = (int) SuitWearRule.units(share, stack.getMaxDamage(), roll);
             if (units > 0) stack.hurtAndBreak(units, p, slot);
         }

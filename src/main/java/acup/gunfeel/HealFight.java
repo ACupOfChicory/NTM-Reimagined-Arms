@@ -8,7 +8,6 @@ import java.util.Objects;
 
 import org.jspecify.annotations.Nullable;
 
-import com.hbm.extprop.PlayerState;
 import com.hbm.handler.ArmorModHandler;
 import com.hbm.items.armor.ArmorSuitEffects;
 import com.hbm.items.armor.ModArmorItem;
@@ -167,15 +166,27 @@ public final class HealFight {
     }
 
     private static void tell(ServerPlayer whom, ServerPlayer of) {
-        whom.sendOverlayMessage(Component.translatable("message.ntmgunfeel.heal_wait", (waits(of) + 19) / 20));
+        var text = Component.translatable("message.ntmgunfeel.heal_wait", (waits(of) + 19) / 20);
+        //? if >=26 {
+        whom.sendOverlayMessage(text);
+        //?} else {
+        /*whom.displayClientMessage(text, true);
+        *///?}
     }
 
     /** AWESOME's Resistance: III for 20 s (NTM: X for 50 s); the rest of its effects are NTM's */
     public static MobEffectInstance awesome(LivingEntity who, MobEffectInstance effect) {
-        if (!(who instanceof Player) || !HurtDoorBase.on() || !effect.is(MobEffects.RESISTANCE)) return effect;
+        if (!(who instanceof Player) || !HurtDoorBase.on() || !effect.is(RESISTANCE)) return effect;
         double[] v = HurtNumbers.get().row("heal", "awesome");
-        return v == null ? effect : new MobEffectInstance(MobEffects.RESISTANCE, (int) (v[1] * 20), (int) v[0] - 1);
+        return v == null ? effect : new MobEffectInstance(RESISTANCE, (int) (v[1] * 20), (int) v[0] - 1);
     }
+
+    private static final net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> RESISTANCE =
+            //? if >=26 {
+            MobEffects.RESISTANCE;
+            //?} else {
+            /*MobEffects.DAMAGE_RESISTANCE;
+            *///?}
 
     private static @Nullable String apple(ItemStack stack) {
         return stack.is(Items.GOLDEN_APPLE) ? HealRule.APPLE : stack.is(Items.ENCHANTED_GOLDEN_APPLE) ? HealRule.ENCHANTED_APPLE : null;
@@ -254,10 +265,18 @@ public final class HealFight {
         for (EquipmentSlot slot : ARMOR) {
             ItemStack armor = p.getItemBySlot(slot);
             if (armor.isEmpty() || !(ArmorModHandler.modItem(armor, ArmorModHandler.KEVLAR) instanceof ModInsertItem insert)) continue;
-            var before = ArmorModHandler.mods(armor);
+            var before = mods(armor);
             insert.modDamage(p, p.damageSources().generic(), 0F, armor);
-            if (ArmorModHandler.mods(armor) != before) ArmorModHandler.equipmentChanged(p);
+            if (mods(armor) != before) ArmorModHandler.equipmentChanged(p);
         }
+    }
+
+    private static Object mods(ItemStack armor) {
+        //? if >=26 {
+        return ArmorModHandler.mods(armor);
+        //?} else {
+        /*return ArmorModHandler.mods((com.hbm.backport.ItemInstance) (Object) armor); // DE's mixin puts it on ItemStack
+        *///?}
     }
 
     private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
@@ -281,7 +300,11 @@ public final class HealFight {
     private static void hold(Player p) {
         boolean on = HurtDoorBase.on();
         cap(p, Attributes.MAX_HEALTH, on ? rule().bonus() : Double.NaN);
-        cap(p, Attributes.MAX_ABSORPTION, on ? rule().yellow(hearts(p), PlayerState.getOrCreate(p).shieldCapacity(p)) : Double.NaN);
+        //? if >=26 {
+        cap(p, Attributes.MAX_ABSORPTION, on ? rule().yellow(hearts(p), NtmApi.player(p).shieldCapacity(p)) : Double.NaN);
+        //?} else {
+        /*cap(p, Attributes.MAX_ABSORPTION, on ? rule().yellow(hearts(p), NtmApi.player(p).getEffectiveMaxShield(p)) : Double.NaN);
+        *///?}
     }
 
     private static void cap(Player p, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute, double most) {
@@ -304,7 +327,11 @@ public final class HealFight {
     private static boolean healingPotion(ItemStack stack) {
         if (!stack.is(Items.POTION)) return false;
         var potion = stack.get(DataComponents.POTION_CONTENTS);
+        //? if >=26 {
         if (potion != null) for (MobEffectInstance effect : potion.getAllEffects()) if (effect.is(MobEffects.INSTANT_HEALTH)) return true;
+        //?} else {
+        /*if (potion != null) for (MobEffectInstance effect : potion.getAllEffects()) if (effect.is(MobEffects.HEAL)) return true;
+        *///?}
         return false;
     }
 
@@ -324,6 +351,17 @@ public final class HealFight {
         show(p);
     }
 
+    /** the game's cooldown of the item {@code id} for {@code ticks}, or none */
+    private static void cooldown(ServerPlayer p, Identifier id, int ticks) {
+        //? if >=26 {
+        var what = id;
+        //?} else {
+        /*var what = BuiltInRegistries.ITEM.get(id);
+        *///?}
+        if (ticks <= 0) p.getCooldowns().removeCooldown(what);
+        else p.getCooldowns().addCooldown(what, ticks);
+    }
+
     private static void show(ServerPlayer p) {
         Shown was = SHOWN.get(p.getUUID());
         int waits = waits(p);
@@ -332,14 +370,12 @@ public final class HealFight {
         boolean potions = waits > 0 && (healingPotion(p.getMainHandItem()) || healingPotion(p.getOffhandItem()));
         Shown now = waits <= 0 ? null : new Shown(p, (int) (now(p) + waits), potions);
         if (!Objects.equals(was, now)) {
-            var cooldowns = p.getCooldowns();
             boolean same = was != null && now != null && was.player() == p && was.to() == now.to();
             if (!same) for (Identifier id : MEDICINES) {
-                if (now == null) cooldowns.removeCooldown(id);
-                else cooldowns.addCooldown(id, waits);
+                cooldown(p, id, now == null ? 0 : waits);
             }
-            if (potions) cooldowns.addCooldown(POTIONS, waits);
-            else if (was != null && was.potions()) cooldowns.removeCooldown(POTIONS);
+            if (potions) cooldown(p, POTIONS, waits);
+            else if (was != null && was.potions()) cooldown(p, POTIONS, 0);
             if (now == null) SHOWN.remove(p.getUUID());
             else SHOWN.put(p.getUUID(), now);
         }

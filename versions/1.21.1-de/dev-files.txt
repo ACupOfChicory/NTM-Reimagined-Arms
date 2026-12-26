@@ -14,3 +14,7 @@ HurtStandGame.java
 HurtTableCheck.java
 StandSprint.java
 SuitCheck.java
+BlastCheck.java
+WearCheck.java
+HealCheck.java
+MeleeCheck.java
