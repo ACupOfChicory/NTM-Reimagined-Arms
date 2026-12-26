@@ -43,6 +43,7 @@ import net.minecraft.server.level.ServerPlayer;
  *                          inside at the slit (team bunker_in, it does not walk); beside you a squad, 4 by default, a
  *                          grenade each (team bunker_out), both knowing of the other (AiBunker)
  * </pre>
+ * An author's groups and raids (spawn group, take, release, raid …, pack …): AiPackCommand.
  */
 public final class AiCommand {
     /** where the decision journal goes (DebugLog's file) */
@@ -84,6 +85,7 @@ public final class AiCommand {
             root.then(Commands.literal("spawn").then(byKind.then(byCount.then(byGun))));
         }
         root.then(AiKitCommand.kit());
+        AiPackCommand.register(root);
         root.then(Commands.literal("clear").executes(AiCommand::clear));
         root.then(Commands.literal("ammo").then(Commands.literal("infinite").executes(c -> ammo(c, AiAmmo.INFINITE)))
                 .then(Commands.argument("rounds", IntegerArgumentType.integer(0, 100000))

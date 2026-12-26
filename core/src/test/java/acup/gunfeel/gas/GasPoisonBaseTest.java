@@ -15,6 +15,7 @@ import java.util.function.IntPredicate;
 
 import org.junit.jupiter.api.Test;
 
+import acup.gunfeel.LeastBytes;
 import acup.gunfeel.host.GasGround;
 import acup.gunfeel.host.WorldView;
 import acup.gunfeel.smoke.SmokeCloud;
@@ -420,7 +421,7 @@ class GasPoisonBaseTest {
         }
     }
 
-    // ---- allocations of a sum tick with the doses in place and nothing turning: no more than the old tick's
+    // ---- what one tick allocates with the JIT, for GasStirBaseTest
 
     static long allocated() {
         return ((com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean()).getCurrentThreadAllocatedBytes();
@@ -432,7 +433,7 @@ class GasPoisonBaseTest {
         return (allocated() - before) / 2000.0;
     }
 
-    /** the least bytes a tick, after a warm-up (one tick measured alone: GasStirBaseTest's no object at all) */
+    /** the least bytes a tick, after a warm-up (no object at all) */
     static double perTick(Runnable tick) {
         for (int i = 0; i < 2000; i++) tick.run();
         double least = Double.MAX_VALUE;
@@ -440,38 +441,41 @@ class GasPoisonBaseTest {
         return least;
     }
 
-    /**
-     * the least bytes a tick of each, measured in turns in one loop after both are warm: the JIT compiles both under the
-     * same history (in the whole suite one measured first and then the other gave one object a tick more or less)
-     */
-    static double[] perTick(Runnable a, Runnable b) {
-        for (int i = 0; i < 2000; i++) {
-            a.run();
-            b.run();
-        }
-        double[] least = {Double.MAX_VALUE, Double.MAX_VALUE};
-        for (int round = 0; round < 10; round++) {
-            boolean aFirst = round % 2 == 0;
-            double first = allocatedPerTick(aFirst ? a : b), second = allocatedPerTick(aFirst ? b : a);
-            least[0] = Math.min(least[0], aFirst ? first : second);
-            least[1] = Math.min(least[1], aFirst ? second : first);
-        }
-        return least;
+    // ---- allocations of a sum tick with the doses in place and nothing turning: no more than the old tick's
+
+    // Counted in a JVM of its own, interpreted (LeastBytes): the JIT drops an object of a tick or keeps it, and stays
+    // with that for the whole run, so with it the least of ten rounds still gave the same code 32 or 72 bytes a tick more
+    @Test
+    void aSumTickAllocatesNoMoreThanBefore() throws Exception {
+        LeastBytes.noMore(Alloc.class, TICKS + " sum ticks");
     }
 
-    @Test
-    void aSumTickAllocatesNoMoreThanBefore() {
-        Set all = new Set();
-        all.born(1, GasKind.PHOSGENE.smoke(), 40);
-        Ground a = new Ground(null), b = new Ground(null);
-        a.clouds = b.clouds = all;
-        // sums twenty half lives apart, so no cell reaches the threshold (each starts over); a cleanup every 60th
-        a.time = b.time = 0;
-        Old old = new Old();
-        Object la = new Object(), lb = new Object();
-        double[] both = perTick(() -> old.tick(la, a.next()), () -> GasPoisonBase.tick(lb, b.next().world, b));
-        double was = both[0], now = both[1];
-        assertTrue(old.LEVELS.get(la) == null || old.LEVELS.get(la).values().stream().noneMatch(d -> d.done), "nothing turned");
-        assertTrue(now <= was + 1, "now " + now + " B a tick, was " + was);
+    // whole turns of the cleanup, which comes every 60th sum: the rounds are alike
+    static final int TICKS = 600;
+
+    static final class Alloc {
+        public static void main(String[] args) throws Exception {
+            Set all = new Set();
+            all.born(1, GasKind.PHOSGENE.smoke(), 40);
+            Ground a = new Ground(null), b = new Ground(null);
+            a.clouds = b.clouds = all;
+            // sums twenty half lives apart, so no cell reaches the threshold (each starts over)
+            a.time = b.time = 0;
+            Old old = new Old();
+            Object la = new Object(), lb = new Object();
+            var bean = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
+            LeastBytes.count(() -> {
+                long start = bean.getCurrentThreadAllocatedBytes();
+                for (int i = 0; i < TICKS; i++) old.tick(la, a.next());
+                long was = bean.getCurrentThreadAllocatedBytes() - start;
+                start = bean.getCurrentThreadAllocatedBytes();
+                for (int i = 0; i < TICKS; i++) GasPoisonBase.tick(lb, b.next().world, b);
+                long now = bean.getCurrentThreadAllocatedBytes() - start;
+                if (was == 0 || now == 0) throw new IllegalStateException("no sums: " + was + ", " + now);
+                Map<Long, Old.Dose> doses = old.LEVELS.get(la);
+                if (doses != null && doses.values().stream().anyMatch(d -> d.done)) throw new IllegalStateException("a cell turned");
+                return new long[][] {{was}, {now}};
+            });
+        }
     }
 }

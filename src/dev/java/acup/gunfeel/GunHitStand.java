@@ -35,10 +35,13 @@ import net.minecraft.world.phys.Vec3;
 // frame: the view's hurt tilt (as GameRenderer.bobHurt turns it), how far the player was moved, how far the view turned.
 //  - a 9 mm round with the game's knockback and tilt given back, suppression on, then off: the same both times (the
 //    suppression of X881 neither turns the view nor moves the player);
-//  - a 9 mm round and a laser beam by default: no tilt, not moved, hurt all the same;
+//  - a 9 mm round and a laser beam by default: the tilt, away from the shooter, not moved; a round from the side, a
+//    player's and a turret's (no shooter): the tilt from that side;
+//  - pellets at once and a few ticks behind: one tilt; a round every 3 ticks: a tilt each 10; a flamer's burning twice a
+//    second: a tilt a second;
 //  - a melee hit by default, alone and a second after a round: the tilt and the knockback as ever;
-//  - a 9 mm round with only the tilt given back: it tilts, not moved;
-//  - a weapon's blast, explosive and electric, by default: the tilt and the throw as ever; a fragment: neither.
+//  - a 9 mm round with the tilt off (gunHitTilt = false): no tilt, not moved, hurt all the same;
+//  - a weapon's blast, explosive and electric, by default: the tilt and the throw as ever; a fragment: only the tilt.
 // Lines "[gunhit-stand] ..." in the log, PASS/FAIL in the report.
 final class GunHitStand {
     static final boolean ENABLED = Boolean.getBoolean("ntmgunfeel.gunHitStand");
@@ -46,10 +49,14 @@ final class GunHitStand {
     private static final double EX = 8.5, EZ = 8.5;
     private static final String[] KEYS = {"gunHitKnockback", "gunHitTilt", "suppression", "suppressionFlinch"};
 
-    private record Case(String name, String[] keys, Runnable hit, boolean tilts, boolean moves) {
+    // dir: the direction the tilt is to have (the game's hurtDir), NaN: any; count: the tilts to begin, -1: any
+    private record Case(String name, String[] keys, Runnable hit, boolean tilts, boolean moves, float dir, int count) {
+        Case(String name, String[] keys, Runnable hit, boolean tilts, boolean moves) {
+            this(name, keys, hit, tilts, moves, Float.NaN, -1);
+        }
     }
 
-    private record Seen(float tilt, double moved, float turned, int hurt, float lost, int marks) {
+    private record Seen(float tilt, double moved, float turned, int hurt, float lost, int marks, float dir, int count, int peaks) {
     }
 
     private static final List<Case> CASES = new ArrayList<>();
@@ -61,7 +68,9 @@ final class GunHitStand {
     private static Vec3 pos0;
     private static float yaw0, pitch0, tilt, turned, health0;
     private static double moved;
-    private static int hurt, marks0;
+    private static int hurt, marks0, count0, peaks;
+    private static float dir;
+    private static boolean low;
 
     private GunHitStand() {
     }
@@ -100,10 +109,26 @@ final class GunHitStand {
         CASES.add(new Case("пуля " + BULLET + ", отброс и наклон вернули, подавление вкл", old, GunHitStand::round, true, true));
         CASES.add(new Case("пуля " + BULLET + ", отброс и наклон вернули, подавление выкл", new String[] {"gunHitKnockback", "true", "gunHitTilt", "true",
                 "suppression", "false"}, GunHitStand::round, true, true));
-        CASES.add(new Case("пуля " + BULLET + ", по умолчанию", new String[0], GunHitStand::round, false, false));
-        CASES.add(new Case("луч " + BEAM + ", по умолчанию", new String[0], GunHitStand::beam, false, false));
+        CASES.add(new Case("пуля " + BULLET + ", по умолчанию", new String[0], GunHitStand::round, true, false, 90F, 1));
+        CASES.add(new Case("луч " + BEAM + ", по умолчанию", new String[0], GunHitStand::beam, true, false, 90F, 1));
+        CASES.add(new Case("пуля сбоку, по умолчанию", new String[0], () -> side(shooter), true, false, 0F, 1));
+        CASES.add(new Case("пуля турели сбоку (без стрелка), по умолчанию", new String[0], () -> side(null), true, false, 0F, 1));
+        CASES.add(new Case("дробь: шесть сразу и две вслед, по умолчанию", new String[0], () -> {
+            for (int i = 0; i < 6; i++) round();
+            later(2, GunHitStand::round);
+            later(3, GunHitStand::round);
+        }, true, false, 90F, 1));
+        CASES.add(new Case("очередь: пуля каждые 3 тика, шесть, по умолчанию", new String[0], () -> {
+            round();
+            for (int i = 1; i < 6; i++) later(3 * i, GunHitStand::round);
+        }, true, false, 90F, 2));
+        CASES.add(new Case("горение от огнемёта: урон каждые 10 тиков, трижды", new String[0], () -> {
+            burn();
+            later(10, GunHitStand::burn);
+            later(20, GunHitStand::burn);
+        }, true, false, Float.NaN, 2));
         CASES.add(new Case("удар рукой, по умолчанию", new String[0], GunHitStand::melee, true, true));
-        CASES.add(new Case("пуля " + BULLET + ", вернули только наклон", new String[] {"gunHitTilt", "true"}, GunHitStand::round, true, false));
+        CASES.add(new Case("пуля " + BULLET + ", наклон выключен", new String[] {"gunHitTilt", "false"}, GunHitStand::round, false, false, Float.NaN, 0));
         // after the bullet's invulnerability (the game's 20 ticks: a hit in them has no side effects at all)
         CASES.add(new Case("удар рукой через секунду после пули, по умолчанию", new String[0], () -> {
             round();
@@ -112,7 +137,7 @@ final class GunHitStand {
         // NTM NEXT 1.1.0 gives its blasts the bullets' own damage source: they must not be taken for a round
         CASES.add(new Case("взрыв оружия, по умолчанию", new String[0], () -> blast(ModDamageTypes.EXPLOSIVE), true, true));
         CASES.add(new Case("взрыв Теслы, по умолчанию", new String[0], () -> blast(ModDamageTypes.ELECTRICITY), true, true));
-        CASES.add(new Case("осколок, по умолчанию", new String[0], GunHitStand::fragment, false, false));
+        CASES.add(new Case("осколок, по умолчанию", new String[0], GunHitStand::fragment, true, false));
         step = 0;
         until = now() + 40;
     }
@@ -126,6 +151,26 @@ final class GunHitStand {
             ServerLevel level = (ServerLevel) p.level();
             var r = StandRound.of(BULLET);
             level.addFreshEntity(new BulletBaseMK4Entity(level, shooter, r, 1F, -r.spread, EX, O.getY() + 1.2, EZ + 4, 0, 0, -1));
+            return null;
+        });
+    }
+
+    // from the player's left (+x, they look along +z)
+    private static void side(net.minecraft.world.entity.LivingEntity by) {
+        onServer(p -> {
+            ServerLevel level = (ServerLevel) p.level();
+            var r = StandRound.of(BULLET);
+            level.addFreshEntity(new BulletBaseMK4Entity(level, by, r, 1F, -r.spread, EX + 4, O.getY() + 1.2, EZ, -1, 0, 0));
+            return null;
+        });
+    }
+
+    // as FlamerHits.burn deals it: past the cooldown, of NTM's fire, with no projectile
+    private static void burn() {
+        onServer(p -> {
+            var type = p.level().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).getOrThrow(ModDamageTypes.FIRE);
+            p.invulnerableTime = 0;
+            FlamerScheme.burnNow(p, () -> p.hurtServer((ServerLevel) p.level(), new DamageSource(type, null, shooter), 1F));
             return null;
         });
     }
@@ -183,7 +228,14 @@ final class GunHitStand {
             }
             LocalPlayer p = mc.player;
             if (step == 11) {
-                tilt = Math.max(tilt, Math.abs(GunHitClient.lastTilt));
+                float now = Math.abs(GunHitClient.lastTilt);
+                tilt = Math.max(tilt, now);
+                // the tilts as drawn: from next to nothing up
+                if (now < 1.5F) low = true;
+                else if (now > 4F && low) {
+                    low = false;
+                    if (peaks++ == 0) dir = GunHitClient.lastDir;
+                }
                 moved = Math.max(moved, Math.hypot(p.getX() - pos0.x, p.getZ() - pos0.z));
                 turned = Math.max(turned, Math.abs(p.getYRot() - yaw0) + Math.abs(p.getXRot() - pitch0));
                 hurt = Math.max(hurt, p.hurtTime);
@@ -202,18 +254,26 @@ final class GunHitStand {
                     turned = 0F;
                     hurt = 0;
                     marks0 = GunHitClient.marks;
+                    count0 = GunHitClient.CLOCK.count();
+                    peaks = 0;
+                    dir = Float.NaN;
+                    low = true;
                     CASES.get(index).hit.run();
                     step = 11;
                     until = now() + 30;
                 }
                 case 11 -> {
                     Case c = CASES.get(index);
-                    Seen s = new Seen(tilt, moved, turned, hurt, health0 - onServer(sp -> sp.getHealth()), GunHitClient.marks - marks0);
+                    Seen s = new Seen(tilt, moved, turned, hurt, health0 - onServer(sp -> sp.getHealth()), GunHitClient.marks - marks0,
+                            dir, GunHitClient.CLOCK.count() - count0, peaks);
                     SEEN.add(s);
-                    log("{}: наклон до {}°, сдвиг до {} бл, взгляд повернулся на {}°, hurtTime до {}, урон {}, отметок «из оружия» {}", c.name,
-                            f(s.tilt), f(s.moved), f(s.turned), s.hurt, f(s.lost), s.marks);
+                    log("{}: наклон до {}°, сдвиг до {} бл, взгляд повернулся на {}°, hurtTime до {}, урон {}, отметок «из оружия» {}, сторона {}°, наклонов {} (видно {})", c.name,
+                            f(s.tilt), f(s.moved), f(s.turned), s.hurt, f(s.lost), s.marks, f(s.dir), s.count, s.peaks);
                     check(s.hurt > 0 && s.lost > 0F, c.name + ": попадание прошло (hurtTime " + s.hurt + ", урон " + f(s.lost) + ")");
                     check(c.tilts ? s.tilt > 3F : s.tilt < 1e-3F, c.name + ": наклон " + f(s.tilt) + "° (ждали " + (c.tilts ? "больше 3" : "0") + ")");
+                    if (!Float.isNaN(c.dir)) check(Math.abs(net.minecraft.util.Mth.wrapDegrees(s.dir - c.dir)) < 5F,
+                            c.name + ": наклон со стороны " + f(s.dir) + "° (ждали " + f(c.dir) + ")");
+                    if (c.count >= 0) check(s.count == c.count && s.peaks <= c.count, c.name + ": наклонов " + s.count + ", видно " + s.peaks + " (ждали " + c.count + ")");
                     check(c.moves ? s.moved > 0.01 : s.moved < 2e-3, c.name + ": сдвиг " + f(s.moved) + " бл (ждали " + (c.moves ? "больше 0,01" : "0") + ")");
                     check(s.turned < 1e-4F, c.name + ": взгляд не повернулся (" + f(s.turned) + "°)");
                     if (index == 1) {

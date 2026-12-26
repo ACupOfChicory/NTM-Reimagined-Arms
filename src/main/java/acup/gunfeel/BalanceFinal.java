@@ -196,6 +196,8 @@ public final class BalanceFinal extends BalanceFinalBase {
             turretBeamOnMob(source);
             return;
         }
+        // its source names no place either: the view's tilt goes from the turret
+        GunHit.shotFrom(turret.getBlockPos().getX() + 0.5, turret.getBlockPos().getZ() + 0.5, target, source);
         if (!BalanceFinalBase.marks()) return;
         String name = turretName(turret);
         turretBeam(turret instanceof acup.gunfeel.mixin.TurretMaxwellAccess maxwell ? TurretRule.maxwell(maxwell.gunfeel$red(), maxwell.gunfeel$black())
@@ -306,7 +308,7 @@ public final class BalanceFinal extends BalanceFinalBase {
             return k != null ? k.key : g.kind;
         }
         // the Tau Cannon's charged shot is made of the same uranium: the door asks the table for a line of its own
-        if (HurtDoorBase.on() && ammo != null && ammo == com.hbm.items.weapon.sedna.factory.XFactoryAccelerator.tau_uranium_charge) return CHARGED;
+        if (HurtDoorBase.on() && HurtDoorBase.isCharged(ammo)) return CHARGED;
         return BalanceGuns.ammoName(ammo);
     }
     private static String loadedAmmo0(LivingEntity shooter, net.minecraft.world.item.Item gunItem) {

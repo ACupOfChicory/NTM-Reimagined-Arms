@@ -31,6 +31,10 @@ public abstract class MixinBalanceShield {
         if (!BalanceKit.shieldOn()) return;
         ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
         float mod = !chest.isEmpty() && ArmorModHandler.modItem(chest, 6) instanceof ModShieldItem shield ? shield.shield : 0F;
-        cir.setReturnValue(BalanceKit.maxShield(maxShield, mod, BalanceKit.shield()));
+        float most = BalanceKit.maxShield(maxShield, mod, BalanceKit.shield());
+        //? if >=26 {
+        most = acup.gunfeel.HealFight.shield(player, most);
+        //?}
+        cir.setReturnValue(most);
     }
 }

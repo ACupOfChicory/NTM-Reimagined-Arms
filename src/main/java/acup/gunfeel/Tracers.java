@@ -807,6 +807,7 @@ public final class Tracers {
         public boolean hat(BlockState state) { return state.instrument() == net.minecraft.world.level.block.state.properties.NoteBlockInstrument.HAT; }
         public boolean glowstone(BlockState state) { return state.is(net.minecraft.world.level.block.Blocks.GLOWSTONE); }
         public boolean ricochetRule(ClientLevel level, BlockHitResult hit, BlockState state) { return !PassableClip.moving(hit) && BulletRules.ricochet(Cells.ruleState(level, hit.getBlockPos(), state)); }
+        public @org.jspecify.annotations.Nullable Slope slope(BlockHitResult hit) { return PassableClip.slope(hit); }
         public float angle(BulletConfig config) { return config.ricochetAngle; }
         public acup.gunfeel.water.LiquidPath.Settings settings() { return acup.gunfeel.water.WaterPath.Settings.current(); }
         public acup.gunfeel.water.WaterClass waterClass(BulletConfig config) { return acup.gunfeel.water.WaterClasses.of(config); }

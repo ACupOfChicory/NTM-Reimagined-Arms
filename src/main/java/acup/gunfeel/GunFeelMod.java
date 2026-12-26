@@ -139,8 +139,11 @@ public final class GunFeelMod {
         HurtDoor.register(new HurtDoorReads());
         SuitShock.register();
         MobHurts.register();
+        SuitWear.register();
+        MeleeHits.register();
         BalanceLog.register();
         BalanceKit.register();
+        HealFight.register();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStartedEvent.class,
                 e -> acup.gunfeel.ai.imitation.Imitation.started(e.getServer()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppingEvent.class,
@@ -221,7 +224,7 @@ public final class GunFeelMod {
                 });
                 r.playToClient(acup.gunfeel.hitmarker.HitMarkerPayload.TYPE, acup.gunfeel.hitmarker.HitMarkerPayload.CODEC,
                         (p, ctx) -> ctx.enqueueWork(() -> acup.gunfeel.hitmarker.client.HitMarkerClient.receive(p)));
-                r.playToClient(GunHitPayload.TYPE, GunHitPayload.CODEC, (p, ctx) -> ctx.enqueueWork(GunHitClient::receive));
+                r.playToClient(GunHitPayload.TYPE, GunHitPayload.CODEC, (p, ctx) -> ctx.enqueueWork(() -> GunHitClient.receive(p.burn())));
                 r.playToClient(acup.gunfeel.fire.StickyFuelPayload.TYPE, acup.gunfeel.fire.StickyFuelPayload.CODEC,
                         (p, ctx) -> ctx.enqueueWork(() -> acup.gunfeel.fire.VoxelFire.stuck(p)));
                 r.playToClient(acup.gunfeel.fire.FireLumpsPayload.TYPE, acup.gunfeel.fire.FireLumpsPayload.CODEC,

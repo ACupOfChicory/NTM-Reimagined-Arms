@@ -149,6 +149,9 @@ public abstract class AiGunnerBase {
         halfHeight = AiAim.HALF_HEIGHT;
     }
 
+    /** its own skill (AiBotBase.skill), null: the server's */
+    @Nullable AiSkill ownSkill;
+
     /** a shot meets its target this much later than its flight, on average (a bullet moves a tick at a time) */
     static final double LEAVES = 0.5;
     /** the leaned eye track measures the flight from, made once */
@@ -160,7 +163,7 @@ public abstract class AiGunnerBase {
      * down. The eye follows the chest still; a new part is a new spot, which the hand turns to at its next correction.
      */
     void track(int id, double cx, double cy, double cz, double up, double halfHeight, long tick) {
-        AiSkill skill = AiSkill.current();
+        AiSkill skill = AiSkill.current(ownSkill);
         if (!tracking || id != tracked) sight.retarget();
         tracking = true;
         tracked = id;
@@ -235,7 +238,7 @@ public abstract class AiGunnerBase {
         if (hasExact && tick > exactUntil) lob(false, 0, 0, 0, tick);
         if (!hasAim) return false;
         leanEye(eye);
-        AiSkill skill = AiSkill.current();
+        AiSkill skill = AiSkill.current(ownSkill);
         float y, p;
         boolean on;
         if (hasExact) {
@@ -276,7 +279,7 @@ public abstract class AiGunnerBase {
             burstShots += shots;
             return;
         }
-        AiSkill skill = AiSkill.current();
+        AiSkill skill = AiSkill.current(ownSkill);
         boolean aiming = GUNS.aiming(body, Body.MAIN_HAND), lying = acup.gunfeel.compat.Feature.PRONE.on() && recoilLying();
         for (int i = 0; i < shots; i++) {
             burstShots++;

@@ -1,0 +1,16 @@
+{
+  "_comment": "Three zombies and a skeleton come at night to a player in steel armour, once in three days. Set enabled to true to have them come.",
+  "enabled": false,
+  "groups": [
+    { "group": "example:night_patrol" }
+  ],
+  "when": {
+    "dimension": "minecraft:overworld",
+    "time": "night",
+    "wears": ["hbm:steel_helmet", "hbm:steel_plate", "hbm:steel_legs", "hbm:steel_boots"]
+  },
+  "cooldown": { "days": 3, "per": "player" },
+  "spawn": { "distance": { "min": 48, "max": 80 }, "hidden": true },
+  "limit": { "alive": 1 },
+  "end": { "after_minutes": 20 }
+}

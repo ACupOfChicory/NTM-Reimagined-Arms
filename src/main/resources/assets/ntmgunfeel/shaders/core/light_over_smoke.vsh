@@ -28,6 +28,9 @@ uniform sampler2D Sampler2;
 
 out vec3 vPos;
 out vec4 vColor;
+#ifdef TURNED
+out vec4 vBack;
+#endif
 #ifdef TEXTURED
 out vec2 vUv;
 #endif
@@ -43,8 +46,15 @@ void main() {
 #ifdef SIDED
     vColor = minecraft_mix_light(Light0_Direction, Light1_Direction, Normal, Color);
 #endif
+#ifdef TURNED
+    // Flywheel lights a face seen from behind as one turned to the camera
+    vBack = minecraft_mix_light(Light0_Direction, Light1_Direction, -Normal, Color);
+#endif
 #ifdef LIGHTMAP
     vColor *= sample_lightmap(Sampler2, UV2);
+#ifdef TURNED
+    vBack *= sample_lightmap(Sampler2, UV2);
+#endif
 #endif
 #ifdef TEXTURED
     vUv = UV0;

@@ -71,7 +71,6 @@
   "client": [
     "mc.GuiLayerManagerAccess",
     "mc.MixinBlendCover",
-    "mc.MixinEntityFireLook",
     "mc.MixinFireEntityLight",
     "mc.MixinFireGpuLightShaders",
     "mc.MixinFireGpuLightSodium",

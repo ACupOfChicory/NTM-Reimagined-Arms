@@ -172,6 +172,10 @@ public final class AiBots {
         if (level.getGameTime() % 20 != 0) return;
         for (AiBot b : l.bots.values()) if (b.mob.isRemoved()) {
             claimGone(l, b.mob.getId());
+            // (not one whose chunk was unloaded: it comes back)
+            Entity.RemovalReason how = b.mob.getRemovalReason();
+            // (NTM takes away at once what it blew to pieces or turned to ash)
+            if (how != null && how.shouldDestroy()) AiRaids.gone(b, how == Entity.RemovalReason.KILLED || b.mob.isDeadOrDying());
             // its pool of DNS, FAU or euphemium
             acup.gunfeel.EuphImmunity.forget(b.mob);
         }
@@ -194,6 +198,15 @@ public final class AiBots {
             if (b.brain != null) b.brain.sleep(b, tick);
         }
     };
+
+    /** the AI has it no more: it holds no cover, is in nobody's way and thinks nothing */
+    static void let(AiBot bot) {
+        PerLevel l = of((ServerLevel) bot.mob.level());
+        bot.active = false;
+        if (l == null || l.bots.get(bot.mob.getId()) != bot) return;
+        claimGone(l, bot.mob.getId());
+        l.bots.remove(bot.mob.getId());
+    }
 
     private static void claimGone(PerLevel l, int id) {
         AiBotsBase.claimGone(l, id);

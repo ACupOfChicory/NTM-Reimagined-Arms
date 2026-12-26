@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "package": "acup.gunfeel.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["mc.MixinAiBlockChange", "mc.MixinAiProneSize", "mc.MobGoalsAccess", "mc.TrapDoorAccess", "mc.MixinAiNavigation",
+  "mixins": ["mc.MixinAiBlockChange", "mc.MixinAiProneSize", "mc.MobGoalsAccess", "mc.PiglinAccess", "mc.CommandsAccess", "mc.MixinAiOwnMind", "mc.TrapDoorAccess", "mc.MixinAiNavigation",
     "mc.MixinPathCount", "mc.MixinPathSearchCount", "mc.MixinAiHoldPush", "mc.MixinAiTurnSync", "MixinAiDummy", "MixinAiFbi", "MixinAiGunClock",
     "MixinAiLeanShot", "MixinAiRadiation", "MixinCarvedBlock", "MixinAiSmoke", "MixinAmmoPress",
     "MixinGunshotRange", "MixinFbiPath"],

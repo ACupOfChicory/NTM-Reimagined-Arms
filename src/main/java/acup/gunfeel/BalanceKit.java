@@ -68,8 +68,9 @@ public final class BalanceKit extends BalanceKitBase {
         *///?}
     }
 
+    /** the heal over 12 s; with the door open it is NTM's out of a fight and the rule's in one (HealFight) */
     public static boolean superStimpakOn() {
-        return on("balance.superStimpak");
+        return on("balance.superStimpak") && !HurtDoorBase.on();
     }
 
     /** what is left to heal of each, and the ticks left */
@@ -103,6 +104,41 @@ public final class BalanceKit extends BalanceKitBase {
     static synchronized float healLeft(LivingEntity entity) {
         float[] h = HEALS.get(entity);
         return h == null ? 0F : h[0];
+    }
+
+    // ---- a fight between people (HealRule): only with the balance's door open, NTM's healing is as it was without it
+
+    // a class of its own: a version without the door may not have the numbers' file
+    static final class Fights {
+        static final HealRule RULE = new HealRule(HurtNumbers.get());
+    }
+
+    /** {@code who} was hurt lately by a player, a turret or a mine: the healing rules of a fight hold */
+    static boolean fighting(LivingEntity who) {
+        return HurtDoorBase.on() && Fights.RULE.fighting(who.getUUID(), who.level().getGameTime());
+    }
+
+    /**
+     * {@code who} takes {@code hp} back from what it has struck (a vampire's blade). In a fight it counts to the most health
+     * a player gets back in a second, with regeneration and food. The health it has got.
+     */
+    public static float drink(LivingEntity who, float hp) {
+        if (who.level().isClientSide()) return 0F;
+        float now = HurtDoorBase.on() ? Fights.RULE.restored(who.getUUID(), who.level().getGameTime(), hp) : hp;
+        return heal(who, now);
+    }
+
+    /** {@code who} gets {@code hp} the rule has counted already; what it has got */
+    static float heal(LivingEntity who, float hp) {
+        if (!(hp > 0F)) return 0F;
+        float before = who.getHealth();
+        var was = HealRule.source(HealRule.Source.COUNTED);
+        try {
+            who.heal(hp);
+        } finally {
+            HealRule.source(was);
+        }
+        return Math.max(0F, who.getHealth() - before);
     }
 
     public static boolean insertsOn() {

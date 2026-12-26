@@ -1,0 +1,7 @@
+{
+  "_comment": "No weapons and no armor are named here, so the agents keep what NTM gave them.",
+  "faction": "example:fbi",
+  "members": [
+    { "entity": "hbm:entity_fbi" }
+  ]
+}

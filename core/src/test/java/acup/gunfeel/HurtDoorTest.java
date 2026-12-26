@@ -94,6 +94,47 @@ class HurtDoorTest {
         assertEquals(Way.FREE, HurtDoorBase.way(mine, player, new Strike(HurtWhat.once("nuke_boy"), false)));
     }
 
+    /** a shard or a bomblet hurts later and names nobody: it is still the thing's that has let it out */
+    @Test
+    void whatAStrikeLetsOutIsItsOwn() {
+        Object shard = new Object(), rocket = new Object(), stray = new Object();
+        HurtDoorBase.during(new Strike(HurtWhat.once("mine_shrap"), true), () -> HurtDoorBase.letOut(shard, false));
+        HurtDoorBase.during(new Strike(HurtWhat.once("ncrpa_rocket"), true), () -> HurtDoorBase.letOut(rocket, false));
+        HurtDoorBase.letOut(stray, false);
+        assertNull(HurtDoorBase.strikeBy(stray));
+        assertNull(HurtDoorBase.strikeBy(null));
+        Strike of = HurtDoorBase.strikeBy(shard);
+        assertEquals("mine_shrap", of.what().name());
+        assertFalse(of.what().blast(), "a hit of its own");
+        assertEquals(Way.CAPPED, HurtDoorBase.way(nobody("hbm:shrapnel"), player, of));
+        assertEquals(HurtWhat.once("ncrpa_rocket"), HurtDoorBase.strikeBy(rocket).what(), "the rocket's blast is the line's");
+        // the place in the code comes first
+        Strike mine = new Strike(HurtWhat.once("mine_ap"), true);
+        HurtDoorBase.during(mine, () -> assertEquals(mine, HurtDoorBase.strikeBy(shard)));
+    }
+
+    /** NTM's wave hurts every tick it eats the ground */
+    @Test
+    void aWaveHurtsEachOnce() {
+        Object wave = new Object(), second = new Object();
+        Strike schrab = new Strike(HurtWhat.once("grenade_schrab"), true);
+        HurtDoorBase.during(schrab, () -> {
+            HurtDoorBase.letOut(wave, true);
+            HurtDoorBase.letOut(second, true);
+        });
+        HurtDoorBase.Rule rule = (t, h, arrived, part, strike) -> arrived;
+        Hurt blast = nobody("hbm:nuclear_blast");
+        java.util.function.BiFunction<Object, Body, Float> hurt = (w, who) ->
+                HurtDoorBase.enter(Way.CAPPED, rule, who, blast, 9F, HurtNumbers.Part.BODY, HurtDoorBase.strikeOf(w)).health();
+        assertEquals(9F, hurt.apply(wave, player));
+        assertEquals(0F, hurt.apply(wave, player));
+        assertEquals(9F, hurt.apply(wave, other));
+        assertEquals(9F, hurt.apply(second, player), "another grenade");
+        // a mine's blast may well hurt one twice: nothing is remembered of it
+        assertEquals(9F, HurtDoorBase.enter(Way.CAPPED, rule, player, blast, 9F, HurtNumbers.Part.BODY, schrab).health());
+        assertEquals(9F, HurtDoorBase.enter(Way.CAPPED, rule, player, blast, 9F, HurtNumbers.Part.BODY, schrab).health());
+    }
+
     @Test
     void aStrikeLastsAsLongAsItsCode() {
         Strike mine = new Strike(HurtWhat.once("mine_ap"), true), charge = new Strike(HurtWhat.once("charge_c4"), true);
@@ -199,6 +240,10 @@ class HurtDoorTest {
         assertEquals(By.MOB, HurtDoorBase.by(mark(true, HurtWhat.mob("entity_radiation_blaze")), nobody("hbm:radiation"), player), "names nobody");
         assertEquals(By.THING, HurtDoorBase.by(mark(true, mine), nobody("minecraft:explosion"), player));
         assertEquals(By.WORLD, HurtDoorBase.by(mark(false, null), nobody("minecraft:fall"), player));
+        // a burning's source names nobody: whoever has lit it
+        HurtWhat burn = HurtWhat.burn("fire");
+        assertEquals(By.PLAYER, HurtDoorBase.by(new HurtDoorBase.Mark(true, burn, false, HurtFires.Behind.of(person)), nobody("minecraft:on_fire"), player));
+        assertEquals(By.WORLD, HurtDoorBase.by(mark(false, burn), nobody("minecraft:on_fire"), player), "lava");
     }
 
     @Test

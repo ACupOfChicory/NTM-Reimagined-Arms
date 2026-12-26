@@ -237,6 +237,24 @@ class HurtDoorRuleTest {
         near(ap.force().hp(), hp(world("minecraft:explosion"), ap.force().ntm(), Part.BODY, mine));
     }
 
+    /** the line of a thing with fragments is the blast and all of them together */
+    @Test
+    void aBlastAndItsFragments() {
+        Told told = world("minecraft:explosion");
+        double shrap = N.once("mine_shrap", null).force().hp();
+        Strike blast = new Strike(HurtWhat.once("mine_shrap"), true), shard = new Strike(HurtWhat.once("mine_shrap").piece(), true);
+        near(shrap / 3, hp(told, 7.5, Part.BODY, blast));
+        near(shrap * 2 / 3, hp(world("hbm:shrapnel"), 15, Part.BODY, shard));
+        double frag = N.once("grenade_frag", null).force().hp();
+        near(frag * 25 / 35, hp(told, 25, Part.BODY, new Strike(HurtWhat.grenade("he", true), true)));
+        near(frag * 10 / 35, hp(told, 10, Part.BODY, new Strike(HurtWhat.grenade("he", true).piece(), true)));
+        near(N.once("grenade_he", null).force().hp(), hp(told, 25, Part.BODY, new Strike(HurtWhat.grenade("he", false), true)));
+        near(N.once("grenade_wp", null).force().hp(), hp(told, 10, Part.BODY, new Strike(HurtWhat.grenade("wp", true), true)));
+        // half of its own damage is the same place in the blast for one with fragments and one without
+        double half = N.once("mine_shrap", null).blastShare(22.5 / 2);
+        near(shrap / 3 * half, hp(told, 3.75, Part.BODY, blast));
+    }
+
     @Test
     void aSyringeAndABurning() {
         near(12.4834, hp(blow("hbm:euthanized", "syringe_poison"), 30));

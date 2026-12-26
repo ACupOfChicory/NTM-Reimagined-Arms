@@ -30,6 +30,12 @@ public final class AiBot extends AiBotBase {
     AiSupply.@Nullable Left supplyFetch;
     /** the gun in its hands its role was worked out for (AiRoles.of) */
     net.minecraft.world.item.@Nullable Item roleFor;
+    /** the mob's own goals, its legs' and its jump's control, taken away while the AI drives it; given back as it lets go (AiRecruit.release) */
+    final List<net.minecraft.world.entity.ai.goal.WrappedGoal> ownGoals = new java.util.ArrayList<>(), ownTargets = new java.util.ArrayList<>();
+    net.minecraft.world.entity.ai.control.@Nullable MoveControl ownMove;
+    net.minecraft.world.entity.ai.control.@Nullable JumpControl ownJump;
+    /** the swimming the AI taught it, null: it had its own */
+    net.minecraft.world.entity.ai.goal.@Nullable FloatGoal floats;
     /** what it does with what it knows; null: it only senses (a stand drives it) */
     public @Nullable AiBrain brain;
 

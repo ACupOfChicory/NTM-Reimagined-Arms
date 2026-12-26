@@ -58,6 +58,17 @@ class GunClips26Test {
         assertArrayEquals(new double[] {3, -3, -5}, at(clip, "BOTTLE", 1250), 1e-6);
     }
 
+    // the hand has the magazine until 1250 ms, the slide goes back after that and shuts with NTM's sound (1500 ms)
+    @Test
+    void theTargetPistolsSlideWaitsForTheMagazine() throws Exception {
+        BusAnimation clip = GunClips.starFReload(new BusAnimation().addBus("SLIDE", new GunMotion().to(0, 0, -1, 250).bus()));
+        assertDoesNotThrow(() -> channels("StarFGunModel").bind(clip));
+        for (int ms = 0; ms <= GunClips.STAR_F_SLIDE_MS; ms += 50) assertArrayEquals(new double[] {0, 0, 0}, at(clip, "SLIDE", ms), 1e-9);
+        assertArrayEquals(new double[] {0, 0, -1}, at(clip, "SLIDE", 1495), 1e-6);
+        assertArrayEquals(new double[] {0, 0, 0}, at(clip, "SLIDE", 1580), 1e-6);
+        assertEquals(1575, clip.getDuration());
+    }
+
     // aimed, the sawn-off Maresleg and the Broken play the full-length gun's shot (MixinGunConfigAnims)
     @Test
     void theSawnOffTakesTheFullLengthGunsShot() throws Exception {

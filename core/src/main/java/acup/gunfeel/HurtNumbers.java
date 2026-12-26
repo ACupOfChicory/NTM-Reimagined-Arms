@@ -408,6 +408,11 @@ public final class HurtNumbers {
         return new Blade(item, known(b.force(), facts), b.ticks(), b.stuns(), b.drinks(), b.most());
     }
 
+    /** the table's own line of a blade, or null: no neighbour in its place */
+    Blade bladeLine(String item) {
+        return blades.get(item);
+    }
+
     /** a grenade by its filling's name (grenade_he), a mine, a charge */
     public Once once(String item, Facts facts) {
         Once o = once.get(item);

@@ -1,11 +1,18 @@
 package acup.gunfeel.ai;
 
+import java.util.List;
+import java.util.function.Predicate;
+
 import acup.gunfeel.McApi;
+import acup.gunfeel.ai.pack.BotMark;
 import acup.gunfeel.mixin.mc.MobGoalsAccess;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
 
 /**
@@ -21,6 +28,10 @@ public final class AiAdapter {
     static final int RESERVE_MAGS = 4;
     /** where the reserve is kept on the mob, so it lasts over a reload of the chunk */
     static final String AMMO_KEY = "armsaiAmmo";
+    /** what it was made by (BotMark), on the mob */
+    static final String MARK_KEY = "armsaiPack";
+    /** on a mob that was left-handed before the AI took it */
+    static final String LEFT_KEY = "armsaiLeft";
 
     private AiAdapter() {
     }
@@ -28,14 +39,22 @@ public final class AiAdapter {
     public static void joined(Entity e) {
         if (!acup.gunfeel.compat.Feature.MOB_AI.on()) return;
         //? if >=26 {
-        if (e instanceof Mob mob && e.level() instanceof ServerLevel && e.entityTags().contains(TAG)) adapt(mob);
+        if (e instanceof Mob mob && e.level() instanceof ServerLevel && e.entityTags().contains(TAG) && AiRecruit.fits(mob)) adapt(mob);
         //?} else {
-        /*if (e instanceof Mob mob && e.level() instanceof ServerLevel && e.getTags().contains(TAG)) adapt(mob);
+        /*if (e instanceof Mob mob && e.level() instanceof ServerLevel && e.getTags().contains(TAG) && AiRecruit.fits(mob)) adapt(mob);
         *///?}
     }
 
     public static AiBot adapt(Mob mob) {
-        AiBot bot = AiBots.attach(mob, AiProfile.SOLDIER);
+        BotMark mark = BotMark.read(McApi.stringOr(mob.getPersistentData(), MARK_KEY, null));
+        AiBot bot = AiBots.attach(mob, mark == null ? AiProfile.SOLDIER : mark.profile());
+        if (mark != null) {
+            bot.mark = mark;
+            bot.side = mark.side();
+            bot.skill(mark.skill());
+        }
+        // one that thinks with a Brain (a piglin): what it was at is dropped, and it is asked no more (MixinAiOwnMind)
+        stopBrain(mob);
         strip(bot);
         var goals = ((MobGoalsAccess) mob).gunfeel$goals();
         boolean has = false;
@@ -47,15 +66,28 @@ public final class AiAdapter {
         for (WrappedGoal w : goals.getAvailableGoals()) floats |= w.getGoal() instanceof FloatGoal;
         if (!floats) {
             try {
-                goals.addGoal(0, new FloatGoal(mob));
+                bot.floats = new FloatGoal(mob);
+                goals.addGoal(0, bot.floats);
             } catch (IllegalArgumentException e) {
                 // a navigation that does not float (a flyer's, a swimmer's): it moves as it does
             }
         }
         ((AiNavigation) mob.getNavigation()).gunfeel$setAiOwned(true);
-        if (!(mob.getMoveControl() instanceof AiMoveControl)) ((MobGoalsAccess) mob).gunfeel$setMoveControl(new AiMoveControl(mob));
+        if (!(mob.getMoveControl() instanceof AiMoveControl)) {
+            bot.ownMove = mob.getMoveControl();
+            ((MobGoalsAccess) mob).gunfeel$setMoveControl(new AiMoveControl(mob));
+        }
         // (a mob's own jump of its kind kept as it is: its legs then jump as the game has them)
-        if (mob.getJumpControl().getClass() == net.minecraft.world.entity.ai.control.JumpControl.class) ((MobGoalsAccess) mob).gunfeel$setJumpControl(new AiJumpControl(mob));
+        if (mob.getJumpControl().getClass() == net.minecraft.world.entity.ai.control.JumpControl.class) {
+            bot.ownJump = mob.getJumpControl();
+            ((MobGoalsAccess) mob).gunfeel$setJumpControl(new AiJumpControl(mob));
+        }
+        AiPose.put(mob);
+        // some of the game's mobs are born left-handed; the pose layer holds the gun in the right hand (put back by AiRecruit.release)
+        if (mob.isLeftHanded()) {
+            mob.getPersistentData().putBoolean(LEFT_KEY, true);
+            mob.setLeftHanded(false);
+        }
         mob.setTarget(null);
         if (bot.brain == null) bot.brain = new AiSoldier();
         // the keys down as it was saved (its world closed, its chunk unloaded in a fight) are in the gun's item still
@@ -96,9 +128,25 @@ public final class AiAdapter {
         var mob = (MobGoalsAccess) bot.mob;
         var goals = mob.gunfeel$goals();
         if (goals.getAvailableGoals().size() > 2 || !mob.gunfeel$targets().getAvailableGoals().isEmpty()) {
-            goals.removeAllGoals(g -> !(g instanceof FloatGoal) && !(g instanceof AiGoal a && a.bot == bot));
-            mob.gunfeel$targets().removeAllGoals(g -> true);
+            take(goals, bot.ownGoals, g -> !(g instanceof FloatGoal) && !(g instanceof AiGoal a && a.bot == bot));
+            take(mob.gunfeel$targets(), bot.ownTargets, g -> true);
         }
+    }
+
+    /** these goals out of the mob's, kept for when it is let go (AiRecruit.release) */
+    private static void take(GoalSelector from, List<WrappedGoal> kept, Predicate<Goal> which) {
+        for (WrappedGoal w : from.getAvailableGoals()) {
+            if (!which.test(w.getGoal())) continue;
+            // (26.2 stops a goal as it is taken out, 1.21.1 does not)
+            if (w.isRunning()) w.stop();
+            kept.add(w);
+        }
+        from.removeAllGoals(which);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void stopBrain(Mob mob) {
+        ((Brain<Mob>) mob.getBrain()).stopAll((ServerLevel) mob.level(), mob);
     }
 
     /** the reserve as it is now, on the mob */

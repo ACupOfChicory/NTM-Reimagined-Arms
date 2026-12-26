@@ -698,7 +698,7 @@ public abstract class AiSoldierBase<B extends AiBotBase, V> implements AiBrainBa
         } else gAim(g, chest);
         // a new fight (nobody in sight a while): a target near, or one that looks at it, it answers with a burst where
         // it stands before it goes for cover, as a soldier answers a contact; far off and unseen, cover first
-        AiSkill skill = AiSkill.current();
+        AiSkill skill = bot.skill();
         if (tick - lastCombat > ENGAGE_GAP) {
             engagedTick = tick;
             if (seen != null) say(level, bot, AiVoiceBase.Line.CONTACT, tick);

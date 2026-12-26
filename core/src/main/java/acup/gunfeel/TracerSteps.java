@@ -2,6 +2,9 @@ package acup.gunfeel;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import org.jspecify.annotations.Nullable;
+
 import acup.gunfeel.water.LiquidPath;
 import acup.gunfeel.water.LiquidEvents;
 import acup.gunfeel.water.WaterClass;
@@ -112,6 +115,8 @@ public final class TracerSteps<L, S, H, V, C, P, F, B, M, X> {
         boolean hat(B state);
         boolean glowstone(B state);
         boolean ricochetRule(L level, H hit, B state);
+        /** the surface it met where that is no side of a block (a model's sloping face); null: the hit's side says it */
+        default @Nullable Slope slope(H hit) { return null; }
         float angle(C config);
         LiquidPath.Settings settings();
         WaterClass waterClass(C config);
@@ -278,7 +283,8 @@ public final class TracerSteps<L, S, H, V, C, P, F, B, M, X> {
             }
             if (w.logging()) w.logBlockEnd(s, level, block, stop);
             V vel = w.point(w.x(w.v(s)), TracerFlight.vy(w.y(w.v(s)), w.g(s), w.end(s)), w.z(w.v(s)));
-            if (len > 1e-6 && ricochet(s, level, block, vel)) {
+            int ax = len > 1e-6 ? ricochet(s, level, block, vel) : -1;
+            if (ax >= 0) {
                 // NTM's standard ricochet: a scratch, no hit effects (the server plays the ricochet's sound; on steel
                 // ours, BulletFx.ricochetSound); the bullet flies on mirrored on the face's axis unless that was its last
                 if (w.logging()) w.logRicochet(s, level, block);
@@ -291,7 +297,6 @@ public final class TracerSteps<L, S, H, V, C, P, F, B, M, X> {
                     }
                 }
                 if (w.ricochets(s) < w.maxRicochets(w.config(s))) {
-                    int ax = w.axis(w.direction(block));
                     long left = TracerFlight.left(w.lifeTicks(s), w.end(s));
                     if (left > 0) {
                         // in water this tick: it bounces on at the f, damage and opening it has where it bounced, as the
@@ -452,17 +457,26 @@ public final class TracerSteps<L, S, H, V, C, P, F, B, M, X> {
     }
 
     // NTM's standard ricochet (BulletConfig.LAMBDA_STANDARD_RICOCHET) as the server has it: a bullet without an impact
-    // effect meeting a face at no more than its ricochetAngle bounces off; glass (hat instrument) and glowstone break
-    private boolean ricochet(S s, L level, H hit, V vel) {
+    // effect meeting a face at no more than its ricochetAngle bounces off; glass (hat instrument) and glowstone break.
+    // The axis it is mirrored on (0 x, 1 y, 2 z), or -1: none
+    private int ricochet(S s, L level, H hit, V vel) {
         C c = w.config(s);
-        if (w.explosive(c) || !w.standardRicochet(c)) return false;
+        if (w.explosive(c) || !w.standardRicochet(c)) return -1;
         B state = w.state(level, w.block(hit));
-        if (w.air(state)) return false;
+        if (w.air(state)) return -1;
         // the decision is core's (Ricochet); what NTM's ricochet breaks and the rules asked first, in the order they were
         boolean breaks = w.hat(state) || w.glowstone(state);
         boolean rule = !breaks && w.ricochetRule(level, hit, state);
         F f = w.direction(hit);
-        return Ricochet.bounces(breaks, rule, w.nx(f), w.ny(f), w.nz(f), w.x(vel), w.y(vel), w.z(vel), w.angle(c));
+        double x = w.x(vel), y = w.y(vel), z = w.z(vel);
+        if (!Ricochet.bounces(breaks, rule, w.nx(f), w.ny(f), w.nz(f), x, y, z, w.angle(c))) return -1;
+        Slope slope = w.slope(hit);
+        if (slope == null) return w.axis(f);
+        // off a sloping face, by the side the server goes by (MixinBulletServer), and no bounce into what it hit
+        int side = Ricochet.side(w.face(hit), slope, x, y, z, w.angle(c));
+        if (!Ricochet.bounces(false, true, Ricochet.stepX(side), Ricochet.stepY(side), Ricochet.stepZ(side), x, y, z, w.angle(c))
+                || slope.into(Ricochet.mirror(side, 0, x), Ricochet.mirror(side, 1, y), Ricochet.mirror(side, 2, z))) return -1;
+        return MaskPixels.axis(side);
     }
 
 }

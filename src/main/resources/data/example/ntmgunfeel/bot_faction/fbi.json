@@ -1,0 +1,7 @@
+{
+  "name": "FBI",
+  "relations": {
+    "players": "hostile"
+  },
+  "default_relation": "neutral"
+}

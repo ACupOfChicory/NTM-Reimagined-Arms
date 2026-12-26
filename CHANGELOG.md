@@ -2,12 +2,29 @@
 
 ## Unreleased
 
+- The view of a player hit by an NTM gun tilts again, as with any other hit and by the
+  Damage Tilt slider; bullets still do not throw the player back. A shot's pellets tilt it
+  once, a burst no more often than Minecraft's own hits would, and a flamethrower's
+  burning no more often than ordinary fire. The tilt now goes from the turret when a
+  turret shoots. `gunHitTilt = false` in the server's file takes the tilt away.
 - Minecraft 26.2: this build is made for NTM NEXT 1.1.0 and tested with it, so update NTM
   together with the mod. NTM 1.1.0 needs NeoForge 26.2.0.90 and CrankShaft 1.7.2 or newer,
   and newer Sodium, Iris and Sophisticated mods if you have them: the README lists the
   versions. With another NTM the mod warns, and what does not fit is turned off.
-- Laser and tau beams, Tesla arcs and the flare gun's glow in front of smoke are no longer
-  dimmed by the smoke behind them. Minecraft 26.2 and 1.21.1.
+- Modpack authors can make their own bots with JSON files, in a data pack or in
+  `config/ntmgunfeel/pack`: any mob of a person's size (zombies, skeletons, piglins, other
+  mods' mobs) in groups, with tiers of gear and skill, factions that fight or help each
+  other, and raids that come to a player under the conditions you choose: armour, time,
+  place, radiation, advancements, FTB Quests, scores, functions and more. Mobs that come
+  by themselves can join a group as they appear: an example, switched off, gives the mod's
+  AI to the agents of NTM's FBI raid. Commands start a raid, tell why one does not come
+  and turn mobs into bots and back. Nothing changes until such files are added. How to:
+  `docs/modpack-bots.md`. Minecraft 26.2 and 1.21.1.
+- Laser and tau beams, Tesla arcs, the flare gun's glow and the muzzle flashes of others in
+  front of smoke are no longer dimmed by the smoke behind them. Minecraft 26.2 and 1.21.1.
+- The glowing cubes now take the place of NTM's own fire only. A mob, an arrow or an item
+  that burns from the sun, lava or any other ordinary fire has Minecraft's own flames
+  again; one that burns from both shows both. Minecraft 26.2 and 1.21.1.
 - A gun whose ammo was chosen in the ammo wheel can be reloaded when empty after an NTM
   update that adds or moves ammo: the game crashed if the kept choice had come to mean
   something that is no ammo. A choice the gun does not take now counts as none.
@@ -25,6 +42,12 @@
 - Many guns needed one shot more to kill than the balance's tables say: three hits of a
   third of the health left a sliver of it by rounding. Now they kill with
   the table's number of shots, never with fewer. Flamethrowers are unchanged.
+- Fixed: a bullet that struck a sloping part of a machine at a shallow angle, such as those
+  of the chemical plant and the oil refinery, bounced on into it and flew through it. It now
+  stops there or bounces back. Minecraft 26.2 and 1.21.1.
+- The left hand folds the barrel of the Break-Action Revolver and the Atlas down as they are opened, in a
+  reload, a look over and a jam, and spins the Pepperbox's barrels as it is looked over: they
+  used to move by themselves.
 - A hand loads the Quad Rocket Launcher, the Lasrifle and the Missile Launcher, whose
   rockets and battery used to go in by themselves: the right hand brings the four rockets
   down to the tubes, the left hand opens the Lasrifle's lever, changes the battery and
@@ -34,8 +57,25 @@
 - The left hand keeps hold of Folly's shell until it is in the barrel and of the South
   Star's empty clip until the clip is thrown off. The end of the arm is lower on the
   screen as the Flare Gun is loaded, and the hand no longer goes through the gun.
+- The left hand draws the Target Pistol's slide, which used to move by itself: after the
+  new magazine in a reload, and to look into the chamber in the inspection. Inspecting
+  the Fat Man, the left hand works the handle; An Old Classic and the Sacred Dragon are
+  opened by the right hand on their lever, and the Lasrifle's lever and battery go with
+  the left hand, also as a jam is cleared. Minecraft 26.2 and 1.21.1.
 - The right hand holds the Target Pistol around the grip, up under the hammer; it held it
   by the grip's lower end.
+- The Laser Pistol, the Pew Pew, the Morning Glory, the Flare Gun, the N I 4 N I and the
+  Aberrator are held from the hip as the Target Pistol is: both hands are seen, around the
+  whole grip. The gun and its sights are where they were when aimed; the hands of the Pew
+  Pew, the Morning Glory, the N I 4 N I and the Flare Gun are a little higher there, with
+  their new hold. Minecraft 26.2 and 1.21.1.
+- The left hand closes the Flare Gun's barrel once the flare is in: it used to close by
+  itself.
+- The Little Macintosh, the Protège, the Heavy Revolver, the Break-Action Revolver, the
+  Atlas, the Pepperbox and the Comically Long Pistol are held from the hip as the Target
+  Pistol is: at its place on the screen, both hands seen, around the whole grip. The Little
+  Macintosh no longer fills the lower right of the screen. The guns and their sights are
+  where they were when aimed. Minecraft 26.2 and 1.21.1.
 - The hands on the N I 4 N I, on the Laser Pistol and on the aimed Protège no longer go
   through one another: they meet at the grip.
 - The right arm no longer rises beside the grip as a new cylinder goes into the Light
@@ -57,6 +97,9 @@
   lever and the latch of the Laser Pistol, the Pew Pew and the Morning Glory, holds the
   Comically Long Pistol's magazine, and draws the slide of the Target Pistol, after a dry
   shot too.
+- The left hand unfolds what used to unfold by itself as the gun is drawn: the bipod of the
+  anti-materiel rifles (Anti-Materiel Rifle, Subtlety, Penance) and the stock of the South
+  Star. Minecraft 26.2 and 1.21.1.
 - The right hand works the bolt of the South Star and of the anti-materiel rifles
   (Anti-Materiel Rifle, Subtlety, Penance) after every shot, also the last one and a dry
   one. Aimed with the South Star it stays at the trigger: the bolt comes back to the

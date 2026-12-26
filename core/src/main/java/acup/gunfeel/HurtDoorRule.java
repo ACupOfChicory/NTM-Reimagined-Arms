@@ -1,6 +1,7 @@
 package acup.gunfeel;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -151,7 +152,7 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
             }
             case ONCE -> {
                 Once once = n.once(what.name(), facts);
-                return Brought.of(once.force(), once.blastShare(arrived));
+                return Brought.of(once.force(), what.blast() ? blastShare(once, arrived) : once.force().share(arrived));
             }
             case MAGIC -> {
                 Force f = n.magic(what.name(), facts);
@@ -179,6 +180,15 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
     }
 
     // ---------------------------------------------------------------- shares
+
+    // NTM's damage in the middle of the blast alone, of those whose line has the fragments or bomblets with it
+    private static final Map<String, Double> ALONE = Map.of("grenade_frag", 25.0, "grenade_cluster", 15.0, "grenade_cluster_heavy", 15.0, "mine_shrap", 7.5);
+
+    static double blastShare(Once once, double arrived) {
+        double whole = once.force().ntm(), alone = ALONE.getOrDefault(once.item(), whole);
+        // the same place in the blast by its own damage, and of the line its own part
+        return whole > 0 ? once.blastShare(Math.min(1, arrived / alone) * whole) * alone / whole : once.blastShare(arrived);
+    }
 
     private static Force force(Shot shot, HurtWhat what) {
         if (what.blast()) return shot.blast() != null ? shot.blast() : shot.hit();

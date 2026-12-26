@@ -18,6 +18,8 @@ public final class CheckMod {
         DamageCapCheck.registerIfAsked();
         HurtTableCheck.registerIfAsked();
         MobCheck.registerIfAsked();
+        HealCheck.registerIfAsked();
+        MeleeCheck.registerIfAsked();
         BalanceCheck.registerIfAsked();
         SchemeCheck.registerIfAsked();
         MechanismCheck.registerIfAsked();
@@ -25,7 +27,9 @@ public final class CheckMod {
         ExplosiveCheck.registerIfAsked();
         DoorSmokeCheck.registerIfAsked();
         CraterCheck.registerIfAsked();
+        SlopeCheck.registerIfAsked();
         acup.gunfeel.ai.AiCheck.registerIfAsked();
+        acup.gunfeel.ai.AiPackCheck.registerIfAsked();
         acup.gunfeel.ai.bench.AiBench.registerIfAsked();
     }
 }

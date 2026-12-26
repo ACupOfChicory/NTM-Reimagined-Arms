@@ -106,11 +106,22 @@ class HurtDoorBase {
     /**
      * What deals the hurts of a piece of NTM's code: {@code what} by the balance's names, or null when only
      * {@code attack} is known; {@code attack}: a person, a turret, a mine or a mob strikes, so the cap holds it;
-     * {@code share}: of a burning, the seconds each of its hurts stands for.
+     * {@code share}: of a burning, the seconds each of its hurts stands for; {@code met}: of a wave that hurts every tick,
+     * those it has hurt already, each of them once, or null; {@code behind}: whoever has set it off where NTM's source
+     * does not say, or null.
      */
-    record Strike(@Nullable HurtWhat what, boolean attack, double share) {
+    record Strike(@Nullable HurtWhat what, boolean attack, double share, java.util.@Nullable Set<Object> met, HurtFires.@Nullable Behind behind) {
         Strike(@Nullable HurtWhat what, boolean attack) {
             this(what, attack, 1);
+        }
+
+        Strike(@Nullable HurtWhat what, boolean attack, double share) {
+            this(what, attack, share, null, null);
+        }
+
+        /** the target is hurt by it for the first time, or it is no wave */
+        boolean meets(Object target) {
+            return met == null || met.add(target);
         }
     }
 
@@ -135,9 +146,43 @@ class HurtDoorBase {
         return STRIKE.get();
     }
 
+    // the fragments, the bomblets and the wave a strike has let out, each for as long as it is in the world
+    private static final Map<Object, Strike> LET_OUT = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** {@code thing} has come into the world: let out by the strike under way, it hurts by that one's name later */
+    static void letOut(Object thing, boolean wave) {
+        Strike strike = STRIKE.get();
+        if (strike == null || strike.what() == null) return;
+        LET_OUT.put(thing, wave ? new Strike(strike.what(), strike.attack(), 1, new java.util.HashSet<>(), strike.behind())
+                : new Strike(strike.what().piece(), strike.attack(), 1, null, strike.behind()));
+    }
+
+    /** the strike that has let {@code thing} out, or null */
+    static @Nullable Strike strikeOf(@Nullable Object thing) {
+        return thing == null || LET_OUT.isEmpty() ? null : LET_OUT.get(thing);
+    }
+
+    /** the strike of a hurt {@code direct} deals: by its place in the code, else by what has let out the thing or the bullet going off now */
+    static @Nullable Strike strikeBy(@Nullable Object direct) {
+        Strike strike = STRIKE.get();
+        if (strike == null) strike = strikeOf(direct);
+        return strike != null ? strike : strikeOf(ExplosiveDamageBase.bulletNow());
+    }
+
     private static void set(@Nullable Strike strike) {
         if (strike == null) STRIKE.remove();
         else STRIKE.set(strike);
+    }
+
+    /** a round is the Tau Cannon's charged shot: told by the version that has the door, nobody else asks */
+    private static volatile java.util.function.Predicate<Object> charged = round -> false;
+
+    static void charged(java.util.function.Predicate<Object> is) {
+        charged = is;
+    }
+
+    static boolean isCharged(@Nullable Object round) {
+        return round != null && charged.test(round);
     }
 
     // ---------------------------------------------------------------- the rule and the mark
@@ -170,6 +215,7 @@ class HurtDoorBase {
         /** {@code shocks}: it takes the abilities of a set away for a while */
         final boolean capped, shocks;
         final @Nullable HurtWhat what;
+        final HurtFires.@Nullable Behind behind;
         /** what NTM's shield took of it */
         private float shield;
 
@@ -177,6 +223,11 @@ class HurtDoorBase {
         private float spared;
 
         Mark(boolean capped, @Nullable HurtWhat what, boolean shocks) {
+            this(capped, what, shocks, null);
+        }
+
+        Mark(boolean capped, @Nullable HurtWhat what, boolean shocks, HurtFires.@Nullable Behind behind) {
+            this.behind = behind;
             this.capped = capped;
             this.what = what;
             this.shocks = shocks;
@@ -198,10 +249,10 @@ class HurtDoorBase {
     /** The hurt at the door: null, not a thing changed, when it goes past. */
     static @Nullable Entered enter(Way way, Rule rule, Body target, Object hurt, float arrived, HurtNumbers.Part part, @Nullable Strike strike) {
         if (way == Way.PAST) return null;
-        float health = rule.health(target, hurt, arrived, part, strike);
+        float health = strike == null || strike.meets(target) ? rule.health(target, hurt, arrived, part, strike) : 0F;
         HurtWhat what = rule.what(hurt, strike);
         // the game takes no negative damage and makes one without a number the greatest there is
-        return new Entered(new Mark(way == Way.CAPPED, what, health > 0F && what != null && what.shocks()), health > 0F ? health : 0F);
+        return new Entered(new Mark(way == Way.CAPPED, what, health > 0F && what != null && what.shocks(), strike == null ? null : strike.behind()), health > 0F ? health : 0F);
     }
 
     // ---------------------------------------------------------------- the common cap
@@ -242,17 +293,21 @@ class HurtDoorBase {
     /** those who lost nothing lately are forgotten */
     static void sweepLedgers(long now) {
         LEDGERS.values().removeIf(l -> l.idle(now));
+        HurtFires.sweep(now);
+        HurtPause.sweep(now);
     }
 
     static void forgetLedgers() {
         LEDGERS.clear();
+        HurtFires.forget();
+        HurtPause.forget();
     }
 
     // ---------------------------------------------------------------- what was lost, for the rest of the balance
 
     /**
      * Who is behind a hurt. {@code SELF}: the target, their own rocket too; {@code THING}: something that strikes and names
-     * nobody (a mine, a coil, a burning); {@code WORLD}: a fall, a machine, acid.
+     * nobody (a mine, a coil); {@code WORLD}: a fall, a machine, acid.
      */
     enum By {
         PLAYER, TURRET, MOB, SELF, THING, WORLD
@@ -277,8 +332,13 @@ class HurtDoorBase {
     static void lost(Mark mark, Asked hurt, Body target, float health, float yellow) {
         float shield = Math.max(0F, mark.shield - mark.spared);
         if (LOSSES.isEmpty() || !(health > 0F || yellow > 0F || shield > 0F)) return;
-        Loss loss = new Loss(target, by(mark, hurt, target), hurt.strikerBody(), mark.what, mark.capped, health, yellow, shield);
+        Loss loss = new Loss(target, by(mark, hurt, target), striker(mark, hurt), mark.what, mark.capped, health, yellow, shield);
         for (var told : LOSSES) told.accept(loss);
+    }
+
+    private static @Nullable Body striker(Mark mark, Asked hurt) {
+        Body named = hurt.strikerBody();
+        return named != null || mark.behind == null ? named : mark.behind.body();
     }
 
     static By by(Mark mark, Asked hurt, Body target) {
@@ -286,6 +346,7 @@ class HurtDoorBase {
         if (hurt.turret() || of == HurtWhat.Of.TURRET) return By.TURRET;
         Body striker = hurt.strikerBody();
         if (striker != null) return striker == target ? By.SELF : striker.player() ? By.PLAYER : By.MOB;
+        if (mark.behind != null) return mark.behind.to(target);
         if (of == HurtWhat.Of.MOB) return By.MOB;
         return mark.capped ? By.THING : By.WORLD;
     }

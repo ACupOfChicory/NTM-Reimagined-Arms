@@ -1,0 +1,8 @@
+{
+  "_comment": "The agents of NTM's own FBI raid fight with the mod's AI. The raid itself is turned on in NTM's settings, this file only changes who comes. Set enabled to true to have it so.",
+  "enabled": false,
+  "mobs": "hbm:entity_fbi",
+  "spawned": "event",
+  "group": "example:fbi_agents",
+  "hunt": true
+}
