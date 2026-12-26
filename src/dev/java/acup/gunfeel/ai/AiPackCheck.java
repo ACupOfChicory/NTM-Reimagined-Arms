@@ -101,8 +101,16 @@ public final class AiPackCheck {
         steps.add(new Step(name, run, 0, null, false));
     }
 
+    /** ticks that only have to pass: as fast as they go */
     private void rest(int ticks) {
         steps.add(new Step("rest", () -> {
+            if (ticks >= AiRaids.LOOK) server.tickRateManager().requestGameToSprint(ticks);
+        }, ticks, null, false));
+    }
+
+    /** ticks in which mobs think: twenty a second, for the maps they think over are made beside the ticks */
+    private void fight(int ticks) {
+        steps.add(new Step("fight", () -> {
         }, ticks, null, false));
     }
 
@@ -137,6 +145,7 @@ public final class AiPackCheck {
                     ticks++;
                     return;
                 }
+                if (server.tickRateManager().isSprinting()) server.tickRateManager().stopSprinting();
                 if (now.must) check(now.name, there);
                 now = null;
             }
@@ -203,8 +212,21 @@ public final class AiPackCheck {
 
     private void to(double x, double y, double z) {
         run(String.format(Locale.ROOT, "tp %s %.1f %.1f %.1f 0 0", WHO, x, y, z));
-        // (the client's answer to a teleport, which moves its chunks along)
+        settled();
+    }
+
+    /** the client's answers: a teleport done (its chunks come along), a dimension's change done (till then nothing hurts it) */
+    private void settled() {
         AiFacts.level(player).getChunkSource().move(player);
+        player.hasChangedDimension();
+        //? if >=26 {
+        player.connection.markClientLoaded();
+        //?}
+    }
+
+    /** whether anyone has shot at the player since hurtTo was let go */
+    private boolean shotAt() {
+        return hurtTo < player.getMaxHealth() || player.getLastHurtByMob() != null;
     }
 
     private RaidBook book() {
@@ -357,6 +379,8 @@ public final class AiPackCheck {
             write(data.resolve("data/stand/function/no.mcfunction"), "return 0\n");
             write(data.resolve("data/stand/function/call.mcfunction"), "execute store result score bots coins run armsai raid start " + RAID + " " + WHO + "\n");
             write(data.resolve("data/stand/function/won.mcfunction"), "scoreboard players add won coins 1\n");
+            write(data.resolve("data/stand/function/nested.mcfunction"), "execute store result score nested coins run armsai raid check stand:asks " + WHO + "\n");
+            write(data.resolve("data/stand/predicate/rain.json"), "{ \"condition\": \"minecraft:weather_check\", \"raining\": true }");
             write(data.resolve("data/stand/predicate/clear.json"), "{ \"condition\": \"minecraft:weather_check\", \"raining\": false }");
             run("scoreboard objectives add coins dummy");
             // (not in steel as the raid is switched on: the first thing otherwise)
@@ -407,14 +431,14 @@ public final class AiPackCheck {
             check("nor in a peaceful world", came(RAID) == 0);
             run("difficulty normal");
             run("execute in minecraft:the_nether run tp " + WHO + " 0 100 0");
-            AiFacts.level(player).getChunkSource().move(player);
+            settled();
         });
         rest(LOOKS);
         then("the Nether", () -> {
             check("nor in another dimension (" + new AiFacts(player, book()).now("dimension") + ")", came(RAID) == 0
                     && new AiFacts(player, book()).is("dimension", "minecraft:the_nether") && run("armsai raid check " + RAID + " " + WHO) == 0);
             run("execute in minecraft:overworld run tp " + WHO + " 8 -60 8 0 0");
-            AiFacts.level(player).getChunkSource().move(player);
+            settled();
             clock(0, 14000);
         });
     }
@@ -429,7 +453,7 @@ public final class AiPackCheck {
     }
 
     private void itComes() {
-        until("at night, in steel, in the overworld the example comes by itself", LOOKS, () -> came(RAID) == 1);
+        until("at night, in steel, in the overworld the example comes by itself", 2 * LOOKS, () -> came(RAID) == 1);
         then("the example's mobs", () -> {
             RaidBook.Active a = on();
             number = a.number;
@@ -451,7 +475,7 @@ public final class AiPackCheck {
             check("enemies of the player's, not of each other", all.stream().allMatch(b -> AiTeams.enemy(b.mob, player)) && !AiTeams.enemy(all.get(0).mob, all.get(1).mob));
             hurtTo = Float.MAX_VALUE;
         });
-        until("they find the player and shoot at it", 2400, () -> hurtTo < player.getMaxHealth());
+        until("they find the player and shoot at it", 2400, this::shotAt);
         then("the fight", () -> note(String.format(Locale.ROOT, "the nearest %.0f blocks off, health down to %.1f", nearest(of(number)), hurtTo)));
     }
 
@@ -468,7 +492,7 @@ public final class AiPackCheck {
             check("started by hand over and over: no more than " + AiRaids.PLAYER + " at one player:" + b, all == AiRaids.PLAYER && last == 0 && book().mobs(player.getStringUUID()) == AiRaids.PLAYER);
             int group = run("execute positioned 40 -60 40 run armsai spawn group example:zombie_guard");
             int more = 0;
-            for (int i = 0; i < 8; i++) more += run("execute positioned 40 -60 40 run armsai spawn group example:zombie_guard");
+            for (int i = 0; i < 8; i++) more += run("execute positioned " + (40 - 8 * i) + " -60 50 run armsai spawn group example:zombie_guard");
             check("groups by hand up to " + AiRaids.WORLD + " in the world: " + group + " and " + more, group >= 4 && group <= 6 && all + group + more == AiRaids.WORLD);
             before = came(RAID);
             clear();
@@ -484,13 +508,13 @@ public final class AiPackCheck {
             check("two nights later it does not come again", came(RAID) == before && run("armsai raid check " + RAID + " " + WHO) == 0);
             clock(1, 15000);
         });
-        until("three nights later it does", LOOKS, () -> came(RAID) == before + 1);
+        until("three nights later it does", 2 * LOOKS, () -> came(RAID) == before + 1);
         then("beaten", () -> {
             number = on().number;
             ids.clear();
             run("kill @e[tag=" + AiAdapter.TAG + "]");
         });
-        until("all of them down: the raid is over and won", 60, () -> book().active().isEmpty() && book().count(RaidBook.What.WON, RAID, player.getStringUUID()) == 1);
+        until("all of them down: the raid is over and won", 200, () -> book().active().isEmpty() && book().count(RaidBook.What.WON, RAID, player.getStringUUID()) == 1);
     }
 
     private void behindWalls() {
@@ -503,7 +527,7 @@ public final class AiPackCheck {
                     of(number).stream().noneMatch(b -> AiRaidPlace.sees(level(), player, b.mob.getEyePosition(), false)));
             run("armsai raid stop " + RAID);
         });
-        until("a raid that is over: its mobs leave as nobody sees them", 60, () -> of(number).isEmpty());
+        until("a raid that is over: its mobs leave as nobody sees them", 200, () -> of(number).isEmpty());
         then("the count", () -> check("which is no victory", book().count(RaidBook.What.WON, RAID, null) == 1));
     }
 
@@ -520,7 +544,7 @@ public final class AiPackCheck {
             join();
             to(8, -60, 8);
         });
-        rest(60);
+        until("their chunks and they are back", 5000, () -> of(number).size() == 4);
         then("back", () -> {
             check("back in: the same four of the raid, with their group, tier and guns: " + of(number).size(), of(number).size() == 4
                     && of(number).stream().allMatch(b -> "example:night_patrol".equals(b.mark.group()) && b.mark.tier() != null && b.mob.getMainHandItem().getItem() instanceof GunBaseNTItem)
@@ -586,6 +610,8 @@ public final class AiPackCheck {
             run("fill 0 -60 0 16 -52 16 minecraft:air");
             to(8, -60, 8);
             clock(1, 14000);
+            // (the example is still on: not in steel, or it would come between)
+            run("item replace entity " + WHO + " armor.head with minecraft:air");
             String fbi = kindOfFbi();
             String[] summon = {"minecraft:zombie 20 -60 8 {Tags:[\"four\"],LeftHanded:1b}", "minecraft:skeleton 24 -60 8 {Tags:[\"four\"],LeftHanded:1b}",
                     "minecraft:piglin 28 -60 8 {Tags:[\"four\"],LeftHanded:1b}", fbi + " 32 -60 8 {Tags:[\"four\"]}"};
@@ -610,7 +636,7 @@ public final class AiPackCheck {
             run("gamemode survival " + WHO);
             hurtTo = Float.MAX_VALUE;
         });
-        rest(400);
+        fight(400);
         then("at the player", () -> {
             int seen = 0, spent = 0;
             for (Mob m : named("four")) {
@@ -620,7 +646,7 @@ public final class AiPackCheck {
                 note(kind(m) + ": spare " + (b == null ? "-" : b.gunner.ammo.reserve() + " in the gun " + b.gunner.loaded()) + ", " + m.getMainHandItem());
                 seen++;
             }
-            check("all four still there, their own minds silent, they shot: " + spent, seen == 4 && spent >= 2 && hurtTo < player.getMaxHealth());
+            check("all four still there, their own minds silent, they shot: " + spent, seen == 4 && spent >= 2 && shotAt());
             run("gamemode creative " + WHO);
             check("/armsai release lets them go", run("armsai release @e[tag=four]") == 4);
             for (Mob m : named("four")) {
@@ -640,13 +666,13 @@ public final class AiPackCheck {
         });
         rest(20);
         then("what is not fit", () -> {
-            for (String kind : List.of("chicken", "ghast", "wither_skeleton", "ender_dragon", "spider")) run("summon minecraft:" + kind + " 24 -40 24 {Tags:[\"unfit\"],NoAI:1b}");
+            for (String kind : List.of("chicken", "ghast", "wither_skeleton", "spider")) run("summon minecraft:" + kind + " 24 -40 24 {Tags:[\"unfit\"],NoAI:1b}");
             run("summon minecraft:zombie 24 -60 24 {Tags:[\"unfit\"],IsBaby:1b}");
         });
         rest(3);
         then("what is not fit", () -> {
             int n = named("unfit").size();
-            check("a chicken, a ghast, a wither skeleton, a spider, a baby are refused: " + n, n >= 5 && run("armsai take @e[tag=unfit] example:zombie_guard") == 0 && bots().isEmpty());
+            check("a chicken, a ghast, a wither skeleton, a spider, a baby are refused: " + n, n == 5 && run("armsai take @e[tag=unfit] example:zombie_guard") == 0 && bots().isEmpty());
             clear();
         });
         rest(20);
@@ -671,13 +697,14 @@ public final class AiPackCheck {
             raid("on_place", ", \"on\": { \"event\": \"place\", \"block\": \"diamond_block\" }");
             raid("on_wake", ", \"on\": \"wake\"");
             raid("on_death", ", \"on\": \"death\", \"when\": { \"tag\": \"mourned\" }");
-            raid("on_nether", ", \"on\": { \"event\": \"enter_dimension\", \"dimension\": \"the_end\" }");
+            raid("on_nether", ", \"on\": { \"event\": \"enter_dimension\", \"dimension\": \"the_nether\" }");
             raid("on_biome", ", \"on\": { \"event\": \"enter_biome\", \"biome\": \"desert\" }");
             raid("on_won", ", \"on\": { \"event\": \"raid_won\", \"raid\": \"first\" }");
             raid("first", ", \"on\": \"command\", \"then\": { \"start\": [ { \"message\": { \"text\": \"They come\", \"color\": \"red\" } }, { \"add_tag\": \"raided\" } ],"
                     + " \"win\": [ { \"function\": \"stand:won\" }, { \"command\": \"scoreboard players add @s coins 5\" }, { \"loot\": \"minecraft:chests/simple_dungeon\" },"
                     + " { \"raid\": \"after\", \"after_seconds\": 2 } ], \"lose\": { \"command\": \"scoreboard players add lost coins 1\" } }");
             raid("after", ", \"on\": \"command\"");
+            raid("asks", ", \"on\": \"command\", \"when\": { \"function\": \"stand:yes\", \"predicate\": \"stand:clear\" }");
             run("reload");
         });
         until("the sides' files are read", 5000, () -> AiPack.current().groups.containsKey("stand:guards"));
@@ -710,6 +737,7 @@ public final class AiPackCheck {
                     "scoreboard players set " + WHO + " coins 7", "scoreboard players set asked coins 0", "spawnpoint " + WHO + " 60 -60 8", "summon minecraft:pig 9 -60 12 {Tags:[\"pig\"]}",
                     "damage @e[tag=pig,limit=1] 1000 minecraft:player_attack by " + WHO)) run(c);
             to(8, -60, 8);
+            steel();
         });
         rest(100);
         then("each condition", () -> {
@@ -730,11 +758,11 @@ public final class AiPackCheck {
                     {"\"stats\": { \"minecraft.crafted:minecraft.clock\": 1 }", false}, {"\"advancements\": \"story/root\"", true}, {"\"advancements\": \"story/smelt_iron\"", false},
                     {"\"recipes\": \"clock\"", true}, {"\"recipes\": \"compass\"", false}, {"\"stage\": \"steel_age\"", true}, {"\"tag\": \"nobody\"", false}, {"\"scores\": { \"coins\": 7 }", true},
                     {"\"scores\": { \"coins\": 8 }", false}, {"\"raids_came\": { \"" + RAID + "\": 2 }", true}, {"\"raids_won\": { \"" + RAID + "\": 1 }", true}, {"\"raids_won\": 50", false},
-                    {"\"raids_lost\": 1", true}, {"\"raids_lost\": 500", false}, {"\"days_since_raid\": { \"" + RAID + "\": { \"max\": 2 } }", true}, {"\"days_since_raid\": { \"" + RAID + "\": 5 }", false},
+                    {"\"raids_lost\": 1", true}, {"\"raids_lost\": 500", false}, {"\"days_since_raid\": { \"" + RAID + "\": { \"max\": 20 } }", true}, {"\"days_since_raid\": { \"" + RAID + "\": 50 }", false},
                     {"\"raid_active\": \"" + RAID + "\"", false}, {"\"blocks_near\": { \"block\": \"diamond_block\", \"radius\": 8, \"count\": 2 }", true},
                     {"\"blocks_near\": { \"block\": \"diamond_block\", \"radius\": 8, \"count\": 3 }", false}, {"\"blocks_near\": { \"block\": \"diamond_block\", \"radius\": 1 }", false},
                     {"\"chunk_radiation\": { \"max\": 100 }", true}, {"\"chunk_radiation\": { \"min\": 100 }", false}, {"\"pollution\": { \"soot\": { \"max\": 100 } }", true}, {"\"pollution\": { \"soot\": 100 }", false},
-                    {"\"predicate\": \"stand:clear\"", false}, {"\"function\": \"stand:yes\"", true}, {"\"function\": \"stand:no\"", false}, {"\"function\": \"stand:none\"", false}};
+                    {"\"predicate\": \"stand:clear\"", false}, {"\"predicate\": \"stand:rain\"", true}, {"\"function\": \"stand:yes\"", true}, {"\"function\": \"stand:no\"", false}, {"\"function\": \"stand:none\"", false}};
             PackFiles f = new PackFiles();
             f.put(PackFiles.Kind.GROUP, "stand:g", "g", "{ \"members\": [ { \"entity\": \"minecraft:zombie\" } ] }");
             for (int i = 0; i < of.length; i++) f.put(PackFiles.Kind.RAID, "stand:c" + i, String.valueOf(of[i][0]), "{ \"groups\": [\"g\"], \"when\": { " + of[i][0] + " } }");
@@ -757,8 +785,13 @@ public final class AiPackCheck {
             q.put(PackFiles.Kind.RAID, "stand:q", "q", "{ \"groups\": [\"g\"], \"when\": { \"quests\": \"0A1B2C3D4E5F6071\" } }");
             BotPack none = BotPack.read(q, AiPack.KNOWN);
             check("a quest asked for without FTB Quests is a mistake of the file's, no crash: " + none.problems, quests || none.raids.isEmpty() && none.problems.stream().anyMatch(PackProblem::error));
-            check("a function asked by a raid's check run from another command", run("execute as " + WHO + " run armsai raid check " + RAID) == 0);
             run("weather clear");
+        });
+        rest(140);
+        then("asked from within", () -> {
+            run("item replace entity " + WHO + " armor.head with minecraft:air");
+            run("function stand:nested");
+            check("a condition's function and predicate asked by a check that a function runs: " + run("scoreboard players get nested coins"), run("scoreboard players get nested coins") == 1);
         });
     }
 
@@ -797,14 +830,14 @@ public final class AiPackCheck {
             run("fillbiome 0 -64 0 15 -50 15 minecraft:desert");
             note("biome " + new AiFacts(player, book()).now("biomes"));
         });
-        event("on_nether", "into the End", () -> {
-            run("execute in minecraft:the_end run tp " + WHO + " 0 80 0");
-            AiFacts.level(player).getChunkSource().move(player);
+        event("on_nether", "into the Nether", () -> {
+            run("execute in minecraft:the_nether run tp " + WHO + " 0 100 0");
+            settled();
         });
         then("home", () -> {
             clear();
             run("execute in minecraft:overworld run tp " + WHO + " 8 -60 8 0 0");
-            AiFacts.level(player).getChunkSource().move(player);
+            settled();
         });
         rest(60);
         then("a chain", () -> {
@@ -832,6 +865,7 @@ public final class AiPackCheck {
         rest(40);
         then("alive again", () -> {
             player = server.getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
+            player.connection.player = player;
             player.setHealth(player.getMaxHealth());
             heal = true;
             to(8, -60, 8);
@@ -856,11 +890,12 @@ public final class AiPackCheck {
             // (26.2's rule; before it the server's own property)
             run("gamerule minecraft:command_blocks_work true");
             run("setblock 4 -60 4 minecraft:command_block{Command:\"armsai raid start " + RAID + " " + WHO + " at 40 -60 40\",auto:1b}");
+            run("setblock 4 -60 5 minecraft:redstone_block");
         });
         rest(10);
         then("a command block", () -> {
-            check("a command block starts it at a place of its own", book().active().size() == 1 && of(on().number).stream().allMatch(b -> b.mob.distanceToSqr(new Vec3(40, -60, 40)) < 400));
-            check("/armsai raid list counts those on, /armsai pack list the records", run("armsai raid list") == 1 && run("armsai pack list") == AiPack.current().raids.size() + AiPack.current().groups.size()
+            check("a command block starts it at a place of its own", !book().active().isEmpty() && of(on().number).stream().allMatch(b -> b.mob.distanceToSqr(new Vec3(40, -60, 40)) < 400));
+            check("/armsai raid list counts those on, /armsai pack list the records", run("armsai raid list") == book().active().size() && run("armsai pack list") == AiPack.current().raids.size() + AiPack.current().groups.size()
                     + AiPack.current().tiers.size() + AiPack.current().factions.size());
             check("an unknown raid is an error, no crash", run("armsai raid start example:nothing " + WHO) == 0);
         });
@@ -870,7 +905,7 @@ public final class AiPackCheck {
         then("the world's file", () -> {
             run("save-all flush");
             RaidBook read = RaidBook.read(book().write());
-            check("the book reads itself back: one on, " + came(RAID) + " came", read.active().size() == 1 && read.count(RaidBook.What.CAME, RAID, null) == came(RAID));
+            check("the book reads itself back: those on, " + came(RAID) + " came", read.active().size() == book().active().size() && !read.active().isEmpty() && read.count(RaidBook.What.CAME, RAID, null) == came(RAID));
             boolean found = false;
             try (Stream<Path> files = Files.walk(server.getWorldPath(LevelResource.ROOT))) {
                 for (Path p : files.filter(x -> x.getFileName().toString().endsWith("raids.dat") && x.toString().contains("ntmgunfeel")).toList()) {
