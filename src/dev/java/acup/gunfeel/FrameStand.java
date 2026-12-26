@@ -203,6 +203,7 @@ final class FrameStand {
                 "noon", true));
         overlays(all);
         QualityFrames.scenes(all);
+        BotFrames.scenes(all);
         //? if >=26 {
         NextFrames.scenes(all, FAULTS);
         //?}
@@ -1384,7 +1385,7 @@ final class FrameStand {
         s.before.accept(level);
     }
 
-    private static Item item(String id) {
+    static Item item(String id) {
         //? if >=26 {
         Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(Identifier.parse(id));
         //?} else {

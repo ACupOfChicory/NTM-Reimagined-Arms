@@ -83,15 +83,14 @@ public final class ModelHits {
                     :skull.getType()==net.minecraft.world.level.block.SkullBlock.Types.DRAGON?WornGear.Head.DRAGON:WornGear.Head.SKULL;
         return WornGear.Head.NONE;
     }
-    // The mob AI's bots (NTM's FBI agent and test dummy, the model of ten parts): hit where the body and the armour are
+    // The mod's bots (BotLooks: the mobs the AI drives, NTM's FBI agent and test dummy): hit where the body and the armour are
     // drawn, what they wear growing no box (an agent's glass block on the head made its head 10 px instead of 8). A
     // shot on a piece of armour is a shot in the part under it (armourZone): a helmet the head, a sleeve, a legging or
     // a boot the limb, a chestplate the body. The head and limb zones grown by the armour (not by a block or a skull on
     // the head) are for armour not caught as a layer's draw: grown, the zones of neighbouring parts overlap a pixel or
     // two (a chestplate's lower edge in the thigh's), where the piece hit tells them apart.
     static boolean bodyOnly(Entity target) {
-        var id=net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(target.getType());
-        return "hbm".equals(id.getNamespace()) && ("entity_fbi".equals(id.getPath()) || "entity_test_dummy".equals(id.getPath()));
+        return acup.gunfeel.ai.BotLooks.animated(target);
     }
 
     // the game's points into core's (ModelHitZones): a shot in the model's frame

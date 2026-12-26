@@ -84,7 +84,7 @@ public class BotPoseCacheBase {
                 && same(p, cache.in)) {
             if (verify) {
                 COPIES.incrementAndGet();
-                BotPoserCore.apply(p, f, swim, walkSpeed, walkPos);
+                apply(p, f, swim, walkSpeed, walkPos, null);
                 if (!Arrays.equals(read(p), cache.out)) DIFFER.incrementAndGet();
             }
             write(p, cache.out);
@@ -93,8 +93,28 @@ public class BotPoseCacheBase {
         if (verify) WORKED.incrementAndGet();
         float[] in = read(p);
         BotPoserCore.Carry carry = BotPoserCore.throwing(f) ? factory.carry() : null;
-        BotPoserCore.apply(p, f, swim, walkSpeed, walkPos, carry);
+        apply(p, f, swim, walkSpeed, walkPos, carry);
         return factory.make(f, m.signature(), swim, walkSpeed, walkPos, in, read(p), carry != null && carry.w > 0F ? carry : null);
+    }
+
+    /** the pose on a model with elbows and knees, or on one with straight limbs (BotStraight) */
+    static void apply(BotBones.Parts p, BotAnimatorBase.Frame f, float swim, float walkSpeed, float walkPos,
+            BotPoserCore.@Nullable Carry carry) {
+        if (!BotStraight.whole(p)) {
+            BotPoserCore.apply(p, f, swim, walkSpeed, walkPos, carry);
+            return;
+        }
+        BotBones.Parts bent = BotStraight.bent(p);
+        BotPoserCore.apply(bent, f, swim, walkSpeed, walkPos, carry);
+        BotStraight.straighten(bent, f, swim, carry);
+    }
+
+    /**
+     * Whether {@code cache} is {@code f}'s pose for a model like {@code m}: then it can be written again over what a
+     * mob's own model did to its parts after the biped's (a zombie's arms).
+     */
+    public static boolean fits(@Nullable BotPoseCacheBase cache, Model m, BotAnimatorBase.Frame f) {
+        return cache != null && cache.frame == f && (cache.signature == m.signature() || Arrays.equals(cache.signature, m.signature()));
     }
 
     interface Factory<C extends BotPoseCacheBase> {

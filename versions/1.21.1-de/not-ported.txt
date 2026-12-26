@@ -45,3 +45,8 @@ mixin/mc/MixinParticleStandGroup.java	delta	the particle stand's timing of a Par
 mixin/mc/MixinParticleStandQuads.java	delta	the particle stand's timing of 26.2's QuadParticleFeatureRenderer; the stand is not built on 1.21.1
 mixin/mc/MixinParticleStandSubmit.java	delta	the particle stand's timing of 26.2's ParticlesRenderState; the stand is not built on 1.21.1
 mixin/mc/MixinParticlesSubmit.java	delta	measures only: how long 26.2's ParticlesRenderState hands the particles over; 1.21.1 has no such step
+mixin/mc/MixinBotPoseBody.java	charlie	LivingEntityRenderer.submit is 26.2's; on 1.21.1 BotPosing puts the pose on again around the renderer's setupAnim
+mixin/mc/MixinBotPoseDrawn.java	charlie	ModelFeatureRenderer.prepareModel is 26.2's; on 1.21.1 BotPosing puts the pose on again around each setupAnim
+mixin/mc/MixinBotSkeletonHand.java	charlie	SkeletonModel's own translateToHand takes a state on 26.2; on 1.21.1 MixinBotHand1211 stands at the layer, for every model
+mixin/mc/MixinBotVisualizer.java	charlie	keeps Vanillin's visual off a bot; there is no Vanillin on 1.21.1
+mixin/mc/MixinBotFlywheelHand.java	charlie	CrankShaft's own drawing of a held item (HeldItemHosts); 1.21.1's Flywheel, in DE, draws none
