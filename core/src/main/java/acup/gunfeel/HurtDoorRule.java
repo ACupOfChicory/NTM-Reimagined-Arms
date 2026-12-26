@@ -66,6 +66,9 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
         /** {@code target} has lost something to a hurt: {@code shocks} its set, {@code attack}: by one who strikes */
         void struck(Body target, boolean shocks, boolean attack);
 
+        /** the bullet or the beam that hurts or is going off, or null */
+        @Nullable Object round(Object hurt);
+
         /** what the cover of {@code target} leaves of the blast under way, where NTM's damage of it does not say so; else 1 */
         double uncovered(Body target);
 
@@ -141,6 +144,11 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
                 Shot shot = n.shot(what.name(), what.ammo(), facts);
                 double share = shotShare(shot, what, arrived, reads.blocks(target, hurt), n.part(part));
                 if (!what.blast() && what.name().equals("gl54")) share = HurtBurst.left(target, share);
+                // the line is a hit in the body: the part a shell has met counts on what is left of it
+                if (what.name().equals(SHEDS)) {
+                    double body = shotShare(shot, what, arrived, reads.blocks(target, hurt), 1);
+                    share = body > 0 ? share / body * HurtBurst.left(reads.round(hurt), target, body) : 0;
+                }
                 if (what.mob()) share *= n.gunMob();
                 else share *= boost(n, hurt, false);
                 return Brought.of(force(shot, what), share);
@@ -185,6 +193,9 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
     }
 
     // ---------------------------------------------------------------- shares
+
+    /** the gun whose beam lets shells out: the two are one shot (HurtBurst) */
+    private static final String SHEDS = "autoshotgun_shredder";
 
     // NTM's damage in the middle of the blast alone, of those whose line has the fragments or bomblets with it
     private static final Map<String, Double> ALONE = Map.of("grenade_frag", 25.0, "grenade_cluster", 15.0, "grenade_cluster_heavy", 15.0, "mine_shrap", 7.5);

@@ -60,6 +60,7 @@ class HurtDoorRuleTest {
     private double blocks, swing = 1;
     private float pads = 1;
     private double uncovered = 1;
+    private @Nullable Object round;
     private boolean owned;
 
     private final HurtDoorRule rule = new HurtDoorRule(new HurtDoorRule.Reads() {
@@ -107,6 +108,11 @@ class HurtDoorRuleTest {
         @Override
         public void struck(Body target, boolean shocks, boolean attack) {
             struck.add(shocks + " " + attack);
+        }
+
+        @Override
+        public @Nullable Object round(Object hurt) {
+            return round;
         }
 
         @Override
@@ -242,6 +248,36 @@ class HurtDoorRuleTest {
         near(whole, sum[0]);
         worn.clear();
         HurtBurst.of(() -> near(4.79869 * 2, hp(shot("g3.r556_ap", false), 12.5)));
+    }
+
+    /** the Shredder's beam and the shells it lets out: together no more of one person than the line, whatever each brings */
+    @Test
+    void aShotOfTheShredderTakesNoMoreThanItsLine() {
+        Told hit = shot("autoshotgun_shredder.g12_magnum", false);
+        Object beam = new Object(), other = new Object();
+        Object[] shells = {new Object(), new Object(), new Object(), new Object()};
+        for (Object shell : shells) HurtBurst.sheds(beam, shell);
+        double sum = 0;
+        round = beam;
+        sum += hp(hit, 50);
+        near(17.834, sum);
+        for (Object shell : shells) {
+            round = shell;
+            sum += hp(hit, 50);
+        }
+        near(35.668, sum);
+        // the shell's own blast is of the same shot, and another person has a line of their own
+        assertEquals(0, hp(shot("autoshotgun_shredder.g12_magnum", true), 50));
+        near(17.834, rule.health(body(0), hit, 50, Part.BODY, null));
+        // the next shot is a line again
+        round = other;
+        near(35.668, hp(hit, 200));
+        // a hit in the head is worth more than the line is, as of any gun
+        round = new Object();
+        near(35.668 * N.part(Part.HEAD), hp(hit, 100, Part.HEAD, null));
+        assertEquals(0, hp(hit, 100, Part.HEAD, null));
+        // no other gun's shot is held
+        near(4.79869 * 4, hp(shot("g3.r556_ap", false), 12.5) + hp(shot("g3.r556_ap", false), 12.5));
     }
 
     /** the cover's share that NTM's damage does not tell: of a blast's line and of a nameless one, as linear as the line is */

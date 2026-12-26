@@ -68,6 +68,11 @@ final class HurtDoorReads implements HurtDoorRule.Reads {
     }
 
     @Override
+    public @Nullable Object round(Object hurt) {
+        return HurtDoor.roundOf((DamageSource) hurt);
+    }
+
+    @Override
     public double uncovered(Body target) {
         return BlastParts.uncovered(EntityBody.entity(target));
     }
