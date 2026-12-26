@@ -115,6 +115,12 @@ public final class HealCheck {
             public boolean canHarmPlayer(Player by) {
                 return true;
             }
+
+            // a FakePlayer's death does nothing at all: here in the order of ServerPlayer.die, the event, then the drops
+            @Override
+            public void die(DamageSource source) {
+                if (!net.neoforged.neoforge.common.CommonHooks.onLivingDeath(this, source)) dropAllDeathLoot(level(), source);
+            }
         };
         p.setGameMode(GameType.SURVIVAL);
         return p;
@@ -386,6 +392,17 @@ public final class HealCheck {
             hurt(blow(), 30F);
             near("a killing blow, 10: up again", 10, target.getHealth(), 0.01);
         });
+        // the same by the first blow of a fight, both ways of coming back
+        for (boolean ntm : new boolean[] {false, true}) {
+            struck(0);
+            step(() -> {
+                if (ntm) scrumpy();
+                else target.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TOTEM_OF_UNDYING));
+                target.setHealth(0.1F);
+                hurt(blow(), 30F);
+                near("killed by the first blow, 10, " + (ntm ? "NTM's revival" : "a totem") + ": up again", 10, target.getHealth(), 0.01);
+            });
+        }
         step(() -> BalanceKit.Fights.RULE = with(0));
         struck(1);
         step(() -> refused("in a fight, 0"));
@@ -576,6 +593,31 @@ public final class HealCheck {
         });
     }
 
+    // a killing hurt wears too, once: NTM's own way does it before the death. What dies here is a player of its own
+    private static void killed() {
+        step(() -> {
+            FakePlayer p = player("healKilled");
+            p.snapTo(O.getX() + 2.5, O.getY(), O.getZ() + 3.5, 180F, 0F);
+            level.addNewPlayer(p);
+            p.connection.markClientLoaded();
+            p.setInvulnerable(false);
+            ItemStack chest = plate("hbm:insert_steel");
+            p.setItemSlot(EquipmentSlot.CHEST, chest);
+            p.setHealth(0.1F);
+            int[] worn = {-1};
+            Consumer<net.neoforged.neoforge.event.entity.living.LivingDropsEvent> drops = e -> {
+                if (e.getEntity() != p) return;
+                for (var drop : e.getDrops()) if (drop.getItem().is(Items.IRON_CHESTPLATE)) worn[0] = ArmorModHandler.pryMod(drop.getItem(), ArmorModHandler.KEVLAR).getDamageValue();
+            };
+            NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.living.LivingDropsEvent.class, drops);
+            p.hurtServer(level, blow(), 30F);
+            NeoForge.EVENT_BUS.unregister(drops);
+            check("a killing blow kills", p.isDeadOrDying(), p.getHealth());
+            near("the insert that dropped is worn by one", 1, worn[0], 0);
+            p.discard();
+        });
+    }
+
     // a sword of the balance's table against the game's shield
     private static void shield(boolean whole) {
         double[] bare = {0};
@@ -613,6 +655,7 @@ public final class HealCheck {
         bonuses(4, 4, 0, 4, 0);
         step(() -> mode = "");
         inserts();
+        killed();
         shield(false);
         ntmMedicines("out of a fight: ", 0);
         ntmMedicines("against a mob: ", 2);
@@ -625,6 +668,7 @@ public final class HealCheck {
         ntmMedicines("", 1);
         bonuses(60, 8, 8, 25, 25);
         inserts();
+        killed();
         shield(true);
         struck(1);
         step(() -> {

@@ -16,6 +16,7 @@ import com.hbm.items.armor.ModArmorItem;
 import com.hbm.items.armor.ModInsertItem;
 import com.hbm.items.food.MedicalSyringeItem;
 
+import acup.gunfeel.mixin.mc.LivingEntityAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -32,6 +33,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
 import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
@@ -75,6 +78,8 @@ public final class HealFight {
         var bus = NeoForge.EVENT_BUS;
         bus.addListener(EventPriority.LOWEST, false, LivingHealEvent.class, HealFight::heals);
         bus.addListener(EventPriority.LOWEST, false, LivingShieldBlockEvent.class, HealFight::blocks);
+        // nothing has called the death off, the armour is still worn
+        bus.addListener(EventPriority.LOWEST, false, LivingDeathEvent.class, HealFight::dies);
         bus.addListener(MobEffectEvent.Applicable.class, HealFight::appleGives);
         bus.addListener(LivingEntityUseItemEvent.Finish.class, HealFight::eaten);
         bus.addListener(PlayerInteractEvent.RightClickItem.class, e -> {
@@ -102,7 +107,36 @@ public final class HealFight {
         if (!(EntityBody.entity(loss.target()) instanceof ServerPlayer p)) return;
         if (HealRule.fights(loss)) rule().struck(p.getUUID(), now(p));
         else rule().hurt(p.getUUID(), now(p));
+        DamageContainer hurt = hurtNow(p);
+        if (hurt == null || hurt != wornBy) wear(p);
+        wornBy = null;
+    }
+
+    // The game tells of a loss when a killing hurt is all over: the totem has worked or the armour has dropped by then.
+    // What must come before either asks for the hurt under way.
+
+    /** the killing hurt whose wear is done; the server's thread alone */
+    private static @Nullable DamageContainer wornBy;
+
+    private static @Nullable DamageContainer hurtNow(ServerPlayer p) {
+        var hurts = ((LivingEntityAccess) p).gunfeel$hurts();
+        return hurts == null || hurts.isEmpty() ? null : hurts.peek();
+    }
+
+    /** the hurt that is killing {@code p} puts it into the fight */
+    private static void killing(ServerPlayer p) {
+        DamageContainer hurt = hurtNow(p);
+        HurtDoorBase.Mark mark = hurt == null ? null : HurtDoor.mark(hurt);
+        if (mark != null && HealRule.fights(HurtDoorBase.by(mark, new HurtDoor.Source(hurt.getSource(), 0F), EntityBody.of(p)), mark.what))
+            rule().struck(p.getUUID(), now(p));
+    }
+
+    private static void dies(LivingDeathEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !HurtDoorBase.on()) return;
+        DamageContainer hurt = hurtNow(p);
+        if (hurt == null || HurtDoor.mark(hurt) == null) return;
         wear(p);
+        wornBy = hurt;
     }
 
     // ---------------------------------------------------------------- medicines
@@ -219,6 +253,7 @@ public final class HealFight {
 
     /** {@code ntm}: a totem or NTM's revival brings {@code who} back; in a fight not again for minutes, and not whole */
     public static boolean revives(LivingEntity who, BooleanSupplier ntm) {
+        if (HurtDoorBase.on() && who instanceof ServerPlayer hurt) killing(hurt);
         ServerPlayer p = fighter(who);
         if (p == null) return ntm.getAsBoolean();
         if (!rule().revives(p.getUUID(), now(p)) || !ntm.getAsBoolean()) return false;

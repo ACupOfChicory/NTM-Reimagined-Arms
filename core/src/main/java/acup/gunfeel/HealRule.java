@@ -100,8 +100,11 @@ final class HealRule {
 
     /** the loss puts its target into the fight; one's own folly, mobs, the world and burning do not, nor does a syringe that heals */
     static boolean fights(HurtDoorBase.Loss loss) {
-        HurtWhat what = loss.what();
-        return switch (loss.by()) {
+        return fights(loss.by(), loss.what());
+    }
+
+    static boolean fights(HurtDoorBase.By by, @Nullable HurtWhat what) {
+        return switch (by) {
             case PLAYER -> what == null || what.of() != HurtWhat.Of.BLADE || !what.name().startsWith("syringe_");
             case TURRET -> true;
             case THING -> what != null && what.of() == HurtWhat.Of.ONCE;
