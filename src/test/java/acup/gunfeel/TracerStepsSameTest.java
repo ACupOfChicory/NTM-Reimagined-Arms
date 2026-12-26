@@ -10,6 +10,7 @@ class TracerStepsSameTest extends TracerStepsContract {
         String fixture = java.nio.file.Files.readString(java.nio.file.Path.of("core/src/testFixtures/java/acup/gunfeel/TracerStepsContract.java"));
         game = staff(game).replace("private static final class FlightStaff", "public static final class FlightStaff")
                 .replace("Tracers.", "TracerStepsContract.").replace("acup.gunfeel.water.", "")
+                .replace("@org.jspecify.annotations.Nullable ", "")
                 .replace("net.minecraft.world.entity.projectile.Projectile", "Projectile")
                 .replace("net.minecraft.core.registries.BuiltInRegistries", "BuiltInRegistries")
                 .replace("net.minecraft.world.phys.shapes.VoxelShape", "VoxelShape")
