@@ -19,6 +19,7 @@ public final class AiEvents {
 
     /** the senses: every sound the server plays (last, as other mods left it) and every hit an AI mob takes */
     public static void register() {
+        AiPack.register();
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, PlayLevelSoundEvent.AtPosition.class, AiEvents::sound);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, PlayLevelSoundEvent.AtEntity.class, AiEvents::sound);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, LivingIncomingDamageEvent.class, e -> {
