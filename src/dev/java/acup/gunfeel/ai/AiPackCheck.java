@@ -125,7 +125,7 @@ public final class AiPackCheck {
             if (player != null) {
                 hurtTo = Math.min(hurtTo, player.getHealth());
                 if (heal && player.isAlive()) player.setHealth(player.getMaxHealth());
-                else if (heal && !dead) {
+                else if (heal && !dead && player.isDeadOrDying()) {
                     dead = true;
                     check("the player lives through \"" + (now == null ? "" : now.name) + "\"", false);
                 }
@@ -635,7 +635,11 @@ public final class AiPackCheck {
     }
 
     private void cooldown() {
-        then("two days on", () -> clock(2, 14000));
+        then("two days on", () -> {
+            // (the fight may have worn its armour out)
+            steel();
+            clock(2, 14000);
+        });
         rest(LOOKS);
         then("two days on", () -> {
             check("two nights later it does not come again", came(RAID) == before && run("armsai raid check " + RAID + " " + WHO) == 0);
@@ -872,8 +876,8 @@ public final class AiPackCheck {
     private void conditions() {
         then("the player's things", () -> {
             run("gamemode survival " + WHO);
-            for (String c : List.of("weather rain", "difficulty normal", "setblock 10 -60 10 minecraft:diamond_block", "setblock 11 -60 10 minecraft:diamond_block", "give " + WHO + " minecraft:bread 5",
-                    "item replace entity " + WHO + " weapon.mainhand with minecraft:iron_sword", "experience set " + WHO + " 12 levels", "effect give " + WHO + " minecraft:speed 1000",
+            for (String c : List.of("weather rain", "difficulty normal", "setblock 10 -60 10 minecraft:diamond_block", "setblock 11 -60 10 minecraft:diamond_block", "item replace entity " + WHO + " weapon.mainhand with minecraft:iron_sword",
+                    "give " + WHO + " minecraft:bread 5", "experience set " + WHO + " 12 levels", "effect give " + WHO + " minecraft:speed 1000",
                     "team add red", "team join red " + WHO, "tag " + WHO + " add steel_age", "advancement grant " + WHO + " only minecraft:story/root", "recipe give " + WHO + " minecraft:clock",
                     "scoreboard players set " + WHO + " coins 7", "scoreboard players set asked coins 0", "spawnpoint " + WHO + " 60 -60 8", "summon minecraft:pig 9 -60 12 {Tags:[\"pig\"]}",
                     "damage @e[tag=pig,limit=1] 1000 minecraft:player_attack by " + WHO)) run(c);
