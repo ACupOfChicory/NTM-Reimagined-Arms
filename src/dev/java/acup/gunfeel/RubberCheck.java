@@ -97,7 +97,16 @@ final class RubberCheck {
             judge = to;
             for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) level.setChunkForced(x, z, true);
             // no sun on the undead
-            level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack().withSuppressedOutput(), "time set midnight");
+            command("time set midnight");
+            // nor anyone to walk into a shot's way: 26.2 spawns them whatever server.properties says
+            //? if >=26 {
+            command("gamerule spawn_mobs false");
+            //?} else {
+            /*command("gamerule doMobSpawning false");
+            *///?}
+            var strays = new java.util.ArrayList<Mob>();
+            for (var e : level.getAllEntities()) if (e instanceof Mob m) strays.add(m);
+            strays.forEach(Mob::discard);
             plan();
         }
         if (now == null) {
@@ -111,6 +120,10 @@ final class RubberCheck {
         trace();
         if (since >= now.ticks) now = null;
         return false;
+    }
+
+    private static void command(String line) {
+        level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack().withSuppressedOutput(), line);
     }
 
     private static void then(Runnable run, int ticks, java.util.function.IntConsumer each) {
@@ -198,8 +211,10 @@ final class RubberCheck {
         if (shot == null) return;
         path.append(String.format(Locale.ROOT, " (%.2f %.2f %.2f)", shot.getX(), shot.getY(), shot.getZ()));
         if (!shot.isRemoved() && shot.tickCount < 40) return;
-        DebugLog.LOGGER.info("[rubber] shot at {} standing at {}: it lost {}, part {}, the way{}", shotAt.getType(), shotAt.position(), had - shotAt.getHealth(),
-                HeadDamage.last(shot, shotAt, shot.position()), path);
+        DebugLog.LOGGER.info("[rubber] shot at {} standing at {}: it lost {}, part {}, the way{}, by its end {}", shotAt.getType(), shotAt.position(), had - shotAt.getHealth(),
+                HeadDamage.last(shot, shotAt, shot.position()), path,
+                level.getEntitiesOfClass(LivingEntity.class, shot.getBoundingBox().inflate(1.5), e -> e != shooter).stream()
+                        .map(e -> e.getType() + "#" + e.getId()).toList());
         shot = null;
     }
 
