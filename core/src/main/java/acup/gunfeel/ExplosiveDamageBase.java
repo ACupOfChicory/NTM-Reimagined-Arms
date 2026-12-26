@@ -98,7 +98,8 @@ public class ExplosiveDamageBase {
     private static final Predicate<Object> PLAYER=target->BalanceFinalBase.ShotsPort.READS.playerEntity(target);
     static boolean ntms(Blast blast,Object target,Predicate<Object> player){
         if(blast==null)return false;
-        return player.test(target)?HurtDoorBase.on():BalanceFinalBase.ofTurret(blast.context.bullet);
+        boolean turret=BalanceFinalBase.ofTurret(blast.context.bullet);
+        return HurtDoorBase.on()?turret || player.test(target):turret && !player.test(target);
     }
     /** the blast's share of an explosive bullet's damage, out of NTM's {@code original} */
     public static float area(float original){return ExplosiveRule.area(original);}

@@ -73,6 +73,7 @@ public class DamageCapDamageTest {
             Pre(Reads r) { this.r = r; damage = r.damage; }
             public LivingEntity getEntity() { r.call("getEntity"); return r.target; }
             public DamageSource getSource() { r.call("getSource"); return r.source; }
+            Object getContainer() { return null; }
             public float getOriginalDamage() { r.call("getOriginalDamage"); return r.original; }
             public float getNewDamage() { r.call("getNewDamage"); return damage; }
             public void setNewDamage(float value) {
@@ -301,6 +302,7 @@ public class DamageCapDamageTest {
         String body = source.substring(start, end).replace("private static void damage(", "public static void damage(");
         String code = "package acup.gunfeel; import acup.gunfeel.DamageCapDamageTest.*; import acup.gunfeel.host.*; "
                 + "public class DamageAdapterB2 extends DamageCapBase { public static Reads reads; "
+                + "static class HurtDoor { static Object mark(Object container) { return null; } } "
                 + "static <E> Applied damageOf(Body t,Object l,Before b,E e,DamageEvent<E> d) {"
                 + "return DamageCapBase.damageOf(t,l,b,e,d,reads.hurts,reads,reads.guns,reads,reads.hurt,reads); }"
                 + "static Applied applyOf(Body t,Body s,Before b,long n,long c,boolean h,boolean sn,float d) {"

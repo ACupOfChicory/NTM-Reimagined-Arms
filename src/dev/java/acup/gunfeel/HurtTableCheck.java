@@ -375,8 +375,12 @@ public final class HurtTableCheck {
         // NTM's fire: a hurt in 40 ticks
         STEPS.add(() -> {
             begin(kit);
-            LivingHazards.getOrCreate(target).fire = 41;
-            for (int i = 0; i < 41; i++) com.hbm.handler.EntityEffectHandler.onUpdate(target);
+            // one period of it: one tick of damage, whatever the age it starts at (nothing else ages the target)
+            LivingHazards.getOrCreate(target).fire = 40;
+            for (int i = 0; i < 40; i++) {
+                target.tickCount++;
+                com.hbm.handler.EntityEffectHandler.onUpdate(target);
+            }
             end(mode, kit, "burn fire");
         });
         rest(25);
