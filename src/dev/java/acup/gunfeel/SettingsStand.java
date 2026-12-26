@@ -40,8 +40,10 @@ import net.neoforged.neoforge.common.util.FakePlayerFactory;
  * [dir]/[name].png: the tabs, the chat. The job writes the older files before the first run (OLD here says which).
  */
 final class SettingsStand {
-    private static final String DIR = System.getProperty("ntmgunfeel.settingsStand", "");
-    static final boolean ENABLED = !DIR.isBlank();
+    // SettingsJoinStand clicks by the hands of this one
+    static final String JOIN = System.getProperty("ntmgunfeel.settingsJoin", "");
+    static final boolean ENABLED = !System.getProperty("ntmgunfeel.settingsStand", "").isBlank();
+    private static final String DIR = System.getProperty("ntmgunfeel.settingsStand", JOIN);
     static final long TIMEOUT = 420_000_000_000L;
     private static final boolean AGAIN = Boolean.getBoolean("ntmgunfeel.settingsAgain");
     private static final String GUN = "hbm:gun_g3";
@@ -68,7 +70,7 @@ final class SettingsStand {
         SERVER.put("botSkill", "veteran");
     }
 
-    private static final Deque<BooleanSupplier> TODO = new ArrayDeque<>();
+    static final Deque<BooleanSupplier> TODO = new ArrayDeque<>();
     private static int wait, pending, waited;
 
     private SettingsStand() {
@@ -161,7 +163,7 @@ final class SettingsStand {
 
     // ---- what is looked at
 
-    private static Setting row(String id) {
+    static Setting row(String id) {
         Setting s = SettingsTable.find(SettingsTable.PLAYER, id);
         return s != null ? s : java.util.Objects.requireNonNull(SettingsTable.find(SettingsTable.SERVER, id), id);
     }
@@ -228,7 +230,7 @@ final class SettingsStand {
 
     // ---- the screen
 
-    private static Screen screen() {
+    static Screen screen() {
         //? if >=26 {
         return Minecraft.getInstance().gui.screen();
         //?} else {
@@ -236,7 +238,7 @@ final class SettingsStand {
         *///?}
     }
 
-    private static void show(Screen s) {
+    static void show(Screen s) {
         //? if >=26 {
         Minecraft.getInstance().gui.setScreen(s);
         //?} else {
@@ -244,7 +246,7 @@ final class SettingsStand {
         *///?}
     }
 
-    private static void open() {
+    static void open() {
         run(() -> {
             var mod = ModList.get().getModContainerById("ntmgunfeel").orElseThrow();
             var factory = IConfigScreenFactory.getForMod(mod.getModInfo());
@@ -255,7 +257,7 @@ final class SettingsStand {
         run(() -> ClientSmoke.check(screen() instanceof SettingsScreen, "настройки: экран открыт"));
     }
 
-    private static void tab(SettingsScreen.Tab tab) {
+    static void tab(SettingsScreen.Tab tab) {
         run(() -> {
             String name = Component.translatable("ntmgunfeel.settings.tab." + tab.name().toLowerCase(java.util.Locale.ROOT)).getString();
             for (var c : screen().children()) if (c instanceof AbstractWidget w && w.getMessage().getString().equals(name)) {
@@ -272,11 +274,11 @@ final class SettingsStand {
         throw new IllegalStateException("no list on " + screen());
     }
 
-    private static void scroll(double to) {
+    static void scroll(double to) {
         list().setScrollAmount(to);
     }
 
-    private static AbstractWidget widget(Setting s) {
+    static AbstractWidget widget(Setting s) {
         String name = Component.translatable(s.nameKey()).getString() + ": ";
         int i = 0;
         List<? extends ContainerEventHandler> rows = list().children();
@@ -293,7 +295,7 @@ final class SettingsStand {
     private static int row;
 
     // the row brought into sight, and clicked as a hand does: a button until it says the value, a slider at its place
-    private static void click(String id, String value) {
+    static void click(String id, String value) {
         run(() -> {
             widget(row(id));
             scroll(row * 25 - 50);
@@ -313,7 +315,7 @@ final class SettingsStand {
         pause(3);
     }
 
-    private static void press(double x, double y) {
+    static void press(double x, double y) {
         Screen s = screen();
         //? if >=26 {
         var e = new net.minecraft.client.input.MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(0, 0));
@@ -325,7 +327,7 @@ final class SettingsStand {
         *///?}
     }
 
-    private static void send(SettingChangePayload p) {
+    static void send(SettingChangePayload p) {
         //? if >=26 {
         net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(p);
         //?} else {
@@ -363,21 +365,21 @@ final class SettingsStand {
 
     // ---- the steps
 
-    private static void run(Runnable r) {
+    static void run(Runnable r) {
         TODO.add(() -> {
             r.run();
             return true;
         });
     }
 
-    private static void pause(int frames) {
+    static void pause(int frames) {
         TODO.add(() -> {
             if (wait == 0) wait = frames;
             return --wait == 0;
         });
     }
 
-    private static void shot(String name) {
+    static void shot(String name) {
         pause(10);
         run(() -> {
             Minecraft mc = Minecraft.getInstance();

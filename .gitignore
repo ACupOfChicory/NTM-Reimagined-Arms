@@ -13,6 +13,7 @@ run-1.21.1-de-server/
 !gradle/wrapper/gradle-wrapper.jar
 run-dump/
 run-check/
+run-settings/
 run-bullets/
 run-water/
 run-spread/
