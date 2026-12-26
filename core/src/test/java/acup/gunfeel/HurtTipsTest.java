@@ -84,9 +84,9 @@ class HurtTipsTest {
         assertTrue(extra > 1);
         assertEquals(off(f, 1, "steel", true, false, extra), press("greasegun", "p9_fmj", 1, worn("steel", true, 16)).me(), 1e-4);
         // the strongest sets' own cap, and the shock that takes it away
-        assertEquals(8, press("fatman", "nuke_standard", 1000, worn("dns", true, 0)).me(), 1e-9);
+        assertEquals(8, press("greasegun", "p9_fmj", 1e6, worn("dns", true, 0)).me(), 1e-9);
         shocked = true;
-        assertEquals(17, press("fatman", "nuke_standard", 1000, worn("dns", true, 0)).me(), 1e-9);
+        assertEquals(17, press("greasegun", "p9_fmj", 1e6, worn("dns", true, 0)).me(), 1e-9);
         assertEquals(off(f, 1, "dns", true, true, 1), press("greasegun", "p9_fmj", 1, worn("dns", true, 0)).me(), 1e-4);
     }
 
