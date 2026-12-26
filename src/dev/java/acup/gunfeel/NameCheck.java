@@ -60,6 +60,29 @@ final class NameCheck {
             return called(HurtWhat.shot(id(), false, false));
         }
 
+        /** the lines its shot and its hurt may go by: its own, and what the second key does by the balance's rules */
+        Set<String> right() {
+            if (!second) return Set.of(line());
+            return switch (name) {
+                // the charge is no round of the magazine: a line of its own
+                case "tau" -> Set.of(line(), "tau." + BalanceFinalBase.CHARGED);
+                // a blow with the gun
+                case "hangman" -> Set.of("BLADE:hangman_smack");
+                // two shells at once: the second finds the target shocked and is REPEAT of a slug of the same gun
+                case "spas12" -> round == acup.gunfeel.shock.ShockAmmo.config() ? Set.of(line(), "spas12.g12_slug") : Set.of(line());
+                default -> Set.of(line());
+            };
+        }
+
+        boolean fires() {
+            return !(second && name.equals("hangman"));
+        }
+
+        /** goes off or bursts on for long after the shot */
+        boolean slow() {
+            return line().contains("nuke") || line().contains("folly");
+        }
+
         String told() {
             return line() + (config + receiver > 0 ? ", barrel " + config + "." + receiver : "") + (second ? ", second key" : "")
                     + (kit == null ? "" : ", with " + BuiltInRegistries.ITEM.getKey(kit.getItem()).getPath());
@@ -70,7 +93,12 @@ final class NameCheck {
     private static final List<Entity> SHOT = new ArrayList<>();
     private static final List<String> HURT = new ArrayList<>();
     private static final Set<String> FIRED = new TreeSet<>();
+    /** what share of a slug each shock shell on one already shocked was */
+    private static final List<Float> REPEATS = new ArrayList<>();
+    private static String held = "-";
     private static final Set<String> USED = new HashSet<>();
+    /** rounds of one gun with one name: the table cannot tell them apart */
+    private static final Set<String> TWINS = new TreeSet<>();
     private static @Nullable String tip;
     private static boolean listening, done;
     private static int fails;
@@ -104,16 +132,17 @@ final class NameCheck {
             HurtTableCheck.keys(Map.of("balance", "arms", "balance.door", "true"));
             SuitCheck.wear(HurtTableCheck.target, HurtTableCheck.kit("bare"), true);
             HurtDoorBase.onLoss(loss -> {
-                if (listening && loss.target() == EntityBody.of(HurtTableCheck.target) && loss.what() != null) HURT.add(called(loss.what()));
+                if (listening && loss.target() == EntityBody.of(HurtTableCheck.target)) HURT.add(loss.what() == null ? "UNKNOWN:no mark" : called(loss.what()));
             });
         });
         List<Case> cases = cases();
         // the ones that go on bursting long after come last
-        cases.sort(java.util.Comparator.comparing(c -> c.line().contains("nuke") || c.line().contains("folly")));
+        cases.sort(java.util.Comparator.comparing(Case::slow));
         for (Case c : cases) one(steps, c, lines, listed);
+        for (String twin : TWINS) steps.add(() -> outcome(twin, List.of("two rounds of one name"), listed, twin));
         steps.add(() -> {
             listening = false;
-            Set<String> reached = new HashSet<>(cases.stream().map(Case::line).toList());
+            Set<String> reached = new HashSet<>(cases.stream().flatMap(c -> c.right().stream()).toList());
             for (String line : new TreeSet<>(lines))
                 if (!reached.contains(line)) outcome(line, List.of("no gun takes it"), listed, "no gun takes it");
             for (String l : listed.keySet()) if (!USED.contains(l)) check("listed " + l, false, "true no more: take it out of the list");
@@ -164,11 +193,17 @@ final class NameCheck {
             Receiver[] all = NtmApi.receivers(config, stack);
             for (int r = 0; r < all.length; r++) for (BulletConfig round : rounds(all[r], stack)) {
                 BulletConfig other = named.put(BalanceFinal.ammoName(round), round);
-                if (other != null && other != round) check(name + "." + BalanceFinal.ammoName(round), false, "two rounds of one name: " + other.id + " and " + round.id);
+                if (other != null && other != round) TWINS.add(name + "." + BalanceFinal.ammoName(round));
                 if (!seen.add(c + "." + r + "." + round.id)) continue;
                 out.add(new Case(gun, name, kit, c, r, round, false));
                 var second = config.getPressSecondary(stack);
-                if (r == 0 && second != null && second != Lego.LAMBDA_TOGGLE_AIM) out.add(new Case(gun, name, kit, c, r, round, true));
+                if (r != 0 || second == null || second == Lego.LAMBDA_TOGGLE_AIM) continue;
+                // no shot: another mode of fire, the lock-on, the grenade's range, the coin
+                if (second == Lego.LAMBDA_STANDARD_CLICK_SECONDARY || Set.of("stinger", "gl54", "n_i_4_n_i").contains(name)) {
+                    if (seen.add("second " + c)) OUT.add("INFO\t" + name + "\tits second key fires nothing");
+                    continue;
+                }
+                out.add(new Case(gun, name, kit, c, r, round, true));
             }
         }
     }
@@ -195,6 +230,8 @@ final class NameCheck {
             tip = null;
             HURT.clear();
             FIRED.clear();
+            REPEATS.clear();
+            held = "-";
         });
         String[] trouble = {null};
         for (int i = 0; i < TRIES; i++) {
@@ -216,10 +253,12 @@ final class NameCheck {
                     if (done) return;
                     ItemStack stack = HurtTableCheck.gunner.getMainHandItem();
                     stack.inventoryTick(HurtTableCheck.level, HurtTableCheck.gunner, EquipmentSlot.MAINHAND);
-                    if (last) key(stack, c.round, false);
+                    if (!last) return;
+                    held = GunBaseNTItem.getAnimTimer(stack, c.config) + " ticks, " + GunBaseNTItem.getLastAnim(stack, c.config);
+                    key(stack, c.round, false);
                 });
             }
-            for (int t = 0; t < 12; t++) steps.add(() -> {
+            for (int t = 0; t < (c.slow() ? 80 : 12); t++) steps.add(() -> {
                 if (!done) names();
             });
             steps.add(() -> {
@@ -233,12 +272,17 @@ final class NameCheck {
             String want = c.line();
             List<String> bad = new ArrayList<>();
             if (trouble[0] != null) bad.add(trouble[0]);
-            // the Tau Cannon's charge is no round of the magazine: a line of its own
-            Set<String> right = c.second && c.name.equals("tau") ? Set.of(want, "tau." + BalanceFinalBase.CHARGED) : Set.of(want);
+            Set<String> right = c.right();
             if (!lines.contains(want)) bad.add("no line in the table");
-            if (FIRED.isEmpty()) bad.add("nothing fired");
+            if (FIRED.isEmpty() == c.fires()) bad.add(c.fires() ? "nothing fired" : "it fired");
+            if (REPEATS.stream().anyMatch(k -> Math.abs(k - acup.gunfeel.shock.ShockServer.REPEAT) > 1e-6)) bad.add("a repeat of " + REPEATS + " of a slug");
             for (String s : FIRED) if (!right.contains(s)) bad.add("fired as " + s);
-            if (HURT.isEmpty()) bad.add("hurt nobody");
+            if (HURT.isEmpty()) {
+                bad.add("hurt nobody");
+                OUT.add("INFO\t" + c.told() + "\t" + String.join("; ", SHOT.stream().map(e -> e.getType().getDescriptionId() + " of " + BalanceFinal.pairOf(e) + " after " + e.tickCount + " ticks "
+                        + (e.isRemoved() ? "gone at " : "flies at ") + e.position().subtract(HurtTableCheck.target.position())).toList())
+                        + "; the target has " + HurtTableCheck.target.getHealth() + "; the key held " + held);
+            }
             for (String s : new TreeSet<>(HURT)) if (!right.contains(s) && !s.startsWith("BURN:")) bad.add("hurt as " + s);
             if (!want.equals(tip)) bad.add("told as " + tip);
             outcome(c.told(), bad, listed, want);
@@ -269,7 +313,20 @@ final class NameCheck {
     private static void names() {
         for (Entity e : SHOT) {
             String pair = BalanceFinal.pairOf(e);
-            if (pair != null) FIRED.add(called(HurtWhat.shot(pair, false, false)));
+            if (pair == null) continue;
+            FIRED.add(called(HurtWhat.shot(pair, false, false)));
+            if (e instanceof com.hbm.entity.projectile.BulletBaseMK4Entity b && b.config == acup.gunfeel.shock.ShockAmmo.config() && pair.endsWith(".g12_slug"))
+                REPEATS.add(share(e));
+        }
+    }
+
+    private static float share(Entity bullet) {
+        try {
+            var f = BalanceFinalBase.class.getDeclaredField("SHARE");
+            f.setAccessible(true);
+            return ((Map<?, ?>) f.get(null)).get(bullet) instanceof Float k ? k : 1F;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
         }
     }
 
@@ -295,6 +352,8 @@ final class NameCheck {
         GunBaseNTItem.setIsEquipped(stack, true);
         if (BalanceAim.key(stack) != BalanceAim.Key.NONE) GunBaseNTItem.setIsAiming(stack, true);
         HurtTableCheck.gunner.setItemSlot(EquipmentSlot.MAINHAND, stack);
+        // a belt is fed from what is carried, and the gun's own tick looks there
+        HurtTableCheck.gunner.getInventory().setItem(20, inv.getItem(0).copy());
         if (c.second) key(stack, c.round, true);
         else receiver.getOnFire(stack).accept(stack, new GunBaseNTItem.LambdaContext(config, HurtTableCheck.gunner, inv, c.config));
         names();
@@ -319,6 +378,11 @@ final class NameCheck {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void load(Receiver receiver, ItemStack stack, BulletConfig round) {
         Magazine magazine = receiver.getMagazine(stack);
+        // each grenade is of its own kind: there is none to set
+        if (magazine instanceof acup.gunfeel.gl54.GrenadeMagazine && round instanceof acup.gunfeel.gl54.GrenadeType grenade) {
+            stack.set(acup.gunfeel.gl54.Gl54Items.GUN_MAG.get(), new acup.gunfeel.gl54.GunMag(List.of(grenade.kind, grenade.kind), grenade.kind, List.of(), true, false));
+            return;
+        }
         magazine.setType(stack, round);
         magazine.setAmount(stack, Math.max(1, magazine.getCapacity(stack)));
     }
