@@ -25,8 +25,6 @@ import java.util.Map;
  */
 public final class QualityTable {
     private static final List<Row> ROWS = new ArrayList<>();
-    /** a distance with no end */
-    private static final float ALWAYS = Float.POSITIVE_INFINITY;
 
     //                                                        minimal  low    medium  high   realism
 
@@ -49,10 +47,8 @@ public final class QualityTable {
     /** how smoke's volume is drawn (SmokePlan.quality): resolution and steps, never whether */
     public static final Words SMOKE = new Words("smokeQuality", "low", "low", "medium", "high", "high");
 
-    // ---- mobs far away, armour on models, shock, gas, blasts, fragments
+    // ---- gas, fragments
 
-    /** a bot's pose is worked out every frame up to so many blocks away, once a tick beyond */
-    public static final Row BOT_POSE = row("botPose",           16,     32,     48,    ALWAYS, ALWAYS);
     /** sparks of white phosphorus a tick from one grenade */
     public static final Row WP_SPARKS = row("wpSparks",          1,      1,      2,      3,      3);
     /** holes from the fragments of one GL-54 blast, at most; they last as HOLE_LIFE says */
