@@ -312,8 +312,8 @@ public final class MobCheck {
             want = Math.min(HurtNumbers.get().capHp(), want);
             String got = came + " came as " + names + ", " + lost + " lost, the table's " + want;
             check("a nuclear creeper's wave reaches the player in " + kit, !came.isEmpty(), got);
-            if (names.contains("MOB entity_mob_nuclear_creeper")) near("a nuclear creeper on " + kit, want, lost);
-            else OUT.add("WAITS\ta nuclear creeper on " + kit + ": the door does not name its wave yet\t" + got);
+            check("the door names a nuclear creeper's wave in " + kit, names.stream().allMatch("MOB entity_mob_nuclear_creeper"::equals), got);
+            near("a nuclear creeper on " + kit, want, lost);
             clear();
             RadiationSystemNT.setRadForCoord(level, target.blockPosition(), 0);
             rule("mob_griefing", true);
