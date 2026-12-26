@@ -9,6 +9,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 
+import com.hbm.items.weapon.sedna.factory.XFactory12ga;
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
 import com.hbm.render.loader.GroupObject;
 import com.hbm.render.loader.ObjMesh;
@@ -112,6 +113,15 @@ class ArmPathPartsTest {
             if (part.isEmpty()) continue;
             assertTrue(groups(mesh).contains(part), key + ": no part " + part + " in " + mesh);
         }
+    }
+
+    // The Lever Action Shotgun turns back until its inspection ends: a hand back on the grip before that jumps (6 degrees in
+    // a frame) from its path to the hold of a gun still turned.
+    @Test
+    void theMareslegsHandComesBackWithTheGun() throws Exception {
+        String path = jar().getProperty("hbm:gun_maresleg.armLeftPath");
+        var last = ArmRig.pathKeys(path, "").get("INSPECT").getLast();
+        assertEquals(XFactory12ga.LAMBDA_MARESLEG_ANIMS.apply(null, GunAnimation.INSPECT).getDuration(), last.ms(), path);
     }
 
     // the test above would pass with no parts read: a wrong part is caught
