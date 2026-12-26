@@ -62,7 +62,7 @@ final class TipCheck {
             two(steps, HurtTableCheck.kit(kit), "minigun", com.hbm.items.ModItems.GUN_MINIGUN::get);
         }
         steps.add(() -> {
-            HurtTableCheck.shoot(new HurtTableCheck.Gun("henry", com.hbm.items.ModItems.GUN_HENRY::get, () -> com.hbm.items.weapon.sedna.factory.XFactory44.m44_equestrian_pip), stack -> {
+            HurtTableCheck.shoot(new HurtTableCheck.Gun("lil mac", com.hbm.items.ModItems.GUN_HEAVY_REVOLVER_LILMAC::get, () -> com.hbm.items.weapon.sedna.factory.XFactory44.m44_equestrian_pip), stack -> {
             });
             var press = BalanceTips.presses(HurtTableCheck.gunner.getMainHandItem(), HurtTableCheck.target).getFirst();
             check("a round that only calls something down", press == HurtTips.Press.NONE, "told " + press);
@@ -76,6 +76,18 @@ final class TipCheck {
     private static final int TRIES = 4;
     private static int missed;
     private static boolean hit;
+    // the DNS suit holds less in the air: the number told is of the moment it was asked in, so a hurt taken after the target
+    // has risen or landed is no answer to it, and the shot is made again
+    private static boolean air, moved;
+
+    private static void asked() {
+        air = SuitShock.flying(HurtTableCheck.target);
+        moved = false;
+    }
+
+    private static void flight(List<Runnable> steps, int ticks) {
+        for (int i = 0; i < ticks; i++) steps.add(() -> moved |= HurtTableCheck.target.getHealth() == 100F && SuitShock.flying(HurtTableCheck.target) != air);
+    }
 
     private static void shot(List<Runnable> steps, HurtTableCheck.Kit kit, String name, String state, Consumer<ItemStack> made) {
         HurtTableCheck.Gun gun = HurtTableCheck.GUNS.stream().filter(g -> g.name().equals(name)).findFirst().orElseThrow();
@@ -86,7 +98,7 @@ final class TipCheck {
             SuitCheck.fresh(kit);
         });
         rest(steps, 3);
-        int tries = state.isEmpty() ? 1 : TRIES;
+        int tries = state.isEmpty() && !kit.name().equals("dns") ? 1 : TRIES;
         for (int i = 1; i <= tries; i++) {
             boolean last = i == tries;
             steps.add(() -> {
@@ -95,17 +107,20 @@ final class TipCheck {
                 HurtTableCheck.shoot(gun, made);
                 var presses = BalanceTips.presses(HurtTableCheck.gunner.getMainHandItem(), HurtTableCheck.target);
                 told = presses.isEmpty() ? null : presses.getFirst();
+                asked();
             });
-            rest(steps, 6);
+            flight(steps, 6);
             steps.add(() -> {
                 if (hit) return;
                 float lost = 100F - HurtTableCheck.target.getHealth();
-                hit = lost > 0;
+                hit = lost > 0 && !moved;
                 if (!hit && !last) {
                     missed++;
                     return;
                 }
-                check(name + state + " on " + kit.name(), told != null && told.me() > 0 && Math.abs(told.me() - lost) <= 0.02 * told.me() + 0.001,
+                // a worn out gun's round may stray into the head
+                boolean head = !state.isEmpty() && told != null && Math.abs(1.5 * told.me() - lost) <= 0.02 * told.me() + 0.001;
+                check(name + state + " on " + kit.name() + (head ? ", in the head" : ""), told != null && told.me() > 0 && !moved && (head || Math.abs(told.me() - lost) <= 0.02 * told.me() + 0.001),
                         told == null ? "nothing told" : String.format(Locale.ROOT, "told %.4f (bare %.3f), took %.4f, went by before it: %d", told.me(), told.bare(), lost, missed));
             });
             rest(steps, 20);
@@ -135,13 +150,14 @@ final class TipCheck {
                 HurtTableCheck.shoot(new HurtTableCheck.Gun("shredder", com.hbm.items.ModItems.GUN_AUTOSHOTGUN_SHREDDER::get, round), stack -> {
                 });
                 told = BalanceTips.presses(by.getMainHandItem(), HurtTableCheck.target).getFirst();
+                asked();
             });
-            rest(steps, 15);
+            flight(steps, 15);
             steps.add(() -> {
                 if (hit) return;
                 float lost = 100F - HurtTableCheck.target.getHealth();
-                hit = lost > 0;
-                if (!hit && !last && !floor) {
+                hit = lost > 0 && !moved;
+                if (!hit && !last && (moved || !floor)) {
                     missed++;
                     return;
                 }
