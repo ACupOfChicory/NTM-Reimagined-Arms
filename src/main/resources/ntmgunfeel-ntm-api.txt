@@ -939,12 +939,15 @@ MARESLEG class com/hbm/render/anim/BusAnimation
 MARESLEG class com/hbm/render/anim/BusAnimationKeyframe
 MARESLEG class com/hbm/render/anim/BusAnimationKeyframe$IType
 MARESLEG field com/hbm/items/ModItems GUN_MARESLEG_AKIMBO Lcom/hbm/registration/RegistryHandle;
+MARESLEG field com/hbm/items/ModItems GUN_STAR_F_AKIMBO Lcom/hbm/registration/RegistryHandle;
 MARESLEG field com/hbm/items/weapon/sedna/factory/XFactory12ga LAMBDA_MARESLEG_ANIMS Ljava/util/function/BiFunction;
 MARESLEG field com/hbm/items/weapon/sedna/factory/XFactory12ga LAMBDA_MARESLEG_SHORT_ANIMS Ljava/util/function/BiFunction;
 MARESLEG field com/hbm/items/weapon/sedna/factory/XFactory12ga LAMBDA_SEXY_ANIMS Ljava/util/function/BiFunction;
+MARESLEG field com/hbm/items/weapon/sedna/factory/XFactory22lr LAMBDA_STAR_F_ANIMS Ljava/util/function/BiFunction;
 MARESLEG field com/hbm/render/anim/AnimationEnums$GunAnimation CYCLE Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
 MARESLEG field com/hbm/render/anim/AnimationEnums$GunAnimation CYCLE_DRY Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
 MARESLEG field com/hbm/render/anim/AnimationEnums$GunAnimation INSPECT Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
+MARESLEG field com/hbm/render/anim/AnimationEnums$GunAnimation RELOAD Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
 MARESLEG field com/hbm/render/anim/BusAnimationKeyframe amplitude D
 MARESLEG field com/hbm/render/anim/BusAnimationKeyframe authoredDuration I
 MARESLEG field com/hbm/render/anim/BusAnimationKeyframe back D
