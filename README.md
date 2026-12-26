@@ -553,8 +553,8 @@ Often used client keys (`ntm-gunfeel.properties`):
 | `soundNoWait` | `true` | A new sound no longer makes the frame wait while the sound thread is busy (many shots, Sound Physics); it starts in the sound thread's turn as before (`false` = the game's way) |
 | `botRunGait` | `vanilla` | AI soldiers' legs on the run: `vanilla`, `tempo` (fewer steps, nearer the run's own pace; the feet slide more), `stride` (longer steps; the feet slide less) |
 | `botStrafe` | `old` | AI soldiers' legs going aside and back, and crouched on the move: `old`, `turned` (the legs run the way they go, the body half turned to it, the gun on the target; going back they run backwards), `aside` (the legs step aside and back under a body facing the target). Looks only: where they aim is the same |
-| `smokeQuality` | `high` | Smoke clouds: `slices`, `low`, `medium`, `high`, `ultra`; the old `off` is read as the `minimal` step's |
-| `smokeMaxClouds`, `smokeDistance` | `8`, `128` | How many clouds are drawn and how far away |
+| `smokeQuality` | `high` | Smoke clouds: `minimal`, `low`, `medium`, `high`, `slices`; goes by `quality` unless set by hand; the old `off` is read as `minimal`. Smoke hides what is behind it at every step |
+| `smokeMaxClouds`, `smokeDistance` | `8`, `128` | How many of the nearest clouds are drawn in full and how far away; the others are drawn in a simpler way |
 | `enabled` | `true` | The mod's client side as a whole |
 
 `/gunfeel quality <step>` changes the step in game, at once; a limit set by hand

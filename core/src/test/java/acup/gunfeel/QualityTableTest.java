@@ -26,7 +26,7 @@ class QualityTableTest {
             "wpSparks", 3F, "fragHoles", 24F));
 
     static {
-        BEFORE.putAll(Map.of("casingFar", 48F, "splashBits", 1F));
+        BEFORE.putAll(Map.of("casingFar", 48F, "splashBits", 1F, "fireFar", 1F, "fireSparks", 1F));
     }
 
     /** the only rows whose realism is more than high */
@@ -81,7 +81,12 @@ class QualityTableTest {
             if (r.mayVanish() == null) assertTrue(r.at(q) > 0, r.name + " is 0 at " + q.id + " with no reason given");
             else assertFalse(r.mayVanish().isBlank(), r.name);
         }
-        for (Quality q : Quality.values()) assertTrue(SmokePlan.quality(QualityTable.SMOKE.at(q)) > 0, "smoke drawn at " + q.id);
+        for (Quality q : Quality.values()) assertTrue(smokeDrawn(QualityTable.SMOKE.at(q)), "smoke drawn at " + q.id);
+    }
+
+    private static boolean smokeDrawn(String smokeQuality) {
+        SmokePlan plan = new SmokePlan();
+        return plan.wanted(smokeQuality, () -> false, 0) || plan.slicesWanted(smokeQuality, () -> false, 0);
     }
 
     // ---------------------------------------------------------------- the player's file
@@ -148,7 +153,8 @@ class QualityTableTest {
         for (Quality q : Quality.values()) {
             file("quality=" + q.id + "\nsmokeQuality= OFF \n");
             Quality.current();
-            assertTrue(SmokePlan.quality(Config.smokeQuality) > 0, q.id);
+            assertTrue(smokeDrawn(Config.smokeQuality), q.id);
+            assertEquals("minimal", Config.smokeQuality);
         }
     }
 

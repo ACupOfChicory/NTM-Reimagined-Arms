@@ -495,6 +495,11 @@
 - Fixed: Minecraft 26.2: smoke no longer lies over the tracers, the laser beam and the GL-54's
   fragments that are in front of it, and a bullet hole in a window no longer vanishes when there
   is smoke behind the window. What is inside the smoke or behind it is hidden as before.
+- Smoke and gas clouds beyond `smokeDistance` or past `smokeMaxClouds` are drawn in a
+  simpler way instead of not at all, and with an Iris shader pack a cloud seen at a slant
+  no longer hides less than it should.
+- The lower steps of `quality` draw voxel fire far away with fewer, bigger cubes and fewer
+  sparks. The fire covers as much of the screen as before, and `high` looks as it did.
 
 ## X2775
 

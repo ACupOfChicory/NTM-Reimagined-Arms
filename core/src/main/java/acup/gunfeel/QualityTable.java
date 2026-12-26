@@ -52,7 +52,11 @@ public final class QualityTable {
     // ---- smoke, fire, flashes, light
 
     /** how smoke's volume is drawn (SmokePlan.quality): resolution and steps, never whether */
-    public static final Words SMOKE = new Words("smokeQuality", "low", "low", "medium", "high", "high");
+    public static final Words SMOKE = new Words("smokeQuality", "minimal", "low", "medium", "high", "high");
+    /** voxel fire: how near its cubes begin to be bigger and fewer (FireLod), as many pixels covered: share of high's way */
+    public static final Row FIRE_FAR = row("fireFar",            0.35F, 0.5F,   0.75F,  1,      1);
+    /** sparks and embers off a flamethrower's stream (its smoke, which hides, is the same at every step) */
+    public static final Row FIRE_SPARKS = row("fireSparks",      0.25F, 0.5F,   0.75F,  1,      1);
 
     // ---- gas, fragments
 

@@ -288,12 +288,12 @@ public final class Config {
               not for a gun with a scope, nor for long guns
             armScaleRight, armScaleLeft: thickness of each arm holding the gun on top of armScale (not while carrying shells), 1 = unchanged
             armAimScaleRight, armAimScaleLeft: thickness of each arm holding the gun when aimed, in place of armScaleRight/Left; it goes over from one to the other as the gun comes up to the sights; 0 = the same as armScaleRight/Left
-            smokeQuality: how smoke clouds (the GL-54's smoke and gas grenades, the operator command /gunsmoke) are drawn: off (not drawn; inside one the screen still
-              goes grey), low, medium, high (the default) or ultra: the volume at a quarter, a third, half or the whole
-              of the screen's resolution, with more steps along each ray the higher it is; slices: stacks of
-              translucent layers (taken by itself with an Iris shader pack)
-            smokeMaxClouds: the nearest clouds drawn at once, 1..16
-            smokeDistance: clouds farther than this many blocks are not drawn
+            smokeQuality: how smoke clouds (the GL-54's smoke and gas grenades, the operator command /gunsmoke) are drawn; goes by quality
+              unless set by hand: minimal, low, medium or high, the volume at a fifth, a quarter, a third or half of the
+              screen's resolution, with more steps along each ray the higher it is; slices: stacks of translucent layers
+              (taken by itself with an Iris shader pack). Each hides what is behind the smoke as well as the others
+            smokeMaxClouds: the nearest clouds drawn as a volume, 1..16; the others are drawn as slices
+            smokeDistance: clouds farther than this many blocks are drawn as slices
             armRollRight, armRollLeft: turn of each arm around its own axis, degrees
             armDirRight, armDirLeft: direction from the hand to the shoulder: x (+ left), y (+ up), z (+ forward)
             armReachRight, armReachLeft: the arm goes back until this distance in front of the eye (- = behind); only for automatic thickness (armBase 0) or armLength 0
