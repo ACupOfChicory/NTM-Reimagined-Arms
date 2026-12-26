@@ -362,6 +362,12 @@ public final class HurtNumbers {
         return shot(shots, "gun", gun, ammo, facts);
     }
 
+    /** whether the table has a line of this very gun and round; one it has not is not told of as missing */
+    public boolean has(String gun, String ammo) {
+        Map<String, Shot> own = shots.get(gun);
+        return own != null && own.containsKey(ammo);
+    }
+
     /** a turret's shot, by its name without turret_; a turret without rounds has the round "-" */
     public Shot turret(String turret, String ammo, Facts facts) {
         return shot(turrets, "turret", turret, ammo, facts);

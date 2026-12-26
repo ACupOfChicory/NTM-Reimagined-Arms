@@ -468,7 +468,8 @@ public class BalanceFinalBase {
         String gun = reads.gunName(gunItem);
         if (gun == null || ammo == null) return;
         String id = gun + "." + reads.ammoName(ammo);
-        if (!state().pairs().containsKey(id) && !id.endsWith("." + CHARGED)) {
+        // the one balance has a line for each round, or takes the nearest: the round loaded may be the other barrel's
+        if (!HurtDoorBase.on() && !state().pairs().containsKey(id) && !id.endsWith("." + CHARGED)) {
             String loaded = reads.loadedAmmo(shooter, gunItem);
             if (loaded != null && state().pairs().containsKey(gun + "." + loaded)) id = gun + "." + loaded;
         }

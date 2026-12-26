@@ -192,6 +192,15 @@ class HurtTipsTest {
         assertEquals(0, HurtTips.lasts(N, N.set("steel", null), -1, 0), 1e-9);
     }
 
+    // a round with no damage of its own (NTM's nuclear .50) is told of by its line; one that calls something down has none
+    @Test
+    void theTableIsAskedForItsOwnLine() {
+        assertTrue(N.has("amat", "bmg50_nuclear"));
+        assertTrue(N.has("n_i_4_n_i", "ni4ni_arc"));
+        assertFalse(N.has("amat", "secret_m44_equestrian"));
+        assertFalse(N.has("no_such_gun", "bmg50_nuclear"));
+    }
+
     @Test
     void aNumberIsShort() {
         assertEquals("4.8", HurtTips.shown(4.79869));
