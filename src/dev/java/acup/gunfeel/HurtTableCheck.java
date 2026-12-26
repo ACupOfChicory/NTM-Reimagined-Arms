@@ -84,6 +84,7 @@ public final class HurtTableCheck {
                 SuitCheck.plan(STEPS);
                 WearCheck.plan(STEPS, file);
                 BlastCheck.plan(STEPS);
+                HurtPartsCheck.plan(STEPS);
             } catch (Throwable t) {
                 crashed(file, t);
             }
@@ -95,7 +96,7 @@ public final class HurtTableCheck {
                     }
                     StandSprint.stop(level.getServer());
                     keys(Map.of());
-                    int fails = SuitCheck.write(file) + BlastCheck.write(file);
+                    int fails = SuitCheck.write(file) + BlastCheck.write(file) + HurtPartsCheck.write(file);
                     BulletCheck.finish(file, LINES, fails == 0 ? 0 : 1);
                 } catch (Throwable t) {
                     crashed(file, t);
@@ -110,6 +111,7 @@ public final class HurtTableCheck {
             // what the sets' part has told before it
             SuitCheck.write(file);
             BlastCheck.write(file);
+            HurtPartsCheck.write(file);
         } catch (java.io.IOException e) {
             LINES.add("    the sets' lines are lost: " + e);
         }
