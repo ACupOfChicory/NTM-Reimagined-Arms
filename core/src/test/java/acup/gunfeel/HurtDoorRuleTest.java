@@ -269,6 +269,11 @@ class HurtDoorRuleTest {
         near(3, hp(zombie, 3));
         worn.put(target, suit("iron", "_chestplate", "_leggings", true, false));
         assertTrue(hp(zombie, 3) < 3 && hp(zombie, 3) >= 0.6);
+        // the RAD Beast strikes from afar, with NTM's radiation: as a bullet, no blow of a hand
+        Strike beast = new Strike(HurtWhat.mob("entity_radiation_blaze"), true);
+        near(7.41, Math.round(hp(world("hbm:radiation"), 16, Part.BODY, beast) * 100) / 100.0);
+        worn.put(target, ntm("t51", true));
+        near(3.37, Math.round(hp(world("hbm:radiation"), 16, Part.BODY, beast) * 100) / 100.0);
     }
 
     @Test
