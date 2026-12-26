@@ -26,6 +26,8 @@ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 
+import com.hbm.render.item.weapon.sedna.WeaponItemRenderer;
+
 import acup.gunfeel.GunFeel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BindGroupLayouts;
@@ -40,6 +42,7 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * NTM's lights (the beams of lasers, tau and Tesla, the flares, a laser's muzzle flash) before the smoke, on 26.2.
+ * The muzzle flashes of others' guns come from GpuFlashes when Flywheel draws them.
  * They are added to the frame and write no depth, so the smoke, laid over the finished frame, dimmed them by all the
  * smoke on the ray, that behind them too: a beam between the player and a cloud was lost in the cloud.
  *
@@ -163,10 +166,13 @@ public final class SmokeLights {
 
     /** The smoke is laid: the lights over it. Before SmokeRender lets go of the frame's smoke info. */
     static void lay(Matrix4fc view) {
-        boolean any = false;
-        for (Kept k : KEPT.values()) any |= k.written != null;
-        if (!any) return;
+        if (broken) return;
         try {
+            if (GpuFlashes.any()) GpuFlashes.write(Minecraft.getInstance().gameRenderer.mainCamera().position(), WeaponItemRenderer.FLASH_LIGHT,
+                    type -> KEPT.computeIfAbsent(type, t -> new Kept(t, again(t.pipeline()))).written());
+            boolean any = false;
+            for (Kept k : KEPT.values()) any |= k.written != null;
+            if (!any) return;
             var transforms = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(view), new Vector4f(1F, 1F, 1F, 1F), new Vector3f(), new Matrix4f());
             for (Kept k : KEPT.values()) {
                 if (k.written == null) continue;
