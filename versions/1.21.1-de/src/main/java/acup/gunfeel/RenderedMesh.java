@@ -429,7 +429,7 @@ public final class RenderedMesh {
         public void collect(Object state,Object block,net.minecraft.util.RandomSource random,List<BlockStateModelPart> parts) {
             var st=(net.minecraft.world.level.block.state.BlockState)state;
             random.setSeed(st.getSeed((BlockPos)block));
-            com.hbm.backport.client.blockmodel.BlockStateModelSet.current().get(st).collectParts(random,parts);
+            PlacedModel.collect(Minecraft.getInstance().level,(BlockPos)block,st,random,parts);
         }
         public Direction direction(int side) { return Direction.values()[side]; }
         public boolean shouldRenderFace(Object level,Object state,Object block,Direction dir) {

@@ -1224,6 +1224,11 @@ public final class Tracers {
         public void addMade(Object at, Object face, int turn, long born, int light, int kind, float size, double[] rect,
                 Object mask, double plane, boolean late, boolean cull, float[] mesh, boolean front, BlockPos block, BlockState state,
                 boolean drawn, Object follow, Object hitAt, boolean machine, int shot) {
+            //? if <26 {
+            /*// a copycat of stained glass: its state does not tell of the glass
+            var world = Minecraft.getInstance().level;
+            late |= world != null && block != null && state != null && PlacedModel.translucent(world, block, state);
+            *///?}
             Tracers.addMade(new Hole((Vec3) at, (Direction) face, turn, born, light, kind, size, rect, (Mask) mask, plane,
                     late, cull, mesh, front, block, state, drawn, (Follow) follow, (Vec3) hitAt, machine, shot));
         }
@@ -1248,13 +1253,12 @@ public final class Tracers {
     // (Block.shouldRenderFace, as the chunk mesh and RenderedMesh.models) is not drawn.
     private static Map<BakedQuad, Boolean> drawnQuads(ClientLevel level, BlockPos at, BlockState st) {
         Map<BakedQuad, Boolean> out = new java.util.LinkedHashMap<>();
-        //? if >=26 {
-        var model = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(st);
-        //?} else {
-        /*var model = com.hbm.backport.client.blockmodel.BlockStateModelSet.current().get(st);
-        *///?}
         List<net.minecraft.client.renderer.block.dispatch.BlockStateModelPart> parts = new ArrayList<>();
-        model.collectParts(net.minecraft.util.RandomSource.create(42L), parts);
+        //? if >=26 {
+        Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(st).collectParts(net.minecraft.util.RandomSource.create(42L), parts);
+        //?} else {
+        /*PlacedModel.collect(level, at, st, net.minecraft.util.RandomSource.create(42L), parts);
+        *///?}
         for (var part : parts) {
             for (Direction d : Direction.values()) {
                 //? if >=26 {
@@ -1362,13 +1366,12 @@ public final class Tracers {
             List<BakedQuad> out = new ArrayList<>();
             BlockState st = level.getBlockState(at);
             if (st.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL) return out;
-            //? if >=26 {
-            var model = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(st);
-            //?} else {
-            /*var model = com.hbm.backport.client.blockmodel.BlockStateModelSet.current().get(st);
-            *///?}
             List<net.minecraft.client.renderer.block.dispatch.BlockStateModelPart> parts = new ArrayList<>();
-            model.collectParts(net.minecraft.util.RandomSource.create(42L), parts);
+            //? if >=26 {
+            Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(st).collectParts(net.minecraft.util.RandomSource.create(42L), parts);
+            //?} else {
+            /*PlacedModel.collect(level, at, st, net.minecraft.util.RandomSource.create(42L), parts);
+            *///?}
             for (var part : parts) {
                 for (Direction d : Direction.values()) {
                     //? if >=26 {
