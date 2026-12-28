@@ -189,7 +189,7 @@ class BotPackTest {
         assertEquals(at + "bot_raid: not read: it belongs in data/mypack/ntmgunfeel/bot_raid", told.get(0));
         assertEquals(at + "ntmgunfeel/bot_tier/Big.json: not read: folders and names take small letters, digits, _ - and . only", told.get(1));
         assertEquals(at + "ntmgunfeel/bot_tier/b.json.txt: not read: its name must end in .json", told.get(2));
-        assertEquals(at + "ntmgunfeel/bot_tiers: not read: the folders here are bot_tier, bot_faction, bot_group, bot_raid, bot_takeover (did you mean \"bot_tier\"?)", told.get(3));
+        assertEquals(at + "ntmgunfeel/bot_tiers: not read: the folders here are bot_tier, bot_faction, bot_group, bot_raid, bot_takeover, balance (did you mean \"bot_tier\"?)", told.get(3));
     }
 
     private static void write(Path f, String text) throws IOException {
