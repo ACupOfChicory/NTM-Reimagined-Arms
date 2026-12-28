@@ -1,11 +1,29 @@
 package acup.gunfeel;
 
+import org.jspecify.annotations.Nullable;
+
 // What one ammo does from one gun, worked out as NTM does it when the bullet hits, for the numbers in the ammo menu:
 // damage = gun base damage × wear × the ammo's damageMult (Lego.calcDamage, EntityBulletBaseMK4), projectiles =
 // min..max × the gun's split, cut to whole ones (Lego.doStandardFire), a head hit × headshotMult when that is over 1
 // (BulletConfig.LAMBDA_STANDARD_ENTITY_HIT), armour per projectile as DamageResistanceHandler.calculateDamage.
 // No game classes here, so the tests check it on the numbers dumped from NTM (GunDump).
-public record AmmoStats(float damage, float projectiles, float headshotMult, float thresholdNegation, float piercing) {
+// hp: what the same shot does to a player under the one balance (HurtTips.hp), null while the balance is NTM's: NTM's
+// own damage is then a mob's hurt only.
+public record AmmoStats(float damage, float projectiles, float headshotMult, float thresholdNegation, float piercing, @Nullable Hp hp) {
+    /** HP a whole shot takes off a player without armour, by the body and by the head, and off one in the whole T-51; NaN: not known */
+    public record Hp(float body, float head, float armored) {
+        /** a round whose harm is not in the shot: gas, smoke */
+        public static final Hp UNKNOWN = new Hp(Float.NaN, Float.NaN, Float.NaN);
+    }
+
+    public AmmoStats(float damage, float projectiles, float headshotMult, float thresholdNegation, float piercing) {
+        this(damage, projectiles, headshotMult, thresholdNegation, piercing, null);
+    }
+
+    AmmoStats with(@Nullable Hp hp) {
+        return new AmmoStats(damage, projectiles, headshotMult, thresholdNegation, piercing, hp);
+    }
+
     // the armour the menu compares against: NTM's T-51 power armour, physical damage (threshold 2, resistance 15 %), what
     // players usually wear (the author, 2026-10-23); armoured mobs come near it (titanium 3, 10 %), most mobs wear none,
     // and for those the plain damage line holds

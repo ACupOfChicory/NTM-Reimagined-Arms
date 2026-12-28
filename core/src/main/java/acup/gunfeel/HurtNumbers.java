@@ -15,10 +15,15 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import org.jspecify.annotations.Nullable;
 
 /**
  * The one balance's numbers ({@code ntmgunfeel-one-balance.tsv}, made by a script): what every weapon, set, thrown thing,
- * turret and mob is worth to {@link HurtRule}. Read once, never changed after.
+ * turret and mob is worth to {@link HurtRule}. One table is never changed: a server's own numbers (ai.pack.BalancePack)
+ * make another, which {@link #get} gives from then on, so whoever counts asks for it anew.
  *
  * <p>An item the file has no line for (another mod's, a later NTM's) gets the line of the item nearest to it by NTM's
  * damage, among the same gun's rounds first, then among its role; it is written to the log once and kept in
@@ -235,7 +240,53 @@ public final class HurtNumbers {
     public static final ArmorSet BARE = new ArmorSet("", 0, new double[ArmorSet.KINDS], new double[ArmorSet.KINDS], 1, 1, 1, 1, 0, 1, Set.of(), null, 1);
 
     private static final class Jar {
-        static final HurtNumbers NUMBERS = read();
+        static final List<String> LINES = read();
+        static final HurtNumbers NUMBERS = new HurtNumbers(LINES, "the jar");
+    }
+
+    /** the jar's table with lines of a server's in the place of its own; none: the jar's. Read at the first need. */
+    private static final class Tuned {
+        final String lines;
+        private volatile @Nullable HurtNumbers numbers;
+
+        Tuned(String lines) {
+            this.lines = lines;
+        }
+
+        HurtNumbers numbers() {
+            if (lines.isEmpty()) return Jar.NUMBERS;
+            HurtNumbers n = numbers;
+            if (n != null) return n;
+            List<String> all = new ArrayList<>(Jar.LINES);
+            all.addAll(Arrays.asList(lines.split("\n")));
+            return numbers = new HurtNumbers(all, "the server");
+        }
+    }
+
+    // this game's own as a server, and those of the server it plays on
+    private static volatile Tuned own = new Tuned("");
+    private static volatile @Nullable Tuned remote;
+
+    /** the lines this server puts in the place of the jar's, "" for none */
+    public static void tune(String lines) {
+        if (!own.lines.equals(lines)) own = new Tuned(lines);
+    }
+
+    /** the lines {@link #tune} was told: what the players are sent */
+    public static String tuned() {
+        return own.lines;
+    }
+
+    /** the lines of the server played on, "" for none; null: this game is on its own again */
+    public static void follow(@Nullable String lines) {
+        Tuned was = remote;
+        if (lines == null) remote = null;
+        else if (was == null || !was.lines.equals(lines)) remote = new Tuned(lines);
+    }
+
+    /** the jar's table, its comments too */
+    public static List<String> table() {
+        return Collections.unmodifiableList(Jar.LINES);
     }
 
     // the rule's constants, for HurtRule
@@ -309,9 +360,10 @@ public final class HurtNumbers {
         }
     }
 
-    /** the jar's */
+    /** those in force: the jar's, or as the server's files change them */
     public static HurtNumbers get() {
-        return Jar.NUMBERS;
+        Tuned t = remote;
+        return (t == null ? own : t).numbers();
     }
 
     /** from a table's lines: a server's, a test's; a broken line is left out and logged */
@@ -319,13 +371,13 @@ public final class HurtNumbers {
         return new HurtNumbers(lines, from);
     }
 
-    private static HurtNumbers read() {
+    private static List<String> read() {
         try (InputStream in = HurtNumbers.class.getResourceAsStream(RESOURCE)) {
             if (in == null) throw new IOException("not in the jar");
             List<String> lines = new ArrayList<>();
             BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
             for (String l = r.readLine(); l != null; l = r.readLine()) lines.add(l);
-            return new HurtNumbers(lines, "the jar");
+            return lines;
         } catch (IOException e) {
             throw new IllegalStateException("the mod's own " + RESOURCE, e);
         }
@@ -465,6 +517,14 @@ public final class HurtNumbers {
     /** an insert by its item's name, null: it does nothing to a hit */
     public Module module(String item) {
         return modules.get(item);
+    }
+
+    private static final Pattern PIECE = Pattern.compile("(.+?)_(?:helmet|chestplate|plate|leggings|legs|boots)(?:_(red|grey))?(?:_jetpack)?");
+
+    /** the set's name of the table a piece's item is of, null: by its name it is no piece of a set */
+    public static @Nullable String setName(String item) {
+        Matcher m = PIECE.matcher(item);
+        return !m.matches() ? null : m.group(2) == null ? m.group(1) : m.group(1) + '_' + m.group(2);
     }
 
     /** a whole set by the name of its pieces before _helmet, _plate, _legs, _boots; null: a bare body */

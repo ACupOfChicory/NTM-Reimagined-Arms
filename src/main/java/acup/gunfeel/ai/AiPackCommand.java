@@ -19,6 +19,8 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
 import acup.gunfeel.GameDirs;
 import acup.gunfeel.GameRandoms;
+import acup.gunfeel.HurtNumbers;
+import acup.gunfeel.ai.pack.BalancePack;
 import acup.gunfeel.ai.pack.BotGroup;
 import acup.gunfeel.ai.pack.BotPack;
 import acup.gunfeel.ai.pack.BotRaid;
@@ -60,6 +62,7 @@ import net.minecraft.world.phys.Vec3;
  * /armsai pack list                    the tiers, factions, groups, raids and takeovers read
  * /armsai pack check                   what is wrong with the files; how many mistakes
  * /armsai pack example                 the examples of the mod copied to the game's config/ntmgunfeel/pack
+ * /armsai pack balance                 every item of the balance with its numbers written to a file; how many are changed
  * </pre>
  */
 final class AiPackCommand {
@@ -93,7 +96,7 @@ final class AiPackCommand {
                         .then(Commands.argument("mob", EntityArgument.entity()).executes(AiPackCommand::met))))
                 .then(Commands.literal("list").executes(AiPackCommand::takeovers)));
         root.then(Commands.literal("pack").then(Commands.literal("list").executes(AiPackCommand::records)).then(Commands.literal("check").executes(AiPackCommand::problems))
-                .then(Commands.literal("example").executes(AiPackCommand::example)));
+                .then(Commands.literal("example").executes(AiPackCommand::example)).then(Commands.literal("balance").executes(AiPackCommand::balance)));
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, Identifier> id(String name, Supplier<Collection<String>> known) {
@@ -311,7 +314,7 @@ final class AiPackCommand {
 
     /** the examples of the mod's jar, by their places in it */
     private static final List<String> EXAMPLES = List.of("bot_tier/conscript", "bot_tier/veteran", "bot_faction/undead", "bot_group/night_patrol", "bot_group/zombie_guard",
-            "bot_raid/steel_hunters", "bot_raid/fallout_siege", "bot_faction/fbi", "bot_group/fbi_agents", "bot_takeover/ntm_fbi_raid");
+            "bot_raid/steel_hunters", "bot_raid/fallout_siege", "bot_faction/fbi", "bot_group/fbi_agents", "bot_takeover/ntm_fbi_raid", "balance/tuning");
 
     private static int example(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         Path to = GameDirs.get().game().resolve(PackFiles.FOLDER);
@@ -333,7 +336,23 @@ final class AiPackCommand {
             throw AiKitCommand.bad("the examples cannot be written: " + e.getMessage());
         }
         int made = n;
-        say(c, made + " example files written to " + PackFiles.FOLDER + ": change them, set a raid's (a takeover's) \"enabled\" to true, then /reload", true);
+        say(c, made + " example files written to " + PackFiles.FOLDER + ": change them, set a raid's (a takeover's, the balance's) \"enabled\" to true, then /reload", true);
+        return n;
+    }
+
+    private static final String LIST = "config/ntmgunfeel/balance-list.txt";
+
+    private static int balance(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        Path to = GameDirs.get().game().resolve(LIST);
+        String changed = HurtNumbers.tuned();
+        try {
+            Files.createDirectories(to.getParent());
+            Files.writeString(to, BalancePack.list(HurtNumbers.table(), changed));
+        } catch (IOException e) {
+            throw AiKitCommand.bad("the list cannot be written: " + e.getMessage());
+        }
+        int n = (int) changed.lines().count();
+        say(c, "every item of the balance is in " + LIST + ", " + n + " changed by this server's files", false);
         return n;
     }
 }

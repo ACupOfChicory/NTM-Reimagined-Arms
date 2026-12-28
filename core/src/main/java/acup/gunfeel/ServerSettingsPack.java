@@ -29,6 +29,11 @@ public final class ServerSettingsPack {
         Map<String, String> shapes() throws IOException;
 
         String guns() throws IOException;
+
+        /** the lines of the one balance the server's packs change (HurtNumbers.tuned) */
+        default String balance() {
+            return "";
+        }
     }
 
     /** This game's: the config folder's files, and the shapes it knows beyond the jar's. */
@@ -37,7 +42,7 @@ public final class ServerSettingsPack {
         public String stamp() {
             Path dir = GameDirs.get().config();
             return modified(dir.resolve(BulletRuleText.FILE)) + "|" + modified(dir.resolve(ReaimTimes.FILE)) + "|" + settings() + "|" + modified(dir.resolve(BalanceGunsBase.FILE)) + "|"
-                    + ShapeTable.localVersion() + "|" + ShapePack.ready();
+                    + ShapeTable.localVersion() + "|" + ShapePack.ready() + "|" + HurtNumbers.tuned().hashCode();
         }
 
         @Override
@@ -58,6 +63,11 @@ public final class ServerSettingsPack {
         @Override
         public String guns() throws IOException {
             return BalanceGunsBase.text();
+        }
+
+        @Override
+        public String balance() {
+            return HurtNumbers.tuned();
         }
     });
 
@@ -93,7 +103,7 @@ public final class ServerSettingsPack {
         if (same && failures.isEmpty()) return packed;
         ServerSettings.Snapshot next = new ServerSettings.Snapshot(part(BulletRuleText.FILE, source::bullets, last.bullets(), same),
                 part(ReaimTimes.FILE, source::server, last.server(), same), part("the bullet shapes", source::shapes, last.shapes(), same),
-                part("the balance's gun table", source::guns, last.guns(), same));
+                part("the balance's gun table", source::guns, last.guns(), same), part("the balance's changed lines", source::balance, last.balance(), same));
         packedStamp = now;
         // the same settings are the same packet: a part tried again and still not read is no news
         if (packed != null && next.equals(last)) return packed;

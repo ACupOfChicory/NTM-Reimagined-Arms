@@ -45,7 +45,7 @@ public final class MeleeHits {
 
     // a class of its own: with the door shut nobody needs the numbers' file
     private static final class Rule {
-        static final MeleeRule RULE = new MeleeRule(HurtNumbers.get());
+        static final MeleeRule RULE = new MeleeRule(HurtNumbers::get);
     }
 
     static final Identifier STUN_ID = Identifier.fromNamespaceAndPath("ntmgunfeel", "melee_stun");

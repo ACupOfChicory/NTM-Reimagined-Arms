@@ -77,6 +77,11 @@ public abstract class MixinReceiver implements ReceiverAccess {
         return configuredDamage != null && !configuredDamage.get().equals(configuredDamage.defaultValue());
     }
 
+    @Override
+    public double gunfeel$timesByData() {
+        return configuredDamage == null || !(configuredDamage.defaultValue() > 0F) ? 1 : (double) configuredDamage.get() / configuredDamage.defaultValue();
+    }
+
     @Unique
     private Receiver gunfeel$self() {
         return (Receiver) (Object) this;

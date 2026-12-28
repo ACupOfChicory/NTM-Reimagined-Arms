@@ -3,6 +3,7 @@ package acup.gunfeel;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import acup.gunfeel.HurtNumbers.Blade;
 
@@ -20,7 +21,7 @@ final class MeleeRule {
     /** a throw's way up, blocks a tick: a hop. A fall is under no cap, and a throw into the sky would be the strongest blow of all */
     static final double UP = 0.4;
 
-    private final HurtNumbers numbers;
+    private final Supplier<HurtNumbers> numbers;
     private final double stunSpeed, drink;
     private final int stunTicks, stunFree;
 
@@ -34,6 +35,11 @@ final class MeleeRule {
     private final Map<UUID, Long> stuns = new HashMap<>();
 
     MeleeRule(HurtNumbers numbers) {
+        this(() -> numbers);
+    }
+
+    /** {@code numbers}: asked anew each time, a server's may change (HurtNumbers.get) */
+    MeleeRule(Supplier<HurtNumbers> numbers) {
         this.numbers = numbers;
         stunSpeed = number("STUN_SPEED", 0.6);
         stunTicks = (int) number("STUN_TICKS", 20);
@@ -42,7 +48,7 @@ final class MeleeRule {
     }
 
     private double number(String rule, double def) {
-        double[] v = numbers.row("rule", rule);
+        double[] v = numbers.get().row("rule", rule);
         return v == null || v.length == 0 ? def : v[0];
     }
 
@@ -80,7 +86,7 @@ final class MeleeRule {
 
     /** the ticks between two whole blows where the table asks for more than the item's {@code own}, else 0 */
     double rest(String item, double own) {
-        Blade v = numbers.bladeLine(item);
+        Blade v = numbers.get().bladeLine(item);
         return v != null && v.ticks() > own * SAME ? v.ticks() : 0;
     }
 
@@ -89,9 +95,9 @@ final class MeleeRule {
      * and a slowed blow must not win its weakness back with them.
      */
     float paced(String item, float arrived, double swing, double pace) {
-        Blade v = numbers.bladeLine(item);
+        Blade v = numbers.get().bladeLine(item);
         if (pace >= 1 || v == null) return arrived;
-        return (float) (Math.min(arrived, v.force().ntm() * weak(swing) * numbers.strong) * pace);
+        return (float) (Math.min(arrived, v.force().ntm() * weak(swing) * numbers.get().strong) * pace);
     }
 
     // ---------------------------------------------------------------- the stun and the drink
@@ -105,7 +111,7 @@ final class MeleeRule {
     }
 
     boolean stuns(String item) {
-        Blade v = numbers.bladeLine(item);
+        Blade v = numbers.get().bladeLine(item);
         return v != null && v.stuns();
     }
 
@@ -128,7 +134,7 @@ final class MeleeRule {
 
     /** the health a blow with {@code item} that took {@code lost} gives its owner */
     float drinks(String item, float lost) {
-        Blade v = numbers.bladeLine(item);
+        Blade v = numbers.get().bladeLine(item);
         return v != null && v.drinks() ? (float) Math.min(drink, Math.max(0F, lost)) : 0F;
     }
 
@@ -164,7 +170,7 @@ final class MeleeRule {
     Shell shell(UUID striker, long now) {
         Arm a = arm(striker);
         if (a.shot == now && a.shell != null) return a.shell;
-        Blade v = numbers.bladeLine(GAUNTLET);
+        Blade v = numbers.get().bladeLine(GAUNTLET);
         double whole = v == null ? 16 : v.force().ntm(), rest = v == null ? 20 : v.ticks();
         double share = Math.min(1, since(a.shot, now) / rest);
         a.shot = now;

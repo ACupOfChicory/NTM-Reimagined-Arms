@@ -3,8 +3,7 @@ package acup.gunfeel;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.function.Supplier;
 
 import org.jspecify.annotations.Nullable;
 
@@ -80,9 +79,14 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
     }
 
     private final Reads reads;
-    private final HurtNumbers numbers;
+    private final Supplier<HurtNumbers> numbers;
 
     HurtDoorRule(Reads reads, HurtNumbers numbers) {
+        this(reads, () -> numbers);
+    }
+
+    /** {@code numbers}: asked at each hit, a server's may change (HurtNumbers.get) */
+    HurtDoorRule(Reads reads, Supplier<HurtNumbers> numbers) {
         this.reads = reads;
         this.numbers = numbers;
     }
@@ -99,7 +103,7 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
     @Override
     public float health(Body target, Object hurt, float arrived, Part part, @Nullable Strike strike) {
         if (!(arrived > 0F)) return 0F;
-        HurtNumbers n = numbers;
+        HurtNumbers n = numbers.get();
         HurtWhat.Clues clues = reads.clues(hurt, arrived);
         Brought b = brought(HurtWhat.of(clues, strike), clues, target, hurt, arrived, part, strike);
         if (!(b.share > 0) || !(b.force.hp() > 0)) return 0F;
@@ -125,7 +129,7 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
     @Override
     public HurtCapRule.@Nullable Cap own(Body target) {
         Worn worn = reads.worn(target);
-        var apex = worn.whole() && worn.on() && !reads.shocked(target) ? set(numbers, worn).apex() : null;
+        var apex = worn.whole() && worn.on() && !reads.shocked(target) ? set(numbers.get(), worn).apex() : null;
         return apex == null ? null : new HurtCapRule.Cap(apex.capHp(), apex.capTicks());
     }
 
@@ -145,7 +149,7 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
     }
 
     private Brought brought(HurtWhat what, HurtWhat.Clues clues, Body target, Object hurt, float arrived, Part part, @Nullable Strike strike) {
-        HurtNumbers n = numbers;
+        HurtNumbers n = numbers.get();
         Facts facts = new Facts(null, arrived, 0);
         switch (what.of()) {
             case SHOT -> {
@@ -286,14 +290,6 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
     // ---------------------------------------------------------------- the set worn
 
     // NTM's and the game's names of a piece; the Black Jack plate with its jetpack is of the same set
-    private static final Pattern PIECE = Pattern.compile("(.+?)_(?:helmet|chestplate|plate|leggings|legs|boots)(?:_(red|grey))?(?:_jetpack)?");
-
-    /** the set's name of the table a piece's item is of, null: by its name it is no piece of a set */
-    static @Nullable String setName(String item) {
-        Matcher m = PIECE.matcher(item);
-        return !m.matches() ? null : m.group(2) == null ? m.group(1) : m.group(1) + '_' + m.group(2);
-    }
-
     /** the table's set for what is worn */
     static ArmorSet set(HurtNumbers n, Worn w) {
         String head = name(w.head()), chest = name(w.chest()), legs = name(w.legs()), feet = name(w.feet());
@@ -305,7 +301,7 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
     // null for a hat, a gas mask, a jetpack: no name of a set and no armour of its own
     private static @Nullable String name(@Nullable Piece p) {
         if (p == null) return null;
-        String set = setName(p.item());
+        String set = HurtNumbers.setName(p.item());
         if (set != null) return set;
         Guard g = p.guard();
         return g.points() > 0 || g.toughness() > 0 || g.dt() > 0 || g.dr() > 0 ? p.item() : null;

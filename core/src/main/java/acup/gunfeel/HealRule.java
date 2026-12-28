@@ -3,6 +3,7 @@ package acup.gunfeel;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import org.jspecify.annotations.Nullable;
 
@@ -59,7 +60,7 @@ final class HealRule {
         return was;
     }
 
-    private final HurtNumbers numbers;
+    private final Supplier<HurtNumbers> numbers;
     private final int fightTicks, foodTicks;
     private final double aTick;
     private final float most;
@@ -77,6 +78,11 @@ final class HealRule {
     private final Map<UUID, One> all = new HashMap<>();
 
     HealRule(HurtNumbers numbers) {
+        this(() -> numbers);
+    }
+
+    /** {@code numbers}: asked anew each time, a server's may change (HurtNumbers.get) */
+    HealRule(Supplier<HurtNumbers> numbers) {
         this.numbers = numbers;
         fightTicks = ticks(number("heal", "fight", 0, 15));
         foodTicks = ticks(number("heal", "food", 0, 8));
@@ -85,7 +91,7 @@ final class HealRule {
     }
 
     private double number(String section, String id, int at, double def) {
-        double[] v = numbers.row(section, id);
+        double[] v = numbers.get().row(section, id);
         return v == null || v.length <= at ? def : v[at];
     }
 
@@ -170,14 +176,14 @@ final class HealRule {
 
     /** what the set {@code name} gives its wearer back in a second, HP */
     float regen(String name) {
-        return (float) numbers.set(name, null).regen();
+        return (float) numbers.get().set(name, null).regen();
     }
 
     // ---------------------------------------------------------------- medicines
 
     /** the table's line of a medicine */
     Dose dose(String id) {
-        double[] v = numbers.row("med", id);
+        double[] v = numbers.get().row("med", id);
         return v == null || v.length < 3 ? new Dose(0F, 1, 0) : new Dose((float) v[0], Math.max(1, ticks(v[1])), ticks(v[2]));
     }
 

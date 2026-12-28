@@ -19,7 +19,7 @@ final class HurtNames {
         /** an item of the game's or of NTM's, by its path */
         boolean item(String path);
 
-        /** any piece of a set: HurtDoorRule.setName of some item */
+        /** any piece of a set: HurtNumbers.setName of some item */
         boolean set(String name);
 
         /** a creature's type, by its path */

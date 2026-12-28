@@ -65,6 +65,19 @@ class ServerSettingsPackTest {
         assertEquals(new ServerSettings.Snapshot("break b instant", Map.of("bulletSpeed", "1.6"), Map.of("block", "cells"), "gun"), read(pack.current()));
     }
 
+    @Test
+    void theBalancesChangedLinesGoToo() throws IOException {
+        ServerSettings.Snapshot s = new ServerSettings.Snapshot("", Map.of(), Map.of(), "", "shot\tg3\n");
+        assertEquals(s, read(ServerSettings.encode(s)));
+        try {
+            ServerSettings.useRemote(new ServerSettings.Snapshot("", Map.of(), Map.of(), "", "rule\tCAP\t20\n"));
+            assertEquals(20, HurtNumbers.get().capHp());
+        } finally {
+            ServerSettings.useRemote(null);
+        }
+        assertEquals(17, HurtNumbers.get().capHp());
+    }
+
     // an editor had the file open: it is tried again though its date stays, and everyone hears once it reads, not before
     @Test
     void aPartIsTriedAgainUntilItReads() throws IOException {

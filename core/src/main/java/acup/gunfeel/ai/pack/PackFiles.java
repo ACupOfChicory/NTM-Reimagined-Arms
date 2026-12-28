@@ -32,7 +32,7 @@ public final class PackFiles {
 
     /** the kinds of records, each its own folder */
     public enum Kind {
-        TIER("bot_tier"), FACTION("bot_faction"), GROUP("bot_group"), RAID("bot_raid"), TAKEOVER("bot_takeover");
+        TIER("bot_tier"), FACTION("bot_faction"), GROUP("bot_group"), RAID("bot_raid"), TAKEOVER("bot_takeover"), BALANCE("balance");
 
         public final String folder;
 

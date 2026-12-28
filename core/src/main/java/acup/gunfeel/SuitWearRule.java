@@ -12,7 +12,7 @@ final class SuitWearRule {
     static double share(HurtNumbers n, String item, double hp) {
         double[] rule = n.row("rule", "WEAR");
         if (rule == null || !(hp > 0)) return 0;
-        String set = HurtDoorRule.setName(item);
+        String set = HurtNumbers.setName(item);
         double lasts = set == null ? 1 : n.set(set, null).wear();
         return lasts > 0 ? Math.min(1, hp * rule[0] / lasts) : 0;
     }

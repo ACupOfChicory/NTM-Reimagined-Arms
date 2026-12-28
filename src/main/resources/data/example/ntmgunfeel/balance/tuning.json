@@ -1,0 +1,36 @@
+{
+  "_about": "Changes to the balance, item by item. Every number is 'times what the mod has'; 'hp' says the health itself. Set enabled to true, change what you like, then /reload. All names: /armsai pack balance.",
+  "enabled": false,
+  "guns": {
+    "hbm:gun_g3": {
+      "damage": 1.1,
+      "rounds": {
+        "hbm:ammo_standard_r762_ap": { "piercing": 1.2 },
+        "hbm:ammo_standard_r762_sp": { "hp": 6 }
+      }
+    },
+    "hbm:gun_heavy_revolver": { "range": 0.8 }
+  },
+  "melee": {
+    "minecraft:diamond_sword": { "damage": 1.2 }
+  },
+  "thrown": {
+    "grenade_he": { "damage": 0.9, "radius": 1.1 }
+  },
+  "turrets": {
+    "hbm:turret_chekhov": { "damage": 0.8, "health": 1.5 }
+  },
+  "armor": {
+    "hbm:t51_plate": {
+      "protection": 1.2,
+      "protection_from": { "fire": 1.5 },
+      "durability": 2
+    }
+  },
+  "mobs": {
+    "minecraft:zombie": { "damage": 1.5, "health": 2 }
+  },
+  "rules": {
+    "head": 1.5
+  }
+}

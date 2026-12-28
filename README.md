@@ -184,6 +184,9 @@ page. They are alphas: expect bugs and back up your world.
   shotgun with 24 rounds, AM180 fires slower with 60, the AMAT Penance,
   Subtlety and MAS-36 fire faster, Morning Glory hits twice as hard,
   Aberrator holds 9 rounds and Eyes of the Tempest 8 a gun.
+- Every gun, round, blade, grenade, turret, armour set, medicine and mob of the
+  balance can be changed on its own with a JSON file; players see the new
+  numbers in the ammo menu and the tooltips: [Tuning the balance](docs/balance-tuning.md).
 - The balance is one server switch: `balance = arms` (the default) or
   `balance = ntm`, NTM's own damage, armour, spread, range, blasts,
   abilities and recipes (the mod's other rules, such as the damage cap, keep
@@ -610,6 +613,8 @@ rules.
   armor … ammo …`, `kit`), record fights (`record on|off`), lay out a
   practice ground (`course`); for modpack authors `spawn group`, `take`,
   `release`, `raid`, `takeover` and `pack` ([what they do](docs/modpack-bots.md#commands)).
+- `/armsai pack balance` (operators): write every item of the balance with its
+  numbers to `config/ntmgunfeel/balance-list.txt`.
 
 If something goes wrong, the mod writes its log to `logs/ntm-gunfeel-debug.log`;
 attach it to a bug report.

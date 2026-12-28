@@ -42,7 +42,7 @@ public final class HurtDoor extends HurtDoorBase {
 
     /** {@code reads}: the version's; the version that calls it has all of the door's hooks */
     static void register(HurtDoorRule.Reads reads) {
-        rule = new HurtDoorRule(reads, HurtNumbers.get());
+        rule = new HurtDoorRule(reads, HurtNumbers::get);
         open(BalanceOn.ON);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, LivingIncomingDamageEvent.class, HurtDoor::incoming);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, LivingDamageEvent.Pre.class, HurtDoor::damage);

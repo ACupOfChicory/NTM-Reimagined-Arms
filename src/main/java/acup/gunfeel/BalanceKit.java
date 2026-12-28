@@ -110,7 +110,7 @@ public final class BalanceKit extends BalanceKitBase {
 
     // a class of its own: a version without the door may not have the numbers' file
     static final class Fights {
-        static final HealRule RULE = new HealRule(HurtNumbers.get());
+        static final HealRule RULE = new HealRule(HurtNumbers::get);
     }
 
     /** {@code who} was hurt lately by a player, a turret or a mine: the healing rules of a fight hold */

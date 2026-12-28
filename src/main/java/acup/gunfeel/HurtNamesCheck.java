@@ -71,7 +71,7 @@ final class HurtNamesCheck {
             for (Item item : BuiltInRegistries.ITEM) {
                 String path = BuiltInRegistries.ITEM.getKey(item).getPath();
                 items.add(path);
-                String set = HurtDoorRule.setName(path);
+                String set = HurtNumbers.setName(path);
                 if (set != null) sets.add(set);
                 String gun = item instanceof GunBaseNTItem ? BalanceFinal.gunName(item) : null;
                 if (gun != null) guns.put(gun, shots(gun, item));

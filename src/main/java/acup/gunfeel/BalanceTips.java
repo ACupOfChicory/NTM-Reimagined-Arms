@@ -14,7 +14,6 @@ import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.GunConfig;
 import com.hbm.items.weapon.sedna.Receiver;
-import com.hbm.items.weapon.sedna.factory.Lego;
 
 import acup.gunfeel.HurtNumbers.ArmorSet;
 
@@ -97,20 +96,9 @@ public final class BalanceTips {
         Object loaded = own.getMagazine(stack).getType(stack, reader.getInventory());
         if (loaded == null) return HurtTips.Press.EMPTY;
         if (!(loaded instanceof BulletConfig round)) return null;
-        String gun = BalanceFinal.Reads.gunName0(stack.getItem());
-        float base = made.getBaseDamage(plain), split = made.getSplitProjectiles(plain);
-        if (gun == null || !(base > 0) || !(split > 0)) return null;
-        HurtWhat what = HurtWhat.shot(gun + "." + BalanceFinal.ammoName(round), false, false);
-        HurtNumbers n = HurtNumbers.get();
-        // smoke and gas have no blast; a nuclear round has no damage of its own, its blast is in the table
-        if (!(round.damageMult > 0) && !n.has(what.name(), what.ammo())
-                || round instanceof acup.gunfeel.gl54.GrenadeType g && (g.grenade() == null || g.grenade().damage == null)) return HurtTips.Press.NONE;
-        // the table's line is of the gun as it is made: its mods and its wear are what is left to count
-        double strong = own.getBaseDamage(stack) / base * (own.getSplitProjectiles(stack) / split);
-        if (config.getDurability(stack) > 0) strong *= Lego.getStandardWearDamage(stack, config, index);
-        BulletConfig drops = NtmApi.drops(round);
-        return HurtTips.press(n, n.shot(what.name(), what.ammo(), new HurtNumbers.Facts(null, base * round.damageMult, 0)), strong,
-                drops == null ? 0 : drops.projectilesMax, drops == null ? 0 : drops.damageMult, EntityBody.of(reader), READS);
+        ShotTips.Told t = ShotTips.told(stack, plain, config, index, own, made, round);
+        if (t == null) return null;
+        return t.shot() == null ? HurtTips.Press.NONE : HurtTips.press(HurtNumbers.get(), t.shot(), t.strong(), t.count(), t.piece(), EntityBody.of(reader), READS);
     }
 
     private static boolean bare(Player reader) {

@@ -23,13 +23,17 @@ import org.jspecify.annotations.Nullable;
 //  - the bullet shapes the server has beyond the mod jar's (config/ntm-gunfeel-bullet-shapes.properties, and on a LAN
 //    host the ones its own client made);
 //  - the balance's gun table (the mod's; a config/ file only on the stands, BalanceKeys.dev): the guns' receivers and
-//    tooltips.
+//    tooltips;
+//  - the lines of the one balance the server's packs change (HurtNumbers): the ammo menu and the tooltips.
 // The client keeps them in memory while connected and forgets them on leaving: nothing is written, so another server's
 // settings and the player's own files are never touched. In single player and on a LAN host the server is this game
 // itself and reads the same files: the client uses its files as they are (see ServerSettingsClient).
 public final class ServerSettings {
     // the server's settings as received; null: this game's own files count
-    public record Snapshot(String bullets, Map<String, String> server, Map<String, String> shapes, String guns) {
+    public record Snapshot(String bullets, Map<String, String> server, Map<String, String> shapes, String guns, String balance) {
+        public Snapshot(String bullets, Map<String, String> server, Map<String, String> shapes, String guns) {
+            this(bullets, server, shapes, guns, "");
+        }
     }
 
     // rule kinds the server acts on; every other kind is what the client alone draws
@@ -53,6 +57,7 @@ public final class ServerSettings {
     // the client joined another game's server (null: left it, or this game is the server)
     public static void useRemote(@Nullable Snapshot s) {
         remote = s;
+        HurtNumbers.follow(s == null ? null : s.balance());
         Found.FOLLOW.follow(s);
     }
 
@@ -68,7 +73,7 @@ public final class ServerSettings {
         static final Follow FOLLOW = CoreServices.load(Follow.class, s -> {});
     }
 
-    // ---- the payload: gzip of the four parts
+    // ---- the payload: gzip of the five parts
 
     public static byte[] encode(Snapshot s) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -77,6 +82,7 @@ public final class ServerSettings {
             map(out, s.server());
             map(out, s.shapes());
             string(out, s.guns());
+            string(out, s.balance());
         }
         return bytes.toByteArray();
     }
@@ -87,7 +93,7 @@ public final class ServerSettings {
             Map<String, String> server = map(in);
             Map<String, String> shapes = map(in);
             String guns = string(in);
-            return new Snapshot(bullets, server, shapes, guns);
+            return new Snapshot(bullets, server, shapes, guns, string(in));
         }
     }
 
@@ -101,7 +107,7 @@ public final class ServerSettings {
             leftOut = blocks;
             org.slf4j.LoggerFactory.getLogger("ntm-gunfeel").warn(tooMany(blocks, all.length, ShapePack.madeWith(), acup.gunfeel.host.HostVersions.get().ntm()));
         }
-        return encode(new Snapshot(s.bullets(), s.server(), Map.of(), s.guns()));
+        return encode(new Snapshot(s.bullets(), s.server(), Map.of(), s.guns(), s.balance()));
     }
 
     // the blocks last said to be left out

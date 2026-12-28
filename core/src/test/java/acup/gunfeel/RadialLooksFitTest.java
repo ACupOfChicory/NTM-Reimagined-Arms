@@ -18,14 +18,32 @@ class RadialLooksFitTest {
     private static final List<String> STYLES = List.of("steel", "petals", "bubbles", "ntm", "glass", "arc");
     private static final int GLYPH = 9; // with its shadow
 
+    // the numbers of the one balance in the caption, not NTM's
+    private boolean hp;
+
     @Test
     void theCaptionFitsUnderTheMenu() {
-        for (int height : new int[] {202, 240, 270, 360}) for (String style : STYLES) for (int kind = 0; kind < 3; kind++) for (int hover = 0; hover < 4; hover++) {
+        for (boolean door : new boolean[] {false, true}) for (int height : new int[] {202, 240, 270, 360}) for (String style : STYLES) for (int kind = 0; kind < 3; kind++) for (int hover = 0; hover < 4; hover++) {
             Reach r = new Reach();
+            hp = door;
             draw(r, style, kind, hover, RadialLooks.centreY(height));
             String at = style + ", caption " + kind + ", sector " + hover + ", " + height + " high: " + r.top + " to " + r.bottom;
             assertTrue(r.bottom <= height, at);
             assertTrue(r.top >= 0, at);
+        }
+    }
+
+    @Test
+    void theOneBalancesNumbersAreInTheCaption() {
+        hp = true;
+        for (String style : STYLES) for (int kind = 0; kind < 2; kind++) {
+            Reach r = new Reach();
+            // the sector 1 against the loaded 2
+            draw(r, style, kind, 1, 180);
+            String at = style + ", caption " + kind + ": " + r.texts;
+            if (kind == 0) assertTrue(r.texts.containsAll(List.of("ntmgunfeel.ammo.mob ", "11, ntmgunfeel.ammo.in_head 16.5")), at);
+            assertTrue(r.texts.containsAll(List.of("ntmgunfeel.ammo.player ", "9, ntmgunfeel.ammo.in_head 13", "ntmgunfeel.ammo.armor ", "3", "\u22121")), at);
+            assertTrue(!r.texts.contains("ntmgunfeel.ammo.damage ") && !r.texts.contains("ntmgunfeel.ammo.head "), at);
         }
     }
 
@@ -89,7 +107,7 @@ class RadialLooksFitTest {
         assertEquals(50, RadialLooks.centreY(100), "nothing fits: the middle");
     }
 
-    private static void draw(Reach r, String style, int kind, int hover, float cy) {
+    private void draw(Reach r, String style, int kind, int hover, float cy) {
         RadialLooks.Frame f = new RadialLooks.Frame();
         f.g = r;
         f.entries = new Entries(kind);
@@ -98,7 +116,7 @@ class RadialLooksFitTest {
         f.hover = hover;
         f.cur = (hover + 1) % 4;
         f.stats = new AmmoStats[4];
-        for (int i = 0; i < 4; i++) f.stats[i] = new AmmoStats(10 + i, 1, 1.5F, 0, 0);
+        for (int i = 0; i < 4; i++) f.stats[i] = new AmmoStats(10 + i, 1, 1.5F, 0, 0, hp ? new AmmoStats.Hp(8 + i, 12 + i, 2 + i) : null);
         f.h = new float[RadialDial.MAX];
         f.h[hover] = 1;
         java.util.Arrays.fill(f.in, 1);
@@ -108,6 +126,7 @@ class RadialLooksFitTest {
     }
 
     private static final class Reach implements GuiCanvas {
+        final List<String> texts = new java.util.ArrayList<>();
         float cy, top = Float.MAX_VALUE, bottom = -Float.MAX_VALUE;
 
         private void at(float from, float to) {
@@ -142,6 +161,7 @@ class RadialLooksFitTest {
         @Override
         public void text(String s, float x, float y, int argb, float scale, int left) {
             at(y, y + GLYPH * scale);
+            texts.add(s);
         }
 
         @Override

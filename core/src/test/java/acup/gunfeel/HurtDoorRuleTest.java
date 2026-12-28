@@ -479,13 +479,13 @@ class HurtDoorRuleTest {
 
     @Test
     void theSetByItsPieces() {
-        assertEquals("t51", HurtDoorRule.setName("t51_plate"));
-        assertEquals("iron", HurtDoorRule.setName("iron_chestplate"));
-        assertEquals("iron", HurtDoorRule.setName("iron_leggings"));
-        assertEquals("hazmat_red", HurtDoorRule.setName("hazmat_plate_red"));
-        assertEquals("hazmat_paa", HurtDoorRule.setName("hazmat_paa_legs"));
-        assertEquals("bj", HurtDoorRule.setName("bj_plate_jetpack"));
-        assertNull(HurtDoorRule.setName("gas_mask_m65"));
+        assertEquals("t51", HurtNumbers.setName("t51_plate"));
+        assertEquals("iron", HurtNumbers.setName("iron_chestplate"));
+        assertEquals("iron", HurtNumbers.setName("iron_leggings"));
+        assertEquals("hazmat_red", HurtNumbers.setName("hazmat_plate_red"));
+        assertEquals("hazmat_paa", HurtNumbers.setName("hazmat_paa_legs"));
+        assertEquals("bj", HurtNumbers.setName("bj_plate_jetpack"));
+        assertNull(HurtNumbers.setName("gas_mask_m65"));
         Piece iron = new Piece("iron_helmet", new Guard(15, 0, 0, 0));
         assertEquals("BARE", HurtDoorRule.set(N, Worn.NOTHING) == HurtNumbers.BARE ? "BARE" : HurtDoorRule.set(N, Worn.NOTHING).toString());
         var one = HurtDoorRule.set(N, new Worn(iron, null, null, null, false, true, false, 0, 0, 0, 0, List.of()));

@@ -579,7 +579,7 @@ function, a quest's reward, `server.runCommand` in KubeJS. Each answers with a n
 | `/armsai release <targets>` | how many bots became ordinary mobs again |
 | `/armsai takeover check <takeover> <mob>` | 1 if a mob like this one would be taken now; shows every rule and what was decided of it |
 | `/armsai takeover list` | how many mobs were taken since the server started |
-| `/armsai pack list`, `check`, `example` | records read; mistakes; files written |
+| `/armsai pack list`, `check`, `example`, `balance` | records read; mistakes; files written; items of [the balance](balance-tuning.md) changed |
 
 With no player named, a raid comes to the one who runs the command, else to the nearest player.
 The server's limit on living bots holds for all of them.

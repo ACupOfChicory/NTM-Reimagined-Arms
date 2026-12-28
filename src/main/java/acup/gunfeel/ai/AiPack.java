@@ -12,7 +12,9 @@ import com.hbm.items.weapon.sedna.GunBaseNTItem;
 
 import acup.gunfeel.DebugLog;
 import acup.gunfeel.GameDirs;
+import acup.gunfeel.HurtNumbers;
 import acup.gunfeel.McApi;
+import acup.gunfeel.ai.pack.BalancePack;
 import acup.gunfeel.ai.pack.BotPack;
 import acup.gunfeel.ai.pack.PackFiles;
 import acup.gunfeel.ai.pack.PackKnown;
@@ -40,10 +42,11 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.conditions.ICondition;
 
 /**
- * A modpack author's bots (core's BotPack) on this version: the files of the data packs and of config/ntmgunfeel/pack
- * are taken in with the server's data, at its start and at /reload, and read at the first need after it on the server's
- * thread (an item's stack cannot be made while the data loads). What is wrong with them goes to the game's log and to
- * the operators' chat; /armsai pack tells it again.
+ * A modpack author's bots (core's BotPack) and balance (BalancePack) on this version: the files of the data packs and of
+ * config/ntmgunfeel/pack are taken in with the server's data, at its start and at /reload. The balance is read there and
+ * then, before the world's mobs come; the bots at the first need after it on the server's thread (an item's stack cannot be
+ * made while the data loads). What is wrong with them goes to the game's log and to the operators' chat; /armsai pack tells
+ * it again.
  */
 public final class AiPack {
     /** the problems told in the chat at once; the rest are in the log */
@@ -80,10 +83,10 @@ public final class AiPack {
             BotPack pack = BotPack.read(f, KNOWN);
             BotPack.set(pack);
             for (PackProblem p : pack.problems) {
-                if (p.error()) DebugLog.LOGGER.error("bot pack: {}", p);
-                else DebugLog.LOGGER.warn("bot pack: {}", p);
+                if (p.error()) DebugLog.LOGGER.error("pack: {}", p);
+                else DebugLog.LOGGER.warn("pack: {}", p);
             }
-            DebugLog.LOGGER.info("bot pack: {}", pack.counts());
+            DebugLog.LOGGER.info("pack: {}", pack.counts());
         }
         return BotPack.current();
     }
@@ -101,7 +104,7 @@ public final class AiPack {
     }
 
     static Component line(PackProblem p) {
-        return Component.literal("bot pack: " + p).withStyle(p.error() ? ChatFormatting.RED : ChatFormatting.YELLOW);
+        return Component.literal("Arms pack: " + p).withStyle(p.error() ? ChatFormatting.RED : ChatFormatting.YELLOW);
     }
 
     private static final class Loader extends SimplePreparableReloadListener<PackFiles> {
@@ -116,7 +119,7 @@ public final class AiPack {
                     try (BufferedReader r = e.getValue().openAsReader()) {
                         out.put(kind, in.fileToId(at).toString(), file, r.lines().collect(Collectors.joining("\n")));
                     } catch (IOException | java.io.UncheckedIOException x) {
-                        DebugLog.LOGGER.error("bot pack: {} cannot be read", file, x);
+                        DebugLog.LOGGER.error("pack: {} cannot be read", file, x);
                     }
                 }
             }
@@ -128,13 +131,20 @@ public final class AiPack {
         protected void apply(PackFiles found, ResourceManager resources, ProfilerFiller profiler) {
             var ops = makeConditionalOps();
             found.leaveOut(json -> ICondition.conditionsMatched(ops, json));
-            files = found;
+            take(found);
         }
+    }
+
+    private static void take(PackFiles found) {
+        BalancePack balance = BalancePack.read(found, HurtNumbers.table(), id -> type(id) != null);
+        HurtNumbers.tune(balance.lines);
+        if (!balance.changed.isEmpty()) DebugLog.LOGGER.info("pack: {} lines of the balance changed", balance.changed.size());
+        files = found;
     }
 
     /** the stands: these files, as a load would have left them */
     static BotPack use(PackFiles found) {
-        files = found;
+        take(found);
         return current();
     }
 

@@ -200,7 +200,7 @@ final class WearCheck {
         for (Item item : BuiltInRegistries.ITEM) {
             ItemStack stack = new ItemStack(item);
             String name = BuiltInRegistries.ITEM.getKey(item).getPath();
-            if (HurtDoorRule.setName(name) != null && HurtStandGame.worn(stack) && whole(stack) <= 0) none.add(name);
+            if (HurtNumbers.setName(name) != null && HurtStandGame.worn(stack) && whole(stack) <= 0) none.add(name);
         }
         OUT.add("NOTE\tpieces without durability, charge or fuel\t" + none);
     }

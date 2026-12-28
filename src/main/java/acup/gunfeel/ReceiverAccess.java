@@ -27,5 +27,8 @@ public interface ReceiverAccess {
 
     /** whether the world's data gives it another damage than NTM does */
     boolean gunfeel$changedByData();
+
+    /** how many times NTM's own damage the world's data gives it, 1 for none */
+    double gunfeel$timesByData();
 }
 //?}

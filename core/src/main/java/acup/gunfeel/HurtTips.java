@@ -55,13 +55,32 @@ final class HurtTips {
     static Press press(HurtNumbers n, Shot s, double strong, @Nullable Body reader, HurtDoorRule.Reads reads) {
         // each blast of a press hurts on its own and brings its part; the tooltip tells of the whole press
         double hit = s.hit() == null ? 0 : s.hit().ntm() * strong, blast = s.blast() == null ? 0 : s.blast().ntm() * strong / s.blasts();
-        double bare = Math.min(n.capHp(), (s.hit() == null ? 0 : s.hit().hp() * s.hit().share(hit)) + (s.blast() == null ? 0 : s.blast().hp() * s.blastShare(blast) * s.blasts()));
+        double bare = Math.min(n.capHp(), (s.hit() == null ? 0 : s.hit().hp() * s.hit().share(hit) * n.part(Part.BODY))
+                + (s.blast() == null ? 0 : s.blast().hp() * s.blastShare(blast) * s.blasts()));
         if (reader == null) return new Press(s, bare, bare, null);
         HurtDoorRule rule = new HurtDoorRule(new Asked(reads, null), n);
         double me = 0;
         if (hit > 0) me += rule.health(reader, s, (float) hit, Part.BODY, strike(s, false));
         if (blast > 0) me += s.blasts() * rule.health(reader, s, (float) blast, Part.BODY, strike(s, true));
         return new Press(s, bare, capped(n, rule, reader, me), null);
+    }
+
+    /** the set the ammo menu compares by, as NTM's numbers did (AmmoStats.REF_DT) */
+    private static final String REFERENCE = "t51";
+
+    /**
+     * A whole shot for the ammo menu, from close by and by one without armour; the arguments are {@link #press}'s. A blast
+     * has no part of the body.
+     */
+    static AmmoStats.Hp hp(HurtNumbers n, Shot s, double strong, int count, double piece) {
+        double times = count < 1 ? 1 : count, each = count < 1 ? strong : strong * piece;
+        double hit = s.hit() == null ? 0 : times * s.hit().share(s.hit().ntm() * each),
+                blast = s.blast() == null ? 0 : times * s.blasts() * s.blastShare(s.blast().ntm() * each / s.blasts());
+        ArmorSet set = n.set(REFERENCE, null);
+        double body = n.part(Part.BODY), cap = n.capHp(), of = s.hit() == null ? 0 : s.hit().hp() * hit, burst = s.blast() == null ? 0 : s.blast().hp() * blast;
+        double armored = (s.hit() == null ? 0 : HurtRule.hurt(n, s.hit(), hit * body, set, true, false, false, 1))
+                + (s.blast() == null ? 0 : HurtRule.hurt(n, s.blast(), blast, set, true, false, false, 1));
+        return new AmmoStats.Hp((float) Math.min(cap, of * body + burst), (float) Math.min(cap, of * n.part(Part.HEAD) + burst), (float) Math.min(cap, armored));
     }
 
     private static double capped(HurtNumbers n, HurtDoorRule rule, Body reader, double hp) {
@@ -218,7 +237,7 @@ final class HurtTips {
 
     /** the set a piece is of, by its item's name; null: no armour. {@code guard}: what the game says of the piece */
     static @Nullable ArmorSet setOf(HurtNumbers n, String item, Guard guard) {
-        String name = HurtDoorRule.setName(item);
+        String name = HurtNumbers.setName(item);
         if (name == null && !(guard.points() > 0) && !(guard.toughness() > 0)) return null;
         return n.set(name == null ? item : name, guard);
     }

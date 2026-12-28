@@ -35,6 +35,9 @@ public final class MobHealth {
     // those in the loaded world the balance has health for; the server's thread alone
     private static final Set<LivingEntity> KEPT = Collections.newSetFromMap(new WeakHashMap<>());
 
+    // the server's own numbers those in the world were looked up by
+    private static String tuned = "";
+
     static void register() {
         NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, e -> {
             if (!(e.getLevel() instanceof ServerLevel) || !(e.getEntity() instanceof LivingEntity mob) || mob instanceof Player) return;
@@ -47,7 +50,15 @@ public final class MobHealth {
             if (!e.getLevel().isClientSide() && e.getEntity() instanceof LivingEntity mob) KEPT.remove(mob);
         });
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> {
-            if (!KEPT.isEmpty() && e.getServer().getTickCount() % EVERY == 0) new ArrayList<>(KEPT).forEach(MobHealth::refresh);
+            if (e.getServer().getTickCount() % EVERY != 0) return;
+            // the server's files gave the balance other numbers: those already in the world too
+            String now = HurtNumbers.tuned();
+            if (!now.equals(tuned)) {
+                tuned = now;
+                for (ServerLevel level : e.getServer().getAllLevels()) for (var in : level.getAllEntities())
+                    if (in instanceof LivingEntity mob && !(mob instanceof Player) && MobHurtRule.keeps(HurtNumbers.get(), MobHurts.type(mob))) KEPT.add(mob);
+            }
+            if (!KEPT.isEmpty()) new ArrayList<>(KEPT).forEach(MobHealth::refresh);
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppedEvent.class, e -> KEPT.clear());
         NeoForge.EVENT_BUS.addListener(LivingHealEvent.class, MobHealth::heals);
