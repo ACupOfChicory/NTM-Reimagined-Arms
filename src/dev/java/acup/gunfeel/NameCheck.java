@@ -171,10 +171,17 @@ final class NameCheck {
             }
             Set<String> seen = new HashSet<>();
             take(out, gun, name, null, seen);
+            //? if >=26 {
             for (Item mod : XWeaponModManager.modItems()) {
                 ItemStack kit = new ItemStack(mod);
                 if (XWeaponModManager.declarationFor(item, mod) != null) take(out, gun, name, kit, seen);
             }
+            //?} else {
+            /*for (Item mod : XWeaponModManager.stackToMod.keySet()) {
+                ItemStack kit = new ItemStack(mod);
+                if (XWeaponModManager.modFromStack(new ItemStack(item), kit, 0) != null) take(out, gun, name, kit, seen);
+            }
+            *///?}
             if (seen.isEmpty()) outcomeless(item);
         }
         return out;
@@ -252,7 +259,7 @@ final class NameCheck {
                 steps.add(() -> {
                     if (done) return;
                     ItemStack stack = HurtTableCheck.gunner.getMainHandItem();
-                    stack.inventoryTick(HurtTableCheck.level, HurtTableCheck.gunner, EquipmentSlot.MAINHAND);
+                    ((GunBaseNTItem) stack.getItem()).inventoryTick(stack, HurtTableCheck.level, HurtTableCheck.gunner, EquipmentSlot.MAINHAND);
                     if (!last) return;
                     held = GunBaseNTItem.getAnimTimer(stack, c.config) + " ticks, " + GunBaseNTItem.getLastAnim(stack, c.config);
                     key(stack, c.round, false);

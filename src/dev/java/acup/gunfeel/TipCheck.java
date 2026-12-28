@@ -219,7 +219,7 @@ final class TipCheck {
             HurtTableCheck.gunner.attack(HurtTableCheck.target);
             float lost = 100F - HurtTableCheck.target.getHealth();
             // the caber's swing and its blast are two hurts, the half second lets the greater in: up to 8 % less
-            double less = blade.getItem() == BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("hbm", "ullapool_caber")) ? 0.08 : 0.02;
+            double less = BuiltInRegistries.ITEM.getKey(blade.getItem()).toString().equals("hbm:ullapool_caber") ? 0.08 : 0.02;
             check(BuiltInRegistries.ITEM.getKey(blade.getItem()).getPath() + (blade.isEnchanted() ? ", sharp" : "") + " on " + kit.name(),
                     tip != null && tip.me() > 0 && lost <= 1.02 * tip.me() + 0.001 && lost >= (1 - less) * tip.me() - 0.001,
                     tip == null ? "nothing told" : String.format(Locale.ROOT, "told %.4f (bare %.3f), took %.4f; rest %.2f, stun %.2f, drink %.2f", tip.me(), tip.bare(), lost, tip.rest(), tip.stun(), tip.drink()));
