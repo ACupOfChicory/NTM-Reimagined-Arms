@@ -852,6 +852,8 @@ tasks.test {
     }
 }
 tasks.withType<Test>().configureEach {
+    // what a test leaves in its temporary folder lies in the build folder: /tmp is in memory on many a Linux
+    systemProperty("java.io.tmpdir", temporaryDir.absolutePath)
     // the tests read src/main/resources and src/test/pinned from the repository root
     workingDir = root
     // SmokeMarchBitTest's copy of SmokeRender's lines before the port (OldMarch.info) crashes the JDK 25's C2 when compiled
