@@ -399,8 +399,6 @@ sourceSets.test {
 }
 tasks.test {
     useJUnitPlatform()
-    // what a test leaves in its temporary folder lies in the build folder: /tmp is in memory on many a Linux
-    systemProperty("java.io.tmpdir", temporaryDir.absolutePath)
     systemProperty("ntmgunfeel.root", root.path)
     // the data as the jar has it, against DE's own (GunStateRecipesTest)
     systemProperty("ntmgunfeel.resources", sourceSets.main.get().output.resourcesDir!!.path)

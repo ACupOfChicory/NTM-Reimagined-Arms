@@ -128,8 +128,6 @@ tasks.test {
     forks(4)
 }
 tasks.withType<Test>().configureEach {
-    // what a test leaves in its temporary folder lies in the build folder: /tmp is in memory on many a Linux
-    systemProperty("java.io.tmpdir", temporaryDir.absolutePath)
     // ArmEditorTest's shards side by side, one JVM each; their findings meet in the task's own folder, emptied at its start
     val sweep = layout.buildDirectory.dir("arm-sweep/$name").get().asFile
     systemProperty("ntmgunfeel.armSweepDir", sweep.absolutePath)
