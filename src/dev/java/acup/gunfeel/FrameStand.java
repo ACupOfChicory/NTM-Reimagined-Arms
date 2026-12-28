@@ -194,8 +194,8 @@ final class FrameStand {
         // the HUD with the crosshair; the ammunition's menu; the sights; a hit's mark
         all.add(new Scene("hud", "hbm:gun_g3", XFactory762mm.r762_fmj, nothing, pull(0, 5), new int[] {4, 8, 20, 60}, none, "noon", true));
         all.add(new Scene("hud-uzi", "hbm:gun_uzi", null, nothing, pull(0, 40), new int[] {10, 40, 80}, none, "noon", true));
-        all.add(new Scene("menu", "hbm:gun_g3", XFactory762mm.r762_fmj, FrameStand::rounds, List.of(Act.here(0, FrameStand::menu)),
-                new int[] {5, 10, 60}, none, "noon", true));
+        all.add(new Scene("menu", "hbm:gun_g3", XFactory762mm.r762_fmj, nothing, List.of(new Act(0, FrameStand::rounds), Act.here(20, FrameStand::menu)),
+                new int[] {25, 30, 80}, none, "noon", true));
         for (String gun : List.of("g3", "carbine", "heavy_revolver", "lasrifle"))
             all.add(new Scene("aim-" + gun, "hbm:gun_" + gun, null, nothing, List.of(new Act(0, l -> aim(l, true))), new int[] {5, 20, 80}, none,
                     "noon", true));
