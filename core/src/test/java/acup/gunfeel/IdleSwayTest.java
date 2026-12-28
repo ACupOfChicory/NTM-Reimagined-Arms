@@ -87,7 +87,7 @@ class IdleSwayTest {
         IdleSway s = new IdleSway();
         for (int i = 0; i < 60; i++) s.step(DT, false, 0F, 0F);
         assertEquals(0F, s.share());
-        for (float v : parts(s.pose(true, 0F, 1F))) assertEquals(0F, v);
+        for (float v : parts(s.pose(true, 0F, 1F))) assertEquals(0F, v, 1e-9F);
     }
 
     @Test

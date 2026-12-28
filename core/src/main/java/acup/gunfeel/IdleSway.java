@@ -43,8 +43,11 @@ public final class IdleSway {
     // sixteenths of a block
     private static final Swing[] RIGHT = {new Swing(2, 0.0162F, 0.348F), new Swing(3, 0.0112F, 0.231F),
             new Swing(5, 0.0099F, 0.101F), new Swing(7, 0.0097F, 0.091F)};
-    private static final Swing[] UP = {new Swing(1, 0.0295F, 0.98F), new Swing(3, 0.0209F, 0.323F),
-            new Swing(7, 0.0204F, 0.038F), new Swing(9, 0.0128F, 0.027F)};
+    private static final Swing[] UP = {new Swing(2, 0.018F, 0.005F), new Swing(7, 0.0129F, 0.044F),
+            new Swing(10, 0.0092F, 0.02F), new Swing(4, 0.0079F, 0.246F)};
+    // the gun sinks around the jolt, by so much on average over the cycle
+    private static final Jolt[] UP_JOLT = {new Jolt(-0.088F, 3.04F, 0.197F), new Jolt(-0.1566F, 3.732F, 0.318F)};
+    private static final float SUNK = 0.0164F;
 
     // a sixteenth of a block in the measured gun's length (0.73 blocks a pistol, 2.43 a long gun), and that gun's middle
     // from the point the motion turns around, in its length: up and to the front
@@ -91,7 +94,7 @@ public final class IdleSway {
         float unit = w * (pistol ? UNIT_PISTOL : UNIT_LONG), above = pistol ? ABOVE_PISTOL : ABOVE_LONG;
         // we turn the gun around its middle, the measured one turns around a point behind and below it
         float x = unit * sum(RIGHT, u) - rad(ry) * AHEAD - rad(rz) * above;
-        float y = unit * sum(UP, u) + rad(rx) * AHEAD;
+        float y = unit * (sum(UP, u) + sum(UP_JOLT, t) + SUNK) + rad(rx) * AHEAD;
         return WalkSprintBase.fromVector(rx, ry, rz, x, y, rad(rx) * above);
     }
 
