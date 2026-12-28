@@ -22,7 +22,7 @@ page. They are alphas: expect bugs and back up your world.
   NTM's suits, the skin's sleeve layer and other mods' arm models.
 - Pistols and revolvers are held from the hip a little right of the middle and
   aimed along their sights, small on the screen.
-- The gun bobs in step with walking, takes a sprint pose while sprinting, lags
+- The gun bobs in step with walking, sways a little while you stand, takes a sprint pose while sprinting, lags
   behind sharp turns and dips on a jump and a landing.
 - Aim with the right mouse button, for as long as it is held. NTM aims with the
   middle button and puts the gun's second action (a mode switch, Tau's charge)
@@ -681,7 +681,9 @@ crawl (its key, the player's state on both sides, the view's limits) in
 Zero) by MCModderAnchor and contributors under GPL-3.0. Those files remain
 GPL-3.0-only, like the Superb Warfare code above. Source revision, changes and
 the license text are in [third-party/tacz.txt](third-party/tacz.txt) and
-packaged under `META-INF/licenses/`. No TaCZ assets are included.
+packaged under `META-INF/licenses/`. No TaCZ assets are included: the gun's
+motion while walking, sprinting and standing still is modelled on TaCZ's from
+measurements, with curves of our own (`WalkSprintBase.java`, `IdleSway.java`).
 
 The dynamic crosshair's look and behaviour follow the dynamic crosshair of
 TACZ Refabricated by Sh1roCu and The Unnamed, itself after TaCZ: Labs by
