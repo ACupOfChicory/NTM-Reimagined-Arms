@@ -18,11 +18,13 @@ import com.hbm.items.weapon.sedna.Receiver;
 import acup.gunfeel.HurtNumbers.ArmorSet;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -44,6 +46,11 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 public final class BalanceTips {
     private static final String KEY = "ntmgunfeel.tip.", BASE = "gui.weapon.baseDamage", LOADED = "gui.weapon.damageWithAmmo";
     private static final HurtDoorRule.Reads READS = new HurtDoorReads();
+    //? if >=26 {
+    private static final Holder<MobEffect> RESISTANCE = MobEffects.RESISTANCE, HEALTH = MobEffects.INSTANT_HEALTH;
+    //?} else {
+    /*private static final Holder<MobEffect> RESISTANCE = MobEffects.DAMAGE_RESISTANCE, HEALTH = MobEffects.HEAL;
+    *///?}
 
     private BalanceTips() {
     }
@@ -103,7 +110,7 @@ public final class BalanceTips {
 
     private static boolean bare(Player reader) {
         for (EquipmentSlot slot : EquipmentSlot.values()) if (slot.isArmor() && !reader.getItemBySlot(slot).isEmpty()) return false;
-        return !reader.hasEffect(MobEffects.RESISTANCE);
+        return !reader.hasEffect(RESISTANCE);
     }
 
     // NTM's two lines of each receiver give way to ours; two guns of a pair are told of once
@@ -190,10 +197,22 @@ public final class BalanceTips {
     // ---------------------------------------------------------------- armour
 
     static List<Component> armor(ItemStack stack) {
+        //? if >=26 {
         var worn = stack.get(DataComponents.EQUIPPABLE);
-        if (worn == null || worn.slot().getType() != EquipmentSlot.Type.HUMANOID_ARMOR) return List.of();
+        if (worn == null) return List.of();
+        EquipmentSlot slot = worn.slot();
+        boolean wears = worn.damageOnHurt();
+        //?} else {
+        /*var worn = net.minecraft.world.item.Equipable.get(stack);
+        if (worn == null) return List.of();
+        EquipmentSlot slot = worn.getEquipmentSlot();
+        // as SuitWear asks it: elytra and the like do not wear by hits
+        var own = com.hbm.backport.item.armor.Equippable.get(stack);
+        boolean wears = stack.getItem() instanceof net.minecraft.world.item.ArmorItem && (own == null || own.damageOnHurt());
+        *///?}
+        if (slot.getType() != EquipmentSlot.Type.HUMANOID_ARMOR) return List.of();
         HurtNumbers n = HurtNumbers.get();
-        ArmorSet set = HurtTips.setOf(n, BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath(), HurtDoorReads.guard(stack, worn.slot()));
+        ArmorSet set = HurtTips.setOf(n, BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath(), HurtDoorReads.guard(stack, slot));
         if (set == null) return List.of();
         double[] times = HurtTips.times(n, set, !(stack.getItem() instanceof ModArmorItem armor) || armor.isEnabled(stack));
         List<Component> out = new ArrayList<>();
@@ -209,7 +228,7 @@ public final class BalanceTips {
             if (apex.blade() != 1) out.add(line("apex_blade", HurtTips.shown(apex.blade())));
             out.add(line("apex_shock", HurtTips.shown(n.shockTicks() / 20.0), Math.round((1 - apex.shockHold()) * 100)));
         }
-        lasts(out, n, set, stack, worn.damageOnHurt());
+        lasts(out, n, set, stack, wears);
         return out;
     }
 
@@ -295,7 +314,7 @@ public final class BalanceTips {
         else if (stack.is(Items.ENCHANTED_GOLDEN_APPLE)) id = "enchanted_apple";
         else if (stack.is(Items.POTION)) {
             var potion = stack.get(DataComponents.POTION_CONTENTS);
-            if (potion != null) for (MobEffectInstance effect : potion.getAllEffects()) if (effect.is(MobEffects.INSTANT_HEALTH)) {
+            if (potion != null) for (MobEffectInstance effect : potion.getAllEffects()) if (effect.is(HEALTH)) {
                 id = "potion_heal2";
                 // the table's is of the second level
                 part = effect.getAmplifier() > 0 ? 1 : 0.5;

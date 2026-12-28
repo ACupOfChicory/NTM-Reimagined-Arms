@@ -227,5 +227,7 @@ com.hbm.blocks.bomb.LandmineBlock -> com.hbm.blocks.bomb.BlockLandmine
 com.hbm.items.weapon.grenade.GrenadeExtraItem -> com.hbm.items.weapon.grenade.ItemGrenadeExtra
 com.hbm.entity.projectile.RubbleEntity -> com.hbm.entity.projectile.EntityRubble
 com.hbm.entity.projectile.ShrapnelEntity -> com.hbm.entity.projectile.EntityShrapnel
+com.hbm.entity.projectile.B92BeamEntity -> com.hbm.entity.projectile.EntityB92Beam
+com.hbm.items.weapon.GunB92Item -> com.hbm.items.weapon.GunB92
 com.hbm.entity.logic.NukeExplosionMK3Entity -> com.hbm.entity.logic.EntityNukeExplosionMK3
 com.hbm.items.tool.SwordAbilityPowerItem -> com.hbm.items.tool.ItemSwordAbilityPower

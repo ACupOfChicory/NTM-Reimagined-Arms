@@ -26,6 +26,8 @@ MobCheck.java
 ai/MobBots.java
 StandSprint.java
 SuitCheck.java
+TipCheck.java
+NameCheck.java
 BlastCheck.java
 BlastPoseCheck.java
 WearCheck.java

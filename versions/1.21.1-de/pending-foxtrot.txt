@@ -1,4 +1,2 @@
 # 1.21.1-de: the shared src/main files of the one door of the balance (HurtDoor) the node does not build yet.
 # A line: a path under src/main/java/acup/gunfeel/ and, after the tab, what is left. Ported: remove the line.
-mixin/MixinNamedB92.java	NTM: DE has it as GunB92, not written yet: the B92's hurts go by the world's rule
-mixin/MixinNamedB92Beam.java	NTM: DE has it as EntityB92Beam (explode() without arguments), not written yet

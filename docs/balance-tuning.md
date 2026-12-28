@@ -107,7 +107,7 @@ marked below say the value itself.
 | `armor` | the whole set, named by any of its pieces: `protection` against everything; `protection_from` with `bullet`, `beam`, `blast`, `fire`, `shock`, `melee`; `durability`; `regen`, health a second (the value itself) |
 | `inserts` | `protection`: the share an insert takes off |
 | `medicines` | the values themselves: `hp`, over how many `seconds`, the `pause` before the next one |
-| `mobs` | `damage`, `health` (Minecraft 26.2 only so far); any mob of any mod may be named |
+| `mobs` | `damage`, `health`; any mob of any mod may be named |
 | `rules` | the values themselves: `most_hp_per_second` (17: nobody loses more in a second, however many shoot), and what a hit in the `head` (1.5), `body` (1), `arms` (0.85) and `legs` (0.7) counts for |
 
 What a gun's change on all rounds and a round's own say are multiplied together.

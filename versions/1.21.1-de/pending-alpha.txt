@@ -9,5 +9,3 @@ mixin/MixinGpuFlash.java	70	26.2 only: on 1.21.1 Flywheel draws no gun in a hand
 mixin/MixinItemVisualFlash.java	36	26.2 only: on 1.21.1 Flywheel draws no gun in a hand (NTM's ItemStackSlot is only in WorldItem), the flashes come by the queue
 smoke/client/SmokePackSlices.java	112	26.2 only: Iris 1.11 has to be told of a layer; the Iris of 1.21.1 draws debug_quads with the pack itself
 PackLayers.java	27	26.2 only: Iris 1.11 has to be told of a layer
-BalanceTips.java	260	26.2 only until the door (HurtDoorReads) is built here: the tooltips of the one balance
-mixin/MixinHurtDoorTooltip.java	26	26.2 only, with BalanceTips: NTM: DE writes its thresholds elsewhere

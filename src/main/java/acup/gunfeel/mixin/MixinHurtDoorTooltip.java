@@ -17,7 +17,11 @@ import net.minecraft.world.item.ItemStack;
 // numbers in their place)
 @Mixin(value = DamageResistanceHandler.class, remap = false)
 public abstract class MixinHurtDoorTooltip {
+    //? if >=26 {
     @Inject(method = "appendTooltip", at = @At("HEAD"), cancellable = true)
+    //?} else {
+    /*@Inject(method = "addInfo", at = @At("HEAD"), cancellable = true, require = 1)
+    *///?}
     private static void gunfeel$byHealth(ItemStack stack, Consumer<Component> out, CallbackInfo ci) {
         if (BalanceTips.instead()) ci.cancel();
     }
