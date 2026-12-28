@@ -94,9 +94,33 @@ public final class ShapeTable {
         return r != null ? r : local();
     }
 
-    /** bullets go by this game's own shapes, not by another game's server's */
-    public static boolean own() {
-        return remote == null;
+    // this game makes shapes from its block models (ModelShapes); so does the server it has joined, a LAN game's host
+    private static volatile boolean models, remoteModels;
+
+    /** the server's word to its players that it goes by the models too, among its settings (ServerSettingsPack) */
+    public static final String MODELS_KEY = "modelShapes";
+
+    /** this game has block models and makes shapes from them */
+    public static void models(boolean on) {
+        models = on;
+    }
+
+    public static boolean models() {
+        return models;
+    }
+
+    /**
+     * Blocks nobody listed are met by their models: this game's own bullets, or a server's that does the same. Any other
+     * server stops them at the hitbox, and so must what the player sees.
+     */
+    public static boolean byModels() {
+        return models && (remote == null || remoteModels);
+    }
+
+    /** as useRemote; {@code models}: that server goes by its block models */
+    public static synchronized void useRemote(@Nullable Map<String, String> packed, boolean models) {
+        useRemote(packed);
+        remoteModels = models;
     }
 
     private static Map<String, long[]> local() {

@@ -322,7 +322,7 @@ public final class PassableClip extends ClipContext {
                 public void clearStructures() { Structures.clear(); }
                 public long[] drawn(BlockState state) {
                     var models = drawn;
-                    return models == null || !ShapeTable.own() ? null : models.apply(state);
+                    return models == null || !ShapeTable.byModels() ? null : models.apply(state);
                 }
             });
 
@@ -331,6 +331,7 @@ public final class PassableClip extends ClipContext {
 
     static void drawnBy(java.util.function.Function<BlockState, long[]> models) {
         drawn = models;
+        ShapeTable.models(models != null);
         SHAPES.forget();
     }
 
@@ -421,8 +422,13 @@ public final class PassableClip extends ClipContext {
     }
 
     // the server's shapes beyond the jar's (packed, by key), or null: ShapeTable.useRemote; the cells by block state forgotten
-    public static synchronized void useRemoteShapes(@Nullable Map<String, String> packed) {
-        SHAPES.useRemoteShapes(packed);
+    public static void useRemoteShapes(@Nullable Map<String, String> packed) {
+        useRemoteShapes(packed, false);
+    }
+
+    // models: that server goes by its block models where no shape is listed (ShapeTable.byModels)
+    public static synchronized void useRemoteShapes(@Nullable Map<String, String> packed, boolean models) {
+        SHAPES.useRemoteShapes(packed, models);
     }
 
     private static void forget() {

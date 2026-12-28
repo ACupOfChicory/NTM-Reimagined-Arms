@@ -97,6 +97,17 @@ class ShapeTableTest {
         ShapeTable.useRemote(null);
         assertArrayEquals(b, ShapeTable.byKey("mod:a"));
         assertSame(ShapeTable.shapes(), ShapeTable.shapes());
+        // by the block models: a game that has them, on its own or where the server goes by them too
+        assertFalse(ShapeTable.byModels());
+        ShapeTable.models(true);
+        assertTrue(ShapeTable.byModels());
+        ShapeTable.useRemote(Map.of(), false);
+        assertFalse(ShapeTable.byModels());
+        ShapeTable.useRemote(Map.of(), true);
+        assertTrue(ShapeTable.byModels());
+        ShapeTable.useRemote(null, false);
+        assertTrue(ShapeTable.byModels());
+        ShapeTable.models(false);
         // the table changes while a block's shape is looked for: what was found before that is not kept
         new Looker(Map.of("mod:late", c)).check();
     }

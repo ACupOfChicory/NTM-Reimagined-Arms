@@ -92,8 +92,8 @@ final class BulletShapes<S,B,I> {
         ShapeTable.put(shapes);
         forget();
     }
-    void useRemoteShapes(Map<String,String> packed) {
-        ShapeTable.useRemote(packed);
+    void useRemoteShapes(Map<String,String> packed, boolean models) {
+        ShapeTable.useRemote(packed, models);
         forget();
     }
     void forget() {
