@@ -178,6 +178,7 @@ public final class RenderedMesh {
         TEXTURES.clear();
         SPRITE_WINDOWS.clear();
         FAILED.clear();
+        blocks = null;
     }
 
     // the triangles of every block entity whose renderer draws into the box (their render bounds meet it)
@@ -901,6 +902,18 @@ public final class RenderedMesh {
                 }
             };
         });
+    }
+
+    private static @Nullable AtlasTex blocks;
+
+    /** the sprite of the blocks' atlas under (u, v), or null */
+    static @Nullable TextureAtlasSprite blockSprite(float u, float v) {
+        try {
+            if (blocks == null) blocks = new AtlasTex(Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS));
+            return blocks.at(u, v);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     // custom geometry drawn straight onto an atlas: the sprite under (u, v)

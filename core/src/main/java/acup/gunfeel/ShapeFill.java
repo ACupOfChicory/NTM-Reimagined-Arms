@@ -30,8 +30,8 @@ final class ShapeFill {
 
     /**
      * The shape of a block as its model shows it: every face with its pixels, a window's pane as a face of its own, each
-     * cut down to the block. Null: the hitbox says it already (a closed box without a clear pixel: planks, stairs), or
-     * nothing of the model shows in the block.
+     * cut down to the block. Null: the hitbox says it already (a closed box without a clear pixel, nothing sticking out
+     * of it: planks, stairs), or nothing of the model shows in the block.
      */
     static long[] drawn(List<Quad> quads, List<double[]> boxes, Drawn pixels) {
         if (quads.isEmpty() || quads.size() * 2 > MOST_FACES) return null;
@@ -40,7 +40,7 @@ final class ShapeFill {
             open = true;
             break;
         }
-        if (!open && shell(boxes, quads)) return null;
+        if (!open && shell(boxes, quads) && within(boxes, quads)) return null;
         long[] bits = new long[65];
         List<ModelSurfaceBase.Face> faces = new ArrayList<>();
         for (ModelSurfaceBase.Face f : fill(bits, quads, pixels)) crop(f, faces);
@@ -49,6 +49,22 @@ final class ShapeFill {
             for (int t = 0; t < 2; t++) crop(triangle(q, t, pixels, true), faces);
         }
         return faces.isEmpty() ? null : ModelSurfaceBase.attach(bits, faces);
+    }
+
+    // every corner of the model lies in one of the boxes, or no more than a trim's thickness out of it: a lectern's desk
+    // and a sloping roof reach far out of theirs
+    private static boolean within(List<double[]> boxes, List<Quad> quads) {
+        final double out = 0.02;
+        for (Quad q : quads) for (int i = 0; i < 4; i++) {
+            boolean in = false;
+            for (double[] b : boxes) {
+                in = true;
+                for (int axis = 0; axis < 3; axis++) in &= q.p()[i * 3 + axis] >= b[axis] - out && q.p()[i * 3 + axis] <= b[axis + 3] + out;
+                if (in) break;
+            }
+            if (!in) return false;
+        }
+        return true;
     }
 
     private static void crop(ModelSurfaceBase.Face face, List<ModelSurfaceBase.Face> into) {

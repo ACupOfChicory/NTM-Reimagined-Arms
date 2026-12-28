@@ -92,6 +92,23 @@ public final class PlacedModel {
         return part;
     }
 
+    // A connected texture (Create's girders, casings) moves the face's corners to another sprite of the atlas and leaves
+    // it the name of the old one: read by that name its pixels are none of the face's. The face with the sprite it shows.
+    private static net.minecraft.client.renderer.block.model.BakedQuad shown(net.minecraft.client.renderer.block.model.BakedQuad q) {
+        int[] v = q.getVertices();
+        int size = v.length / 4;
+        float x = 0, y = 0;
+        for (int i = 0; i < 4; i++) {
+            x += Float.intBitsToFloat(v[i * size + 4]) / 4;
+            y += Float.intBitsToFloat(v[i * size + 5]) / 4;
+        }
+        var named = q.getSprite();
+        if (x >= named.getU0() && x <= named.getU1() && y >= named.getV0() && y <= named.getV1()) return q;
+        var sprite = RenderedMesh.blockSprite(x, y);
+        return sprite == null || sprite == named ? q
+                : new net.minecraft.client.renderer.block.model.BakedQuad(v, q.getTintIndex(), q.getDirection(), sprite, q.isShade(), q.hasAmbientOcclusion());
+    }
+
     // as NTM DE's BlockStateModels.convert, with the place's data and seed
     private static BlockStateModelPart bake(BakedModel model, BlockState state, long seed, ModelData data) {
         QuadCollection.Builder quads = new QuadCollection.Builder();
@@ -99,10 +116,10 @@ public final class PlacedModel {
         for (RenderType type : model.getRenderTypes(state, random, data)) {
             var layer = Layers.layer(type);
             random.setSeed(seed);
-            for (var q : model.getQuads(state, null, random, data, type)) quads.addUnculledFace(BakedQuad.fromVanilla(q, layer));
+            for (var q : model.getQuads(state, null, random, data, type)) quads.addUnculledFace(BakedQuad.fromVanilla(shown(q), layer));
             for (Direction d : Direction.values()) {
                 random.setSeed(seed);
-                for (var q : model.getQuads(state, d, random, data, type)) quads.addCulledFace(d, BakedQuad.fromVanilla(q, layer));
+                for (var q : model.getQuads(state, d, random, data, type)) quads.addCulledFace(d, BakedQuad.fromVanilla(shown(q), layer));
             }
         }
         return new SimpleModelWrapper(quads.build(), true, new Material.Baked(model.getParticleIcon(data)));

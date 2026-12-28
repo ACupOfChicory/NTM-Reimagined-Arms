@@ -98,6 +98,7 @@ class DrawnShapesTest {
         assertNull(ShapeFill.drawn(sides, BLOCK, PIXELS));
         assertNull(ShapeFill.drawn(List.of(), BLOCK, PIXELS), "a model with no faces (it takes them from elsewhere)");
         assertNull(ShapeFill.drawn(List.of(north(2, WHOLE)), BLOCK, PIXELS), "a model that lies outside its block");
+        assertNotNull(ShapeFill.drawn(sides, List.of(new double[] {0, 0, 0, 1, 0.5, 1}), PIXELS), "a model twice as high as its box");
         sides.set(4, north(0, BARS));
         assertNotNull(ShapeFill.drawn(sides, BLOCK, PIXELS));
     }

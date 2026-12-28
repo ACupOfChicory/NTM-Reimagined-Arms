@@ -37,20 +37,58 @@ final class ModelShapes {
 
     /** the models and their sprites are other ones now */
     static void forget() {
+        load++;
         CLEAR.clear();
+        LATER.clear();
+        ASKED.clear();
         PassableClip.forgetDrawn();
     }
+
+    // which load of the models it is: what the worker makes of an older one is dropped
+    private static volatile int load;
 
     private static final Set<Block> FAILED = ConcurrentHashMap.newKeySet();
 
     static long @Nullable [] drawn(BlockState state) {
         try {
-            return byModel(state) ? ShapeFill.drawn(quads(state), MeshShapes.boxes(state), PIXELS) : null;
+            if (!byModel(state)) return null;
+            var quads = quads(state);
+            return quads.size() <= AT_ONCE ? ShapeFill.drawn(quads, MeshShapes.boxes(state), PIXELS) : later(state, quads);
         } catch (RuntimeException | LinkageError e) {
             // another mod's shape or model that wants its place in the world
             if (FAILED.add(state.getBlock())) GunFeel.LOGGER.warn("No bullet shape from the model of {}: its hitbox stays", state, e);
             return null;
         }
+    }
+
+    // a model of so many faces is made within a millisecond or two, where the bullet flies; a bigger one (a statue, a
+    // capsule: up to seconds) on a thread of its own, and till then its hitbox counts
+    private static final int AT_ONCE = 400;
+    private static final Map<BlockState, java.util.Optional<long[]>> LATER = new ConcurrentHashMap<>();
+    private static final Set<BlockState> ASKED = ConcurrentHashMap.newKeySet();
+    private static final java.util.concurrent.ExecutorService WORKER = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "ntm-gunfeel model shapes");
+        t.setDaemon(true);
+        t.setPriority(Thread.MIN_PRIORITY);
+        return t;
+    });
+
+    private static long @Nullable [] later(BlockState state, List<ShapeFill.Quad> quads) {
+        var made = LATER.get(state);
+        if (made != null) return made.orElse(null);
+        int of = load;
+        if (ASKED.add(state)) WORKER.execute(() -> {
+            long[] shape = null;
+            try {
+                shape = ShapeFill.drawn(quads, MeshShapes.boxes(state), PIXELS);
+            } catch (RuntimeException e) {
+                GunFeel.LOGGER.warn("No bullet shape from the model of {}: its hitbox stays", state, e);
+            }
+            if (of != load) return;
+            LATER.put(state, java.util.Optional.ofNullable(shape));
+            if (shape != null) PassableClip.forgetDrawn();
+        });
+        return null;
     }
 
     private static boolean byModel(BlockState state) {
@@ -109,14 +147,21 @@ final class ModelShapes {
 
     private static List<ShapeFill.Quad> quads(BlockState state) {
         List<BakedQuad> quads = MeshShapes.quads(state);
+        // slime and honey are tinted and no glass
+        boolean glazed = switch (BulletRules.material(state).material()) {
+            case SOFT, SOIL -> false;
+            default -> true;
+        };
         List<ShapeFill.Quad> bare = MeshShapes.coreQuads(quads), out = new ArrayList<>(quads.size());
         for (int i = 0; i < quads.size(); i++) {
             var q = bare.get(i);
             var sprite = (TextureAtlasSprite) q.sprite();
             var name = sprite.contents().name();
+            // the water in a cauldron stops no bullet here
+            if (name.getPath().startsWith("block/water_")) continue;
             boolean machine = name.getNamespace().equals("hbm") && name.getPath().startsWith("block/models/");
             boolean window = (machine || WindowTextures.named(name.getPath())) && !MachineGlass.empty(texture(sprite));
-            out.add(new ShapeFill.Quad(q.p(), q.u(), q.v(), new Paint(sprite, quads.get(i).materialInfo().layer() == ChunkSectionLayer.TRANSLUCENT, window)));
+            out.add(new ShapeFill.Quad(q.p(), q.u(), q.v(), new Paint(sprite, glazed && quads.get(i).materialInfo().layer() == ChunkSectionLayer.TRANSLUCENT, window)));
         }
         return out;
     }
