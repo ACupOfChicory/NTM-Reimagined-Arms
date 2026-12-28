@@ -94,6 +94,11 @@ public final class ShapeTable {
         return r != null ? r : local();
     }
 
+    /** bullets go by this game's own shapes, not by another game's server's */
+    public static boolean own() {
+        return remote == null;
+    }
+
     private static Map<String, long[]> local() {
         if (!loaded) load0();
         return local;

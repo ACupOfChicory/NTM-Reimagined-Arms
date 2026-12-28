@@ -417,7 +417,7 @@ public final class MeshShapes extends CaptureSteps {
         public float u0(){return sprite.getU0();} public float u1(){return sprite.getU1();}
         public float v0(){return sprite.getV0();} public float v1(){return sprite.getV1();}
     }
-    private static List<ShapeFill.Quad> coreQuads(List<BakedQuad> quads){
+    static List<ShapeFill.Quad> coreQuads(List<BakedQuad> quads){
         List<ShapeFill.Quad> out=new ArrayList<>();
         for(var q:quads){
             float[] p=new float[12],u=new float[4],v=new float[4];
@@ -429,7 +429,7 @@ public final class MeshShapes extends CaptureSteps {
         }
         return out;
     }
-    private static List<double[]> boxes(BlockState state){
+    static List<double[]> boxes(BlockState state){
         var boxes=state.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE,BlockPos.ZERO).toAabbs();
         List<double[]> out=new ArrayList<>();
         // A repeated box must keep its reference identity for inOther's self check.

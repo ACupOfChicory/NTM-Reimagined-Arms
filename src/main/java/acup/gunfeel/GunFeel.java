@@ -109,6 +109,7 @@ public final class GunFeel {
             if (Feature.TRACERS.on()) acup.gunfeel.water.WaterFx.clear();
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn.class, e -> {
+            if (Feature.MACHINE_MESH.on()) ModelShapes.start();
             if (Feature.MACHINE_MESH.on()) MeshShapes.generate();
             if (Feature.ARMS.on()) GunAtWall.reset();
         });

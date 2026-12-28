@@ -320,7 +320,24 @@ public final class PassableClip extends ClipContext {
                 public Map<net.minecraft.world.level.block.Block,long[][]> masks() { return PassableClip.masks(); }
                 public void masksFailed(Exception failure) { LOGGER.warn("Could not read the bullet masks", failure); }
                 public void clearStructures() { Structures.clear(); }
+                public long[] drawn(BlockState state) {
+                    var models = drawn;
+                    return models == null || !ShapeTable.own() ? null : models.apply(state);
+                }
             });
+
+    // the client's: a block's shape from its model (ModelShapes); a dedicated server has none
+    private static volatile java.util.function.@Nullable Function<BlockState, long[]> drawn;
+
+    static void drawnBy(java.util.function.Function<BlockState, long[]> models) {
+        drawn = models;
+        SHAPES.forget();
+    }
+
+    // the models were loaded anew: the shapes made from them go
+    static void forgetDrawn() {
+        SHAPES.forget();
+    }
 
     public static String key(BlockState state) {
         StringBuilder b = new StringBuilder(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());

@@ -441,6 +441,12 @@ public final class RenderedMesh {
         public float v(BakedQuad quad,int corner) { return Uv.unpackV(quad.packedUV(corner)); }
         public MeshTex tex(BakedQuad quad) { return atlasSprite(quad.materialInfo().sprite()); }
         public MeshPixels.Window window(BakedQuad quad,float[] uv) { return windowOf(quad.materialInfo().sprite(),uv); }
+        // a block of glass keeps its holes on its hitbox: the pane named so is one on another block
+        public MeshPixels.Window window(Object state,BakedQuad quad,float[] uv) {
+            var sprite=quad.materialInfo().sprite();
+            var window=windowOf(sprite,uv);
+            return window==null || SPRITE_WINDOWS.machine(sprite) || !BulletRules.material((net.minecraft.world.level.block.state.BlockState)state).material().glass()?window:null;
+        }
         public Tri windowTri(Tri t,MeshPixels.Window window) {
             return new Tri(t.p(),t.uv(),(Window)window,t.oneSided(),t.moving(),t.anchor(),t.block());
         }

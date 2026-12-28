@@ -13,6 +13,58 @@ final class ShapeFill {
     static long[] cells(List<Quad> quads, List<double[]> boxes, Pixels pixels) {
         long[] bits = new long[65];
         if (shell(boxes, quads)) bits[64] = 1L;
+        List<ModelSurfaceBase.Face> faces = fill(bits, quads, pixels);
+        return ShapeCells.shell(bits) ? bits : ModelSurfaceBase.attach(bits, faces);
+    }
+
+    /** What more is asked of the pixels of a block nobody listed (drawn). */
+    interface Drawn extends Pixels {
+        /** the face, with these corners on its sprite, has pixels one sees through: a gap's or a window's */
+        boolean clear(Object sprite, float[] u, float[] v);
+        /** the sprite's clear pixels are glass, some or all of them */
+        boolean window(Object sprite);
+    }
+
+    // past this a model is left to its hitbox: a bullet's way asks every face
+    static final int MOST_FACES = 8192;
+
+    /**
+     * The shape of a block as its model shows it: every face with its pixels, a window's pane as a face of its own, each
+     * cut down to the block. Null: the hitbox says it already (a closed box without a clear pixel: planks, stairs), or
+     * nothing of the model shows in the block.
+     */
+    static long[] drawn(List<Quad> quads, List<double[]> boxes, Drawn pixels) {
+        if (quads.isEmpty() || quads.size() * 2 > MOST_FACES) return null;
+        boolean open = false;
+        for (Quad q : quads) if (pixels.clear(q.sprite(), q.u(), q.v())) {
+            open = true;
+            break;
+        }
+        if (!open && shell(boxes, quads)) return null;
+        long[] bits = new long[65];
+        List<ModelSurfaceBase.Face> faces = new ArrayList<>();
+        for (ModelSurfaceBase.Face f : fill(bits, quads, pixels)) crop(f, faces);
+        if (open) for (Quad q : quads) {
+            if (!pixels.window(q.sprite()) || !pixels.clear(q.sprite(), q.u(), q.v())) continue;
+            for (int t = 0; t < 2; t++) crop(triangle(q, t, pixels, true), faces);
+        }
+        return faces.isEmpty() ? null : ModelSurfaceBase.attach(bits, faces);
+    }
+
+    private static void crop(ModelSurfaceBase.Face face, List<ModelSurfaceBase.Face> into) {
+        ModelSurfaceBase.Face in = ModelSurfaceBase.crop(face);
+        if (in != null) into.add(in);
+    }
+
+    // one of a face's two triangles, with its pixels
+    private static ModelSurfaceBase.Face triangle(Quad q, int t, Pixels pixels, boolean glass) {
+        int a = 0, b = t == 0 ? 1 : 2, c = t == 0 ? 2 : 3;
+        double[] p = {q.p()[0], q.p()[1], q.p()[2], q.p()[b*3], q.p()[b*3+1], q.p()[b*3+2], q.p()[c*3], q.p()[c*3+1], q.p()[c*3+2]};
+        return pixels.surface(p, new float[] {q.u()[a], q.u()[b], q.u()[c]}, new float[] {q.v()[a], q.v()[b], q.v()[c]}, q.sprite(), glass);
+    }
+
+    // the cells the faces' shown pixels lie in, and the faces themselves
+    private static List<ModelSurfaceBase.Face> fill(long[] bits, List<Quad> quads, Pixels pixels) {
         // the planes faces lie in: a face with a twin facing the other way in its plane is one side of a
         // double-sided plane (a chain's, a ladder's), which is not pushed behind (it would come out two cells thick)
         java.util.Set<String> planes = new java.util.HashSet<>();
@@ -35,7 +87,7 @@ final class ShapeFill {
                         (wa, wb, wc) -> pixels.opaque(sprite, (float) (wa * u[0] + wb * u[1] + wc * u[2]), (float) (wa * v[0] + wb * v[1] + wc * v[2])));
             }
         }
-        return ShapeCells.shell(bits) ? bits : ModelSurfaceBase.attach(bits, faces);
+        return faces;
     }
 
     interface PixelShown {

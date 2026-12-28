@@ -25,7 +25,7 @@ public enum Feature {
     INSTANT_SWITCH("instant_switch", List.of("MixinHbmAnimationPayload"), List.of("InstantSwitch")),
     CLICK_AIM("click_aim", List.of("MixinClickAim"), List.of("ClickAim")),
     TRACERS("tracers", List.of("MixinLegoClient", "MixinRenderBulletMK4", "MixinMuzzleFlash"), List.of("Tracers", "ShotPayload", "ImpactHolePayload", "ExplosiveAmmo")),
-    MACHINE_MESH("machine_mesh", List.of(), List.of("MeshShapes", "RenderedMesh")),
+    MACHINE_MESH("machine_mesh", List.of(), List.of("MeshShapes", "ModelShapes", "RenderedMesh")),
     MARESLEG("maresleg", List.of("MixinGunConfigAnims", "MixinShotPace", "MixinPacedAnimation", "AnimationSequenceAccess"), List.of("PacedAnimation", "GunClips", "GunMotion")),
     SPRINT_FIRE("sprint_fire", List.of("MixinSprintFireClick", "MixinSprintFireDecider", "MixinSprintFireGun"), List.of("SprintFire", "KeyShots")),
     SPECTATOR("spectator", List.of("MixinSpectatorGun", "MixinSpectatorKeys", "MixinSpectatorHud"), List.of("SpectatorGuns", "SpectatorStand")),

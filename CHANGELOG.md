@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Bullets fly wherever a block of any mod shows a gap, and hit only what is drawn: Create Deco's iron
+  bars, NTM's caged pipes and the like no longer stop them with an invisible box, and holes stay on
+  their bars. A window painted on such a block (its texture is named glass or window, or is tinted) is
+  pierced as glass. Single player and LAN hosts. Minecraft 26.2 and 1.21.1.
 - Guns can be fired while crawling again, by players and by the armed mobs alike. A server that
   wants the ban back sets proneCrawlNoFire = true in ntm-gunfeel-server.properties.
   Minecraft 26.2 and 1.21.1.

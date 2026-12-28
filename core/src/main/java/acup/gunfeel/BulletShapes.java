@@ -22,6 +22,8 @@ final class BulletShapes<S,B,I> {
         Map<B,long[][]> masks();
         void masksFailed(Exception failure);
         void clearStructures();
+        /** the shape of a block nobody listed, from its model, where this game has models and goes by them; else null */
+        default long[] drawn(S state) { return null; }
     }
     private final Access<S,B,I> access;
     BulletShapes(Access<S,B,I> access) { this.access = access; }
@@ -54,15 +56,21 @@ final class BulletShapes<S,B,I> {
     // The cells a bullet meets in the block. A "path" bullet rule says how (model: its own cells; a family: that
     // family's; hitbox, pixels, through: none). Without one: its own cells when listed (doors, scaffold), else a
     // fence, gate or wall of any mod takes its family's, unless it has a mask (NTM's chain-link fence: by its pixels).
+    // A block nobody listed is met as its model shows it (drawn), where there are models: any mod's bars, cages, frames;
+    // so is a mod's own fence, which need not look like the game's.
     // Fences, gates and walls have a collision box that is a solid wall up to 1.5 blocks: with the family's cells
     // (tools/fence_shapes.py) the bullet goes through the gaps (пролёт).
     long[] cellsOf(S state) {
-        String path = access.path(state);
+        String path = access.path(state), key = null;
         if (path == null || path.equals("model")) {
-            long[] own = ShapeTable.shapes().get(access.key(state));
+            long[] own = ShapeTable.shapes().get(key = access.key(state));
             if (own != null || path != null) return own;
         }
         String family = familyKey(state, path);
+        if (path == null && (family == null || !key.startsWith("minecraft:")) && !masks().containsKey(access.block(state))) {
+            long[] drawn = access.drawn(state);
+            if (drawn != null) return drawn;
+        }
         return family == null ? null : ShapeTable.shapes().get(family);
     }
 

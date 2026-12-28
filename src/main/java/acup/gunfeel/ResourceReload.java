@@ -13,5 +13,6 @@ final class ResourceReload {
         if (Feature.TRACERS.on() || Feature.MACHINE_MESH.on()) RenderedMesh.reloaded();
         // machines queued or half taken: their triangles hold the old sprites
         if (Feature.MACHINE_MESH.on()) MeshShapes.forget();
+        if (Feature.MACHINE_MESH.on()) ModelShapes.forget();
     }
 }

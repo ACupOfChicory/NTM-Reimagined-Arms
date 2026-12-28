@@ -45,12 +45,18 @@ final class SpriteWindows<S,C,N,W extends MeshPixels.Window> {
         cache.clear();
     }
 
+    /** one of NTM's model textures: its clear pixels are glass whatever its name */
+    boolean machine(S sp) {
+        N name = access.name(sp);
+        return access.namespace(name).equals("hbm") && access.path(name).startsWith("block/models/");
+    }
+
     java.util.Optional<SpriteWindow<W>> spriteWindow(S sp) {
         return cache.computeIfAbsent(sp,new Lookup<>(this));
     }
     private java.util.Optional<SpriteWindow<W>> read(S sp) {
             N name = access.name(sp);
-            if (!access.namespace(name).equals("hbm") || !access.path(name).startsWith("block/models/")) return java.util.Optional.empty();
+            if (!machine(sp) && !WindowTextures.named(access.path(name))) return java.util.Optional.empty();
             String texture = access.namespace(name) + ":textures/" + access.path(name) + ".png";
             boolean empty = MachineGlass.empty(texture);
             C c = access.contents(sp);
@@ -78,7 +84,7 @@ final class SpriteWindows<S,C,N,W extends MeshPixels.Window> {
     }
 
     // the window over a triangle of a block model drawn with this sprite (atlas coordinates uv), or null: not an NTM
-    // model texture, or no clear pixel under it
+    // model texture nor one named so (WindowTextures), or no clear pixel under it
     @Nullable W windowOf(S sp, float[] uv) {
         var got = spriteWindow(sp);
         if (got.isEmpty() || got.get().window() == null) return null;

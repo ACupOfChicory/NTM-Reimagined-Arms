@@ -95,6 +95,7 @@ public final class GunFeel {
         // echo's: the off hand under a gun held in both hands, the wall's state on joining, as the shared init has them
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderHandEvent.class, GunFeel::onRenderHand);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn.class, e -> {
+            if (acup.gunfeel.compat.Feature.MACHINE_MESH.on()) ModelShapes.start();
             if (acup.gunfeel.compat.Feature.MACHINE_MESH.on()) MeshShapes.generate();
             if (acup.gunfeel.compat.Feature.ARMS.on()) GunAtWall.reset();
         });
