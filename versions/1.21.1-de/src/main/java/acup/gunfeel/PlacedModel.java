@@ -32,7 +32,7 @@ import org.jspecify.annotations.Nullable;
  * data, and a model that takes its faces from its block entity then answers with others than those drawn: a Create
  * copycat with its bare frame, a Copycats+ block with none at all, so a bullet left no hole on it. Such a model is asked
  * here with its data, as the chunk's mesh asks it. Every other block keeps NTM DE's parts, made once for its state.
- * The game's thread only.
+ * The game's thread only, but for {@link #alone}.
  */
 public final class PlacedModel {
     private PlacedModel() {}
@@ -90,6 +90,33 @@ public final class PlacedModel {
         }
         MADE.put(pos.immutable(), new Placed(state, part));
         return part;
+    }
+
+    /** The faces of a copycat as it stands there with nothing round it: none left out for a neighbour's sake. Any thread. */
+    static List<BakedQuad> alone(net.minecraft.world.level.Level level, BlockPos pos, BlockState state) {
+        var entity = level.getBlockEntity(pos);
+        if (entity == null) return List.of();
+        BlockPos at = pos.immutable();
+        BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
+        ModelData data = entity.getModelData();
+        BlockStateModelPart part = bake(model, state, 42L, model.getModelData(new Alone(level, at, state, entity, data), at, state, data));
+        List<BakedQuad> out = new java.util.ArrayList<>(part.getQuads(null));
+        for (Direction d : Direction.values()) out.addAll(part.getQuads(d));
+        return out;
+    }
+
+    // a world of one block
+    private record Alone(net.minecraft.world.level.Level level, BlockPos at, BlockState state, net.minecraft.world.level.block.entity.BlockEntity entity, ModelData data)
+            implements net.minecraft.world.level.BlockAndTintGetter {
+        @Override public BlockState getBlockState(BlockPos p) { return p.equals(at) ? state : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(); }
+        @Override public net.minecraft.world.level.block.entity.@Nullable BlockEntity getBlockEntity(BlockPos p) { return p.equals(at) ? entity : null; }
+        @Override public ModelData getModelData(BlockPos p) { return p.equals(at) ? data : ModelData.EMPTY; }
+        @Override public net.minecraft.world.level.material.FluidState getFluidState(BlockPos p) { return getBlockState(p).getFluidState(); }
+        @Override public float getShade(Direction d, boolean shaded) { return 1F; }
+        @Override public net.minecraft.world.level.lighting.LevelLightEngine getLightEngine() { return level.getLightEngine(); }
+        @Override public int getBlockTint(BlockPos p, net.minecraft.world.level.ColorResolver resolver) { return -1; }
+        @Override public int getHeight() { return level.getHeight(); }
+        @Override public int getMinBuildHeight() { return level.getMinBuildHeight(); }
     }
 
     // A connected texture (Create's girders, casings) moves the face's corners to another sprite of the atlas and leaves

@@ -102,11 +102,11 @@ class ShapeTableTest {
         assertFalse(ShapeTable.byModels());
         ShapeTable.models(true);
         assertTrue(ShapeTable.byModels());
-        ShapeTable.useRemote(Map.of(), false);
+        ShapeTable.useRemote(Map.of(), false, false);
         assertFalse(ShapeTable.byModels());
-        ShapeTable.useRemote(Map.of(), true);
+        ShapeTable.useRemote(Map.of(), true, false);
         assertTrue(ShapeTable.byModels());
-        ShapeTable.useRemote(null, false);
+        ShapeTable.useRemote(null, false, false);
         assertTrue(ShapeTable.byModels());
         ShapeTable.models(false);
         // the table changes while a block's shape is looked for: what was found before that is not kept

@@ -37,7 +37,7 @@ public final class ServerSettingsPack {
         public String stamp() {
             Path dir = GameDirs.get().config();
             return modified(dir.resolve(BulletRuleText.FILE)) + "|" + modified(dir.resolve(ReaimTimes.FILE)) + "|" + settings() + "|" + modified(dir.resolve(BalanceGunsBase.FILE)) + "|"
-                    + ShapeTable.localVersion() + "|" + ShapeTable.models() + "|" + ShapePack.ready();
+                    + ShapeTable.localVersion() + "|" + ShapeTable.models() + "|" + ShapeTable.clad() + "|" + ShapePack.ready();
         }
 
         @Override
@@ -49,6 +49,7 @@ public final class ServerSettingsPack {
         public Map<String, String> server() {
             Map<String, String> values = ReaimTimes.values();
             if (ShapeTable.models()) values.put(ShapeTable.MODELS_KEY, "true");
+            if (ShapeTable.clad()) values.put(ShapeTable.CLAD_KEY, "true");
             return values;
         }
 

@@ -27,7 +27,8 @@ public final class Cladding {
             PARTS = "com.copycatsplus.copycats.foundation.copycat.multistate.IMultiStateCopycatBlock";
 
     // of: the cladding at a place; part, main: the part a point lies in and the one to ask without a point
-    private record Reader(MethodHandle of, @Nullable MethodHandle part, @Nullable MethodHandle main) {
+    // all: the names of its parts
+    private record Reader(MethodHandle of, @Nullable MethodHandle part, @Nullable MethodHandle main, @Nullable MethodHandle all) {
     }
 
     private static final ClassValue<Reader[]> READERS = new ClassValue<>() {
@@ -38,11 +39,12 @@ public final class Cladding {
             if (one == null && parts == null) return new Reader[0];
             try {
                 var look = MethodHandles.publicLookup();
-                if (parts == null) return new Reader[] {new Reader(look.findStatic(one, "getMaterial", MethodType.methodType(BlockState.class, BlockGetter.class, BlockPos.class)), null, null)};
+                if (parts == null) return new Reader[] {new Reader(look.findStatic(one, "getMaterial", MethodType.methodType(BlockState.class, BlockGetter.class, BlockPos.class)), null, null, null)};
                 return new Reader[] {new Reader(look.findStatic(parts, "getMaterial", MethodType.methodType(BlockState.class, BlockGetter.class, BlockPos.class, String.class)),
                         look.findVirtual(parts, "getPropertyFromInteraction",
                                 MethodType.methodType(String.class, BlockState.class, BlockGetter.class, BlockPos.class, Vec3.class, Direction.class, boolean.class)),
-                        look.findVirtual(parts, "defaultProperty", MethodType.methodType(String.class)))};
+                        look.findVirtual(parts, "defaultProperty", MethodType.methodType(String.class)),
+                        look.findVirtual(parts, "storageProperties", MethodType.methodType(java.util.Set.class)))};
             } catch (ReflectiveOperationException e) {
                 ModLog.LOGGER.warn("{} does not tell its cladding: bullets meet the copycat itself", type.getName(), e);
                 return new Reader[0];
@@ -57,6 +59,21 @@ public final class Cladding {
         if (up != null) return up;
         for (Class<?> i : type.getInterfaces()) if ((up = find(i, name)) != null) return up;
         return null;
+    }
+
+    /** what each part of the copycat at pos is clad in; null: no copycat, or its cladding is not known here (yet) */
+    static java.util.@Nullable List<BlockState> all(Level level, BlockPos pos, BlockState state) {
+        Reader[] readers = state.hasBlockEntity() ? READERS.get(state.getBlock().getClass()) : new Reader[0];
+        if (readers.length == 0 || level.getBlockEntity(pos) == null) return null;
+        Reader r = readers[0];
+        var out = new java.util.ArrayList<BlockState>();
+        try {
+            if (r.part() == null) out.add((BlockState) r.of().invoke((BlockGetter) level, pos));
+            else for (Object part : (Iterable<?>) r.all().invoke(state.getBlock())) out.add((BlockState) r.of().invoke((BlockGetter) level, pos, (String) part));
+        } catch (Throwable e) {
+            return null;
+        }
+        return out.contains(null) ? null : out;
     }
 
     /** the cladding of the block at pos (where it was hit, if known), or the state itself */

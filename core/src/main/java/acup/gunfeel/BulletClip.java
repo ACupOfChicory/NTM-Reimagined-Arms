@@ -37,6 +37,8 @@ final class BulletClip<L,S,P,V,H,Q> {
         default H moving(L level, V from, V to) { return null; }
         S state(L level, P pos);
         long[] shape(S state);
+        /** of the block at pos: a copycat's by what it is clad in, else its state's */
+        default long[] shape(L level, P pos, S state) { return shape(state); }
         long[] cells(L level, P pos, S state);
         boolean present(long[] bits);
         H model(long[] bits, P pos, V from, V to, boolean exit, boolean cells, int hidden);
@@ -79,7 +81,7 @@ final class BulletClip<L,S,P,V,H,Q> {
     int blockShape(S state, L level, P pos, Set<P> skip) {
         if (skip instanceof Passed<P> passed) passed.at = pos;
         if (a.passable(state) || skip.contains(pos) || a.through(state)) return -1;
-        long[] vox = a.shape(state);
+        long[] vox = a.shape(level, pos, state);
         if (vox != null && !ShapeCells.shell(vox)) return 1;
         if (a.isLevel(level) && a.cells(level, pos, state) != null) return 1;
         return 0;
@@ -148,7 +150,7 @@ final class BulletClip<L,S,P,V,H,Q> {
                 hit = a.hit(a.location(met), a.face(met), a.immutable(skip.at));
             S state = a.state(level, a.pos(hit));
             a.step(level, i, hit, state);
-            long[] vox = a.shape(state);
+            long[] vox = a.shape(level, a.pos(hit), state);
             long[] cells = vox == null ? a.cells(level, a.pos(hit), state) : null;
             if (cells != null) {
                 // a block of a big model (NTM's cargo door): its cells as drawn, then its solid parts (an elevator's
@@ -213,7 +215,7 @@ final class BulletClip<L,S,P,V,H,Q> {
         S state = a.state(level, pos);
         // a model's cells (a scaffold's post, a board): out where its pixels end along the way, not through the
         // whole hitbox
-        long[] vox = a.shape(state);
+        long[] vox = a.shape(level, pos, state);
         long[] cells = vox != null ? (ShapeCells.shell(vox) ? null : vox) : a.cells(level, pos, state);
         if (vox != null && a.present(vox)) {
             H out = a.model(vox, pos, a.location(in), a.addScaled(a.location(in), dir, 2), true, false, 0);

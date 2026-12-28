@@ -103,6 +103,10 @@ public abstract class RenderedMeshContract {
         return old?new WindowResult(oldWindows.windowOf(s,uv),oldWindows.clearUnder(s,uv)):
                 new WindowResult(windows.windowOf(s,uv),windows.clearUnder(s,uv));
     }
+    // a sprite's name is asked of any block's now (WindowTextures), and is no pixel
+    private static List<String> besideNames(List<String> reads) {
+        return reads.stream().filter(s->!s.equals("name")&&!s.equals("namespace")&&!s.equals("path")).toList();
+    }
     @Test public void spriteWindowsKeepAllReadsIncludingCacheHits() {
         Random r=new Random(SPRITES_SEED);
         try {
@@ -111,7 +115,7 @@ public abstract class RenderedMeshContract {
                 MachineGlass.use(switch(scene%4){case 1->List.of(s.texture());case 2->List.of(s.texture()+" 0,0,0,0");case 3->List.of(s.texture()+" 0,0,999,999");default->List.of();});
                 for(int cached=0;cached<2;cached++){
                     s.reads.clear();var a=window(true,s,uv);List<String> reads=new ArrayList<>(s.reads);s.reads.clear();
-                    var b=window(false,s,uv);assertEquals(reads,s.reads,"sprite seed="+SPRITES_SEED+" scene="+scene);
+                    var b=window(false,s,uv);assertEquals(besideNames(reads),besideNames(s.reads),"sprite seed="+SPRITES_SEED+" scene="+scene);
                     assertEquals(a.clear,b.clear);s.reads.clear();tex(a.window,b.window,uv);
                 }
             }

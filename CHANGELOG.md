@@ -11,7 +11,8 @@
   down once in the game with /gunfeel shapes and put the file into the server's config folder.
   Minecraft 26.2 and 1.21.1.
 - A copycat (Create, Copycats+) is pierced, marked and heard as the block it is clad in, each part of it
-  as its own. Bullets never break it.
+  as its own. Clad in bars or a grate, it lets bullets through their gaps (not on a dedicated server, where
+  its hitbox stops them). Bullets never break it.
 - Fixed: Minecraft 1.21.1: bullets left no holes on some blocks of Create with a connected texture, its
   metal girders among them.
 - Guns can be fired while crawling again, by players and by the armed mobs alike. A server that

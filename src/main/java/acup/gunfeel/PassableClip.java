@@ -73,6 +73,7 @@ public final class PassableClip extends ClipContext {
                 *///?}
                 public BlockState state(BlockGetter level, BlockPos pos) { return level.getBlockState(pos); }
                 public long[] shape(BlockState state) { return PassableClip.shape(state); }
+                public long[] shape(BlockGetter level, BlockPos pos, BlockState state) { return PassableClip.shape(level, pos, state); }
                 public long[] cells(BlockGetter level, BlockPos pos, BlockState state) { return Structures.cells((Level) level, pos, state); }
                 public boolean present(long[] bits) { return ModelSurface.present(bits); }
                 public BlockHitResult model(long[] bits, BlockPos pos, Vec3 from, Vec3 to, boolean exit, boolean cells, int hidden) {
@@ -344,6 +345,28 @@ public final class PassableClip extends ClipContext {
         SHAPES.forget();
     }
 
+    /** a copycat's shape by the model of what it is clad in, or null: its state's (ModelShapes; a dedicated server has none) */
+    interface Clad {
+        long @Nullable [] shape(Level level, BlockPos pos, BlockState state);
+    }
+
+    private static volatile @Nullable Clad clad;
+
+    static void cladBy(Clad models) {
+        clad = models;
+        ShapeTable.clad(true);
+    }
+
+    /** the shape of the block that stands at pos */
+    public static long[] shape(BlockGetter world, BlockPos pos, BlockState state) {
+        Clad by = clad;
+        if (by != null && state.hasBlockEntity() && world instanceof Level level && ShapeTable.byCladding() && BulletRules.path(state) == null) {
+            long[] own = by.shape(level, pos, state);
+            if (own != null) return own;
+        }
+        return shape(state);
+    }
+
     // the models were loaded anew: the shapes made from them go
     static void forgetDrawn() {
         SHAPES.forget();
@@ -432,12 +455,12 @@ public final class PassableClip extends ClipContext {
 
     // the server's shapes beyond the jar's (packed, by key), or null: ShapeTable.useRemote; the cells by block state forgotten
     public static synchronized void useRemoteShapes(@Nullable Map<String, String> packed) {
-        useRemoteShapes(packed, false);
+        useRemoteShapes(packed, false, false);
     }
 
-    // models: that server goes by its block models where no shape is listed (ShapeTable.byModels)
-    public static synchronized void useRemoteShapes(@Nullable Map<String, String> packed, boolean models) {
-        SHAPES.useRemoteShapes(packed, models);
+    // models, clad: that server goes by its block models where no shape is listed, and by its copycats' (ShapeTable.byModels)
+    public static synchronized void useRemoteShapes(@Nullable Map<String, String> packed, boolean models, boolean clad) {
+        SHAPES.useRemoteShapes(packed, models, clad);
     }
 
     private static void forget() {

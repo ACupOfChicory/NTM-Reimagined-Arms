@@ -1172,8 +1172,15 @@ public final class Tracers {
         public void dbg(String format, Object... args) { Tracers.dbg(format, args); }
         public long nanoTime() { return System.nanoTime(); }
         public long born() { return holeBorn(); }
-        public long[] shape(BlockState st) { return PassableClip.shape(st); }
-        public boolean shell(BlockState st) { return PassableClip.shell(st); }
+        public long[] shape(BlockState st) {
+            var level = Minecraft.getInstance().level;
+            // a copycat's is its place's
+            return holeHit != null && level != null && level.getBlockState(holeHit.getBlockPos()) == st ? PassableClip.shape(level, holeHit.getBlockPos(), st) : PassableClip.shape(st);
+        }
+        public boolean shell(BlockState st) {
+            long[] v = shape(st);
+            return v != null && ShapeCells.shell(v);
+        }
         public BlockState ruleState(ClientLevel l, BlockPos p, BlockState st) {
             return holeHit != null && holeHit.getBlockPos().equals(p) ? Cells.ruleState(l, holeHit, st) : Cells.ruleState(l, p, st);
         }

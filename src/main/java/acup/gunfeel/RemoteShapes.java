@@ -4,6 +4,7 @@ package acup.gunfeel;
 public final class RemoteShapes implements ServerSettings.Follow {
     @Override
     public void follow(ServerSettings.Snapshot s) {
-        PassableClip.useRemoteShapes(s == null ? null : s.shapes(), s != null && s.server().containsKey(ShapeTable.MODELS_KEY));
+        PassableClip.useRemoteShapes(s == null ? null : s.shapes(), s != null && s.server().containsKey(ShapeTable.MODELS_KEY),
+                s != null && s.server().containsKey(ShapeTable.CLAD_KEY));
     }
 }

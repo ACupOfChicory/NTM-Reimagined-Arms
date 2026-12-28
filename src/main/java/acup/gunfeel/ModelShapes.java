@@ -25,7 +25,7 @@ import org.jspecify.annotations.Nullable;
  * Client: a bullet meets a block nobody listed as its model shows it. The shape is made from the block's model when a
  * bullet first comes to a block of that state, on the thread that asks, and kept by PassableClip. A clear pixel is a gap and the bullet flies on; on a face of glass (its texture is named so, or the pixel is tinted) it is a
  * pane. Left to their hitbox: full opaque blocks, glass (Materials), what a block entity's renderer draws a part of, and
- * models that take their faces from the block entity (a copycat's).
+ * models that take their faces from the block entity, but for a copycat's (clad), made for each cladding it is met in.
  */
 final class ModelShapes {
     private ModelShapes() {
@@ -33,6 +33,10 @@ final class ModelShapes {
 
     static void start() {
         PassableClip.drawnBy(ModelShapes::drawn);
+        // Create is not there for the others
+        //? if <26 {
+        /*PassableClip.cladBy(ModelShapes::clad);
+        *///?}
     }
 
     /** the models and their sprites are other ones now */
@@ -40,6 +44,7 @@ final class ModelShapes {
         load++;
         CLEAR.clear();
         LATER.clear();
+        CLAD.clear();
         ASKED.clear();
         PassableClip.forgetDrawn();
     }
@@ -53,13 +58,41 @@ final class ModelShapes {
         try {
             if (!byModel(state)) return null;
             var quads = quads(state);
-            return quads.size() <= AT_ONCE ? ShapeFill.drawn(quads, MeshShapes.boxes(state), PIXELS) : later(state, quads);
+            return quads.size() <= AT_ONCE ? ShapeFill.drawn(quads, MeshShapes.hitbox(state), PIXELS) : later(state, quads);
         } catch (RuntimeException | LinkageError e) {
             // another mod's shape or model that wants its place in the world
             if (FAILED.add(state.getBlock())) GunFeel.LOGGER.warn("No bullet shape from the model of {}: its hitbox stays", state, e);
             return null;
         }
     }
+
+    // a copycat's look: its state and what its parts are clad in
+    private record Clad(BlockState state, List<BlockState> in) {
+    }
+
+    private static final Map<Clad, java.util.Optional<long[]>> CLAD = new ConcurrentHashMap<>();
+
+    //? if <26 {
+    /*// one of glass altogether keeps its hitbox, as glass does; a pane among its parts is a pane
+    private static long @Nullable [] clad(net.minecraft.world.level.Level level, BlockPos pos, BlockState state) {
+        List<BlockState> in = Cladding.all(level, pos, state);
+        if (in == null) return null;
+        var key = new Clad(state, in);
+        var known = CLAD.get(key);
+        if (known != null) return known.orElse(null);
+        long[] shape = null;
+        try {
+            if (!in.stream().allMatch(s -> s.isAir() || BulletRules.material(s).material().glass())) {
+                boolean soft = in.stream().allMatch(s -> s.isAir() || !glazed(s));
+                shape = ShapeFill.drawn(quads(PlacedModel.alone(level, pos, state), !soft), MeshShapes.hitbox(state), PIXELS);
+            }
+        } catch (RuntimeException | LinkageError e) {
+            if (FAILED.add(state.getBlock())) GunFeel.LOGGER.warn("No bullet shape from the model of {} clad in {}: its hitbox stays", state, in, e);
+        }
+        CLAD.put(key, java.util.Optional.ofNullable(shape));
+        return shape;
+    }
+    *///?}
 
     // a model of so many faces is made within a millisecond or two, where the bullet flies; a bigger one (a statue, a
     // capsule: up to seconds) on a thread of its own, and till then its hitbox counts
@@ -80,7 +113,7 @@ final class ModelShapes {
         if (ASKED.add(state)) WORKER.execute(() -> {
             long[] shape = null;
             try {
-                shape = ShapeFill.drawn(quads, MeshShapes.boxes(state), PIXELS);
+                shape = ShapeFill.drawn(quads, MeshShapes.hitbox(state), PIXELS);
             } catch (RuntimeException e) {
                 GunFeel.LOGGER.warn("No bullet shape from the model of {}: its hitbox stays", state, e);
             }
@@ -126,7 +159,7 @@ final class ModelShapes {
 
     private static long @Nullable [] whole(BlockState state) {
         try {
-            return byModel(state) ? ShapeFill.drawn(quads(state), MeshShapes.boxes(state), PIXELS) : null;
+            return byModel(state) ? ShapeFill.drawn(quads(state), MeshShapes.hitbox(state), PIXELS) : null;
         } catch (RuntimeException | LinkageError e) {
             return null;
         }
@@ -188,13 +221,19 @@ final class ModelShapes {
     }
 
     private static List<ShapeFill.Quad> quads(BlockState state) {
-        List<BakedQuad> quads = MeshShapes.quads(state);
-        // slime and honey are tinted and no glass
-        boolean glazed = switch (BulletRules.material(state).material()) {
+        return quads(MeshShapes.quads(state), glazed(state));
+    }
+
+    // slime and honey are tinted and no glass
+    private static boolean glazed(BlockState state) {
+        return switch (BulletRules.material(state).material()) {
             case SOFT, SOIL -> false;
             default -> true;
         };
-        List<ShapeFill.Quad> bare = MeshShapes.coreQuads(quads), out = new ArrayList<>(quads.size());
+    }
+
+    private static List<ShapeFill.Quad> quads(List<BakedQuad> quads, boolean glazed) {
+        List<ShapeFill.Quad> bare = MeshShapes.bare(quads), out = new ArrayList<>(quads.size());
         for (int i = 0; i < quads.size(); i++) {
             var q = bare.get(i);
             var sprite = (TextureAtlasSprite) q.sprite();
