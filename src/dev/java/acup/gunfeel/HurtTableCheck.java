@@ -331,10 +331,12 @@ public final class HurtTableCheck {
         target.clearFire();
         var burns = NtmApi.hazards(target);
         burns.fire = burns.phosphorus = burns.balefire = burns.blackFire = 0;
-        //? if >=26 {
         // whoever has it is hurt half as much again by everything at ntm
+        //? if >=26 {
         burns.anthrax = 0;
-        //?}
+        //?} else {
+        /*while (com.hbm.extprop.HbmLivingProps.hasAnthrax(target)) com.hbm.extprop.HbmLivingProps.decrementAnthrax(target);
+        *///?}
         target.setHealth(100F);
         target.getAttribute(Attributes.MAX_ABSORPTION).setBaseValue(kit.yellow());
         target.setAbsorptionAmount(kit.yellow());
