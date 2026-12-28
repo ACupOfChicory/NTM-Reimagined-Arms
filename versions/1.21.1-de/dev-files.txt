@@ -16,10 +16,14 @@ TraceScenario.java
 TurretBlastCheck.java
 UniversalBagStand.java
 ai/AiPackCheck.java
+SlowWire.java
+SettingsStand.java
 BalanceAim.java
 HurtStandGame.java
 HurtPartsCheck.java
 HurtTableCheck.java
+MobCheck.java
+ai/MobBots.java
 StandSprint.java
 SuitCheck.java
 BlastCheck.java
@@ -28,5 +32,3 @@ WearCheck.java
 HealCheck.java
 MeleeCheck.java
 TurretCheck.java
-SlowWire.java
-SettingsStand.java

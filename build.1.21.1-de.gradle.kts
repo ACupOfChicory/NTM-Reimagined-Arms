@@ -574,6 +574,14 @@ neoForge {
             systemProperty("ntmgunfeel.balanceKeys", "true")
             providers.gradleProperty("standSprint").orNull?.let { systemProperty("ntmgunfeel.standSprint", it) }
         }
+        // the one balance's mobs (MobCheck), as 26.2's: ./gradlew :1.21.1-de:runCheckMobBalance
+        register("checkMobBalance") {
+            server()
+            gameDirectory = root.resolve("run-mobbalance-1.21.1-de")
+            programArgument("--nogui")
+            jvmArgument("-Xmx1600M")
+            systemProperty("ntmgunfeel.checkMobBalance", layout.buildDirectory.file("mobbalance/result.tsv").get().asFile.absolutePath)
+        }
         // healing in a fight and out of it (HealCheck), as 26.2's: ./gradlew :1.21.1-de:runCheckHeals
         register("checkHeals") {
             server()
@@ -601,9 +609,14 @@ tasks.matching { it.name == "runCheckPack" }.configureEach {
     }
 }
 
-tasks.matching { it.name == "runCheckHurts" || it.name == "runCheckHeals" }.configureEach {
-    val dir = root.resolve(if (name == "runCheckHeals") "run-heals-1.21.1-de" else "run-hurts-1.21.1-de")
-    val port = providers.gradleProperty("serverPort").orNull?.takeIf { it.isNotBlank() } ?: if (name == "runCheckHeals") "25672" else "25653"
+tasks.matching { it.name == "runCheckHurts" || it.name == "runCheckHeals" || it.name == "runCheckMobBalance" }.configureEach {
+    val (folder, own) = when (name) {
+        "runCheckHeals" -> "run-heals-1.21.1-de" to "25672"
+        "runCheckMobBalance" -> "run-mobbalance-1.21.1-de" to "25682"
+        else -> "run-hurts-1.21.1-de" to "25653"
+    }
+    val dir = root.resolve(folder)
+    val port = providers.gradleProperty("serverPort").orNull?.takeIf { it.isNotBlank() } ?: own
     doFirst {
         dir.resolve("world").deleteRecursively()
         dir.mkdirs()

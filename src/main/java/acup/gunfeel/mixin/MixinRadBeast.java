@@ -33,6 +33,7 @@ public abstract class MixinRadBeast {
         RadiationSystemNT.incrementRad(level, at, rad * share, MobHurts.mostRad(share));
     }
 
+    //? if >=26 {
     @WrapOperation(method = "tick", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/LivingEntity;hurtServer(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)Z"))
     private boolean gunfeel$blow(LivingEntity target, ServerLevel level, DamageSource source, float damage, Operation<Boolean> original) {
@@ -42,4 +43,15 @@ public abstract class MixinRadBeast {
         MobHurts.pulse(() -> done[0] = original.call(target, level, source, reached));
         return done[0];
     }
+    //?} else {
+    /*@WrapOperation(method = "tick", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/LivingEntity;hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z"))
+    private boolean gunfeel$blow(LivingEntity target, DamageSource source, float damage, Operation<Boolean> original) {
+        if (!MobHurts.pulses()) return original.call(target, source, damage);
+        boolean[] done = {false};
+        float reached = (float) (damage * MobHurts.reach(beast, target));
+        MobHurts.pulse(() -> done[0] = original.call(target, source, reached));
+        return done[0];
+    }
+    *///?}
 }

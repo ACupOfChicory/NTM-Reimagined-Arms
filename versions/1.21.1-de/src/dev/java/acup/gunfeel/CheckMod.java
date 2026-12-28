@@ -9,6 +9,7 @@ public final class CheckMod {
         acup.gunfeel.ai.AiPackCheck.registerIfAsked();
         HurtTableCheck.registerIfAsked();
         TurretCheck.registerIfAsked();
+        MobCheck.registerIfAsked();
         HealCheck.registerIfAsked();
         MeleeCheck.registerIfAsked();
         SlopeCheck.registerIfAsked();

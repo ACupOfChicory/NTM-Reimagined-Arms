@@ -56,7 +56,10 @@
     "WeaponBlastAccess",
     "MixinTurretBlast",
     "MixinTurretBody",
-    "MixinTurretPlaced"
+    "MixinTurretPlaced",
+    "MixinMobHurts",
+    "MixinRadBeast",
+    "mc.MixinHealthLimit"
   ],
   "client": [
     "GlyphidGeometryAccess",
