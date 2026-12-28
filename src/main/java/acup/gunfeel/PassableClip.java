@@ -422,7 +422,7 @@ public final class PassableClip extends ClipContext {
     }
 
     // the server's shapes beyond the jar's (packed, by key), or null: ShapeTable.useRemote; the cells by block state forgotten
-    public static void useRemoteShapes(@Nullable Map<String, String> packed) {
+    public static synchronized void useRemoteShapes(@Nullable Map<String, String> packed) {
         useRemoteShapes(packed, false);
     }
 
