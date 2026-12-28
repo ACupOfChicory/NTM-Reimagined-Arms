@@ -297,7 +297,6 @@ class RadialLooksSameTest {
             trCalls++;
             return translation + switch (key) {
                 case "ntmgunfeel.ammo.damage" -> "Damage";
-                case "ntmgunfeel.ammo.head" -> "Head hit";
                 case "ntmgunfeel.ammo.armor" -> "Armour";
                 case "ntmgunfeel.gl54.order" -> "Order";
                 default -> throw new AssertionError(key);

@@ -26,8 +26,8 @@ import static acup.gunfeel.RadialDial.h;
 // sector each, clockwise from the top. The mouse turns an unseen pointer out of the centre instead of the camera
 // (MixinMouseTurn); the sector it points at slides out and is taken when the key is let go. Looks: Config.ammoMenu
 // (steel, petals, bubbles, ntm, glass, arc), colour Config.ammoMenuColor; drafts in notes/radial-site. Under the hovered
-// ammo's name: its damage from the gun in hand, a head hit and a hit on armour (AmmoStats), against the loaded one; with
-// the one balance what it does to a mob, to a player and to one in armour (ShotTips).
+// ammo's name: its damage from the gun in hand without armour and against T-51 (AmmoStats; ShotTips with the one
+// balance), against the loaded one.
 public final class RadialMenu {
     private static List<BulletConfig> types;
     private static AmmoStats[] stats;
@@ -83,11 +83,9 @@ public final class RadialMenu {
         gun = stack;
         if (TestLog.client) for (int i = 0; i < list.size(); i++) {
             AmmoStats a = stats[i];
-            AmmoStats.Hp hp = a == null ? null : a.hp();
             TestLog.c(-1, "ammo", "gun", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()), "ammo", list.get(i).id,
                     "damage", a == null ? null : a.damage(), "projectiles", a == null ? null : a.projectiles(), "perShot", a == null ? null : a.perShot(),
-                    "head", a == null || a.headshotMult() <= 1F ? null : a.headshot(), "armored", a == null ? null : a.perShotArmored(),
-                    "player", hp == null ? null : hp.body(), "playerHead", hp == null ? null : hp.head(), "playerArmored", hp == null ? null : hp.armored());
+                    "head", a == null || a.headshotMult() <= 1F ? null : a.headshot(), "armored", a == null ? null : a.perShotArmored());
         }
         // the GL-54: the kind of the magazine in the gun (the barrel's grenade can be the old kind)
         // the entry with the contents the gun is loaded with, else what R would take

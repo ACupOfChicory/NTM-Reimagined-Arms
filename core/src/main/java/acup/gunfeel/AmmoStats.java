@@ -1,27 +1,19 @@
 package acup.gunfeel;
 
-import org.jspecify.annotations.Nullable;
-
 // What one ammo does from one gun, worked out as NTM does it when the bullet hits, for the numbers in the ammo menu:
 // damage = gun base damage × wear × the ammo's damageMult (Lego.calcDamage, EntityBulletBaseMK4), projectiles =
 // min..max × the gun's split, cut to whole ones (Lego.doStandardFire), a head hit × headshotMult when that is over 1
 // (BulletConfig.LAMBDA_STANDARD_ENTITY_HIT), armour per projectile as DamageResistanceHandler.calculateDamage.
 // No game classes here, so the tests check it on the numbers dumped from NTM (GunDump).
-// hp: what the same shot does to a player under the one balance (HurtTips.hp), null while the balance is NTM's: NTM's
-// own damage is then a mob's hurt only.
-public record AmmoStats(float damage, float projectiles, float headshotMult, float thresholdNegation, float piercing, @Nullable Hp hp) {
-    /** HP a whole shot takes off a player without armour, by the body and by the head, and off one in the whole T-51; NaN: not known */
-    public record Hp(float body, float head, float armored) {
-        /** a round whose harm is not in the shot: gas, smoke */
-        public static final Hp UNKNOWN = new Hp(Float.NaN, Float.NaN, Float.NaN);
-    }
-
+// perShotArmored: a whole shot into the reference armour, by NTM (every projectile meets it on its own) or, with the one
+// balance, the health it takes off a player in it (HurtTips.armored); NaN: not known, as of gas.
+public record AmmoStats(float damage, float projectiles, float headshotMult, float thresholdNegation, float piercing, float perShotArmored) {
     public AmmoStats(float damage, float projectiles, float headshotMult, float thresholdNegation, float piercing) {
-        this(damage, projectiles, headshotMult, thresholdNegation, piercing, null);
+        this(damage, projectiles, headshotMult, thresholdNegation, piercing, throughArmor(damage, REF_DT, REF_DR, thresholdNegation, piercing) * projectiles);
     }
 
-    AmmoStats with(@Nullable Hp hp) {
-        return new AmmoStats(damage, projectiles, headshotMult, thresholdNegation, piercing, hp);
+    AmmoStats armored(float perShotArmored) {
+        return new AmmoStats(damage, projectiles, headshotMult, thresholdNegation, piercing, perShotArmored);
     }
 
     // the armour the menu compares against: NTM's T-51 power armour, physical damage (threshold 2, resistance 15 %), what
@@ -73,11 +65,6 @@ public record AmmoStats(float damage, float projectiles, float headshotMult, flo
 
     public float headshot() {
         return headshotMult > 1F ? damage * headshotMult : damage;
-    }
-
-    // a whole shot into the reference armour: every projectile meets the armour on its own
-    public float perShotArmored() {
-        return throughArmor(damage, REF_DT, REF_DR, thresholdNegation, piercing) * projectiles;
     }
 
     // 12.5 → "12.5", 12.0 → "12", 0.04 → "0"; one decimal as NTM's tooltip

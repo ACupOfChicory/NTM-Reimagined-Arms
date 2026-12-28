@@ -24,8 +24,8 @@ can be changed on its own with a small JSON file. No other mod is needed.
 
 2. Run `/reload`.
 
-The G3 now takes a fifth more health off players with every round. The ammo menu and the tooltips of
-everyone on the server show the new numbers at once; players do not need the file.
+The G3 now takes a fifth more health off players with every round. The gun's tooltip and the `T-51`
+number of the ammo menu show it to everyone on the server at once; players do not need the file.
 
 `/armsai pack example` writes a longer example, switched off, to
 `config/ntmgunfeel/pack/data/example/ntmgunfeel/balance/tuning.json`.
@@ -120,7 +120,8 @@ against a player without armour.
 
 These files change what players lose. Mobs lose what NTM's own damage says. On Minecraft 26.2 NTM lets
 you change that for each gun in its own data file, `data/hbm/hbm/item_config/gun_damage.json`; the
-mod follows it, so a gun made twice as strong there is twice as strong against players too.
+mod follows it, so a gun made twice as strong there is twice as strong against players too. The
+`Unarmored` number of the ammo menu is this damage, what a mob without armour loses.
 
 With `balance = ntm` in `config/ntmgunfeel/server.properties` NTM's own rules hold and these files do
 nothing.

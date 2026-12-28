@@ -56,7 +56,7 @@ final class ShotTips {
 
     /**
      * The ammo menu's figures of {@code round} from the gun's first receiver: {@code ntm}, NTM's own (null: it has none),
-     * with what the shot does to a player
+     * with what the shot takes off a player in T-51
      */
     static @Nullable AmmoStats figures(ItemStack stack, BulletConfig round, @Nullable AmmoStats ntm) {
         if (!(stack.getItem() instanceof GunBaseNTItem gun) || gun.getConfigCount() == 0) return ntm;
@@ -65,10 +65,9 @@ final class ShotTips {
         Receiver[] own = NtmApi.receivers(config, stack), made = NtmApi.receivers(gun.getConfig(plain, 0), plain);
         Told t = own.length == 0 || made.length == 0 ? null : told(stack, plain, config, 0, own[0], made[0], round);
         if (t == null) return ntm;
-        AmmoStats.Hp hp = t.shot() != null ? HurtTips.hp(HurtNumbers.get(), t.shot(), t.strong(), t.count(), t.piece())
-                : round instanceof GrenadeType ? AmmoStats.Hp.UNKNOWN : new AmmoStats.Hp(0F, 0F, 0F);
-        if (ntm != null) return ntm.with(hp);
+        float armored = t.shot() != null ? (float) HurtTips.armored(HurtNumbers.get(), t.shot(), t.strong(), t.count(), t.piece()) : round instanceof GrenadeType ? Float.NaN : 0F;
+        if (ntm != null) return ntm.armored(armored);
         // the GL-54's own figures are its grenades' (GrenadeKind): the look has them
-        return round instanceof GrenadeType g && g.grenade() != null ? new AmmoStats(g.grenade().perShot, 1F, 1F, 0F, 0F, hp) : null;
+        return round instanceof GrenadeType g && g.grenade() != null ? new AmmoStats(g.grenade().perShot, 1F, 1F, 0F, 0F, armored) : null;
     }
 }

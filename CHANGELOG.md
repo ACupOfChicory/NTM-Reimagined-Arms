@@ -2,10 +2,9 @@
 
 ## Unreleased
 
-- The ammo menu shows what a round does by the mod's balance, not by NTM's old formula: the damage to a
-  mob, the health a player loses to a hit in the body and in the head, and the same in T-51 armour. The
-  numbers are those of a real hit with the gun as it is, its mods and wear counted, and follow the
-  server's changes. Minecraft 26.2 and 1.21.1.
+- The ammo menu has two numbers: the damage to a mob without armour, and the health a player in T-51
+  armour loses. The second is by the mod's balance now, not by NTM's old formula: what a real hit takes,
+  with the gun's mods and wear counted. It follows the server's changes. Minecraft 26.2 and 1.21.1.
 - Server owners and modpack authors can change every gun, round, blade, grenade, turret, armour set,
   medicine and mob of the balance on its own with JSON files: see `docs/balance-tuning.md`.
   `/armsai pack balance` lists all names and numbers. Minecraft 26.2 and 1.21.1.

@@ -68,19 +68,13 @@ final class HurtTips {
     /** the set the ammo menu compares by, as NTM's numbers did (AmmoStats.REF_DT) */
     private static final String REFERENCE = "t51";
 
-    /**
-     * A whole shot for the ammo menu, from close by and by one without armour; the arguments are {@link #press}'s. A blast
-     * has no part of the body.
-     */
-    static AmmoStats.Hp hp(HurtNumbers n, Shot s, double strong, int count, double piece) {
+    /** HP a whole shot takes off the body of one in {@link #REFERENCE}, from close by, for the ammo menu; the arguments are {@link #press}'s */
+    static double armored(HurtNumbers n, Shot s, double strong, int count, double piece) {
         double times = count < 1 ? 1 : count, each = count < 1 ? strong : strong * piece;
-        double hit = s.hit() == null ? 0 : times * s.hit().share(s.hit().ntm() * each),
-                blast = s.blast() == null ? 0 : times * s.blasts() * s.blastShare(s.blast().ntm() * each / s.blasts());
         ArmorSet set = n.set(REFERENCE, null);
-        double body = n.part(Part.BODY), cap = n.capHp(), of = s.hit() == null ? 0 : s.hit().hp() * hit, burst = s.blast() == null ? 0 : s.blast().hp() * blast;
-        double armored = (s.hit() == null ? 0 : HurtRule.hurt(n, s.hit(), hit * body, set, true, false, false, 1))
-                + (s.blast() == null ? 0 : HurtRule.hurt(n, s.blast(), blast, set, true, false, false, 1));
-        return new AmmoStats.Hp((float) Math.min(cap, of * body + burst), (float) Math.min(cap, of * n.part(Part.HEAD) + burst), (float) Math.min(cap, armored));
+        double hit = s.hit() == null ? 0 : HurtRule.hurt(n, s.hit(), times * s.hit().share(s.hit().ntm() * each) * n.part(Part.BODY), set, true, false, false, 1);
+        double blast = s.blast() == null ? 0 : HurtRule.hurt(n, s.blast(), times * s.blasts() * s.blastShare(s.blast().ntm() * each / s.blasts()), set, true, false, false, 1);
+        return Math.min(n.capHp(), hit + blast);
     }
 
     private static double capped(HurtNumbers n, HurtDoorRule rule, Body reader, double hp) {

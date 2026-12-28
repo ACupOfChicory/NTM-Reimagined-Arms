@@ -119,16 +119,11 @@ class HurtTipsTest {
             for (double strong : new double[] {0.5, 1, 1.5}) {
                 String[] g = gun.split(" ");
                 Shot s = N.shot(g[0], g[1], null);
-                AmmoStats.Hp hp = HurtTips.hp(N, s, strong, 0, 0);
-                assertEquals(press(g[0], g[1], strong, Worn.NOTHING).bare(), hp.body(), 1e-4, gun);
-                assertEquals(press(g[0], g[1], strong, worn("t51", true, 0)).me(), hp.armored(), 1e-3, gun);
-                // a blast has no head
-                double hit = s.hit() == null ? 0 : s.hit().hp() * strong;
-                assertEquals(Math.min(17, hit * 1.5 + (press(g[0], g[1], strong, Worn.NOTHING).bare() < 17 ? hp.body() - hit : 17)), hp.head(), 1e-3, gun);
+                assertEquals(press(g[0], g[1], strong, worn("t51", true, 0)).me(), HurtTips.armored(N, s, strong, 0, 0), 1e-3, gun);
             }
         // the Shredder: every drop of the shot
         Shot s = N.shot("autoshotgun_shredder", "g12", null);
-        assertEquals(Math.min(17, s.hp()), HurtTips.hp(N, s, 1, 8, 0.125).body(), 1e-4);
+        assertEquals(press("autoshotgun_shredder", "g12", 1, worn("t51", true, 0)).me(), HurtTips.armored(N, s, 1, 8, 0.125), 1e-3);
     }
 
     private HurtTips.Blow blow(String item, double damage, double own, Worn worn) {

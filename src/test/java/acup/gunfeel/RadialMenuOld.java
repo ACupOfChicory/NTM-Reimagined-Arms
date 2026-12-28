@@ -164,10 +164,9 @@ final class RadialMenuOld {
         var cur = f.cur >= 0 && f.cur != f.hover && f.items.get(f.cur) instanceof GrenadeAmmo cg ? cg.grenade() : null;
         float was = cur != null && cur.hasNumbers() && now != null ? cur.perShot : Float.NaN;
         stat(f, "ntmgunfeel.ammo.damage", now != null ? now.damage : "\u2014", now != null ? now.perShot : Float.NaN, was, y + 24);
-        stat(f, "ntmgunfeel.ammo.head", "\u2014", Float.NaN, Float.NaN, y + 34);
         float armored = acup.gunfeel.gl54.frag.FragSpec.armored(now), armoredWas = acup.gunfeel.gl54.frag.FragSpec.armored(cur);
         stat(f, "ntmgunfeel.ammo.armor", Float.isNaN(armored) ? "\u2014" : AmmoStats.fmt(armored), armored,
-                Float.isNaN(armored) ? Float.NaN : armoredWas, y + 44);
+                Float.isNaN(armored) ? Float.NaN : armoredWas, y + 34);
     }
 
 
@@ -183,10 +182,6 @@ final class RadialMenuOld {
         String dmg = AmmoStats.fmt(s.damage()) + (s.shotgun() ? " ×" + AmmoStats.fmt(s.projectiles()) : "");
         stat(f, "ntmgunfeel.ammo.damage", dmg, s.perShot(), was == null ? Float.NaN : was.perShot(), y);
         y += 10;
-        if (s.headshotMult() > 1F) {
-            stat(f, "ntmgunfeel.ammo.head", AmmoStats.fmt(s.headshot()), s.headshot(), was == null ? Float.NaN : was.headshot(), y);
-            y += 10;
-        }
         stat(f, "ntmgunfeel.ammo.armor", AmmoStats.fmt(s.perShotArmored()), s.perShotArmored(),
                 was == null ? Float.NaN : was.perShotArmored(), y);
     }

@@ -33,8 +33,8 @@ final class RadialLooks {
         final GrenadeKind[] kinds = new GrenadeKind[RadialDial.MAX];
         final String[] contentsKinds = new String[RadialDial.MAX];
         final boolean[] kindKnown = new boolean[RadialDial.MAX];
-        final String[] labels = new String[7];
-        final StatLine[] lines = {new StatLine(), new StatLine(), new StatLine(), new StatLine(), new StatLine(), new StatLine()};
+        final String[] labels = new String[3];
+        final StatLine[] lines = {new StatLine(), new StatLine()};
         int captionIndex = -2;
         String captionName, captionTop, captionMain, captionCodes;
 
@@ -43,7 +43,7 @@ final class RadialLooks {
             java.util.Arrays.fill(labels, null);
             java.util.Arrays.fill(kindKnown, false);
             java.util.Arrays.fill(contentsKinds, null);
-            for (StatLine line : lines) line.line = line.formatted = null;
+            for (StatLine line : lines) line.line = null;
             captionIndex = -2;
         }
 
@@ -68,25 +68,14 @@ final class RadialLooks {
 
     private static final class StatLine {
         String value, line, delta, formatted;
-        float now, loaded, number, projectiles, head;
+        float now, loaded, number, projectiles;
 
         String format(float number, float projectiles) {
+            if (Float.isNaN(number)) return "\u2014";
             if (formatted == null || Float.compare(this.number, number) != 0 || Float.compare(this.projectiles, projectiles) != 0) {
                 this.number = number;
                 this.projectiles = projectiles;
                 formatted = AmmoStats.fmt(number) + (projectiles > 1 ? " ×" + AmmoStats.fmt(projectiles) : "");
-            }
-            return formatted;
-        }
-
-        // the same and what the head loses, where that is another number: "12, head 17"
-        String format(Frame f, float number, float projectiles, float head) {
-            if (Float.isNaN(number)) return "\u2014";
-            if (formatted == null || Float.compare(this.number, number) != 0 || Float.compare(this.projectiles, projectiles) != 0 || Float.compare(this.head, head) != 0) {
-                formatted = null;
-                String body = format(number, projectiles), top = AmmoStats.fmt(head);
-                this.head = head;
-                formatted = head > number && !top.equals(AmmoStats.fmt(number)) ? body + ", " + label(f, "ntmgunfeel.ammo.in_head") + top : body;
             }
             return formatted;
         }
@@ -246,60 +235,39 @@ final class RadialLooks {
         var now = kind != null && kind.hasNumbers() ? kind : null;
         var cur = f.cur >= 0 && f.cur != f.hover && f.entries.grenades(f.cur) ? grenade(f, f.cur) : null;
         float was = cur != null && cur.hasNumbers() && now != null ? cur.perShot : Float.NaN;
-        AmmoStats s = f.stats != null && i < f.stats.length ? f.stats[i] : null;
-        if (s != null && s.hp() != null) {
-            people(f, now != null ? now.damage : "\u2014", now != null ? now.perShot : Float.NaN, was, s, cur == null ? null : f.stats[f.cur], y + 24);
-            return;
-        }
         stat(f, "ntmgunfeel.ammo.damage", now != null ? now.damage : "\u2014", now != null ? now.perShot : Float.NaN, was, y + 24);
-        stat(f, "ntmgunfeel.ammo.head", "\u2014", Float.NaN, Float.NaN, y + 34);
-        float armored = acup.gunfeel.gl54.frag.FragSpec.armored(now), armoredWas = acup.gunfeel.gl54.frag.FragSpec.armored(cur);
-        stat(f, "ntmgunfeel.ammo.armor", Float.isNaN(armored) ? "\u2014" : f.lines[2].format(armored, 1), armored,
-                Float.isNaN(armored) ? Float.NaN : armoredWas, y + 44);
+        float armored = armored(f, i, now), armoredWas = cur == null ? Float.NaN : armored(f, f.cur, cur);
+        stat(f, "ntmgunfeel.ammo.armor", f.lines[1].format(armored, 1), armored,
+                Float.isNaN(armored) ? Float.NaN : armoredWas, y + 34);
+    }
+
+    // a grenade's own figures but with the one balance, which has them as any round's
+    private static float armored(Frame f, int i, GrenadeKind kind) {
+        AmmoStats s = f.stats != null && i < f.stats.length ? f.stats[i] : null;
+        return s != null ? s.perShotArmored() : acup.gunfeel.gl54.frag.FragSpec.armored(kind);
     }
 
 
     private static final int BETTER = 0x7CDB6A, WORSE = 0xE5605A, LABEL = 0xAAAAAA;
 
-    // the hovered ammo's numbers, one line each: damage (× projectiles for shot), a head hit, a whole shot into the
-    // reference armour (AmmoStats.REF_DT/DR); when another ammo is loaded, the difference to it in green or red
+    // the hovered ammo's numbers, one line each: damage without armour (× projectiles for shot) and a whole shot
+    // into the reference armour (AmmoStats); when another ammo is loaded, the difference to it in green or red
     private static void stats(Frame f, float y) {
         if (f.hover < 0 || f.stats == null || f.hover >= f.stats.length) return;
         AmmoStats s = f.stats[f.hover];
         if (s == null) return;
         AmmoStats was = f.cur >= 0 && f.cur != f.hover && f.cur < f.stats.length ? f.stats[f.cur] : null;
-        if (s.hp() != null) {
-            people(f, f.lines[4].format(f, s.damage(), s.projectiles(), s.headshot()), s.perShot(), was == null ? Float.NaN : was.perShot(), s, was, y);
-            return;
-        }
         String dmg = f.lines[0].format(s.damage(), s.projectiles());
         stat(f, "ntmgunfeel.ammo.damage", dmg, s.perShot(), was == null ? Float.NaN : was.perShot(), y);
-        y += 10;
-        if (s.headshotMult() > 1F) {
-            stat(f, "ntmgunfeel.ammo.head", f.lines[1].format(s.headshot(), 1), s.headshot(), was == null ? Float.NaN : was.headshot(), y);
-            y += 10;
-        }
-        stat(f, "ntmgunfeel.ammo.armor", f.lines[2].format(s.perShotArmored(), 1), s.perShotArmored(),
-                was == null ? Float.NaN : was.perShotArmored(), y);
-    }
-
-    // the same three lines with the one balance: NTM's damage is a mob's hurt; a player's is the balance's, of a whole shot
-    private static void people(Frame f, String mob, float now, float loaded, AmmoStats s, AmmoStats was, float y) {
-        AmmoStats.Hp hp = s.hp(), had = was == null ? null : was.hp();
-        stat(f, "ntmgunfeel.ammo.mob", mob, now, loaded, y);
-        stat(f, "ntmgunfeel.ammo.player", f.lines[5].format(f, hp.body(), 1, hp.head()), hp.body(), had == null ? Float.NaN : had.body(), y + 10);
-        stat(f, "ntmgunfeel.ammo.armor", f.lines[2].format(f, hp.armored(), 1, 0), hp.armored(), had == null ? Float.NaN : had.armored(), y + 20);
+        stat(f, "ntmgunfeel.ammo.armor", f.lines[1].format(s.perShotArmored(), 1), s.perShotArmored(),
+                was == null ? Float.NaN : was.perShotArmored(), y + 10);
     }
 
     private static int labelIndex(String key) {
         return switch (key) {
             case "ntmgunfeel.ammo.damage" -> 0;
-            case "ntmgunfeel.ammo.head" -> 1;
-            case "ntmgunfeel.ammo.armor" -> 2;
-            case "ntmgunfeel.gl54.order" -> 3;
-            case "ntmgunfeel.ammo.mob" -> 4;
-            case "ntmgunfeel.ammo.player" -> 5;
-            case "ntmgunfeel.ammo.in_head" -> 6;
+            case "ntmgunfeel.ammo.armor" -> 1;
+            case "ntmgunfeel.gl54.order" -> 2;
             default -> throw new IllegalArgumentException(key);
         };
     }

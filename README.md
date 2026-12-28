@@ -186,7 +186,7 @@ page. They are alphas: expect bugs and back up your world.
   Aberrator holds 9 rounds and Eyes of the Tempest 8 a gun.
 - Every gun, round, blade, grenade, turret, armour set, medicine and mob of the
   balance can be changed on its own with a JSON file; players see the new
-  numbers in the ammo menu and the tooltips: [Tuning the balance](docs/balance-tuning.md).
+  numbers without it: [Tuning the balance](docs/balance-tuning.md).
 - The balance is one server switch: `balance = arms` (the default) or
   `balance = ntm`, NTM's own damage, armour, spread, range, blasts,
   abilities and recipes (the mod's other rules, such as the damage cap, keep
