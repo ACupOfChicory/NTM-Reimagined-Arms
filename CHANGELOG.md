@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Guns can be fired while crawling again, by players and by the armed mobs alike. A server that
+  wants the ban back sets proneCrawlNoFire = true in ntm-gunfeel-server.properties.
+  Minecraft 26.2 and 1.21.1.
 - The ammo menu has two numbers: the damage to a mob without armour, and the health a player in T-51
   armour loses. The second is by the mod's balance now, not by NTM's old formula: what a real hit takes,
   with the gun's mods and wear counted. It follows the server's changes. Minecraft 26.2 and 1.21.1.

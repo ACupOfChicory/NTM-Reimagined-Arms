@@ -38,13 +38,13 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
-// runCheckClient -PproneFireStand: no shot while crawling (ProneFire). In a flat world, a survival player with an Uzi
+// runCheckClient -PproneFireStand: no shot while crawling (ProneFire), the rule turned on. In a flat world, a survival player with an Uzi
 // (9 mm FMJ, 30 rounds), the fire key pressed as a player does (Keybinds.gunChanged, NTM's packet to the server):
 //  - a click standing, walking, lying still and lying while the view turns: it fires;
 //  - a click crawling: no bullet, no round spent, no shot on the client (NTM's CYCLE, by the gun's lastShot), the gun idle;
 //  - the ticks from letting the crawl key go to the server letting the gun fire;
 //  - a burst held lying still, then crawling along, then still again with the key held: it stops and does not go on;
-//  - crawling with proneCrawlNoFire = false, and with only the Uzi's own key off: it fires;
+//  - crawling with the mod's defaults (the rule off), and with the rule on and only the Uzi's own key off: it fires;
 //  - crawling with the drill and the charge thrower (tools, their own key false in the mod): they work; the flamer not;
 //  - a mannequin with the Uzi (NTM's handleKeybind, as a bot would) lying still, crawling along, walking: no shot only
 //    crawling;
@@ -93,8 +93,8 @@ final class ProneFireStand {
             prepared = true;
             gunChanged = Keybinds.class.getDeclaredMethod("gunChanged", int.class, boolean.class);
             gunChanged.setAccessible(true);
-            // the mod's defaults: none of the stand's keys left from an earlier run
-            keys(ProneFire.KEY, null, ProneFire.SPEED, null, uziKey(), null);
+            // the rule on, the rest the mod's defaults: none of the stand's keys left from an earlier run
+            keys(ProneFire.KEY, "true", ProneFire.SPEED, null, uziKey(), null);
         } catch (Exception e) {
             fail("подготовка: " + e);
             return;
@@ -447,7 +447,7 @@ final class ProneFireStand {
                 }
                 case 16 -> click("лёжа после очереди", 17);
                 case 17 -> {
-                    keys(ProneFire.KEY, "false");
+                    keys(ProneFire.KEY, null);
                     wait(30, 18);
                 }
                 case 18 -> {
@@ -455,10 +455,10 @@ final class ProneFireStand {
                     mc.options.keyUp.setDown(true);
                     wait(8, 19);
                 }
-                case 19 -> click("ползком, " + ProneFire.KEY + " = false", 20);
+                case 19 -> click("ползком, настройки мода по умолчанию", 20);
                 case 20 -> {
                     mc.options.keyUp.setDown(false);
-                    keys(ProneFire.KEY, null, uziKey(), "false");
+                    keys(ProneFire.KEY, "true", uziKey(), "false");
                     wait(30, 21);
                 }
                 case 21 -> {
@@ -468,7 +468,7 @@ final class ProneFireStand {
                 case 22 -> click("ползком, у Uzi свой ключ false", 23);
                 case 23 -> {
                     mc.options.keyUp.setDown(false);
-                    keys(uziKey(), null);
+                    keys(ProneFire.KEY, "true", uziKey(), null);
                     tool = 0;
                     wait(30, 230);
                 }

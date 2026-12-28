@@ -20,8 +20,8 @@ import net.minecraft.world.phys.Vec3;
  * The AI check's lying down, on the crowd's open field: a soldier behind a wall one high goes down between bursts
  * and to reload and gets up to fire (never fires lying there); one in the open with the target 40 blocks off lies and
  * fires lying, with the crawling spread; one with the target 8 blocks off never lies; one in the open with the target
- * 20 blocks off lies when shots fly past it; one lying far off sent crawling 5 blocks crawls between bursts and
- * keeps still to fire (the server's no-shot-while-crawling rule, ProneFire: no pull of its trigger is thrown away).
+ * 20 blocks off lies when shots fly past it; one lying far off sent crawling 5 blocks crawls and fires (where a server
+ * turns on the no-shot-while-crawling rule, ProneFire, it keeps still to fire: no pull of its trigger is thrown away).
  * Lying, it is a crawling player's size. Sent running along a wall one high in the target's sight, upright and then
  * running low (AiStoop): low, the target sees less of it a tick, and no more of it over the whole run.
  */
@@ -302,11 +302,11 @@ final class AiCheckProne {
             case CRAWL -> {
                 double moved = crawlFrom == null ? 0 : crawlFrom.distanceTo(soldier.position());
                 check.out(String.format(Locale.ROOT, "     in the open, the target 41 blocks off, sent 5 blocks off lying (crawled %.1f, legs %s): %s", moved, bot.mover.state(), what));
-                check.check("lying, it crawls between bursts and fires only still: it crawls, fires lying and hits",
+                check.check("sent off lying, it crawls, fires lying and hits",
                         p != null && crawlTicks > 0 && moved > 3 && bot.gunner.shotsLying > 0 && hitsLying > 0);
                 check.check("once down it stays down " + AiProne.MIN_LIE / 20 + " s at least unless sent running, in any scene (" + shortLiesAll + " times up early)",
                         shortLiesAll == 0);
-                check.check("no pull of its trigger while crawling, in any scene (" + crawlPullsAll + " pulls, held " + crawlHeldAll + " ticks)",
+                check.check("no pull of its trigger thrown away while crawling, in any scene (" + crawlPullsAll + " pulls, held " + crawlHeldAll + " ticks)",
                         crawlPullsAll == 0 && crawlHeldAll == 0);
             }
             case RUN_UP -> {
