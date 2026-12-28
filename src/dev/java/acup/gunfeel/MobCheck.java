@@ -21,6 +21,7 @@ import com.hbm.items.weapon.grenade.GrenadeFuzeItem.EnumGrenadeFuze;
 import com.hbm.items.weapon.grenade.GrenadeShellItem.EnumGrenadeShell;
 import com.hbm.items.weapon.grenade.GrenadeUniversalItem;
 import com.hbm.items.weapon.sedna.BulletConfig;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.factory.XFactory12ga;
 import com.hbm.items.weapon.sedna.factory.XFactory40mm;
 import com.hbm.items.weapon.sedna.factory.XFactory762mm;
@@ -29,6 +30,7 @@ import com.hbm.items.weapon.sedna.factory.XFactoryAccelerator;
 import com.hbm.items.weapon.sedna.factory.XFactoryEnergy;
 import com.hbm.items.weapon.sedna.factory.XFactoryFlamer;
 import com.hbm.items.weapon.sedna.factory.XFactoryRocket;
+import com.hbm.items.weapon.sedna.impl.GunStingerItem;
 import com.hbm.lib.ModDamageTypes;
 import com.mojang.authlib.GameProfile;
 
@@ -765,6 +767,29 @@ public final class MobCheck {
         HurtTableCheck.shoot(gun);
     }
 
+    /** the Stinger fires locked on alone: the lock as three seconds of aiming give it, on what NTM's own search finds */
+    private static void stinger(int round) {
+        aim(middle());
+        int found = GunStingerItem.getLockonTarget(gunner, 150, 10);
+        check("the Stinger's lock finds the Hunter Chopper", found == chopper.getId(), "entity " + found);
+        HurtTableCheck.shoot(gun(ModItems.GUN_STINGER::get, () -> XFactoryRocket.rocket_rpzb[round]), stack -> {
+            GunBaseNTItem.setLockonTarget(stack, found);
+            GunBaseNTItem.setIsLockedOn(stack, true);
+        });
+    }
+
+    /** whom it locks on: a lone zombie as well as a boss */
+    private static void stingerLock() {
+        clear();
+        HurtTableCheck.begin(HurtTableCheck.kit("bare"));
+        aside(target);
+        var zombie = mob("minecraft:zombie", 0.5, 9.5, true);
+        HurtStandGame.move(gunner, O.getX() + 0.5, O.getY(), O.getZ() - 3.5, 0F, 0F);
+        aim(zombie.getBoundingBox().getCenter());
+        int found = GunStingerItem.getLockonTarget(gunner, 150, 10);
+        check("the Stinger's lock finds a lone zombie", found == zombie.getId(), "entity " + found);
+    }
+
     private static java.lang.reflect.Field turretField(Class<?> of, String name) throws NoSuchFieldException {
         for (Class<?> c = of; c != null; c = c.getSuperclass()) {
             for (var f : c.getDeclaredFields()) if (f.getName().equals(name)) {
@@ -805,6 +830,7 @@ public final class MobCheck {
         chopper(mode, "panzerschreck rocket_rpzb_he on the floor near", 30, null, () -> shootAt(panzer, true));
         chopper(mode, "quadro rocket_qd_he", 30, BLASTS_IGNORED, () -> shootAt(quadro, false));
         chopper(mode, "quadro rocket_qd_he on the floor near", 30, null, () -> shootAt(quadro, true));
+        for (int r : new int[] {0, 1}) chopper(mode, "stinger rocket " + r + ", locked on", 60, BLASTS_IGNORED, () -> stinger(r));
         chopper(mode, "congolake g40_he", 30, BLASTS_IGNORED, () -> shootAt(SHELL, false));
         chopper(mode, "congolake g40_he on the floor near", 30, null, () -> shootAt(SHELL, true));
         chopper(mode, "tau tau_uranium", 5, null, () -> shootAt(gun(ModItems.GUN_TAU::get, () -> XFactoryAccelerator.tau_uranium), false));
@@ -965,6 +991,7 @@ public final class MobCheck {
         for (String kit : List.of("bare", "t51")) nuclearCreeper(kit);
         // last: it breaks the floor as it falls
         keys("ntm");
+        STEPS.add(MobCheck::stingerLock);
         chopper("ntm");
         keys("arms");
         chopper("arms");
