@@ -267,7 +267,8 @@ public abstract class TracerStepsContract {
         public static BlockHitResult exit(ClientLevel l,BlockHitResult h,Vec3 unit) { log("exit",h,unit);return scene.index%11==0?null:new BlockHitResult(h.getLocation.add(unit.scale(.15)),h.getDirection,h.getBlockPos,false); }
         public static float pierced(ClientLevel l,BlockHitResult h,BlockHitResult out,float damage,BulletConfig c,Object p) { log("pierce",h,out,damage,p);return scene.index%5==0?-1F:damage-.3F; }
     }
-    public static final class Cells { public static BlockState ruleState(ClientLevel l,BlockPos p,BlockState st) { log("ruleState",p,st);return st; } }
+    public static final class Cells { public static BlockState ruleState(ClientLevel l,BlockPos p,BlockState st) { log("ruleState",p,st);return st; }
+        public static BlockState ruleState(ClientLevel l,BlockHitResult h,BlockState st) { return ruleState(l,h.getBlockPos(),st); } }
     public static final class BulletRules { public static boolean ricochet(BlockState s) { log("ricochetRule",s);return scene.index%7!=0; } }
     public static final class ExplosiveAmmo { public static boolean heavy(BulletConfig c) { log("heavy");return scene.index%31==0; } }
     public static final class WorldLog { public static Object material(ClientLevel l,Object hit) { log("material",hit);return "material"; } }
@@ -454,7 +455,7 @@ public abstract class TracerStepsContract {
         public boolean air(BlockState state) { return state.isAir(); }
         public boolean hat(BlockState state) { return state.instrument() == NoteBlockInstrument.HAT; }
         public boolean glowstone(BlockState state) { return state.is(Blocks.GLOWSTONE); }
-        public boolean ricochetRule(ClientLevel level, BlockHitResult hit, BlockState state) { return !PassableClip.moving(hit) && BulletRules.ricochet(Cells.ruleState(level, hit.getBlockPos(), state)); }
+        public boolean ricochetRule(ClientLevel level, BlockHitResult hit, BlockState state) { return !PassableClip.moving(hit) && BulletRules.ricochet(Cells.ruleState(level, hit, state)); }
         public Slope slope(BlockHitResult hit) { return PassableClip.slope(hit); }
         public float angle(BulletConfig config) { return config.ricochetAngle; }
         public LiquidPath.Settings settings() { return WaterPath.Settings.current(); }

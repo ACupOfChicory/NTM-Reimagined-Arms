@@ -106,8 +106,8 @@ public final class GripCommand {
                 .then(Commands.literal("shapes").executes(c -> {
                     var mc = net.minecraft.client.Minecraft.getInstance();
                     var to = c.getSource();
-                    boolean started = ModelShapes.write((what, args) -> mc.execute(() -> to.sendSuccess(() -> Component.translatable("commands.ntmgunfeel.shapes." + what, args), false)));
-                    to.sendSuccess(() -> Component.translatable("commands.ntmgunfeel.shapes." + (started ? "started" : "busy")), false);
+                    boolean started = ModelShapes.write((what, args) -> mc.execute(() -> to.sendSuccess(() -> Component.translatable(what, args), false)));
+                    to.sendSuccess(() -> Component.translatable(started ? "commands.ntmgunfeel.shapes.started" : "commands.ntmgunfeel.shapes.busy"), false);
                     return started ? 1 : 0;
                 }))
                 .then(Commands.literal("testlog").executes(c -> TestLogClient.toggle(c.getSource())))

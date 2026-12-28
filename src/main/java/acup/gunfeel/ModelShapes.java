@@ -143,13 +143,13 @@ final class ModelShapes {
                         if (shape != null) out.add(PassableClip.key(state), shape);
                     }
                     int part = ++at * 4 / blocks;
-                    if (part > said && part < 4) told.accept("going", new Object[] {25 * (said = part)});
+                    if (part > said && part < 4) told.accept("commands.ntmgunfeel.shapes.going", new Object[] {25 * (said = part)});
                 }
                 out.write(file, ServerModelShapes.versions());
-                told.accept("done", new Object[] {out.states(), java.nio.file.Files.size(file) / 1024, "config/" + ModelShapesFile.FILE});
+                told.accept("commands.ntmgunfeel.shapes.done", new Object[] {out.states(), java.nio.file.Files.size(file) / 1024, "config/" + ModelShapesFile.FILE});
             } catch (Exception | LinkageError e) {
                 GunFeel.LOGGER.warn("Could not write the block shapes for a server", e);
-                told.accept("failed", new Object[] {e.toString()});
+                told.accept("commands.ntmgunfeel.shapes.failed", new Object[] {e.toString()});
             } finally {
                 writing = false;
             }

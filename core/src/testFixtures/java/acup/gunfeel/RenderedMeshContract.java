@@ -104,8 +104,9 @@ public abstract class RenderedMeshContract {
                 new WindowResult(windows.windowOf(s,uv),windows.clearUnder(s,uv));
     }
     // a sprite's name is asked of any block's now (WindowTextures), and is no pixel
+    private static final Set<String> NAMES=Set.of("name","namespace","path","contents");
     private static List<String> besideNames(List<String> reads) {
-        return reads.stream().filter(s->!s.equals("name")&&!s.equals("namespace")&&!s.equals("path")).toList();
+        return reads.stream().filter(s->!NAMES.contains(s.startsWith("sprite ")?s.substring(7):s)).toList();
     }
     @Test public void spriteWindowsKeepAllReadsIncludingCacheHits() {
         Random r=new Random(SPRITES_SEED);
@@ -268,7 +269,7 @@ public abstract class RenderedMeshContract {
             World a=new World(base,y,states),b=new World(base,y,states);a.box=b.box=box;a.cell=b.cell=cell;
             boolean[] ra={scene%2==0},rb=ra.clone();Set<ModelTriangle> pa=new LinkedHashSet<>(),pb=new LinkedHashSet<>();
             var ta=models(true,a,box,cell,ra,pa);var tb=models(false,b,box,cell,rb,pb);
-            assertEquals(a.calls,b.calls,"models seed="+MODELS_SEED+" scene="+scene);assertArrayEquals(ra,rb);
+            assertEquals(besideNames(a.calls),besideNames(b.calls),"models seed="+MODELS_SEED+" scene="+scene);assertArrayEquals(ra,rb);
             sawPlain|=!pa.isEmpty();sawReach|=scene%2!=0&&ra[0];
             triangles(ta,tb);triangles(new ArrayList<>(pa),new ArrayList<>(pb));
             assertEquals(ta.stream().map(ModelTriangle::block).toList(),tb.stream().map(ModelTriangle::block).toList());
