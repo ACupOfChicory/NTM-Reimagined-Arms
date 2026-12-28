@@ -6,9 +6,12 @@
   bars, NTM's caged pipes and the like no longer stop them with an invisible box, and holes stay on
   their bars. A window painted on such a block (its texture is named glass or window, or is tinted) is
   pierced as glass. The wire of other mods' mesh fences (Create Deco's) costs a bullet as little as that of
-  NTM's chain-link fence. Single player and LAN games; a dedicated server has no block models, so write them
+  NTM's chain-link fence, and so does the mesh round NTM's caged pipes: the bullet goes on to the pipe.
+  Single player and LAN games; a dedicated server has no block models, so write them
   down once in the game with /gunfeel shapes and put the file into the server's config folder.
   Minecraft 26.2 and 1.21.1.
+- A copycat (Create, Copycats+) is pierced, marked and heard as the block it is clad in, each part of it
+  as its own. Bullets never break it.
 - Fixed: Minecraft 1.21.1: bullets left no holes on some blocks of Create with a connected texture, its
   metal girders among them.
 - Guns can be fired while crawling again, by players and by the armed mobs alike. A server that

@@ -303,7 +303,7 @@ public abstract class MixinBulletServer implements acup.gunfeel.PierceSteps.Hold
         net.minecraft.world.level.block.state.BlockState state = self.level().getBlockState(hit.getBlockPos());
         if (state.isAir() || acup.gunfeel.NtmApi.opensSeal(config, state)) return;
         // the decision is core's (Ricochet)
-        boolean rule = acup.gunfeel.BulletRules.ricochet(acup.gunfeel.Cells.ruleState(self.level(), hit.getBlockPos(), state));
+        boolean rule = acup.gunfeel.BulletRules.ricochet(acup.gunfeel.Cells.ruleState(self.level(), hit, state));
         net.minecraft.core.Direction f = hit.getDirection();
         Vec3 vel = self.getDeltaMovement();
         if (!acup.gunfeel.PassableClip.moving(hit) && !acup.gunfeel.Ricochet.stopsInstead(rule, f.getStepX(), f.getStepY(), f.getStepZ(), vel.x, vel.y, vel.z, config.ricochetAngle)) {

@@ -112,6 +112,6 @@ public final class BeamLasers {
         BlockPos pos = hit.getBlockPos();
         BlockState state = level.getBlockState(pos);
         if (state.isAir()) return false;
-        return BulletRules.material(Cells.ruleState(level, pos, state)).material().glass();
+        return BulletRules.material(Cells.ruleState(level, hit, state)).material().glass();
     }
 }

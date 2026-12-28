@@ -78,4 +78,22 @@ class ModelSurfaceBaseTest {
         assertEquals(1, full.width());
         assertTrue(full.glass());
     }
+
+    @Test
+    void aWireStaysOneAndIsMetAsOne() {
+        Face f = face(false).asWire();
+        long[] shape = ModelSurfaceBase.attach(new long[65], java.util.List.of(f));
+        assertTrue(ModelSurfaceBase.valid(shape));
+        Face back = ModelSurfaceBase.faces(shape).get(0);
+        assertTrue(back.wire() && !back.glass() && back.width() == f.width());
+        assertTrue(ModelSurfaceBase.faces(ModelSurfaceBase.rotate(shape, 1)).get(0).wire());
+        boolean met = false;
+        for (double x = 0.15; x < 0.9; x += 0.1) for (double y = 0.15; y < 0.9; y += 0.1) for (int way = -1; way < 2; way += 2) {
+            var hit = ModelSurfaceBase.hit(shape, x, y, 0.5 - way, 0, 0, way * 2, false, false, 0);
+            if (hit == null) continue;
+            met = true;
+            assertTrue(hit.metWire() && !hit.metGlass());
+        }
+        assertTrue(met);
+    }
 }

@@ -13,7 +13,7 @@ public enum Feature {
             List.of("NtmMeshHits", "MobObjPose", "ModelMeshCapture", "SubmittedModelGeometry", "MobStageCleanup", "HeadDamage")),
     HOLD_AIM("hold_aim", List.of("MixinHoldAim", "MixinAimButton", "MixinHeldGunKeys", "MixinAimKeyPacket", "MixinAimReturn"), List.of("ReaimTimes", "AimButton", "HeldGunKeys", "AimReturns", "HeldKeysStand")),
     BULLETS("bullets", List.of("MixinBulletServer", "MixinThrowableHit", "MixinBulletRest", "MixinLegacyBullet", "MixinMassHit", "MixinWaterBullet", "MixinWaterMuffle", "MixinBeamModelQuery", "MixinBeamBlocks", "MixinBeamTurretSight", "MixinBeamTauon", "MixinBeamMaxwell", "MixinBeamTesla", "TurretMaxwellAccess", "MixinExplosiveBullet", "MixinExplosionContext", "MixinExplosiveProcessor", "MixinWaterBlast", "MixinWaterBlastProcessor", "MixinBlastPartsStandard", "MixinWaterImpact", "MixinWaterFire", "MixinWaterFireRocket", "MixinWaterFireFlamer"),
-            List.of("BulletServer", "PassableClip", "Cells", "Structures", "BulletFx", "BulletRules", "ExplosiveAmmo", "ExplosiveDamage", "LegacyBullets", "BeamServer", "BeamTurrets")),
+            List.of("BulletServer", "PassableClip", "Cells", "Cladding", "Structures", "BulletFx", "BulletRules", "ExplosiveAmmo", "ExplosiveDamage", "LegacyBullets", "BeamServer", "BeamTurrets")),
     RICOCHET_SOUND("ricochet_sound", List.of("MixinRicochetSound"), List.of()),
     SPREAD("spread", List.of("MixinLegoSpread"), List.of("Spread")),
     AMMO_CHOICE("ammo_choice", List.of("MixinAmmoLock", "MixinAmmoLockBelt", "MixinGunKeysRadial"),

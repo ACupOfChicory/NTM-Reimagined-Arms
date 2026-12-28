@@ -25,6 +25,11 @@ public final class Pierce {
      * world's number for it, read once by {@link #left}.
      */
     public interface Block {
+        /** what the bullet meets there in its stead: a copycat's cladding; else the same */
+        default int met(int state) {
+            return state;
+        }
+
         /** the material its rules give it (a machine's cell: its machine's) */
         Materials.Verdict material(int state);
 
@@ -46,6 +51,7 @@ public final class Pierce {
             float left = penetration.left(MachineGlass.VERDICT, path, damage, negation, piercing);
             return left >= 1F ? left : -1F;
         }
+        state = block.met(state);
         Materials.Verdict v = block.material(state);
         // Запрет относится к машине, даже если её часть определилась как none/stone.
         // Проверяем до правил пробития, чтобы они тоже не обходили общий выключатель.

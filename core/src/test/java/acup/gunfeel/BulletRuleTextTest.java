@@ -59,6 +59,10 @@ class BulletRuleTextTest {
                 for (double path : new double[] {1 / 16.0, 1 / 4.0}) assertEquals(ntm.pierced(damage, 15F, path), mesh.pierced(damage, 5F, path), 1e-4F, id);
         }
         assertNull(shippedBreak(rules, "createdeco:industrial_iron_bars"));
+        // and a mesh known by its texture
+        for (float damage : new float[] {1F, 3F, 8F, 20F}) assertEquals(ntm.pierced(damage, 15F, 1 / 16.0), WireTextures.left(damage), 1e-4F);
+        assertTrue(WireTextures.named("block/pipe_mesh") && WireTextures.named("block/palettes/chain_link_fence/zinc_chain_link"));
+        assertFalse(WireTextures.named("block/chain") || WireTextures.named("block/pipe_frame") || WireTextures.named("block/meshed"));
     }
 
     private static BulletRuleText.Break shippedBreak(List<BulletRuleText.Rule> rules, String id) {

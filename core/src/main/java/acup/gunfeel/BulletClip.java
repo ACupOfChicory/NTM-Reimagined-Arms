@@ -12,6 +12,7 @@ final class BulletClip<L,S,P,V,H,Q> {
         int face(H hit);
         boolean inside(H hit);
         boolean miss(H hit);
+        /** a pane or a wire: a pixel thick, whatever else the block holds */
         boolean glass(H hit);
         int x(P pos);
         int y(P pos);
@@ -207,7 +208,7 @@ final class BulletClip<L,S,P,V,H,Q> {
     H exit(L level, H in, V dir) {
         if (elsewhere(in)) return null;
         P pos = a.pos(in);
-        // a machine's window: out a pixel further on, into the machine (what is inside it is met on its own)
+        // a machine's window, a wire: out a pixel further on, into the block (what is inside it is met on its own)
         if (a.glass(in)) return a.hit(a.addScaled(a.location(in), dir, a.glassPath()), a.face(in) ^ 1, pos);
         S state = a.state(level, pos);
         // a model's cells (a scaffold's post, a board): out where its pixels end along the way, not through the

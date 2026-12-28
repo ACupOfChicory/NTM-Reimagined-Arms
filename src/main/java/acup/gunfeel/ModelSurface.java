@@ -23,6 +23,13 @@ final class ModelSurface extends ModelSurfaceBase {
         }
     }
 
+    // a bullet met the wire of a mesh (WireTextures): it pierces that alone, and what stands behind it in the block is met next
+    static final class WireHit extends FaceHit {
+        WireHit(Vec3 at, Direction face, BlockPos pos, @Nullable Slope slope) {
+            super(at, face, pos, slope);
+        }
+    }
+
     // a bullet met a model's face: its side is the nearest of six, the surface itself is kept with it (Ricochet.side)
     static class FaceHit extends BlockHitResult {
         final @Nullable Slope slope;
@@ -67,6 +74,7 @@ final class ModelSurface extends ModelSurfaceBase {
         *///?}
         double best = hit.best();
         Slope slope = Slope.of(hit.nx(), hit.ny(), hit.nz());
+        if (hit.metWire()) return new WireHit(from.add(d.scale(best)), face, pos, slope);
         return hit.metGlass() ? new GlassHit(from.add(d.scale(best)), face, pos, slope) : new FaceHit(from.add(d.scale(best)), face, pos, slope);
     }
 }

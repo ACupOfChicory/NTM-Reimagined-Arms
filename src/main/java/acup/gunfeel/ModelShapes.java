@@ -183,8 +183,8 @@ final class ModelShapes {
     }
 
     // a sprite as a face is drawn with it. tinted: in the translucent layer, where a half clear pixel shows as such;
-    // window: its clear pixels are glass
-    private record Paint(TextureAtlasSprite sprite, boolean tinted, boolean window) {
+    // window: its clear pixels are glass; wire: its shown ones are a wire mesh's
+    private record Paint(TextureAtlasSprite sprite, boolean tinted, boolean window, boolean wire) {
     }
 
     private static List<ShapeFill.Quad> quads(BlockState state) {
@@ -203,7 +203,7 @@ final class ModelShapes {
             if (name.getPath().startsWith("block/water_")) continue;
             boolean machine = name.getNamespace().equals("hbm") && name.getPath().startsWith("block/models/");
             boolean window = (machine || WindowTextures.named(name.getPath())) && !MachineGlass.empty(texture(sprite));
-            out.add(new ShapeFill.Quad(q.p(), q.u(), q.v(), new Paint(sprite, glazed && quads.get(i).materialInfo().layer() == ChunkSectionLayer.TRANSLUCENT, window)));
+            out.add(new ShapeFill.Quad(q.p(), q.u(), q.v(), new Paint(sprite, glazed && quads.get(i).materialInfo().layer() == ChunkSectionLayer.TRANSLUCENT, window, WireTextures.named(name.getPath()))));
         }
         return out;
     }
@@ -288,7 +288,9 @@ final class ModelShapes {
 
         @Override
         public ModelSurface.Face surface(double[] p, float[] u, float[] v, Object sprite, boolean glass) {
-            return FaceMasks.surface(p, u, v, new View((Paint) sprite, glass), glass);
+            var face = FaceMasks.surface(p, u, v, new View((Paint) sprite, glass), glass);
+            // a sheet without a gap is no mesh, whatever its name
+            return !glass && ((Paint) sprite).wire() && !ModelShapes.clear((Paint) sprite).isEmpty() ? face.asWire() : face;
         }
     };
 

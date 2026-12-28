@@ -72,12 +72,13 @@ public final class BulletFx {
         public boolean window(BlockHitResult hit) { return hit instanceof ModelSurface.GlassHit; }
         public Object glass() { return net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState(); }
         public Object state(ClientLevel level, BlockHitResult hit) {
-            return level.getBlockState(hit.getBlockPos());
+            // a copycat: the crumbs and the sound of what it is clad in
+            return Cladding.of(level, hit.getBlockPos(), level.getBlockState(hit.getBlockPos()), hit.getLocation(), hit.getDirection());
         }
         public boolean enabled() { return Config.bulletFx; }
         public boolean air(Object state) { return ((BlockState) state).isAir(); }
         public Object ruleState(ClientLevel level, BlockHitResult hit, Object state) {
-            return Cells.ruleState(level, hit.getBlockPos(), (BlockState) state);
+            return Cells.machineState(level, hit.getBlockPos(), (BlockState) state);
         }
         public BulletRuleText.Effect effect(Object state) { return BulletRules.hit((BlockState) state); }
         public void logRule(ClientLevel level, BlockHitResult hit, Object state, Object rule, BulletRuleText.Effect fx, boolean explosive) {
