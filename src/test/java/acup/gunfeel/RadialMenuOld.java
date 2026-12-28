@@ -164,9 +164,15 @@ final class RadialMenuOld {
         var cur = f.cur >= 0 && f.cur != f.hover && f.items.get(f.cur) instanceof GrenadeAmmo cg ? cg.grenade() : null;
         float was = cur != null && cur.hasNumbers() && now != null ? cur.perShot : Float.NaN;
         stat(f, "ntmgunfeel.ammo.damage", now != null ? now.damage : "\u2014", now != null ? now.perShot : Float.NaN, was, y + 24);
-        float armored = acup.gunfeel.gl54.frag.FragSpec.armored(now), armoredWas = acup.gunfeel.gl54.frag.FragSpec.armored(cur);
+        float armored = armored(f.hover, now), armoredWas = cur == null ? Float.NaN : armored(f.cur, cur);
         stat(f, "ntmgunfeel.ammo.armor", Float.isNaN(armored) ? "\u2014" : AmmoStats.fmt(armored), armored,
                 Float.isNaN(armored) ? Float.NaN : armoredWas, y + 34);
+    }
+
+    // the one balance has figures for a grenade as for any round
+    private static float armored(int i, acup.gunfeel.gl54.GrenadeKind kind) {
+        AmmoStats s = stats != null && i < stats.length ? stats[i] : null;
+        return s != null ? s.perShotArmored() : acup.gunfeel.gl54.frag.FragSpec.armored(kind);
     }
 
 
