@@ -196,7 +196,7 @@ the server's settings have it.
 | `danger` | `3` | a number for your own order of the tiers; it changes nothing in the fight |
 | `mobs` | `["minecraft:husk"]` | mobs that are of this tier when their group names none |
 | `skill` | `"veteran"` | `recruit`, `regular`, `veteran`: how fast and how straight it shoots |
-| `weapons` | `[{ "item": "hbm:gun_g3", "weight": 3, "ammo": "r762_ap" }]` | one of these guns, the heavier the weight the oftener; `ammo` may be left out |
+| `weapons` | `[{ "item": "hbm:gun_g3", "weight": 3, "ammo": "r556_ap" }]` | one of these guns, the heavier the weight the oftener; `ammo` may be left out |
 | `armor` | `"steel"` | a set by its name, `"none"`, or `{ "head": "minecraft:iron_helmet", "chest": "steel", "legs": "none" }` |
 | `magazines` | `5` | spare magazines, or `"infinite"` |
 | `grenades`, `smokes` | `2` | how many it carries |

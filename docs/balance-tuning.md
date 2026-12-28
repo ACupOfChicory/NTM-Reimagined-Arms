@@ -52,9 +52,12 @@ marked below say the value itself.
     "hbm:gun_g3": {
       "damage": 1.1,
       "rounds": {
-        "hbm:ammo_standard_r762_ap": { "piercing": 1.2 },
-        "hbm:ammo_standard_r762_he": { "hp": 5, "radius": 1.5 }
+        "hbm:ammo_standard_r556_ap": { "piercing": 1.2 },
+        "hbm:ammo_standard_r556_sp": { "hp": 6 }
       }
+    },
+    "hbm:gun_carbine": {
+      "rounds": { "hbm:ammo_standard_r762_he": { "hp": 5, "radius": 1.5 } }
     },
     "hbm:gun_heavy_revolver": { "range": 0.8 }
   },
@@ -130,7 +133,7 @@ nothing.
 
 `/armsai pack balance` writes every item with its present numbers to `config/ntmgunfeel/balance-list.txt`;
 what your files have changed is marked with `*`. Item ids work as names (`hbm:gun_g3`,
-`hbm:ammo_standard_r762_ap`, `hbm:t51_plate`), and so do the short names of the list (`g3`, `r762_ap`,
+`hbm:ammo_standard_r556_ap`, `hbm:t51_plate`), and so do the short names of the list (`g3`, `r556_ap`,
 `t51`). A name the balance does not have is told of, with the nearest one it does have.
 
 ## Good to know

@@ -5,8 +5,8 @@
     "hbm:gun_g3": {
       "damage": 1.1,
       "rounds": {
-        "hbm:ammo_standard_r762_ap": { "piercing": 1.2 },
-        "hbm:ammo_standard_r762_sp": { "hp": 6 }
+        "hbm:ammo_standard_r556_ap": { "piercing": 1.2 },
+        "hbm:ammo_standard_r556_sp": { "hp": 6 }
       }
     },
     "hbm:gun_heavy_revolver": { "range": 0.8 }

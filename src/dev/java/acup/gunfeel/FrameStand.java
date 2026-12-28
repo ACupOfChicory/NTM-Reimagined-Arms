@@ -16,6 +16,7 @@ import com.hbm.entity.effect.FireLingeringEntity;
 import com.hbm.handler.KeybindType;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
+import com.hbm.items.weapon.sedna.factory.XFactory556mm;
 import com.hbm.items.weapon.sedna.factory.XFactory762mm;
 import com.hbm.items.weapon.sedna.factory.XFactoryAccelerator;
 import com.hbm.items.weapon.sedna.factory.XFactoryEnergy;
@@ -194,7 +195,7 @@ final class FrameStand {
         // the HUD with the crosshair; the ammunition's menu; the sights; a hit's mark
         all.add(new Scene("hud", "hbm:gun_g3", XFactory762mm.r762_fmj, nothing, pull(0, 5), new int[] {4, 8, 20, 60}, none, "noon", true));
         all.add(new Scene("hud-uzi", "hbm:gun_uzi", null, nothing, pull(0, 40), new int[] {10, 40, 80}, none, "noon", true));
-        all.add(new Scene("menu", "hbm:gun_g3", XFactory762mm.r762_fmj, nothing, List.of(new Act(0, FrameStand::rounds), Act.here(20, FrameStand::menu)),
+        all.add(new Scene("menu", "hbm:gun_g3", XFactory556mm.r556_fmj, nothing, List.of(new Act(0, FrameStand::rounds), Act.here(20, FrameStand::menu)),
                 new int[] {25, 30, 80}, none, "noon", true));
         for (String gun : List.of("g3", "carbine", "heavy_revolver", "lasrifle"))
             all.add(new Scene("aim-" + gun, "hbm:gun_" + gun, null, nothing, List.of(new Act(0, l -> aim(l, true))), new int[] {5, 20, 80}, none,
@@ -786,8 +787,8 @@ final class FrameStand {
     private static void rounds(ServerLevel level) {
         ServerPlayer p = player(level.getServer());
         int slot = 9;
-        for (BulletConfig c : List.of(XFactory762mm.r762_sp, XFactory762mm.r762_fmj, XFactory762mm.r762_jhp, XFactory762mm.r762_ap,
-                XFactory762mm.r762_du, XFactory762mm.r762_he)) p.getInventory().setItem(slot++, c.ammoStack().copyWithCount(64));
+        for (BulletConfig c : List.of(XFactory556mm.r556_sp, XFactory556mm.r556_fmj, XFactory556mm.r556_jhp, XFactory556mm.r556_ap,
+                XFactory556mm.r556_inc_fmj, XFactory556mm.r556_inc_ap)) p.getInventory().setItem(slot++, c.ammoStack().copyWithCount(64));
     }
 
     private static void menu() {
