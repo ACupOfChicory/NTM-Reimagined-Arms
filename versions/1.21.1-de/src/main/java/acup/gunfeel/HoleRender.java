@@ -24,7 +24,7 @@ public final class HoleRender {
     private static final Map<String, RenderType> TYPES = new HashMap<>();
     // the late ones, each with the type that draws its depth alone (HoleDepths)
     private static final Map<RenderType, RenderType> LATE_TYPES = new java.util.IdentityHashMap<>();
-    private static RenderType waterRing, ribbons, ribbonsOver, ribbonsDepth;
+    private static RenderType waterRing, ribbons, ribbonsOver, ribbonsDepth, smokeCover;
 
     private HoleRender() {
     }
@@ -98,6 +98,12 @@ public final class HoleRender {
         return ribbonsDepth;
     }
 
+    // the depth alone of the smoke's slices that cover (SmokeSliceCover)
+    public static RenderType smokeCover() {
+        if (smokeCover == null) smokeCover = Shards.smokeCover();
+        return smokeCover;
+    }
+
     public static boolean isLate(RenderType type) {
         return !LATE_TYPES.isEmpty() && LATE_TYPES.containsKey(type);
     }
@@ -131,6 +137,15 @@ public final class HoleRender {
                     .setWriteMaskState(COLOR_WRITE)
                     .createCompositeState(false);
             return RenderType.create("ntmgunfeel_ribbons", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, true, state);
+        }
+
+        static RenderType smokeCover() {
+            CompositeState state = CompositeState.builder()
+                    .setShaderState(POSITION_COLOR_SHADER)
+                    .setCullState(NO_CULL)
+                    .setWriteMaskState(DEPTH_WRITE)
+                    .createCompositeState(false);
+            return RenderType.create("ntmgunfeel_smoke_slices_cover", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, false, state);
         }
 
         static RenderType ribbonDepth() {

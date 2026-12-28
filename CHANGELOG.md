@@ -36,6 +36,10 @@
 - The simplest smoke (far clouds) has the lighter and darker spots and
   the shadows of the full one, and a man behind several clouds of gas no longer shows through it.
   Minecraft 26.2 and 1.21.1.
+- Minecraft 1.21.1 with "Fabulous!" graphics: smoke and gas clouds cover the dropped items, the
+  particles, the rain and the sky's clouds behind them. They were drawn over the smoke.
+- With "Fabulous!" graphics the simplest smoke (far clouds) covers them too on 26.2, and on 1.21.1
+  its thin edge no longer cuts them out.
 - Fixed: Minecraft 26.2: with an Iris shader pack the tracers, the laser beam and the GL-54's
   fragments, and the streak of a bullet in water, were not drawn at all, nor were the
   bullet holes and the dot of the GL-54's sight.
