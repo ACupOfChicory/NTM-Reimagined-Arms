@@ -41,6 +41,13 @@ class HurtNamesTest {
     }
 
     @Test
+    void theB92IsLookedForByItsItem() {
+        var rows = List.of("once\tb92\tBLAST", "once\tb92_overload\tBLAST");
+        assertEquals(List.of(), HurtNames.lost(rows, new Fake(Set.of("gun_b92")), Set.of()));
+        assertEquals(List.of("once b92", "once b92_overload"), HurtNames.lost(rows, new Fake(Set.of()), Set.of()));
+    }
+
+    @Test
     void nothingIsToldOfTheModsOwnNames() {
         assertEquals(List.of(), HurtNames.lost(List.of("rule\tK\t1", "rad\tkill\t1000", "heal\tfood\t8", "burn\tblack\t1", "blade\tbayonet\t1", "magic\tpoison\t1"), new Fake(Set.of()), Set.of()));
     }

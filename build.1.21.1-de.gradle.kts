@@ -385,7 +385,8 @@ val dev: SourceSet = sourceSets.create("dev") {
         .map { "acup/gunfeel/$it" }
         .toSet()
     java.exclude { !it.isDirectory && !it.file.startsWith(ownDev) && it.relativePath.pathString !in listed }
-    resources.exclude { !it.isDirectory && !it.file.startsWith(ownDev) }
+    // gun-rounds.txt: NameCheck's list, one for both versions
+    resources.exclude { !it.isDirectory && !it.file.startsWith(ownDev) && it.name != "gun-rounds.txt" }
 }
 dev.compileClasspath += sourceSets.main.get().output + sourceSets.main.get().compileClasspath
 dev.runtimeClasspath += sourceSets.main.get().output + sourceSets.main.get().runtimeClasspath

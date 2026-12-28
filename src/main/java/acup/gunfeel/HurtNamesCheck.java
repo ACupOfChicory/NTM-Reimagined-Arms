@@ -80,6 +80,9 @@ final class HurtNamesCheck {
             for (Identifier id : BuiltInRegistries.BLOCK.keySet()) if (id.getPath().startsWith("turret_")) turrets.add(id.getPath().substring(7));
             for (BulletConfig round : BulletConfig.configs) rounds.add(BalanceFinal.ammoName(round));
             rounds.addAll(TurretHits.siegeRounds());
+            // no round of NTM's list is called so: a charge let go, an arc
+            rounds.add(BalanceFinalBase.CHARGED);
+            rounds.add("ni4ni_arc");
             for (EnumGrenadeFilling filling : EnumGrenadeFilling.values()) grenades.add(filling.name().toLowerCase(Locale.ROOT));
         }
 
@@ -111,7 +114,7 @@ final class HurtNamesCheck {
         }
 
         @Override public boolean shot(String gun, String round) {
-            return guns.getOrDefault(gun, Set.of()).contains(round);
+            return guns.getOrDefault(gun, Set.of()).contains(round) || rounds.contains(round);
         }
 
         @Override public boolean turret(String name) {

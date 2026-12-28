@@ -31,7 +31,7 @@ final class HurtNames {
         /** the gun without its {@code gun_} */
         boolean gun(String name);
 
-        /** {@code gun} takes {@code round} */
+        /** {@code gun} takes {@code round}, some with a conversion kit alone: this NTM has the round */
         boolean shot(String gun, String round);
 
         /** a turret's block, without {@code turret_} */
@@ -41,9 +41,10 @@ final class HurtNames {
         boolean round(String name);
     }
 
-    // a hand, a fist of a set, a gun's bayonet; the mob of all the others; rockets and effects that no item is named as
+    // a hand, a fist of a set, a gun's bayonet, a blow with a gun; the mob of all the others; a grenade's sleeve; rockets, effects and
+    // apples that no item is named as
     private static final Set<String> NO_ITEM = Set.of("blade hand", "blade fist", "blade fist_light", "blade bayonet", "mob default",
-            "once ncrpa_rocket", "magic harming", "magic poison", "magic wither", "med potion_heal2");
+            "blade hangman_smack", "once grenade_frag", "once ncrpa_rocket", "magic harming", "magic poison", "magic wither", "med potion_heal2", "med enchanted_apple");
 
     /** what {@code rows} of the table name and {@code has} lacks, "section name" each, once and in the table's order;
      * {@code elsewhere}: what this version is known not to have, whose lines are for the others */
@@ -56,7 +57,7 @@ final class HurtNames {
             String name = c[1], round = c.length > 2 ? c[2] : "-";
             switch (c[0]) {
                 case "blade", "magic", "med", "module" -> put(out, has.item(name), c[0], name);
-                case "once" -> put(out, name.startsWith("grenade_") ? has.grenade(name.substring(8)) : has.item(name), c[0], name);
+                case "once" -> put(out, name.startsWith("grenade_") ? has.grenade(name.substring(8)) : has.item(name.startsWith("b92") ? "gun_b92" : name), c[0], name);
                 case "set" -> put(out, has.set(name), c[0], name);
                 case "mob" -> put(out, has.mob(name), c[0], name);
                 case "weight" -> put(out, has.gun(name), c[0], name);

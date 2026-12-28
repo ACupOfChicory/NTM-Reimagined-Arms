@@ -98,7 +98,12 @@ public final class MobCheck {
                 onMob = e.getAmount();
                 if (e.getEntity() == chopper) {
                     LET_IN.add(String.format(Locale.ROOT, "%s %.2f", e.getSource().getMsgId(), e.getAmount()));
+                    //? if >=26 {
                     letIn += e.getAmount();
+                    //?} else {
+                    /*// one that comes while the last one's still counts is asked again as the two together
+                    letIn = Math.max(letIn, e.getAmount());
+                    *///?}
                 }
                 part = HeadDamage.part(e.getEntity()) == HurtNumbers.Part.HEAD ? ModelHeads.multiplier(true, false) : 1F;
             }
@@ -717,6 +722,14 @@ public final class MobCheck {
         gunner.setYBodyRot(gunner.getYRot());
     }
 
+    // NTM: DE names the shooter as a blast's direct source too, and its helicopter takes nothing that has one: of a gun's
+    // rockets and shells neither. NTM NEXT's names nobody there
+    //? if >=26 {
+    private static final boolean BLASTS_IGNORED = false;
+    //?} else {
+    /*private static final boolean BLASTS_IGNORED = true;
+    *///?}
+
     /** nothing: what NTM says of it by its code is that it takes nothing (true), something (false), or it is not known (null) */
     private static void chopper(String mode, String name, int wait, Boolean nothing, Runnable strike) {
         STEPS.add(MobCheck::chopperStands);
@@ -788,11 +801,11 @@ public final class MobCheck {
         chopper(mode, "a sword's 12", 2, true, () -> HurtStandGame.hurt(chopper, level, source(DamageTypes.PLAYER_ATTACK, gunner, gunner), 12F));
         chopper(mode, "a rocket's own hit of 40", 2, true, () -> HurtStandGame.hurt(chopper, level, source(ModDamageTypes.EXPLOSIVE, gunner, gunner), 40F));
         chopper(mode, "a player's blast of 40", 2, false, () -> HurtStandGame.hurt(chopper, level, source(ModDamageTypes.EXPLOSIVE, null, gunner), 40F));
-        chopper(mode, "panzerschreck rocket_rpzb_he", 30, false, () -> shootAt(panzer, false));
+        chopper(mode, "panzerschreck rocket_rpzb_he", 30, BLASTS_IGNORED, () -> shootAt(panzer, false));
         chopper(mode, "panzerschreck rocket_rpzb_he on the floor near", 30, null, () -> shootAt(panzer, true));
-        chopper(mode, "quadro rocket_qd_he", 30, false, () -> shootAt(quadro, false));
+        chopper(mode, "quadro rocket_qd_he", 30, BLASTS_IGNORED, () -> shootAt(quadro, false));
         chopper(mode, "quadro rocket_qd_he on the floor near", 30, null, () -> shootAt(quadro, true));
-        chopper(mode, "congolake g40_he", 30, false, () -> shootAt(SHELL, false));
+        chopper(mode, "congolake g40_he", 30, BLASTS_IGNORED, () -> shootAt(SHELL, false));
         chopper(mode, "congolake g40_he on the floor near", 30, null, () -> shootAt(SHELL, true));
         chopper(mode, "tau tau_uranium", 5, null, () -> shootAt(gun(ModItems.GUN_TAU::get, () -> XFactoryAccelerator.tau_uranium), false));
         chopper(mode, "lasrifle capacitor", 5, null, () -> shootAt(gun(ModItems.GUN_LASRIFLE::get, () -> XFactoryEnergy.energy_las), false));
@@ -815,12 +828,13 @@ public final class MobCheck {
             STEPS.add(() -> {
                 if (chopper.isDying()) return;
                 shots[0]++;
-                shootAt(quadro, false);
+                if (BLASTS_IGNORED) HurtStandGame.hurt(chopper, level, source(ModDamageTypes.EXPLOSIVE, null, gunner), 40F);
+                else shootAt(quadro, false);
             });
             rest(24);
         }
         STEPS.add(() -> {
-            check(mode + ": rockets of the Quadro bring the Hunter Chopper down", chopper.isDying(), shots[0] + " rockets, " + chopper.getHealth() + " HP left");
+            check(mode + (BLASTS_IGNORED ? ": blasts of 40" : ": rockets of the Quadro") + " bring the Hunter Chopper down", chopper.isDying(), shots[0] + " of them, " + chopper.getHealth() + " HP left");
             HurtStandGame.move(gunner, O.getX() + 0.5, O.getY(), O.getZ() + 60.5, 0F, 0F);
             // the blasts' push, which it has not moved by while it was held still, would throw it out of the loaded chunks
             chopper.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
