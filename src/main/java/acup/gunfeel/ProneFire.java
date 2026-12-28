@@ -12,8 +12,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * proneCrawlNoFire (server, ntm-gunfeel-server.properties, on by default; a gun can have its own:
- * hbm\:gun_xxx.proneCrawlNoFire = false): no shot while crawling. A shooter in the crawling pose (Prone.lying: the prone
+ * proneCrawlNoFire (server, ntm-gunfeel-server.properties, off by default; a gun can have its own:
+ * hbm\:gun_xxx.proneCrawlNoFire): with it on, no shot while crawling. A shooter in the crawling pose (Prone.lying: the prone
  * key, crawling under a trapdoor, a mob laid down) that moves along the ground faster than proneCrawlSpeed (blocks a
  * second) does not fire; lying still, or only turning the view, it fires as before. Aiming and reloading are left alone.
  *
@@ -40,7 +40,7 @@ public final class ProneFire {
     public static boolean on(ItemStack stack) {
         if (!Feature.PRONE_FIRE.on()) return false;
         String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-        return ReaimTimes.flag(id + "." + KEY, ReaimTimes.flag(KEY, true));
+        return ReaimTimes.flag(id + "." + KEY, ReaimTimes.flag(KEY, false));
     }
 
     /** The speed above which a lying shooter crawls, in blocks a tick (0: any step at all; a broken value: the default). */

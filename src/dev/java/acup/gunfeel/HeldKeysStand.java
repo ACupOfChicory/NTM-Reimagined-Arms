@@ -490,13 +490,13 @@ final class HeldKeysStand {
                     wait(10, 24);
                 }
                 case 24 -> {
-                    check(onServer(p -> ProneFire.blocks(p, p.getMainHandItem())) && state().equals("IDLE"),
+                    check(!onServer(p -> ProneFire.blocks(p, p.getMainHandItem())) && state().equals("IDLE"),
                             NAMES[gun] + ": ползёт, ствол в покое, " + state());
                     backWithTheKeyDown();
                     wait(15, 25);
                 }
                 case 25 -> {
-                    check(shots() == 0, NAMES[gun] + ", вернулся ползком с зажатой: не стреляет, пуль " + shots());
+                    check(shots() > 0, NAMES[gun] + ", вернулся ползком с зажатой: стреляет, пуль " + shots());
                     letGo();
                     mc.options.keyUp.setDown(false);
                     KeyMapping.click(CrawlKey.CRAWL_KEY.getKey());

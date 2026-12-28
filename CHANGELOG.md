@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Guns can be fired while crawling again, by players and by the armed mobs alike. A server that
+  wants the ban back sets proneCrawlNoFire = true in ntm-gunfeel-server.properties.
+  Minecraft 26.2 and 1.21.1.
 - The gun in the hands is no longer frozen while you stand: it sways slowly, as if breathing, and
   every few seconds the hands shift their hold. Almost nothing of it is left while aiming. The motion
   is modelled on TaCZ's. Minecraft 26.2 and 1.21.1.

@@ -11,15 +11,15 @@ import java.util.Properties;
 import org.junit.jupiter.api.Test;
 
 class ProneFireTest {
-    // the mod ships the rule on for every gun but the drill and the charge thrower (tools), at 0.25 blocks a second: a
-    // server turns it off with proneCrawlNoFire = false
+    // the mod ships the rule off, at 0.25 blocks a second: a server turns it on with proneCrawlNoFire = true, and the drill
+    // and the charge thrower (tools) are left out of it even then
     @Test
-    void onByDefault() throws Exception {
+    void offByDefault() throws Exception {
         Properties p = new Properties();
         try (var in = ProneFire.class.getResourceAsStream("/ntmgunfeel-server.properties")) {
             p.load(new InputStreamReader(in, StandardCharsets.UTF_8));
         }
-        assertEquals("true", p.getProperty(ProneFire.KEY));
+        assertEquals("false", p.getProperty(ProneFire.KEY));
         assertEquals(ProneFire.DEFAULT_SPEED, Float.parseFloat(p.getProperty(ProneFire.SPEED)));
         java.util.Set<String> own = new java.util.TreeSet<>();
         for (String key : p.stringPropertyNames()) if (key.endsWith("." + ProneFire.KEY)) own.add(key + " = " + p.getProperty(key));
