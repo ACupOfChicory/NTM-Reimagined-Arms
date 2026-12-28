@@ -248,5 +248,10 @@
   "ntmgunfeel.setting.botVoices.about": "Солдаты ИИ переговариваются между собой.",
   "ntmgunfeel.settings.group.protection": "Защита",
   "ntmgunfeel.setting.anticheat": "Античит",
-  "ntmgunfeel.setting.anticheat.about": "Сервер проверяет то, что игры игроков сообщают ему о выстрелах."
+  "ntmgunfeel.setting.anticheat.about": "Сервер проверяет то, что игры игроков сообщают ему о выстрелах.",
+  "commands.ntmgunfeel.shapes.started": "Записываю формы всех блоков для сервера. Это займёт несколько минут, можно играть дальше",
+  "commands.ntmgunfeel.shapes.busy": "Формы уже записываются",
+  "commands.ntmgunfeel.shapes.going": "Формы блоков: %s%%",
+  "commands.ntmgunfeel.shapes.done": "Записаны формы %s состояний блоков, %s КБ: %s. Скопируй этот файл в папку config на сервере",
+  "commands.ntmgunfeel.shapes.failed": "Не удалось записать формы: %s"
 }

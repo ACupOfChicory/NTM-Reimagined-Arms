@@ -5,7 +5,9 @@
 - Bullets fly wherever a block of any mod shows a gap, and hit only what is drawn: Create Deco's iron
   bars, NTM's caged pipes and the like no longer stop them with an invisible box, and holes stay on
   their bars. A window painted on such a block (its texture is named glass or window, or is tinted) is
-  pierced as glass. Single player and LAN games. Minecraft 26.2 and 1.21.1.
+  pierced as glass. Single player and LAN games; a dedicated server has no block models, so write them
+  down once in the game with /gunfeel shapes and put the file into the server's config folder.
+  Minecraft 26.2 and 1.21.1.
 - Fixed: Minecraft 1.21.1: bullets left no holes on some blocks of Create with a connected texture, its
   metal girders among them.
 - Guns can be fired while crawling again, by players and by the armed mobs alike. A server that

@@ -69,6 +69,7 @@ public final class GunFeelMod {
         acup.gunfeel.compat.SystemCondition.register(modBus);
         // the items of the systems that are off: they stay in the world, doing nothing
         acup.gunfeel.compat.StandIns.register(modBus);
+        if (!dist.isClient()) ServerModelShapes.start();
         if (dist.isClient()) {
             modBus.addListener(net.neoforged.neoforge.client.event.AddClientReloadListenersEvent.class,
                     e -> e.addListener(net.minecraft.resources.Identifier.fromNamespaceAndPath("ntmgunfeel", "model_masks"),

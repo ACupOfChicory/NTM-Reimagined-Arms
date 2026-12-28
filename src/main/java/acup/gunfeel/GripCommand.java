@@ -8,7 +8,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 
-// /gunfeel hitvolume, botrungait, quality, clearholes (the player's settings), armdebug, testlog, holedebug. The held
+// /gunfeel hitvolume, botrungait, quality, clearholes (the player's settings), shapes (the block shapes for a server), armdebug, testlog, holedebug. The held
 // gun's own settings (/gunfeel set|unset|settings) are the dev runs' only: GripSetCommand (src/dev)
 public final class GripCommand {
     private GripCommand() {
@@ -103,6 +103,13 @@ public final class GripCommand {
                     c.getSource().sendSuccess(() -> Component.literal("Качество: " + q), false);
                     return 1;
                 })))
+                .then(Commands.literal("shapes").executes(c -> {
+                    var mc = net.minecraft.client.Minecraft.getInstance();
+                    var to = c.getSource();
+                    boolean started = ModelShapes.write((what, args) -> mc.execute(() -> to.sendSuccess(() -> Component.translatable("commands.ntmgunfeel.shapes." + what, args), false)));
+                    to.sendSuccess(() -> Component.translatable("commands.ntmgunfeel.shapes." + (started ? "started" : "busy")), false);
+                    return started ? 1 : 0;
+                }))
                 .then(Commands.literal("testlog").executes(c -> TestLogClient.toggle(c.getSource())))
                 .then(Commands.literal("clearholes").executes(c -> {
                     int n = Tracers.clearHoles();

@@ -248,5 +248,10 @@
   "ntmgunfeel.setting.botVoices.about": "AI soldiers call out to each other.",
   "ntmgunfeel.settings.group.protection": "Protection",
   "ntmgunfeel.setting.anticheat": "Anti-cheat",
-  "ntmgunfeel.setting.anticheat.about": "The server checks what players' games tell it of their shots."
+  "ntmgunfeel.setting.anticheat.about": "The server checks what players' games tell it of their shots.",
+  "commands.ntmgunfeel.shapes.started": "Writing down every block's shape for a server. It takes a few minutes, you can play on",
+  "commands.ntmgunfeel.shapes.busy": "The shapes are being written already",
+  "commands.ntmgunfeel.shapes.going": "Block shapes: %s%%",
+  "commands.ntmgunfeel.shapes.done": "Shapes of %s block states, %s KB: %s. Copy it into the config folder of the server",
+  "commands.ntmgunfeel.shapes.failed": "Could not write the shapes: %s"
 }

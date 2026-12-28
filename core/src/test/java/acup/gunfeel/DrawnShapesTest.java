@@ -104,6 +104,28 @@ class DrawnShapesTest {
     }
 
     @Test
+    void aServerReadsWhatTheGameWroteDown(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        var file = dir.resolve("config").resolve(ModelShapesFile.FILE);
+        assertNull(ModelShapesFile.read(file));
+        long[] bars = ShapeFill.drawn(List.of(north(0, BARS)), BLOCK, PIXELS), far = ShapeFill.drawn(List.of(north(0.5, BARS)), BLOCK, PIXELS);
+        var maker = new ModelShapesFile.Maker();
+        maker.add("mod:bars[lit=false]", bars);
+        maker.add("mod:bars[lit=true]", bars.clone());
+        maker.add("mod:far", far);
+        maker.write(file, "mod 1, NTM 2");
+        var read = ModelShapesFile.read(file);
+        assertEquals("mod 1, NTM 2", read.madeWith);
+        assertEquals(3, read.states());
+        assertArrayEquals(bars, read.shape("mod:bars[lit=true]"));
+        assertArrayEquals(bars, read.shape("mod:bars[lit=false]"));
+        assertArrayEquals(far, read.shape("mod:far"));
+        assertNull(read.shape("mod:other"));
+        byte[] whole = java.nio.file.Files.readAllBytes(file);
+        java.nio.file.Files.write(file, java.util.Arrays.copyOf(whole, whole.length / 2));
+        assertThrows(java.io.IOException.class, () -> ModelShapesFile.read(file));
+    }
+
+    @Test
     void theNameOfATextureTellsAPane() {
         for (String s : List.of("block/glass", "block/oak_window_top", "palettes/tuff/round_pane_window_connected", "glass/ctm/oak_woven", "block/windowed_trapdoor"))
             assertTrue(WindowTextures.named(s), s);

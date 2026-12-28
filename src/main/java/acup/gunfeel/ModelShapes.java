@@ -91,6 +91,47 @@ final class ModelShapes {
         return null;
     }
 
+    // ---- for a dedicated server
+
+    private static volatile boolean writing;
+
+    /** every block's shape written down for a server (ModelShapesFile), on the worker; told: how it goes. False: at it already */
+    static boolean write(java.util.function.BiConsumer<String, Object[]> told) {
+        if (writing) return false;
+        writing = true;
+        WORKER.execute(() -> {
+            try {
+                var file = net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve(ModelShapesFile.FILE);
+                var out = new ModelShapesFile.Maker();
+                int blocks = BuiltInRegistries.BLOCK.size(), at = 0, said = 0;
+                for (Block block : BuiltInRegistries.BLOCK) {
+                    for (BlockState state : block.getStateDefinition().getPossibleStates()) {
+                        long[] shape = whole(state);
+                        if (shape != null) out.add(PassableClip.key(state), shape);
+                    }
+                    int part = ++at * 4 / blocks;
+                    if (part > said && part < 4) told.accept("going", new Object[] {25 * (said = part)});
+                }
+                out.write(file, ServerModelShapes.versions());
+                told.accept("done", new Object[] {out.states(), java.nio.file.Files.size(file) / 1024, "config/" + ModelShapesFile.FILE});
+            } catch (Exception | LinkageError e) {
+                GunFeel.LOGGER.warn("Could not write the block shapes for a server", e);
+                told.accept("failed", new Object[] {e.toString()});
+            } finally {
+                writing = false;
+            }
+        });
+        return true;
+    }
+
+    private static long @Nullable [] whole(BlockState state) {
+        try {
+            return byModel(state) ? ShapeFill.drawn(quads(state), MeshShapes.boxes(state), PIXELS) : null;
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
+
     private static boolean byModel(BlockState state) {
         if (state.isAir() || state.getRenderShape() != RenderShape.MODEL || state.hasOffsetFunction()) return false;
         var box = state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
