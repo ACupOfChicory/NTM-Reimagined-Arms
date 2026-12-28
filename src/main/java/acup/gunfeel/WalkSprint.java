@@ -16,12 +16,12 @@ import acup.gunfeel.tacz.JumpingSway;
 import acup.gunfeel.tacz.MoveState;
 
 /**
- * The gun bobbing in step with walking (walkSway) and lowered to the side while sprinting (sprintPose), by the
- * reference measurements (notes/measure.md is local). Applied in view space before NTM places the gun, so the arms go
+ * The gun bobbing in step with walking and swaying a little while the player stands (walkSway), and lowered to the side
+ * while sprinting (sprintPose), by the reference measurements (notes/measure.md is local). Applied in view space before NTM places the gun, so the arms go
  * with it; NTM's own walking bob is left out for a gun that has walkSway on (MixinItemRenderWeaponBase).
  *
  * <p>What it decides (the measured moves, the phase by the steps on the ground, the weights coming in and out, the
- * frame's poses and shift) is core's WalkSprintBase, the player's reads for tacz.MoveState and tacz.JumpingSway are
+ * frame's poses and shift) is core's WalkSprintBase, the standing sway is core's IdleSway, the player's reads for tacz.MoveState and tacz.JumpingSway are
  * ports of theirs. Here: the reads of the player, NTM and the gun at a wall (GunAtWall), the frame's clock, the turns
  * on the PoseStack around the gun's middle, and the gun measured after NTM placed it (gunPlaced).
  */
@@ -37,6 +37,8 @@ public final class WalkSprint {
     // the walk and the run: their weights, the steps, the frame's poses (core)
     private static final WalkSprintBase.Walker WALKER = new WalkSprintBase.Walker();
     private static final WalkSprintBase.Frames FRAMES = new WalkSprintBase.Frames();
+    // the gun's sway while the player stands
+    private static final IdleSway IDLE = new IdleSway();
     private static final WallMove WALL = new WallMove();
     // the sprint pose's weight as applied the last frame, for the stand
     private static float sprintShare;
@@ -142,6 +144,7 @@ public final class WalkSprint {
             WALKER.rest();
             WALL.rest();
         }
+        IDLE.step(dt, Config.walkSway > 0F && FRAME.measuredItem == item, WALKER.walk, WALKER.sprint);
         // the muzzle turned up as far as it takes to stay before the wall, drawn back by how far in
         float wallBack = WALL.wallBack(GunAtWall.back(ease(WALL.wall), FRAME.length, FRAME.PIVOT.length()), aiming);
         float pitchTo = FRAME.measuredItem == item && !givesWay ? GunAtWall.pitchNow(item, FRAME.PIVOT, wallBack * FRAME.length) : 0F;
@@ -151,16 +154,17 @@ public final class WalkSprint {
                 "back", GunAtWall.backEnd(item), "length", FRAME.length, "middle", FRAME.PIVOT.length());
         // the gun is measured every frame, moving or not (gunPlaced)
         float js = WalkSprintBase.jumpSway(FRAME.measuredItem == item, jump);
-        if (WALKER.still(WALL.wall, WALL.wallPitch, js)) {
+        if (IDLE.share() == 0F && WALKER.still(WALL.wall, WALL.wallPitch, js)) {
             sprintShare = 0F;
             applied(pose, item);
             return;
         }
         // the wall's pose takes the place of the walk's and the sprint's, all of it pressed against the wall
         boolean pistol = pistol(Config.kickPreset);
-        WALKER.frame(GunAtWall.others(WALL.wall), pistol, aiming);
+        float others = GunAtWall.others(WALL.wall);
+        WALKER.frame(others, pistol, aiming);
         sprintShare = WALKER.ss;
-        WalkSprintBase.Pose w = WALKER.w, s = WALKER.s;
+        WalkSprintBase.Pose w = WALKER.w, s = WALKER.s, i = IDLE.pose(pistol, aiming, Config.walkSway * others);
         Pose a = GunAtWall.pose(WALL.wallPitch, ease(WALL.wallLow), wallBack);
         // a pistol in pistolHold is where the measured pistols are: it takes the full drop
         float down = pistol && PistolHold.on() && !PistolHold.scoped(stack) ? 1F : WalkSprintBase.DROP;
@@ -169,14 +173,16 @@ public final class WalkSprint {
                 "aiming", aiming, "busy", busy, "calm", WALKER.calm, "firing", firing, "sprinting", running, "pistol", pistol, "down", down,
                 "walkTurn", new Vector3f(w.pitch(), w.yaw(), w.roll()), "walkPos", new Vector3f(w.x(), w.y(), w.z()),
                 "sprintTurn", new Vector3f(s.pitch(), s.yaw(), s.roll()), "sprintPos", new Vector3f(s.x(), s.y(), s.z()),
-                "pivot", FRAME.PIVOT, "length", FRAME.length, "state", state.name(), "ground", ground, "dist", WALKER.groundDist, "jump", jumpL);
+                "pivot", FRAME.PIVOT, "length", FRAME.length, "state", state.name(), "ground", ground, "dist", WALKER.groundDist, "jump", jumpL,
+                "idle", IDLE.share(), "idleTime", IDLE.time(), "idleTurn", new Vector3f(i.pitch(), i.yaw(), i.roll()), "idlePos", new Vector3f(i.x(), i.y(), i.z()));
         // the shifts are in the gun's length
         WALKER.shift(down, jumpL, a.z(), FRAME.length);
-        pose.translate(WALKER.x, WALKER.y, WALKER.z);
+        pose.translate(WALKER.x + i.x() * FRAME.length, WALKER.y + i.y() * down * FRAME.length, WALKER.z + i.z() * FRAME.length);
         // all turn around the gun's middle, as the measurements turn it
         turn(pose, a.pitch(), a.yaw(), a.roll());
         turn(pose, s.pitch(), s.yaw(), s.roll());
         turn(pose, w.pitch(), w.yaw(), w.roll());
+        turn(pose, i.pitch(), i.yaw(), i.roll());
         applied(pose, item);
     }
 

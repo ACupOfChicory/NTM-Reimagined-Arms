@@ -1,0 +1,110 @@
+package acup.gunfeel;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import com.hbm.backport.client.blockmodel.BakedQuad;
+import com.hbm.backport.client.blockmodel.BlockModelAdapter;
+import com.hbm.backport.client.blockmodel.BlockStateModelPart;
+import com.hbm.backport.client.blockmodel.BlockStateModelSet;
+import com.hbm.backport.client.blockmodel.Layers;
+import com.hbm.backport.client.blockmodel.Material;
+import com.hbm.backport.client.blockmodel.QuadCollection;
+import com.hbm.backport.client.blockmodel.SimpleModelWrapper;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.client.model.data.ModelData;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * A block's model as the chunk draws it at its place. NTM DE's BlockStateModelSet asks another mod's model with no model
+ * data, and a model that takes its faces from its block entity then answers with others than those drawn: a Create
+ * copycat with its bare frame, a Copycats+ block with none at all, so a bullet left no hole on it. Such a model is asked
+ * here with its data, as the chunk's mesh asks it. Every other block keeps NTM DE's parts, made once for its state.
+ * The game's thread only.
+ */
+public final class PlacedModel {
+    private PlacedModel() {}
+
+    // the parts made this tick: the holes of one shot ask the same blocks many times over
+    private static final Map<BlockPos, Placed> MADE = new HashMap<>();
+    private static long madeAt = Long.MIN_VALUE;
+    private static int madeIn;
+
+    private record Placed(BlockState state, BlockStateModelPart part) {}
+
+    private static final Set<Class<?>> FAILED = new HashSet<>();
+
+    /** Adds the parts of the block's model at that place; random is for a model that does not depend on the place. */
+    public static void collect(ClientLevel level, BlockPos pos, BlockState state, RandomSource random, List<BlockStateModelPart> out) {
+        BlockStateModelPart placed = placed(level, pos, state);
+        if (placed != null) out.add(placed);
+        else BlockStateModelSet.current().get(state).collectParts(random, out);
+    }
+
+    /** The block shows translucent faces its state does not tell of (a copycat of stained glass). */
+    public static boolean translucent(ClientLevel level, BlockPos pos, BlockState state) {
+        if (state.getRenderShape() != RenderShape.MODEL) return false;
+        BlockStateModelPart placed = placed(level, pos, state);
+        if (placed == null) return false;
+        for (Direction d : Direction.values()) if (translucent(placed.getQuads(d))) return true;
+        return translucent(placed.getQuads(null));
+    }
+
+    private static boolean translucent(List<BakedQuad> quads) {
+        for (BakedQuad q : quads) if (Layers.isTranslucent(q.materialInfo().layer())) return true;
+        return false;
+    }
+
+    // null: the model has no data at that place, its state tells all of it
+    private static @Nullable BlockStateModelPart placed(ClientLevel level, BlockPos pos, BlockState state) {
+        BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
+        if (model instanceof BlockModelAdapter || FAILED.contains(model.getClass())) return null;
+        long now = level.getGameTime();
+        int in = System.identityHashCode(level);
+        if (now != madeAt || in != madeIn) {
+            MADE.clear();
+            madeAt = now;
+            madeIn = in;
+        }
+        Placed had = MADE.get(pos);
+        if (had != null && had.state == state) return had.part;
+        BlockStateModelPart part = null;
+        try {
+            ModelData data = model.getModelData(level, pos, state, level.getModelData(pos));
+            if (!data.getProperties().isEmpty()) part = bake(model, state, state.getSeed(pos), data);
+        } catch (RuntimeException e) {
+            FAILED.add(model.getClass());
+            GunFeel.LOGGER.warn("Could not read the model of {} at its place: bullet holes follow the model of its state", state, e);
+        }
+        MADE.put(pos.immutable(), new Placed(state, part));
+        return part;
+    }
+
+    // as NTM DE's BlockStateModels.convert, with the place's data and seed
+    private static BlockStateModelPart bake(BakedModel model, BlockState state, long seed, ModelData data) {
+        QuadCollection.Builder quads = new QuadCollection.Builder();
+        RandomSource random = RandomSource.create(seed);
+        for (RenderType type : model.getRenderTypes(state, random, data)) {
+            var layer = Layers.layer(type);
+            random.setSeed(seed);
+            for (var q : model.getQuads(state, null, random, data, type)) quads.addUnculledFace(BakedQuad.fromVanilla(q, layer));
+            for (Direction d : Direction.values()) {
+                random.setSeed(seed);
+                for (var q : model.getQuads(state, d, random, data, type)) quads.addCulledFace(d, BakedQuad.fromVanilla(q, layer));
+            }
+        }
+        return new SimpleModelWrapper(quads.build(), true, new Material.Baked(model.getParticleIcon(data)));
+    }
+}

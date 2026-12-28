@@ -294,7 +294,7 @@ public final class Config {
             armPathOwnSize: a hand on its path stays the size it has on its grip (times armLoadScaleRight/Left) instead of being sized anew at each point
             armCarryKeepAngle: a carrying hand keeps the arm exactly as it holds the gun and only moves it (Sexy: the bottle)
             smokeWidth: width of the muzzle smoke, 1 = as NTM draws it
-            walkSway: the gun bobs in step with the player's steps instead of NTM's own bob, 1 = as measured (the default), 0 = off (NTM's)
+            walkSway: the gun bobs in step with the player's steps instead of NTM's own bob and sways a little while standing, 1 = as measured (the default), 0 = off (NTM's)
             sprintPose: while sprinting the muzzle is raised and turned to the left, the gun swinging with the run, 1 = as measured (the default), 0 = off;
               aiming, a reload or a shot bring it back
             pistolHold: a pistol or a revolver is held from the hip a little right of the middle, lower and farther ahead,
