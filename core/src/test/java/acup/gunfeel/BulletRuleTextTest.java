@@ -48,6 +48,26 @@ class BulletRuleTextTest {
         assertEquals(-1F, door.pierced(1.5F, 1F, 1.0));
     }
 
+    // another mod's wire mesh (Create Deco: hardness 5) costs a bullet what NTM's chain-link fence does (15), a wire or a post
+    @Test
+    void aMeshFenceIsPiercedAsNtmsChainLink() throws IOException {
+        var rules = BulletRuleText.parse(Files.readAllLines(Path.of("src/main/resources/ntmgunfeel-bullets.txt")));
+        var ntm = shippedBreak(rules, "hbm:fence_metal");
+        for (String id : List.of("createdeco:industrial_iron_mesh_fence", "createdeco:zinc_mesh_fence", "other:steel_chain_link_fence", "other:chainlink_fence")) {
+            var mesh = shippedBreak(rules, id);
+            for (float damage : new float[] {3F, 8F, 20F})
+                for (double path : new double[] {1 / 16.0, 1 / 4.0}) assertEquals(ntm.pierced(damage, 15F, path), mesh.pierced(damage, 5F, path), 1e-4F, id);
+        }
+        assertNull(shippedBreak(rules, "createdeco:industrial_iron_bars"));
+    }
+
+    private static BulletRuleText.Break shippedBreak(List<BulletRuleText.Rule> rules, String id) {
+        BulletRuleText.Rule last = null;
+        for (var r : rules)
+            if (r.kind().equals("break") && r.selectors().stream().anyMatch(s -> !s.startsWith("#") && BlockSelectors.idMatches(s, id))) last = r;
+        return BulletRuleText.breakOf(last);
+    }
+
     @Test
     void wearOfOneHit() {
         var concrete = BulletRuleText.breakOf(BulletRuleText.parse(List.of("break x damage 550 min=20")).get(0));
