@@ -138,7 +138,8 @@ final class ModelShapes {
         if (box.isEmpty() || state.canOcclude() && Block.isShapeFullBlock(box)) return false;
         var material = BulletRules.material(state).material();
         if (material.glass() || material == Materials.Material.NONE || Structures.taken(state)) return false;
-        return !state.hasBlockEntity() || !rendered(state) && plain(state);
+        // the lectern's renderer draws its open book only
+        return !state.hasBlockEntity() || state.is(net.minecraft.world.level.block.Blocks.LECTERN) || !rendered(state) && plain(state);
     }
 
     // a block entity's renderer draws some of the block: its model alone is not what one sees
