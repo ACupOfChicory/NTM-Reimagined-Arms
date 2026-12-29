@@ -210,13 +210,17 @@ class HurtDoorRuleTest {
     }
 
     /** a rocket's body and its blast are two hurts of one line; a grenade launcher's round has the blast alone */
+    private static final double JET = HurtNumbers.get().shot("panzerschreck", "rocket_heat", null).hit().hp(), BURST = HurtNumbers.get().shot("gl54", "gl54_grenade_airburst", null).blast().hp();
+
     @Test
     void aRocketAndItsBlast() {
-        near(33.7087, hp(shot("panzerschreck.rocket_heat", false), 37.5));
-        near(11.2362, hp(shot("panzerschreck.rocket_heat", true), 12.5));
-        near(33.7087, hp(shot("panzerschreck.rocket_heat", false), 37.5, Part.BODY, null));
-        near(12.253, hp(shot("gl54.airburst", true), 23));
-        near(12.253 / 2, hp(shot("gl54.airburst", false), 11.5));
+        near(JET, hp(shot("panzerschreck.rocket_heat", false), 37.5));
+        // as NTM sends it: by the blast's own type
+        near(JET, hp(shot("panzerschreck.rocket_heat", true), 37.5));
+        near(JET / 3, hp(shot("panzerschreck.rocket_heat", true), 12.5));
+        near(JET, hp(shot("panzerschreck.rocket_heat", false), 37.5, Part.BODY, null));
+        near(BURST, hp(shot("gl54.airburst", true), 23));
+        near(BURST / 2, hp(shot("gl54.airburst", false), 11.5));
         // the Tesla Cannon's bolt: a blast by its shape, weaker with the distance to its owner
         Told tesla = shot("tesla_cannon.capacitor", true);
         near(22.99, hp(tesla, 35));
@@ -237,14 +241,14 @@ class HurtDoorRuleTest {
             for (int i = 0; i < 156; i++) sum[0] += hp(fragment, 1.25);
         };
         HurtBurst.of(burst);
-        near(12.253, sum[0]);
+        near(BURST, sum[0]);
         HurtBurst.of(burst);
-        near(12.253 * 2, sum[0]);
+        near(BURST * 2, sum[0]);
         // few of them: only what they bring
         HurtBurst.of(() -> {
             for (int i = 0; i < 10; i++) sum[1] += hp(fragment, 1.25);
         });
-        near(12.253 * 12.5 / 23, sum[1]);
+        near(BURST * 12.5 / 23, sum[1]);
         // in armour the whole line in that armour, and no other gun's is held
         worn.put(target, ntm("t51", true));
         double whole = hp(fragment, 23);

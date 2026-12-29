@@ -25,10 +25,10 @@ public class BalanceKitBase {
     }
 
     /**
-     * The shield with the door open: the mod alone fills the most of all the bonuses (HealRule.bonus), four flasks do too.
+     * The shield with the door open: NTM's own mod and flasks, up to the most of all the bonuses (HealRule.bonus).
      * It comes back {@code rate} HP a tick, not faster and faster.
      */
-    static final Shield DOOR = new Shield(4F, 1F, 4F, 100, 0.02F);
+    static final Shield DOOR = new Shield(NTM_MOD, NTM_FLASK, 30F, 100, 0.02F);
 
     public static Shield shield() {
         if (HurtDoorBase.on()) return DOOR;

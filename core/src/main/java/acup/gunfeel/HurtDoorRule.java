@@ -163,12 +163,13 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
                 }
                 if (what.mob()) share *= n.gunMob();
                 else share *= boost(n, hurt, false);
-                return Brought.of(force(shot, what), share);
+                return Brought.of(force(shot, what, arrived), share);
             }
             case TURRET -> {
                 // a turret aims at the body and shoots as far as it sees
                 Shot shot = n.turret(what.name(), what.ammo(), facts);
-                return Brought.of(force(shot, what), shotShare(shot, what, TurretNames.counted(n, what.name(), arrived), 0, 1));
+                float counted = TurretNames.counted(n, what.name(), arrived);
+                return Brought.of(force(shot, what, counted), shotShare(shot, what, counted, 0, 1));
             }
             case BLADE -> {
                 if (SECOND.contains(String.valueOf(clues.type()))) return Brought.NOTHING;
@@ -218,7 +219,17 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
         return whole > 0 ? once.blastShare(Math.min(1, arrived / alone) * whole) * alone / whole : once.blastShare(arrived);
     }
 
-    private static Force force(Shot shot, HurtWhat what) {
+    /**
+     * a shaped charge's jet: NTM hurts the one it has met with it by the same type as the blast, three times as strong. The
+     * blast itself never brings more than its middle, a gun's mods included
+     */
+    private static boolean jet(Shot shot, HurtWhat what, float arrived) {
+        return what.blast() && shot.hit() != null && shot.blast() != null && shot.hit().kind() == HurtKind.BLAST
+                && arrived * shot.blasts() > 2 * shot.blast().ntm();
+    }
+
+    private static Force force(Shot shot, HurtWhat what, float arrived) {
+        if (jet(shot, what, arrived)) return shot.hit();
         if (what.blast()) return shot.blast() != null ? shot.blast() : shot.hit();
         return shot.hit() != null ? shot.hit() : shot.blast();
     }
@@ -226,6 +237,7 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
     private static double shotShare(Shot shot, HurtWhat what, float arrived, double blocks, double part) {
         // a Tesla Cannon's bolt is a blast by its shape alone: it grows weaker on its way like a bullet
         boolean bolt = shot.blast() != null && shot.blast().kind() == HurtKind.SHOCK;
+        if (jet(shot, what, arrived)) return Math.min(1, shot.hit().share(arrived)) * shot.reach(blocks);
         if (what.blast() && shot.blast() != null) return shot.blastShare(arrived) * (shot.shell() || bolt ? shot.reach(blocks) : 1);
         if (shot.hit() != null) return shot.hit().share(arrived) * shot.reach(blocks) * (what.blast() ? 1 : part);
         // The round's strength is its blast's. A fragment of a grenade is a piece of it, and so is the bolt that springs from

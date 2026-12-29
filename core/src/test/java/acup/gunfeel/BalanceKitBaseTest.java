@@ -31,6 +31,15 @@ class BalanceKitBaseTest {
     }
 
     @Test
+    void theShieldOfTheOneBalance() {
+        var door = BalanceKitBase.DOOR;
+        assertEquals(25F, BalanceKitBase.maxShield(0F, 25F, door), 1e-4F);
+        assertEquals(5F, BalanceKitBase.maxShield(5F, 0F, door), 1e-4F);
+        assertEquals(30F, BalanceKitBase.maxShield(100F, 25F, door), 1e-4F);
+        assertEquals(30F, BalanceKitBase.flaskLimit(door), 1e-4F);
+    }
+
+    @Test
     void shieldComesBack() {
         // after the pause: +rate·t a tick, 10 HP after ~5 s (100 ticks: 0.002·(1+..+100) = 10.1)
         float shield = 0F;

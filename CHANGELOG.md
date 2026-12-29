@@ -32,6 +32,8 @@
 - Hearts and shields are worth having: a player may have up to 50 health instead of 24. A Heart Piece gives 5, a Heart Container 20,
   a Heart Booster 25, a Fab Heart 30; NTM's shield, Health Boost and golden hearts fill what is left of the 30.
   Minecraft 26.2 and 1.21.1.
+- A shaped charge's direct hit counted as a second small blast and hurt half as much as it should (rockets, 40mm). Fixed.
+  Minecraft 26.2 and 1.21.1.
 - Legendary and secret guns are worth their search. Stronger against players: Day And Night, Little Macintosh, Broken,
   Daybreaker, Sexy, Morning Glory, Lacunae, and the ones made of ten legendary guns, Henry Counter and
   Minigun Hell. Minecraft 26.2 and 1.21.1.

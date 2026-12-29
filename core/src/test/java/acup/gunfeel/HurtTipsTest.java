@@ -67,11 +67,12 @@ class HurtTipsTest {
         for (String gun : List.of("g3 r556_ap", "spas12 g12", "amat_subtlety bmg50_sm", "congolake g40_heat", "tesla_cannon capacitor", "laser_pistol capacitor", "flamer flame_diesel", "maresleg_akimbo g12_explosive", "liberator g12_explosive", "gl54 gl54_grenade_airburst", "gl54 gl54_grenade_inc", "fatman nuke_tots", "folly secret_folly_nuke")) {
             String[] g = gun.split(" ");
             Shot s = N.shot(g[0], g[1], null);
-            assertEquals(Math.min(17, s.hp()), press(g[0], g[1], 1, Worn.NOTHING).bare(), 1e-9, gun);
-            assertEquals(Math.min(17, s.hp()), press(g[0], g[1], 1, Worn.NOTHING).me(), 1e-4, gun);
+            double cap = g[1].contains("nuke") ? Double.POSITIVE_INFINITY : 17;
+            assertEquals(Math.min(cap, s.hp()), press(g[0], g[1], 1, Worn.NOTHING).bare(), 1e-9, gun);
+            assertEquals(Math.min(cap, s.hp()), press(g[0], g[1], 1, Worn.NOTHING).me(), 1e-4, gun);
             for (String set : List.of("steel", "t51", "rpa", "dns")) for (boolean on : new boolean[] {true, false}) {
                 double want = off(s.hit(), 1, set, on, false, 1) + off(s.blast(), 1, set, on, false, 1);
-                assertEquals(Math.min(set.equals("dns") && on ? 8 : 17, want), press(g[0], g[1], 1, worn(set, on, 0)).me(), 1e-4, gun + " on " + set + ", charged " + on);
+                assertEquals(Math.min(cap > 17 ? cap : set.equals("dns") && on ? 8 : 17, want), press(g[0], g[1], 1, worn(set, on, 0)).me(), 1e-4, gun + " on " + set + ", charged " + on);
             }
         }
         assertEquals(List.of(), N.missing());

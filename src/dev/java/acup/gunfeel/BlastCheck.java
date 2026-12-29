@@ -274,7 +274,7 @@ final class BlastCheck {
             BalanceFinal.fired(grenade, gunner, acup.gunfeel.gl54.Gl54Items.GUN.get(), type);
             acup.gunfeel.gl54.frag.FragBurst.burst(spec, level, gunner, grenade, target.position().add(0, 1.2, 0), new net.minecraft.world.phys.Vec3(0, 0, 1), 54L);
             var n = HurtNumbers.get();
-            double line = HurtRule.hurt(n, n.shot("gl54", "gl54_grenade_" + spec.kind().key, null).blast(), 1, n.set(worn.equals("bare") ? null : worn, null), on, false, false, 0);
+            double line = Math.min(17, HurtRule.hurt(n, n.shot("gl54", "gl54_grenade_" + spec.kind().key, null).blast(), 1, n.set(worn.equals("bare") ? null : worn, null), on, false, false, 0));
             double sum = LOSSES.stream().filter(l -> l.what() != null && l.what().name().equals("gl54") && l.by() == By.PLAYER).mapToDouble(HurtDoorBase.Loss::health).sum();
             check(name + ": its line and no more", sum <= line + 0.01 && sum > line * 0.9, "lost " + sum + " of " + line + ", " + told().substring(0, Math.min(200, told().length())));
             tidy();
