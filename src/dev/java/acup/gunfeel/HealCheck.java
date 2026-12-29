@@ -386,7 +386,7 @@ public final class HealCheck {
         });
         // the totem gives them for a hundred ticks
         rest(20);
-        step(() -> check("after a totem in a fight: yellow hearts within +4", target.getAbsorptionAmount() == 4F, target.getAbsorptionAmount()));
+        step(() -> check("after a totem in a fight: its yellow hearts", target.getAbsorptionAmount() == 8F, target.getAbsorptionAmount()));
         rest(80);
         gained("after a totem in a fight: 0.4 HP a second", 2, 0.5);
     }
@@ -635,7 +635,16 @@ public final class HealCheck {
         others();
         slowly();
         step(() -> mode = "bonuses: ");
-        bonuses(4, 4, 0, 4, 0);
+        bonuses(30, 8, 0, 25, 0);
+        step(() -> {
+            fresh(20F, 20F);
+            target.setItemSlot(EquipmentSlot.CHEST, plate("hbm:australium_iii", "hbm:heart_container"));
+        });
+        rest(5);
+        step(() -> {
+            near("a Heart Container: the most health", 40, target.getMaxHealth(), 0.01);
+            near("NTM's shield with it", 10, HurtStandGame.maxShield(target), 0.01);
+        });
         step(() -> mode = "");
         inserts();
         killed();

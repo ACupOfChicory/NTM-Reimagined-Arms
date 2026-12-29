@@ -111,7 +111,7 @@ marked below say the value itself.
 | `inserts` | `protection`: the share an insert takes off |
 | `medicines` | the values themselves: `hp`, over how many `seconds`, the `pause` before the next one |
 | `mobs` | `damage`, `health`; any mob of any mod may be named |
-| `rules` | the values themselves: `most_hp_per_second` (17: nobody loses more in a second, however many shoot; a player's shot in the head and Folly's Silver Bullet are free of it), and what a hit in the `head` (1.5), `body` (1), `arms` (0.85) and `legs` (0.7) counts for |
+| `rules` | the values themselves: `most_hp_per_second` (17: nobody loses more in a second, however many shoot; a player's shot in the head, Folly's Silver Bullet, a rocket with a shaped charge and the middle of a nuclear blast are free of it), and what a hit in the `head` (1.5), `body` (1), `arms` (0.85) and `legs` (0.7) counts for |
 
 What a gun's change on all rounds and a round's own say are multiplied together.
 
@@ -138,8 +138,8 @@ what your files have changed is marked with `*`. Item ids work as names (`hbm:gu
 
 ## Good to know
 
-- The most a player can lose in a second is 17 health, whoever shoots. A player's shot in the head and Folly's
-  Silver Bullet are free of this limit. A round that already does
+- The most a player can lose in a second is 17 health, whoever shoots. A player's shot in the head, Folly's
+  Silver Bullet, a rocket with a shaped charge and the middle of a nuclear blast are free of this limit. A round that already does
   that much gets no stronger until you raise `most_hp_per_second`.
 - A blast cannot be made wider than NTM's own; the mod says so and takes the most there is.
 - `enabled`: `false` switches a whole file off. A name that starts with `_` is a note of your own.

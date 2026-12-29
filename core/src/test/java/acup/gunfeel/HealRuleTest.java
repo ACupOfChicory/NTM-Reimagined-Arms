@@ -172,13 +172,20 @@ class HealRuleTest {
     }
 
     @Test void theBonusesTogether() {
-        assertEquals(4F, own.shield(0F, 25F));
-        assertEquals(1F, own.shield(3F, 25F));
+        assertEquals(25F, own.shield(0F, 25F));
+        assertEquals(2F, own.shield(28F, 25F));
         assertEquals(0F, own.shield(60F, 25F));
-        assertEquals(4F, own.shield(-6F, 25F));
-        assertEquals(4F, own.yellow(0F, 0F));
-        assertEquals(1F, own.yellow(1F, 2F));
-        assertEquals(0F, own.yellow(4F, 4F));
+        assertEquals(30F, own.shield(-6F, 100F));
+        assertEquals(30F, own.yellow(0F, 0F));
+        assertEquals(27F, own.yellow(1F, 2F));
+        assertEquals(0F, own.yellow(20F, 14F));
+    }
+
+    @Test void aGreaterHeartGivesMore() {
+        // NTM's piece, container, booster and fab, and all that can be had
+        double[] points = {5, 20, 40, 60, 160}, hp = {5, 20, 25, 30, 30};
+        for (int i = 0; i < points.length; i++) assertEquals(hp[i], HealRule.eased(points[i], 30), 1e-9);
+        assertEquals(4, HealRule.eased(60, 4), 1e-9);
     }
 
     @Test void aShieldOfTheGameHoldsAShare() {

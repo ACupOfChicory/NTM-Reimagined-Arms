@@ -265,23 +265,41 @@ class HurtDoorTest {
     @Test
     void aShotInTheHeadHasNoCap() {
         HurtWhat shot = HurtWhat.shot("amat.bmg50_jhp", false, false);
-        assertTrue(HurtDoorBase.uncapped(shot, HurtNumbers.Part.HEAD));
+        assertTrue(HurtDoorBase.uncapped(shot, HurtNumbers.Part.HEAD, 45F));
         for (HurtNumbers.Part part : new HurtNumbers.Part[] {HurtNumbers.Part.BODY, HurtNumbers.Part.ARMS, HurtNumbers.Part.LEGS})
-            assertFalse(HurtDoorBase.uncapped(shot, part), part.name());
-        assertFalse(HurtDoorBase.uncapped(HurtWhat.shot("amat.bmg50_he", true, false), HurtNumbers.Part.HEAD), "a blast");
-        assertFalse(HurtDoorBase.uncapped(HurtWhat.shot("amat.bmg50_jhp", false, true), HurtNumbers.Part.HEAD), "a mob's gun");
-        assertFalse(HurtDoorBase.uncapped(HurtWhat.once("mine_ap"), HurtNumbers.Part.HEAD));
-        assertFalse(HurtDoorBase.uncapped(null, HurtNumbers.Part.HEAD));
+            assertFalse(HurtDoorBase.uncapped(shot, part, 45F), part.name());
+        assertFalse(HurtDoorBase.uncapped(HurtWhat.shot("amat.bmg50_he", true, false), HurtNumbers.Part.HEAD, 45F), "a blast");
+        assertFalse(HurtDoorBase.uncapped(HurtWhat.shot("amat.bmg50_jhp", false, true), HurtNumbers.Part.HEAD, 45F), "a mob's gun");
+        assertFalse(HurtDoorBase.uncapped(HurtWhat.once("mine_ap"), HurtNumbers.Part.HEAD, 45F));
+        assertFalse(HurtDoorBase.uncapped(null, HurtNumbers.Part.HEAD, 45F));
     }
 
     @Test
     void theSilverBulletHasNoneAnywhere() {
         HurtWhat silver = HurtWhat.shot("folly.secret_folly_sm", false, false);
-        for (HurtNumbers.Part part : HurtNumbers.Part.values()) assertTrue(HurtDoorBase.uncapped(silver, part), part.name());
-        assertFalse(HurtDoorBase.uncapped(HurtWhat.shot("folly.secret_folly_nuke", true, false), HurtNumbers.Part.BODY), "the nuclear one's wave");
+        for (HurtNumbers.Part part : HurtNumbers.Part.values()) assertTrue(HurtDoorBase.uncapped(silver, part, 45F), part.name());
         // no cap at all: neither everyone's nor the set's own
         UUID target = new UUID(0, 12);
         assertEquals(41F, HurtDoorBase.leave(mark(false, silver), target, new HurtCapRule.Cap(8, 60), 100, 41F).damage(), 1e-4F);
+    }
+
+    @Test
+    void theMiddleOfANuclearBlastAndAShapedChargeHaveNoCap() {
+        HurtNumbers.Part body = HurtNumbers.Part.BODY;
+        HurtWhat mini = HurtWhat.shot("fatman.nuke_standard", true, false), high = HurtWhat.shot("fatman.nuke_high", true, false);
+        assertTrue(HurtDoorBase.uncapped(mini, body, 81F));
+        assertFalse(HurtDoorBase.uncapped(mini, body, 79F), "farther off");
+        assertTrue(HurtDoorBase.uncapped(high, body, 201F));
+        assertFalse(HurtDoorBase.uncapped(high, body, 199F));
+        assertTrue(HurtDoorBase.uncapped(HurtWhat.shot("folly.secret_folly_nuke", true, false), body, 201F));
+        // eight small ones, 35 each
+        assertTrue(HurtDoorBase.uncapped(HurtWhat.shot("fatman.nuke_tots", true, false), body, 30F));
+        assertFalse(HurtDoorBase.uncapped(HurtWhat.shot("fatman.nuke_hive", true, false), body, 25F), "rockets");
+        assertFalse(HurtDoorBase.uncapped(HurtWhat.shot("fatman.nuke_standard", true, true), body, 100F), "a mob's");
+        assertTrue(HurtDoorBase.uncapped(HurtWhat.shot("panzerschreck.rocket_heat", false, false), body, 10F));
+        assertTrue(HurtDoorBase.uncapped(HurtWhat.shot("panzerschreck.rocket_heat", true, false), body, 10F));
+        assertFalse(HurtDoorBase.uncapped(HurtWhat.shot("panzerschreck.rocket_he", true, false), body, 30F));
+        assertFalse(HurtDoorBase.uncapped(HurtWhat.shot("congolake.g40_heat", true, false), body, 30F));
     }
 
     @Test

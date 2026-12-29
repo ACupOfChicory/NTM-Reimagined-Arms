@@ -225,6 +225,10 @@ final class HurtPartsCheck {
         takes("bare", rifle, body, 16.95, 17.05);
         takes("bare", rifle, head, 18, 100);
         for (String kit : new String[] {"bare", "t51", "dns"}) for (Spot at : new Spot[] {body, leg}) takes(kit, silver, at, 20, 100);
+        var shaped = new HurtTableCheck.Gun("panzerschreck.rocket_heat", ModItems.GUN_PANZERSCHRECK::get,
+                () -> java.util.Arrays.stream(com.hbm.items.weapon.sedna.factory.XFactoryRocket.rocket_rpzb).filter(c -> "rocket_heat".equals(BalanceFinal.ammoName(c))).findFirst().orElseThrow());
+        takes("bare", shaped, body, 20, 100);
+        takes("t51", shaped, body, 17.1, 24);
         for (String kit : new String[] {"bare", "t51"}) {
             for (double ahead : new double[] {.6, 1.5, 3}) blast(kit, EnumGrenadeShell.FRAG, EnumGrenadeFilling.HE, ahead, .1);
             blast(kit, EnumGrenadeShell.FRAG, EnumGrenadeFilling.HE, 1.5, 1.7);

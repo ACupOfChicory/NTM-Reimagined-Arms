@@ -89,6 +89,8 @@ final class BlastCheck {
      * {@code act} beside a target in {@code kit}, looked at {@code after} ticks later: all of it told as {@code what} of {@code by}
      * under the cap; {@code want}: the HP it takes, NaN: whatever the cap lets through in that time
      */
+    private static final java.util.regex.Pattern NUKES = java.util.regex.Pattern.compile("^(fatman\\.nuke_(?!hive)|folly\\.secret_folly_nuke)");
+
     private static void goes(HurtTableCheck.Kit kit, String name, String what, By by, double want, int after, Runnable act) {
         steps.add(() -> {
             begin(kit);
@@ -97,8 +99,10 @@ final class BlastCheck {
         rest(after);
         steps.add(() -> {
             check(name + " is " + what + " of " + by, !LOSSES.isEmpty()
-                    && LOSSES.stream().allMatch(l -> l.what() != null && l.what().name().equals(what) && l.by() == by && l.capped()), told());
-            if (Double.isNaN(want)) check(name + ": the cap holds it", lost() <= 17.05 * (1 + after / 20), "lost " + lost());
+                    && LOSSES.stream().allMatch(l -> l.what() != null && l.what().name().equals(what) && l.by() == by && (l.capped() || NUKES.matcher(name).find())), told());
+            // the middle of a nuclear blast goes past it
+            if (Double.isNaN(want) && LOSSES.stream().anyMatch(l -> !l.capped())) check(name + ": the middle has no cap", lost() > 17.05, "lost " + lost());
+            else if (Double.isNaN(want)) check(name + ": the cap holds it", lost() <= 17.05 * (1 + after / 20), "lost " + lost());
             else near(name + ": HP", want, lost());
             tidy();
         });

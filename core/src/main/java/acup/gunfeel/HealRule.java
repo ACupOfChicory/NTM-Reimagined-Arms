@@ -87,7 +87,7 @@ final class HealRule {
         fightTicks = ticks(number("heal", "fight", 0, 15));
         foodTicks = ticks(number("heal", "food", 0, 8));
         aTick = number("heal", "regen_max", 0, 0.4) / 20;
-        most = (float) number("rule", "HP_BONUS", 0, 4);
+        most = (float) number("rule", "HP_BONUS", 0, 30);
     }
 
     private double number(String section, String id, int at, double def) {
@@ -230,6 +230,15 @@ final class HealRule {
     /** HP over a body's own, by hearts, NTM's shield and the yellow hearts together */
     float bonus() {
         return most;
+    }
+
+    /**
+     * the HP that {@code points} of hearts and the like give where {@code most} is the most: two thirds of it one for one, a
+     * quarter of what is over, so the greatest heart still gives more than the one before it
+     */
+    static double eased(double points, double most) {
+        double whole = most * 2 / 3;
+        return points <= whole ? points : Math.min(most, whole + (points - whole) / 4);
     }
 
     /** the most the shield holds with {@code hearts} HP added to the body */

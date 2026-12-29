@@ -375,6 +375,24 @@ class HurtRuleTest {
             assertTrue(worn(f, set) * N.part(Part.LEGS) / 1.2 >= 24, set + " " + worn(f, set));
     }
 
+    /** what the owner named: the health a hit of these takes from T-51 */
+    @Test
+    void theBlasts() {
+        Object[][] want = {{"fatman", "nuke_standard", 100}, {"fatman", "nuke_high", 150}, {"fatman", "nuke_balefire", 150}, {"panzerschreck", "rocket_he", 12},
+                {"panzerschreck", "rocket_heat", 20}, {"stinger", "rocket_he", 12}, {"quadro", "rocket_he", 8}, {"missile_launcher", "rocket_he", 16},
+                {"congolake", "g40_he", 5}, {"congolake", "g40_heat", 10}, {"mk108", "g40_he", 3}, {"flaregun", "g26_flare_weapon", 0.7}};
+        for (Object[] w : want) {
+            Shot s = N.shot((String) w[0], (String) w[1], null);
+            double got = (s.hit() == null ? 0 : worn(s.hit(), "t51")) + (s.blast() == null ? 0 : worn(s.blast(), "t51"));
+            assertEquals(((Number) w[2]).doubleValue(), got, 0.02 * got, w[0] + " " + w[1]);
+        }
+        // the summit takes one and no more
+        for (String round : List.of("nuke_standard", "nuke_high", "nuke_balefire")) for (String set : List.of("fau", "dns")) {
+            double got = worn(N.shot("fatman", round, null).blast(), set);
+            assertTrue(got > 4 && got < 20, round + " " + set + " " + got);
+        }
+    }
+
     /** a rubber slug is a quarter weaker than the same gun's black powder buckshot, on a bare body and in any armour */
     @Test
     void theRubberSlug() {

@@ -37,8 +37,8 @@ public abstract class MixinHealthCap implements HealthCap {
     private double gunfeel$added(AttributeModifier modifier, Operation<Double> original, @Share("added") LocalDoubleRef added) {
         double amount = original.call(modifier);
         if (Double.isNaN(gunfeel$most) || !(amount > 0)) return amount;
-        double now = Math.min(amount, Math.max(0, gunfeel$most - added.get()));
-        added.set(added.get() + now);
-        return now;
+        double before = added.get();
+        added.set(before + amount);
+        return HealthCap.eased(before + amount, gunfeel$most) - HealthCap.eased(before, gunfeel$most);
     }
 }

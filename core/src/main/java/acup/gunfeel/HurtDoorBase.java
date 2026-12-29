@@ -263,7 +263,7 @@ class HurtDoorBase {
         float health = strike == null || strike.meets(target) ? rule.health(target, hurt, arrived, part, strike) : 0F;
         HurtWhat what = rule.what(hurt, strike);
         // the game takes no negative damage and makes one without a number the greatest there is
-        return new Entered(new Mark(way == Way.CAPPED && !uncapped(what, part), what, health > 0F && what != null && what.shocks() && rule.powered(hurt), strike == null ? null : strike.behind()), health > 0F ? health : 0F);
+        return new Entered(new Mark(way == Way.CAPPED && !uncapped(what, part, arrived), what, health > 0F && what != null && what.shocks() && rule.powered(hurt), strike == null ? null : strike.behind()), health > 0F ? health : 0F);
     }
 
     // ---------------------------------------------------------------- the common cap
@@ -271,15 +271,32 @@ class HurtDoorBase {
     /** Folly's silver bullet: it kills whoever it hits, wherever it hits */
     private static final String SILVER = "secret_folly_sm";
 
-    /** whether no cap holds the hit, not the set's own either: a player's shot in the head, and the silver bullet */
-    static boolean uncapped(@Nullable HurtWhat what, HurtNumbers.Part part) {
-        return what != null && what.of() == HurtWhat.Of.SHOT && !what.blast() && !what.mob()
-                && (part == HurtNumbers.Part.HEAD || SILVER.equals(what.ammo()));
+    /** the rounds with a nuclear charge: the middle of their blast is death */
+    private static final Set<String> NUKES = Set.of("nuke_standard", "nuke_demo", "nuke_high", "nuke_tots", "nuke_balefire", "secret_folly_nuke");
+
+    /** where the middle of a nuclear blast ends: NTM's damage there against that of the very middle */
+    private static final double MIDDLE = 0.8;
+
+    /**
+     * whether no cap holds the hit, not the set's own either: a player's shot in the head, the silver bullet, a rocket with a
+     * shaped charge and the middle of a nuclear blast. {@code arrived}: NTM's damage of it
+     */
+    static boolean uncapped(@Nullable HurtWhat what, HurtNumbers.Part part, float arrived) {
+        if (what == null || what.of() != HurtWhat.Of.SHOT || what.mob()) return false;
+        if (shaped(what.ammo())) return true;
+        if (!what.blast()) return part == HurtNumbers.Part.HEAD || SILVER.equals(what.ammo());
+        if (what.ammo() == null || !NUKES.contains(what.ammo())) return false;
+        HurtNumbers.Shot shot = HurtNumbers.get().shot(what.name(), what.ammo(), new HurtNumbers.Facts(null, arrived, 0));
+        return shot != null && shot.blast() != null && arrived * shot.blasts() >= MIDDLE * shot.blast().ntm();
+    }
+
+    private static boolean shaped(@Nullable String ammo) {
+        return ammo != null && ammo.startsWith("rocket") && ammo.endsWith("_heat");
     }
 
     /** the most a shot of {@code ammo} in the body may take at once */
     static double cap(HurtNumbers n, @Nullable String ammo) {
-        return SILVER.equals(ammo) ? Double.POSITIVE_INFINITY : RubberRule.cap(n.capHp(), ammo);
+        return SILVER.equals(ammo) || shaped(ammo) || ammo != null && NUKES.contains(ammo) ? Double.POSITIVE_INFINITY : RubberRule.cap(n.capHp(), ammo);
     }
 
     /** from everyone together; asked at a hit only: a version without the door may not have the numbers' file */

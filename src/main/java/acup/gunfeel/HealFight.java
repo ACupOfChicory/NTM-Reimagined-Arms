@@ -295,7 +295,7 @@ public final class HealFight {
         if (health == null) return 0F;
         double sum = 0;
         for (AttributeModifier m : health.getModifiers()) if (m.operation() == AttributeModifier.Operation.ADD_VALUE && m.amount() > 0) sum += m.amount();
-        return (float) Math.min(rule().bonus(), sum);
+        return (float) HealRule.eased(sum, rule().bonus());
     }
 
     /** the most of NTM's shield on {@code p}: {@code most} without the hearts */

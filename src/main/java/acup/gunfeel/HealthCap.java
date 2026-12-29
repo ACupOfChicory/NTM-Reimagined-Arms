@@ -4,4 +4,9 @@ package acup.gunfeel;
 public interface HealthCap {
     /** all the points added to the base together are no more than {@code most}; NaN: as many as there are */
     void gunfeel$cap(double most);
+
+    /** what {@code points} of them come to (HealRule) */
+    static double eased(double points, double most) {
+        return HealRule.eased(points, most);
+    }
 }

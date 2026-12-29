@@ -23,6 +23,15 @@
   hits in the body, however many shoot, but a player's bullet or beam in the head takes all it is worth, from FAU and
   DNS too. Blasts, turrets, mines and mobs stay under the limit. Minecraft 26.2 and 1.21.1.
 - Folly's Silver Bullet kills any player with one hit, in any armour and wherever it hits. Minecraft 26.2 and 1.21.1.
+- Explosive rounds are dangerous to players again. A mini nuke from the Fat Man kills in the middle of its blast in any armour but
+  FAU and DNS, which take one and no more; Lunar Cybernetics needs a full set of hearts to outlive the plain one. A
+  shaped-charge rocket kills a player in T-51 with a direct hit. High-explosive rockets take 12 to 16 health from T-51
+  (8 each from the Quad Rocket Launcher), 40mm grenades 3 to 10. The GL-54, the Charge Thrower, the Liberator, the Auto
+  Shotgun and the Flamethrower are stronger against armour; an airdrop flare hits no harder than a plain one.
+  Minecraft 26.2 and 1.21.1.
+- Hearts and shields are worth having: a player may have up to 50 health instead of 24. A Heart Piece gives 5, a Heart Container 20,
+  a Heart Booster 25, a Fab Heart 30; NTM's shield, Health Boost and golden hearts fill what is left of the 30.
+  Minecraft 26.2 and 1.21.1.
 - Legendary and secret guns are worth their search. Stronger against players: Day And Night, Little Macintosh, Broken,
   Daybreaker, Sexy, Morning Glory, Lacunae, and the ones made of ten legendary guns, Henry Counter and
   Minigun Hell. Minecraft 26.2 and 1.21.1.
