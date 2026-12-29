@@ -238,15 +238,6 @@ public abstract class MixinItemRenderWeaponBase {
         return Config.enabled && GunFeel.current != null ? scale * Config.smokeWidth : scale;
     }
 
-    // Muzzle smoke with an Iris shader pack in use: drawn over the pack's finished picture (HandSmoke).
-    //? if <26 {
-    /*@org.spongepowered.asm.mixin.injection.Redirect(method = "renderSmokeNodes", at = @At(value = "INVOKE",
-            target = "Lcom/hbm/backport/client/core/SubmitNodeCollector;submitCustomGeometry(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/RenderType;Lcom/hbm/backport/client/core/SubmitNodeCollector$CustomGeometryRenderer;)V"))
-    private static void gunfeel$smokeOverPack(SubmitNodeCollector collector, PoseStack pose, RenderType type, SubmitNodeCollector.CustomGeometryRenderer draw) {
-        if (!acup.gunfeel.HandSmoke.keep(pose, type, draw)) collector.submitCustomGeometry(pose, type, draw);
-    }
-    *///?}
-
     @Inject(method = "setupTransformsAndSubmit", at = @At("RETURN"))
     //? if >=26 {
     private void gunfeel$end(GunRenderState frame, LocalPlayer player, PoseStack pose, SubmitNodeCollector collector, int light, CallbackInfo ci) {
