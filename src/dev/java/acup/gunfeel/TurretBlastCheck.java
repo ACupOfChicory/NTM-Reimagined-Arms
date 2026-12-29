@@ -198,7 +198,8 @@ public final class TurretBlastCheck {
             HITS.add(new Hit("a player's bullet" + where, false, false, false, t -> strike(t, null, XFactory50.bmg50_fmj, head)));
         }
         var tauon = beside(new TurretTauonBlockEntity(new BlockPos(4, Y, -1), ModBlocks.TURRET_TAUON.get().defaultBlockState()));
-        var maxwell = beside(new TurretMaxwellBlockEntity(new BlockPos(4, Y, -3), ModBlocks.TURRET_MAXWELL.get().defaultBlockState()));
+        // aside of the Tauon: a turret's housing stops a beam
+        var maxwell = beside(new TurretMaxwellBlockEntity(new BlockPos(1, Y, -1), ModBlocks.TURRET_MAXWELL.get().defaultBlockState()));
         var fritz = new TurretFritzBlockEntity(new BlockPos(4, Y, 0), ModBlocks.TURRET_FRITZ.get().defaultBlockState());
         beside(fritz);
         HITS.add(new Hit("the Tauon's beam", true, true, false, t -> {
