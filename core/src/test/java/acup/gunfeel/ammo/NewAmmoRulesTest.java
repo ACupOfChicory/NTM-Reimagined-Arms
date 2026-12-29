@@ -17,23 +17,27 @@ class NewAmmoRulesTest {
     @Test
     void rubberNeverTakesAnyoneBelowFour() {
         assertEquals(6F, RubberRule.floored(6F, 20F), 1e-6F);
-        // 20 HP bare: 4 at once, and nothing more after it
+        // 20 HP bare, a gun of 16: 9, then 7 to the floor, and nothing more after it
         float hp = 20F;
         int hits = 0;
         while (hits < 20) {
-            float d = RubberRule.floored(RubberRule.DAMAGE, hp);
+            float d = RubberRule.floored(16F * RubberRule.OF_GUN, hp);
             if (d <= 0F) break;
             hp -= d;
             hits++;
         }
         assertEquals(4F, hp, 1e-6F);
-        assertEquals(1, hits);
+        assertEquals(2, hits);
         assertEquals(1F, RubberRule.floored(6F, 5F), 1e-6F);
         assertEquals(0F, RubberRule.floored(6F, 4F), 1e-6F);
         assertEquals(0F, RubberRule.floored(6F, 2F), 1e-6F);
         // a chicken (4 HP): untouched; a head shot of 10.5 still stops at 4
         assertEquals(0F, RubberRule.floored(10.5F, 4F), 1e-6F);
         assertEquals(16F, RubberRule.floored(100F, 20F), 1e-6F);
+        // where black powder is held to 17 rubber is held to a quarter less
+        assertEquals(12.75, RubberRule.cap(17, "g12_rubber_slug"), 1e-9);
+        assertEquals(17, RubberRule.cap(17, "g12_bp"), 1e-9);
+        assertEquals(17, RubberRule.cap(17, null), 1e-9);
     }
 
     @Test

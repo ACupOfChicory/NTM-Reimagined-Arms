@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 
 /**
- * The 12 gauge rubber slug: a less lethal round. A hit does RubberRule.DAMAGE before armour whatever the gun (armour
+ * The 12 gauge rubber slug: a less lethal round. A hit does RubberRule.OF_GUN of the gun's damage before armour (armour
  * takes its share as of any bullet: the balance's armour, NTM's on mobs), and never takes anyone below RubberRule.FLOOR
  * (RubberServer). It pushes the one hit back along the shot, slows and confuses a player or an AI bot, throws it down by
  * a leg and breaks off its aim and reload, frightens an undead off and dazes any other mob (RubberServer). Hardly goes through anything: little damage for the bullet rules' blocks, no piercing.
@@ -25,7 +25,7 @@ import net.neoforged.bus.api.IEventBus;
 public final class RubberSlug {
     public static RegistryHandle<Item> ITEM;
     private static BulletConfig config;
-    /** NTM's damage of the shot times this (the bullet rules' blocks see it; a hit's own is DAMAGE) */
+    /** NTM's damage of the shot times this (the bullet rules' blocks see it; a hit's own is RubberRule.OF_GUN) */
     static final float DAMAGE_MULT = 0.2F;
 
     /** where the slug under way in the hit met its target (the server's thread), or null */
@@ -67,9 +67,14 @@ public final class RubberSlug {
         config.onEntityHit = (bullet, hit) -> {
             LivingEntity target = hit instanceof EntityHitResult eh && eh.getEntity() instanceof LivingEntity l ? l : null;
             float before = target == null ? Float.NaN : target.getHealth() + target.getAbsorptionAmount();
-            // its own damage whatever the gun and the table: armour and the part hit after, as for any bullet
-            if (target != null) bullet.damage = RubberRule.DAMAGE;
-            BulletConfig.LAMBDA_STANDARD_ENTITY_HIT.accept(bullet, hit);
+            // its own share of the gun's damage: armour and the part hit after, as for any bullet
+            float flying = bullet.damage;
+            if (target != null) bullet.damage = flying * (RubberRule.OF_GUN / DAMAGE_MULT);
+            try {
+                BulletConfig.LAMBDA_STANDARD_ENTITY_HIT.accept(bullet, hit);
+            } finally {
+                bullet.damage = flying;
+            }
             // the hit landed: it took health off, or found one at the floor already (it takes nothing there) not
             // behind a shield nor out of harm's way; a hit that did no harm (a shield, no PvP, a claim) does nothing more
             if (target == null) return;

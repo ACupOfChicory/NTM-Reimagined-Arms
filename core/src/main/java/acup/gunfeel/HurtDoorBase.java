@@ -8,6 +8,7 @@ import java.util.function.BooleanSupplier;
 
 import org.jspecify.annotations.Nullable;
 
+import acup.gunfeel.ammo.RubberRule;
 import acup.gunfeel.host.Body;
 
 /**
@@ -268,9 +269,9 @@ class HurtDoorBase {
     // ---------------------------------------------------------------- the common cap
 
     /** from everyone together; asked at a hit only: a version without the door may not have the numbers' file */
-    private static HurtCapRule.Cap all() {
+    private static HurtCapRule.Cap all(@Nullable HurtWhat what) {
         HurtNumbers n = HurtNumbers.get();
-        return new HurtCapRule.Cap(n.capHp(), n.capTicks());
+        return new HurtCapRule.Cap(RubberRule.cap(n.capHp(), what == null ? null : what.ammo()), n.capTicks());
     }
 
     /** the longest window asked of a ledger */
@@ -286,7 +287,7 @@ class HurtDoorBase {
     static HurtCapRule.Cut leave(Mark mark, UUID target, HurtCapRule.@Nullable Cap own, long now, float damage) {
         var ledger = LEDGERS.computeIfAbsent(target, k -> new HurtCapRule.Ledger(KEEP));
         if (mark.capped) {
-            var cut = HurtCapRule.take(ledger, all(), own, now, mark.shield(), damage);
+            var cut = HurtCapRule.take(ledger, all(mark.what), own, now, mark.shield(), damage);
             mark.spared = cut.shield();
             return cut;
         }

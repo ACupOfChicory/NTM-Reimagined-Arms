@@ -96,8 +96,8 @@ page. They are alphas: expect bugs and back up your world.
   (with the mod's balance; about 2 under `balance = ntm`). The shooter sees a
   spark at the crosshair.
 - A 12 Gauge Rubber Slug for the same shotguns (ammo press: latex, smokeless
-  powder and a shotshell casing give six, rubber twelve). A hit does 16 damage
-  before armour and never takes anyone below 4 health. It pushes the one hit
+  powder and a shotshell casing give six, rubber twelve). A hit does a quarter
+  less than the same gun's black powder buckshot and never takes anyone below 4 health. It pushes the one hit
   back about 5 blocks (2.5 from afar), slows a player by 60 % for 2.5 seconds,
   breaks off their aim and reload and mixes up their movement for 4 seconds
   (forward and back, left and right, jump and sneak swap, whatever the key

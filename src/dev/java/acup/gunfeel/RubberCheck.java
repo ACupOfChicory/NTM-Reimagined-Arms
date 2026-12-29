@@ -185,6 +185,9 @@ final class RubberCheck {
     }
 
     /** the shooter {@code away} south of it, a slug from its eyes at {@code height} of the target over its feet */
+    /** the SPAS-12's damage */
+    private static final float GUN = 32F;
+
     private static void shoot(LivingEntity at, double away, double height) {
         // at a leg, not between the two
         Vec3 from = ground(at.getX() + (height < 0.5 ? 0.12 : 0), at.getZ() + away);
@@ -193,6 +196,7 @@ final class RubberCheck {
         double down = eye.y - (at.getY() + height);
         float pitch = (float) Math.toDegrees(Math.atan2(down, away));
         var b = TurretBlastCheck.bullet(null, RubberSlug.config(), eye, 180F, pitch);
+        b.damage = GUN * RubberSlug.config().damageMult;
         b.setThrower(shooter);
         level.addFreshEntity(b);
         shot = b;
@@ -255,7 +259,7 @@ final class RubberCheck {
             Mob c = villager[0];
             if (hit[0] < 0 && c.getHealth() < c.getMaxHealth()) {
                 hit[0] = t;
-                check(Math.abs(c.getMaxHealth() - c.getHealth() - RubberRule.DAMAGE) < 0.01, "a villager loses " + f(c.getMaxHealth() - c.getHealth()));
+                check(Math.abs(c.getMaxHealth() - c.getHealth() - GUN * RubberRule.OF_GUN) < 0.01, "a villager loses " + f(c.getMaxHealth() - c.getHealth()));
                 check(RubberServer.dazed(c), "a villager is dazed");
             }
             if (hit[0] < 0) return;

@@ -367,19 +367,16 @@ class HurtRuleTest {
         }
     }
 
-    /** a rubber slug hits a bare body alike from any barrel, armour stops most of it */
+    /** a rubber slug is a quarter weaker than the same gun's black powder buckshot, on a bare body and in any armour */
     @Test
     void theRubberSlug() {
         for (String gun : List.of("maresleg", "maresleg_broken", "spas12", "autoshotgun", "autoshotgun_sexy", "maresleg_akimbo", "liberator")) {
             Force f = N.shot(gun, "g12_rubber_slug", null).hit();
-            int slugs = gun.equals("liberator") ? 4 : gun.equals("maresleg_akimbo") ? 2 : 1;
-            assertEquals(16 * slugs, f.hp(), 1e-3, gun);
-            assertEquals(16 * slugs, f.ntm(), 1e-3, gun);
-            assertEquals(0.8, f.pen(), 1e-3, gun);
+            Force powder = N.shot(gun, "g12_bp", null).hit();
+            assertEquals(0.75 * powder.hp(), f.hp(), 1e-3, gun);
+            assertEquals(0.75 * powder.ntm(), f.ntm(), 1e-3, gun);
+            for (String set : List.of("iron", "t51", "hev", "dns")) assertEquals(0.75 * worn(powder, set), worn(f, set), 1e-3, gun + " " + set);
         }
-        Force spas = N.shot("spas12", "g12_rubber_slug", null).hit();
-        assertEquals(3.14, worn(spas, "t51"), 0.05);
-        assertTrue(worn(spas, "dns") < 0.2);
     }
 
     /** a table of before the count of blasts reads as one blast a press */

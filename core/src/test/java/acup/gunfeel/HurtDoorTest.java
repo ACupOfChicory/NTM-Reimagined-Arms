@@ -262,6 +262,17 @@ class HurtDoorTest {
     }
 
     @Test
+    void rubberIsHeldToLess() {
+        UUID target = new UUID(0, 11);
+        var rubber = mark(true, HurtWhat.shot("spas12.g12_rubber_slug", false, false));
+        assertEquals(12.75F, HurtDoorBase.leave(rubber, target, null, 100, 21.6F).damage(), 1e-4F);
+        // a second in the same second finds nothing left, buckshot still finds the rest of its own
+        assertEquals(0F, HurtDoorBase.leave(rubber, target, null, 105, 21.6F).damage(), 1e-4F);
+        var powder = mark(true, HurtWhat.shot("spas12.g12_bp", false, false));
+        assertEquals(4.25F, HurtDoorBase.leave(powder, target, null, 110, 28.8F).damage(), 1e-4F);
+    }
+
+    @Test
     void aLossIsWhatTheCapsHaveLeft() {
         List<HurtDoorBase.Loss> told = new ArrayList<>();
         HurtDoorBase.onLoss(loss -> {

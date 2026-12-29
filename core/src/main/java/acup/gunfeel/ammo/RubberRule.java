@@ -1,12 +1,20 @@
 package acup.gunfeel.ammo;
 
+import org.jspecify.annotations.Nullable;
+
 /** The rubber slug's numbers and its plain arithmetic (no Minecraft: the tests drive it). */
 public final class RubberRule {
     private RubberRule() {
     }
 
-    /** the hit on one with no armour, HP (before the part hit's multiplier); armour takes its share as of any bullet */
-    public static final float DAMAGE = 16F;
+    /** the round's name in the balance's table */
+    public static final String ROUND = "g12_rubber_slug";
+    /** a hit's share of what all the pellets of the same gun's black powder buckshot do; armour takes its own as of any bullet */
+    public static final float SHARE = 0.75F;
+    /** NTM's black powder buckshot, all its pellets: this share of the gun's damage */
+    private static final float BLACK_POWDER = 0.75F;
+    /** a hit's damage as a share of the gun's */
+    public static final float OF_GUN = SHARE * BLACK_POWDER;
     /** the slug never takes anyone's health below this, HP */
     public static final float FLOOR = 4F;
     /** a player's and an AI bot's slowing: the share of the speed, and for how long (game ticks) */
@@ -31,6 +39,11 @@ public final class RubberRule {
     /** the push along the shot (LivingEntity.knockback's strength): about 5 blocks up to NEAR, about 2.5 from FAR on */
     public static final float KNOCK_NEAR = 0.97F, KNOCK_FAR = 0.49F;
     public static final double NEAR = 10, FAR = 25;
+
+    /** the cap on a player's losses, {@code cap} for any round, for {@code ammo}: black powder reaches it, rubber its share */
+    public static double cap(double cap, @Nullable String ammo) {
+        return ROUND.equals(ammo) ? cap * SHARE : cap;
+    }
 
     /** the most a hit of {@code damage} may take off one at {@code health}: down to FLOOR, nothing below it */
     public static float floored(float damage, float health) {

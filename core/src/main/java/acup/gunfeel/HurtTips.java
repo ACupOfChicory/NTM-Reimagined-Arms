@@ -12,6 +12,7 @@ import acup.gunfeel.HurtNumbers.Force;
 import acup.gunfeel.HurtNumbers.Guard;
 import acup.gunfeel.HurtNumbers.Part;
 import acup.gunfeel.HurtNumbers.Shot;
+import acup.gunfeel.ammo.RubberRule;
 import acup.gunfeel.host.Body;
 
 /**
@@ -55,14 +56,15 @@ final class HurtTips {
     static Press press(HurtNumbers n, Shot s, double strong, @Nullable Body reader, HurtDoorRule.Reads reads) {
         // each blast of a press hurts on its own and brings its part; the tooltip tells of the whole press
         double hit = s.hit() == null ? 0 : s.hit().ntm() * strong, blast = s.blast() == null ? 0 : s.blast().ntm() * strong / s.blasts();
-        double bare = Math.min(n.capHp(), (s.hit() == null ? 0 : s.hit().hp() * s.hit().share(hit) * n.part(Part.BODY))
+        double cap = RubberRule.cap(n.capHp(), s.ammo());
+        double bare = Math.min(cap, (s.hit() == null ? 0 : s.hit().hp() * s.hit().share(hit) * n.part(Part.BODY))
                 + (s.blast() == null ? 0 : s.blast().hp() * s.blastShare(blast) * s.blasts()));
         if (reader == null) return new Press(s, bare, bare, null);
         HurtDoorRule rule = new HurtDoorRule(new Asked(reads, null), n);
         double me = 0;
         if (hit > 0) me += rule.health(reader, s, (float) hit, Part.BODY, strike(s, false));
         if (blast > 0) me += s.blasts() * rule.health(reader, s, (float) blast, Part.BODY, strike(s, true));
-        return new Press(s, bare, capped(n, rule, reader, me), null);
+        return new Press(s, bare, Math.min(cap, capped(n, rule, reader, me)), null);
     }
 
     /** the set the ammo menu compares by, as NTM's numbers did (AmmoStats.REF_DT) */
@@ -74,7 +76,7 @@ final class HurtTips {
         ArmorSet set = n.set(REFERENCE, null);
         double hit = s.hit() == null ? 0 : HurtRule.hurt(n, s.hit(), times * s.hit().share(s.hit().ntm() * each) * n.part(Part.BODY), set, true, false, false, 1);
         double blast = s.blast() == null ? 0 : HurtRule.hurt(n, s.blast(), times * s.blasts() * s.blastShare(s.blast().ntm() * each / s.blasts()), set, true, false, false, 1);
-        return Math.min(n.capHp(), hit + blast);
+        return Math.min(RubberRule.cap(n.capHp(), s.ammo()), hit + blast);
     }
 
     private static double capped(HurtNumbers n, HurtDoorRule rule, Body reader, double hp) {

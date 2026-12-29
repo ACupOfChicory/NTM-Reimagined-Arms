@@ -407,7 +407,7 @@ final class NewAmmoStand {
         float loss = shootAt(RubberSlug.config(), zombie);
         boolean afraid = onServer(p -> RubberServer.afraid(zombie));
         log("резина: зомби потерял {}, напуган {}", f(loss), afraid);
-        check(loss > 0F && loss <= RubberRule.DAMAGE + 0.01F, "резина: урон зомби не больше 16 (" + f(loss) + ")");
+        check(loss > 0F && loss <= 10F * RubberRule.OF_GUN + 0.01F, "резина: урон зомби не больше 9/16 урона ствола (" + f(loss) + ")");
         check(afraid, "резина: зомби напуган");
         zFrom = onServer(p -> zombie.position().distanceTo(p.position()));
         wait(40, 31);
