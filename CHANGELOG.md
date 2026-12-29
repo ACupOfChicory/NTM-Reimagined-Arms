@@ -21,8 +21,8 @@
 - The gun in the hands is no longer frozen while you stand: it sways slowly, as if breathing, and
   every few seconds the hands shift their hold. Almost nothing of it is left while aiming. The motion
   is modelled on TaCZ's. Minecraft 26.2 and 1.21.1.
-- South Star: the reloading hand holds the clip by its upper corner, so the clip and the cartridges in it
-  are seen, and it lets go before the empty clip flies out. Minecraft 26.2 and 1.21.1.
+- South Star: the reloading hand lies on the top cartridge, pushes them down out of the clip and knocks the
+  empty clip away; the clip and the cartridges in it are seen. Minecraft 26.2 and 1.21.1.
 - Fixed: Minecraft 1.21.1: bullets left no holes on the blocks of Create: Copycats+, and on
   Create's own copycats a hole could be missing or cut by the bare frame's see-through pixels.
 - Smoke and gas under an Iris shader pack look as they do without one and hide just as much:
