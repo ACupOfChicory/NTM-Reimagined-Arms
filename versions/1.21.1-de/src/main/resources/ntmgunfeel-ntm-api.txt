@@ -153,6 +153,8 @@ BALANCE class com/hbm/entity/grenade/EntityGrenadeBouncyGeneric
 BALANCE class com/hbm/entity/grenade/EntityGrenadeUniversal
 BALANCE class com/hbm/entity/logic/EntityNukeExplosionMK3
 BALANCE class com/hbm/entity/logic/EntityNukeExplosionMK5
+BALANCE class com/hbm/entity/mob/EntityRADBeast
+BALANCE class com/hbm/entity/projectile/EntityB92Beam
 BALANCE class com/hbm/entity/projectile/EntityBulletBaseMK4
 BALANCE class com/hbm/entity/projectile/EntityBulletBeamBase
 BALANCE class com/hbm/entity/projectile/EntityThrowableNT
@@ -192,6 +194,7 @@ BALANCE class com/hbm/items/weapon/sedna/mags/MagazineBelt
 BALANCE class com/hbm/items/weapon/sedna/mags/MagazineSingleReload
 BALANCE class com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase
 BALANCE class com/hbm/util/DamageClass
+BALANCE field com/hbm/entity/projectile/EntityB92Beam shootingEntity Lnet/minecraft/world/entity/Entity;
 BALANCE field com/hbm/entity/projectile/EntityBulletBaseMK4 config Lcom/hbm/items/weapon/sedna/BulletConfig;
 BALANCE field com/hbm/entity/projectile/EntityBulletBaseMK4 damage F
 BALANCE field com/hbm/entity/projectile/EntityBulletBeamBase damage F
@@ -222,11 +225,13 @@ BALANCE field com/hbm/items/weapon/sedna/BulletConfig ammoItem Ljava/util/functi
 BALANCE field com/hbm/items/weapon/sedna/BulletConfig configs Ljava/util/List;
 BALANCE field com/hbm/items/weapon/sedna/BulletConfig damageMult F
 BALANCE field com/hbm/items/weapon/sedna/BulletConfig id I
+BALANCE field com/hbm/items/weapon/sedna/BulletConfig onImpact Ljava/util/function/BiConsumer;
 BALANCE field com/hbm/items/weapon/sedna/BulletConfig projectilesMax I
 BALANCE field com/hbm/items/weapon/sedna/BulletConfig projectilesMin I
 BALANCE field com/hbm/items/weapon/sedna/factory/XFactoryAccelerator ni4ni_arc Lcom/hbm/items/weapon/sedna/BulletConfig;
 BALANCE field com/hbm/items/weapon/sedna/factory/XFactoryAccelerator tau_uranium_charge Lcom/hbm/items/weapon/sedna/BulletConfig;
 BALANCE field com/hbm/items/weapon/sedna/factory/XFactoryEnergy energy_tesla_ir_sub Lcom/hbm/items/weapon/sedna/BulletConfig;
+BALANCE field com/hbm/items/weapon/sedna/factory/XFactoryNPC ufo_rocket Lcom/hbm/items/weapon/sedna/BulletConfig;
 BALANCE field com/hbm/items/weapon/sedna/mags/MagazineBelt acceptedBullets Ljava/util/List;
 BALANCE field com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase capacity I
 BALANCE field com/hbm/lib/ModDamageTypes ELECTRIC Lnet/minecraft/resources/ResourceKey;
@@ -241,6 +246,8 @@ BALANCE method com/hbm/blockentity/turret/BlockEntityTurretBaseNT getTurretPos (
 BALANCE method com/hbm/entity/grenade/EntityGrenadeBouncyGeneric getGrenade ()Lcom/hbm/items/weapon/ItemGenericGrenade;
 BALANCE method com/hbm/entity/grenade/EntityGrenadeUniversal getExtra ()Lcom/hbm/items/weapon/grenade/ItemGrenadeExtra$EnumGrenadeExtra;
 BALANCE method com/hbm/entity/grenade/EntityGrenadeUniversal getOwner ()Lnet/minecraft/world/entity/Entity;
+BALANCE method com/hbm/entity/mob/EntityRADBeast getTarget ()Lnet/minecraft/world/entity/LivingEntity;
+BALANCE method com/hbm/entity/projectile/EntityB92Beam level ()Lnet/minecraft/world/level/Level;
 BALANCE method com/hbm/entity/projectile/EntityBulletBaseMK4 getOwner ()Lnet/minecraft/world/entity/Entity;
 BALANCE method com/hbm/entity/projectile/EntityBulletBaseMK4 level ()Lnet/minecraft/world/level/Level;
 BALANCE method com/hbm/entity/projectile/EntityThrowableNT getThrower ()Lnet/minecraft/world/entity/LivingEntity;
@@ -254,6 +261,7 @@ BALANCE method com/hbm/handler/ArmorModHandler modItem (Lnet/minecraft/world/ite
 BALANCE method com/hbm/handler/ArmorModHandler mods (Lcom/hbm/backport/ItemInstance;)Lcom/hbm/items/armor/ArmorMods;
 BALANCE method com/hbm/handler/HazmatRegistry getResistance (Lnet/minecraft/world/entity/LivingEntity;)F
 BALANCE method com/hbm/handler/PlayerShield absorb (Lnet/minecraft/world/entity/player/Player;F)F
+BALANCE method com/hbm/handler/radiation/RadiationSystemNT incrementRad (Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;DD)V
 BALANCE method com/hbm/interfaces/ILookOverlay$LookInfo line (Lnet/minecraft/network/chat/Component;I)Lcom/hbm/interfaces/ILookOverlay$LookInfo;
 BALANCE method com/hbm/interfaces/ILookOverlay$LookInfo title (Lnet/minecraft/network/chat/Component;II)Lcom/hbm/interfaces/ILookOverlay$LookInfo;
 BALANCE method com/hbm/interfaces/IRepairable tryRepairMultiblock (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/player/Player;)Z
