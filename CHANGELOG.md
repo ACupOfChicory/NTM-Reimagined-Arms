@@ -25,6 +25,8 @@
   empty clip away; the clip and the cartridges in it are seen. Minecraft 26.2 and 1.21.1.
 - Fixed: Minecraft 1.21.1: bullets left no holes on the blocks of Create: Copycats+, and on
   Create's own copycats a hole could be missing or cut by the bare frame's see-through pixels.
+- Fixed: with an Iris shader pack on, pistols and revolvers were drawn out of place, huge or off the
+  screen. Minecraft 26.2 and 1.21.1.
 - Smoke and gas under an Iris shader pack look as they do without one and hide just as much:
   some packs threw away their pale parts, others made them a blinding white. Tracers, beams and
   the gun's own flash in front of a cloud are seen over it. Glass in front of a cloud is seen
