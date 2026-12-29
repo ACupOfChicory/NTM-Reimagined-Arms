@@ -27,6 +27,8 @@
   Create's own copycats a hole could be missing or cut by the bare frame's see-through pixels.
 - Fixed: with an Iris shader pack on, pistols and revolvers were drawn out of place, huge or off the
   screen. Minecraft 26.2 and 1.21.1.
+- Fixed: Minecraft 1.21.1: with an Iris shader pack on, the smoke from the held gun's muzzle was solid
+  and vanished in front of water. It is as thin as without a pack now.
 - Smoke and gas under an Iris shader pack look as they do without one and hide just as much:
   some packs threw away their pale parts, others made them a blinding white. Tracers, beams and
   the gun's own flash in front of a cloud are seen over it. Glass in front of a cloud is seen
