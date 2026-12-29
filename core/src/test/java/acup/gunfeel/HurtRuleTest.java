@@ -367,6 +367,14 @@ class HurtRuleTest {
         }
     }
 
+    /** Folly's silver bullet kills a whole one of any set with the most extra life and hearts, by a leg too */
+    @Test
+    void theSilverBulletEndsAnyone() {
+        Force f = N.shot("folly", "secret_folly_sm", null).hit();
+        for (String set : List.of("iron", "t51", "hev", "rpa", "ncrpa", "bj", "fau", "dns"))
+            assertTrue(worn(f, set) * N.part(Part.LEGS) / 1.2 >= 24, set + " " + worn(f, set));
+    }
+
     /** a rubber slug is a quarter weaker than the same gun's black powder buckshot, on a bare body and in any armour */
     @Test
     void theRubberSlug() {

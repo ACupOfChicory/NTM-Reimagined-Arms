@@ -263,15 +263,29 @@ class HurtDoorBase {
         float health = strike == null || strike.meets(target) ? rule.health(target, hurt, arrived, part, strike) : 0F;
         HurtWhat what = rule.what(hurt, strike);
         // the game takes no negative damage and makes one without a number the greatest there is
-        return new Entered(new Mark(way == Way.CAPPED, what, health > 0F && what != null && what.shocks() && rule.powered(hurt), strike == null ? null : strike.behind()), health > 0F ? health : 0F);
+        return new Entered(new Mark(way == Way.CAPPED && !uncapped(what, part), what, health > 0F && what != null && what.shocks() && rule.powered(hurt), strike == null ? null : strike.behind()), health > 0F ? health : 0F);
     }
 
     // ---------------------------------------------------------------- the common cap
 
+    /** Folly's silver bullet: it kills whoever it hits, wherever it hits */
+    private static final String SILVER = "secret_folly_sm";
+
+    /** whether no cap holds the hit, not the set's own either: a player's shot in the head, and the silver bullet */
+    static boolean uncapped(@Nullable HurtWhat what, HurtNumbers.Part part) {
+        return what != null && what.of() == HurtWhat.Of.SHOT && !what.blast() && !what.mob()
+                && (part == HurtNumbers.Part.HEAD || SILVER.equals(what.ammo()));
+    }
+
+    /** the most a shot of {@code ammo} in the body may take at once */
+    static double cap(HurtNumbers n, @Nullable String ammo) {
+        return SILVER.equals(ammo) ? Double.POSITIVE_INFINITY : RubberRule.cap(n.capHp(), ammo);
+    }
+
     /** from everyone together; asked at a hit only: a version without the door may not have the numbers' file */
     private static HurtCapRule.Cap all(@Nullable HurtWhat what) {
         HurtNumbers n = HurtNumbers.get();
-        return new HurtCapRule.Cap(RubberRule.cap(n.capHp(), what == null ? null : what.ammo()), n.capTicks());
+        return new HurtCapRule.Cap(cap(n, what == null ? null : what.ammo()), n.capTicks());
     }
 
     /** the longest window asked of a ledger */

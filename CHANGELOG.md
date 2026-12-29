@@ -19,6 +19,13 @@
   launch. `/gunfeel status` lists them. Their items stay in the world, doing nothing.
 - ⚠ Breaks compatibility: Minecraft 1.21.1 now needs NTM DE 1.0.0-beta.16 or newer. With an older one
   NeoForge says so at launch; before, the game crashed.
+- A shot in the head has no damage limit any more. A player still loses no more than 17 health a second from
+  hits in the body, however many shoot, but a player's bullet or beam in the head takes all it is worth, from FAU and
+  DNS too. Blasts, turrets, mines and mobs stay under the limit. Minecraft 26.2 and 1.21.1.
+- Folly's Silver Bullet kills any player with one hit, in any armour and wherever it hits. Minecraft 26.2 and 1.21.1.
+- Legendary and secret guns are worth their search. Stronger against players: Day And Night, Little Macintosh, Broken,
+  Daybreaker, Sexy, Morning Glory, Lacunae, and the ones made of ten legendary guns, Henry Counter and
+  Minigun Hell. Minecraft 26.2 and 1.21.1.
 - The 12 Gauge Rubber Slug hits harder and still kills no one. A quarter less than the same gun's
   black powder buckshot (was 6 from any gun), never below 4 health. The push is about 5 blocks (2.5 from afar), the slowing
   lasts 2.5 seconds. A hit breaks off the aim and the reload; no round is lost. A hit in the

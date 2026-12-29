@@ -262,6 +262,28 @@ class HurtDoorTest {
     }
 
     @Test
+    void aShotInTheHeadHasNoCap() {
+        HurtWhat shot = HurtWhat.shot("amat.bmg50_jhp", false, false);
+        assertTrue(HurtDoorBase.uncapped(shot, HurtNumbers.Part.HEAD));
+        for (HurtNumbers.Part part : new HurtNumbers.Part[] {HurtNumbers.Part.BODY, HurtNumbers.Part.ARMS, HurtNumbers.Part.LEGS})
+            assertFalse(HurtDoorBase.uncapped(shot, part), part.name());
+        assertFalse(HurtDoorBase.uncapped(HurtWhat.shot("amat.bmg50_he", true, false), HurtNumbers.Part.HEAD), "a blast");
+        assertFalse(HurtDoorBase.uncapped(HurtWhat.shot("amat.bmg50_jhp", false, true), HurtNumbers.Part.HEAD), "a mob's gun");
+        assertFalse(HurtDoorBase.uncapped(HurtWhat.once("mine_ap"), HurtNumbers.Part.HEAD));
+        assertFalse(HurtDoorBase.uncapped(null, HurtNumbers.Part.HEAD));
+    }
+
+    @Test
+    void theSilverBulletHasNoneAnywhere() {
+        HurtWhat silver = HurtWhat.shot("folly.secret_folly_sm", false, false);
+        for (HurtNumbers.Part part : HurtNumbers.Part.values()) assertTrue(HurtDoorBase.uncapped(silver, part), part.name());
+        assertFalse(HurtDoorBase.uncapped(HurtWhat.shot("folly.secret_folly_nuke", true, false), HurtNumbers.Part.BODY), "the nuclear one's wave");
+        // no cap at all: neither everyone's nor the set's own
+        UUID target = new UUID(0, 12);
+        assertEquals(41F, HurtDoorBase.leave(mark(false, silver), target, new HurtCapRule.Cap(8, 60), 100, 41F).damage(), 1e-4F);
+    }
+
+    @Test
     void rubberIsHeldToLess() {
         UUID target = new UUID(0, 11);
         var rubber = mark(true, HurtWhat.shot("spas12.g12_rubber_slug", false, false));

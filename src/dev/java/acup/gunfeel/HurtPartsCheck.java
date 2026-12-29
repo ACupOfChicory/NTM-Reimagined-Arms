@@ -6,6 +6,7 @@ import com.hbm.items.weapon.grenade.GrenadeFillingItem.EnumGrenadeFilling;
 import com.hbm.items.weapon.grenade.GrenadeFuzeItem.EnumGrenadeFuze;
 import com.hbm.items.weapon.grenade.GrenadeShellItem.EnumGrenadeShell;
 import com.hbm.items.weapon.grenade.GrenadeUniversalItem;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.factory.XFactory50;
 import com.hbm.items.weapon.sedna.factory.XFactory9mm;
 import com.hbm.items.weapon.sedna.factory.XFactoryEnergy;
@@ -150,6 +151,29 @@ final class HurtPartsCheck {
         }
     }
 
+    /** one shot at the spot; the health it takes lies between the two: whether the cap holds it */
+    private static void takes(String kitName, HurtTableCheck.Gun gun, Spot at, double least, double most) {
+        steps.add(() -> {
+            begin(HurtTableCheck.kit(kitName), true);
+            aim(at);
+            HurtTableCheck.shoot(gun, stack -> {
+                if (!gun.name().startsWith("folly.")) return;
+                // it fires for a player who has aimed it for five seconds
+                GunBaseNTItem.setIsAiming(stack, true);
+                GunBaseNTItem.setLastAnim(stack, 0, com.hbm.render.anim.AnimationEnums.GunAnimation.SPINUP);
+                GunBaseNTItem.setAnimTimer(stack, 0, 100);
+            });
+            line = line();
+        });
+        rest(4);
+        steps.add(() -> {
+            double got = lost();
+            boolean ok = got >= least && got <= most;
+            check(gun.name() + " at " + kitName + ", " + at.name() + (most > 17.05 ? ": no cap" : ": the cap"), ok, String.format(Locale.ROOT, "%.3f", got) + (ok ? "" : line));
+        });
+        rest(65);
+    }
+
     // The same blast at the same place on a body with a pose and without: the balance's numbers are of the whole body's
     // distance, and no part counts for more in it
     private static void blast(String kitName, EnumGrenadeShell shell, EnumGrenadeFilling filling, double ahead, double up) {
@@ -195,6 +219,12 @@ final class HurtPartsCheck {
         shots("t51", smg);
         shots("t51", laser);
         shots("dns", rifle);
+        // the body has a cap, the head none; the silver bullet kills through any armour, by a leg too
+        var silver = new HurtTableCheck.Gun("folly.secret_folly_sm", ModItems.GUN_FOLLY::get, () -> com.hbm.items.weapon.sedna.factory.XFactoryFolly.folly_sm);
+        Spot body = SPOTS.get(0), head = SPOTS.get(1), leg = SPOTS.get(5);
+        takes("bare", rifle, body, 16.95, 17.05);
+        takes("bare", rifle, head, 18, 100);
+        for (String kit : new String[] {"bare", "t51", "dns"}) for (Spot at : new Spot[] {body, leg}) takes(kit, silver, at, 20, 100);
         for (String kit : new String[] {"bare", "t51"}) {
             for (double ahead : new double[] {.6, 1.5, 3}) blast(kit, EnumGrenadeShell.FRAG, EnumGrenadeFilling.HE, ahead, .1);
             blast(kit, EnumGrenadeShell.FRAG, EnumGrenadeFilling.HE, 1.5, 1.7);
