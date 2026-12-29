@@ -24,6 +24,7 @@ public final class HoleRender {
     private static final Map<String, RenderType> TYPES = new HashMap<>();
     // the late ones, each with the type that draws its depth alone (HoleDepths)
     private static final Map<RenderType, RenderType> LATE_TYPES = new java.util.IdentityHashMap<>();
+    private static final java.util.Set<RenderType> HOLES = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
     private static RenderType waterRing, ribbons, ribbonsOver, ribbonsDepth;
 
     private HoleRender() {
@@ -46,10 +47,20 @@ public final class HoleRender {
         return RenderPort1211.irisPack() ? net.minecraft.client.renderer.GameRenderer.getRendertypeEntityTranslucentShader() : shader;
     }
 
+    /** the mod's own program, whatever pack is in use */
+    static ShaderInstance own() {
+        return shader;
+    }
+
+    static boolean isHole(RenderType type) {
+        return HOLES.contains(type);
+    }
+
     // late: holes on glass, drawn after the translucent terrain
     public static RenderType type(ResourceLocation texture, boolean late, boolean cull) {
         return TYPES.computeIfAbsent(texture + (late ? "|late" : "") + (cull ? "|cull" : ""), k -> {
             RenderType type = Shards.hole(late ? "ntmgunfeel_bullet_hole_late" : "ntmgunfeel_bullet_hole", texture, cull);
+            HOLES.add(type);
             if (late) LATE_TYPES.put(type, Shards.holeDepth(texture, cull));
             return type;
         });

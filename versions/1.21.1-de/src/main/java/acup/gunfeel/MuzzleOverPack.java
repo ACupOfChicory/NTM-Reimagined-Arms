@@ -82,6 +82,12 @@ public final class MuzzleOverPack {
         }
     }
 
+    // a pack changes the blending past the game's record of it, which then leaves out a type's own as set already
+    static void blendAnew() {
+        GlStateManager._disableBlend();
+        GlStateManager._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE, GL11.GL_ZERO);
+    }
+
     private static Supplier<ShaderInstance> program(RenderPipeline p) {
         return p.getFragmentShader().getPath().equals("core/entity_fade") ? HbmShaders::entityFade : HbmShaders::entity;
     }
@@ -91,9 +97,7 @@ public final class MuzzleOverPack {
         p.draw.render(p.pose, buffer);
         var mesh = buffer.build();
         if (mesh == null) return;
-        // a pack changes the blending past the game's record of it, which then leaves out the type's own as set already
-        GlStateManager._disableBlend();
-        GlStateManager._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE, GL11.GL_ZERO);
+        blendAnew();
         p.type.setupRenderState();
         try {
             // with a pack in use NTM's type takes the game's program, which drops what is faint: its own one, as without a pack

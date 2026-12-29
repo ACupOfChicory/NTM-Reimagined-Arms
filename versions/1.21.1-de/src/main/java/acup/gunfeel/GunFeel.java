@@ -87,6 +87,10 @@ public final class GunFeel {
             if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES && acup.gunfeel.compat.Feature.GL54.on())
                 acup.gunfeel.gl54.frag.FragFx.submit(e);
         });
+        // the bullet holes over a shader pack's picture that has no place for them, before the smoke of grenades
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH, false, RenderLevelStageEvent.class, e -> {
+            if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) HolesOverPack.lay();
+        });
         // the muzzle's smoke and flash over a shader pack's picture, after the smoke of grenades there (SmokeClientSetup's listener)
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, false, RenderLevelStageEvent.class, e -> {
             if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) MuzzleOverPack.lay();

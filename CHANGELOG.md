@@ -30,6 +30,7 @@
 - Fixed: Minecraft 1.21.1: with an Iris shader pack on, the smoke from the held gun's muzzle was solid
   and vanished in front of water, and the muzzle flash was drawn in black boxes. Both look as they do
   without a pack now.
+- Fixed: Minecraft 1.21.1: no bullet holes were seen with the Photon shader pack.
 - Smoke and gas under an Iris shader pack look as they do without one and hide just as much:
   some packs threw away their pale parts, others made them a blinding white. Tracers, beams and
   the gun's own flash in front of a cloud are seen over it. Glass in front of a cloud is seen
