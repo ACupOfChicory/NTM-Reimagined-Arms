@@ -65,7 +65,7 @@ final class OwnGunsCheck {
         steps.add(OwnGunsCheck::load);
         lump(steps);
         acid(steps, "t51", 0.4F, 0.4);
-        acid(steps, "fau", 0.4F, 0.1);
+        acid(steps, "dns", 0.4F, 0.1);
         washed(steps);
         behindWall(steps);
     }

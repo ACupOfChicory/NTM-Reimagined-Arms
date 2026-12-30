@@ -1511,6 +1511,7 @@ MORE_GUNS method com/hbm/backport/client/rendertype/RenderTypes entityCutout (Ln
 MORE_GUNS method com/hbm/client/model/Meshes load (Lnet/minecraft/resources/ResourceLocation;)Lcom/hbm/render/loader/HFRWavefrontObject;
 MORE_GUNS method com/hbm/client/render/RenderBulletMK4 setRenderer (Lcom/hbm/items/weapon/sedna/BulletConfig;Lcom/hbm/client/render/RenderBulletMK4$Tracer;)V own
 MORE_GUNS method com/hbm/entity/projectile/EntityBulletBaseMK4 discard ()V
+MORE_GUNS method com/hbm/entity/projectile/EntityBulletBaseMK4 getDeltaMovement ()Lnet/minecraft/world/phys/Vec3;
 MORE_GUNS method com/hbm/entity/projectile/EntityBulletBaseMK4 getThrower ()Lnet/minecraft/world/entity/LivingEntity;
 MORE_GUNS method com/hbm/entity/projectile/EntityBulletBaseMK4 level ()Lnet/minecraft/world/level/Level;
 MORE_GUNS method com/hbm/explosion/vanillant/ExplosionVNT <init> (Lnet/minecraft/world/level/Level;DDDFLnet/minecraft/world/entity/Entity;)V
