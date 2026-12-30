@@ -1437,8 +1437,8 @@ MORE_GUNS class com/hbm/client/render/RenderBulletMK4$State
 MORE_GUNS class com/hbm/client/render/RenderBulletMK4$Tracer
 MORE_GUNS class com/hbm/entity/projectile/EntityBulletBaseMK4
 MORE_GUNS class com/hbm/explosion/vanillant/ExplosionVNT
+MORE_GUNS class com/hbm/explosion/vanillant/interfaces/IEntityProcessor
 MORE_GUNS class com/hbm/explosion/vanillant/standard/EntityProcessorCrossSmooth
-MORE_GUNS class com/hbm/explosion/vanillant/standard/PlayerProcessorStandard
 MORE_GUNS class com/hbm/handler/threading/TargetPoint
 MORE_GUNS class com/hbm/items/weapon/sedna/BulletConfig
 MORE_GUNS class com/hbm/items/weapon/sedna/GunConfig
@@ -1451,6 +1451,7 @@ MORE_GUNS class com/hbm/items/weapon/sedna/mags/MagazineInfinite
 MORE_GUNS class com/hbm/items/weapon/sedna/mods/WeaponModBase
 MORE_GUNS class com/hbm/items/weapon/sedna/mods/XWeaponModManager$WeaponModDefinition
 MORE_GUNS class com/hbm/packet/toclient/MuzzleFlashPayload
+MORE_GUNS class com/hbm/particle/SpentCasing
 MORE_GUNS class com/hbm/registration/RegistryHandle
 MORE_GUNS class com/hbm/render/anim/AnimationEnums$GunAnimation
 MORE_GUNS class com/hbm/render/anim/BusAnimation
@@ -1468,7 +1469,6 @@ MORE_GUNS field com/hbm/items/weapon/sedna/BulletConfig wear F
 MORE_GUNS field com/hbm/items/weapon/sedna/Crosshair CIRCLE Lcom/hbm/items/weapon/sedna/Crosshair;
 MORE_GUNS field com/hbm/items/weapon/sedna/GunConfig smokeNodes Ljava/util/List;
 MORE_GUNS field com/hbm/items/weapon/sedna/ItemGunBaseNT aimingProgress F
-MORE_GUNS field com/hbm/items/weapon/sedna/ItemGunBaseNT lastShot [J
 MORE_GUNS field com/hbm/items/weapon/sedna/ItemGunBaseNT prevAimingProgress F
 MORE_GUNS field com/hbm/items/weapon/sedna/ItemGunBaseNT shotRand D
 MORE_GUNS field com/hbm/items/weapon/sedna/ItemGunBaseNT$GunState DRAWING Lcom/hbm/items/weapon/sedna/ItemGunBaseNT$GunState;
@@ -1516,12 +1516,9 @@ MORE_GUNS method com/hbm/entity/projectile/EntityBulletBaseMK4 getThrower ()Lnet
 MORE_GUNS method com/hbm/entity/projectile/EntityBulletBaseMK4 level ()Lnet/minecraft/world/level/Level;
 MORE_GUNS method com/hbm/explosion/vanillant/ExplosionVNT <init> (Lnet/minecraft/world/level/Level;DDDFLnet/minecraft/world/entity/Entity;)V
 MORE_GUNS method com/hbm/explosion/vanillant/ExplosionVNT explode ()V
-MORE_GUNS method com/hbm/explosion/vanillant/ExplosionVNT setEntityProcessor (Lcom/hbm/explosion/vanillant/interfaces/IEntityProcessor;)Lcom/hbm/explosion/vanillant/ExplosionVNT;
-MORE_GUNS method com/hbm/explosion/vanillant/ExplosionVNT setPlayerProcessor (Lcom/hbm/explosion/vanillant/interfaces/IPlayerProcessor;)Lcom/hbm/explosion/vanillant/ExplosionVNT;
 MORE_GUNS method com/hbm/explosion/vanillant/standard/EntityProcessorCrossSmooth <init> (DF)V
 MORE_GUNS method com/hbm/explosion/vanillant/standard/EntityProcessorCrossSmooth setKnockback (D)Lcom/hbm/explosion/vanillant/standard/EntityProcessorCross;
 MORE_GUNS method com/hbm/explosion/vanillant/standard/EntityProcessorCrossSmooth setupPiercing (FF)Lcom/hbm/explosion/vanillant/standard/EntityProcessorCrossSmooth;
-MORE_GUNS method com/hbm/explosion/vanillant/standard/PlayerProcessorStandard <init> ()V
 MORE_GUNS method com/hbm/handler/threading/TargetPoint <init> (Lnet/minecraft/server/level/ServerLevel;DDDD)V
 MORE_GUNS method com/hbm/items/weapon/sedna/BulletConfig <init> ()V
 MORE_GUNS method com/hbm/items/weapon/sedna/BulletConfig setGrav (D)Lcom/hbm/items/weapon/sedna/BulletConfig;
@@ -1542,7 +1539,6 @@ MORE_GUNS method com/hbm/items/weapon/sedna/GunConfig crosshair (Lcom/hbm/items/
 MORE_GUNS method com/hbm/items/weapon/sedna/GunConfig draw (I)Lcom/hbm/items/weapon/sedna/GunConfig;
 MORE_GUNS method com/hbm/items/weapon/sedna/GunConfig dura (F)Lcom/hbm/items/weapon/sedna/GunConfig;
 MORE_GUNS method com/hbm/items/weapon/sedna/GunConfig getDurability (Lnet/minecraft/world/item/ItemStack;)F
-MORE_GUNS method com/hbm/items/weapon/sedna/GunConfig getReceivers (Lnet/minecraft/world/item/ItemStack;)[Lcom/hbm/items/weapon/sedna/Receiver;
 MORE_GUNS method com/hbm/items/weapon/sedna/GunConfig hideCrosshair (Z)Lcom/hbm/items/weapon/sedna/GunConfig;
 MORE_GUNS method com/hbm/items/weapon/sedna/GunConfig hud ([Lcom/hbm/items/weapon/sedna/hud/IHUDComponent;)Lcom/hbm/items/weapon/sedna/GunConfig;
 MORE_GUNS method com/hbm/items/weapon/sedna/GunConfig inspect (I)Lcom/hbm/items/weapon/sedna/GunConfig;
