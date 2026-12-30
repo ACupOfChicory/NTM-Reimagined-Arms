@@ -50,7 +50,7 @@ class BalanceFinalBaseTest {
     @Test
     void acidTier() {
         // balance.final.acid by default: a tier off the HEV at the corrosion's top, nothing without it
-        assertEquals(3.0, BalanceFinalBase.acidTier("hev", 0.75F), 1e-9);
+        assertEquals(3.0, BalanceFinalBase.acidTier("hev", acup.gunfeel.gas.GasRules.ACID_K_MAX), 1e-9);
         assertEquals(4.0, BalanceFinalBase.acidTier("hev", 0F), 1e-9);
         assertTrue(Double.isNaN(BalanceFinalBase.acidTier("nothing", 0.5F)));
         assertFalse(BalanceFinalBase.ACID.isBlank());
