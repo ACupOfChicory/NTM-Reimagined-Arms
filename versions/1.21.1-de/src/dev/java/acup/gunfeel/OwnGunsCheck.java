@@ -67,6 +67,7 @@ final class OwnGunsCheck {
         acid(steps, "t51", 0.4F, 0.4);
         acid(steps, "dns", 0.4F, 0.1);
         washed(steps);
+        stream(steps);
         behindWall(steps);
         mends(steps);
     }
@@ -169,7 +170,7 @@ final class OwnGunsCheck {
         item.handleKeybind(HurtTableCheck.gunner, stack, EnumKeybind.RELOAD, true);
         item.handleKeybind(HurtTableCheck.gunner, stack, EnumKeybind.RELOAD, false);
         tick(stack, GunMoves.NAUSEATOR_RELOAD + 2);
-        check("the Nauseator takes two lumps for a full tank", mag.getAmount(stack, pockets) == 10 && pockets.getItem(20).getCount() == 1,
+        check("the Nauseator takes two lumps for a full tank", mag.getAmount(stack, pockets) == 20 && pockets.getItem(20).getCount() == 1,
                 mag.getAmount(stack, pockets) + " in it, " + pockets.getItem(20).getCount() + " of 3 lumps left");
         pockets.setItem(20, ItemStack.EMPTY);
     }
@@ -225,16 +226,15 @@ final class OwnGunsCheck {
 
     // lumps one after another at one in a whole set: the corrosion grows to its top, and each lump hurts the more by what the set has lost
     private static void acid(List<Runnable> steps, String kit, float top, double most) {
-        float[] lost = new float[6], k = new float[6];
+        float[] lost = new float[10], k = new float[10];
         steps.add(() -> {
             ready(4);
             wear(kit);
             HurtTableCheck.target.removeData(acup.gunfeel.gas.GasAttach.STATE.get());
         });
-        for (int n = 0; n < 6; n++) {
+        for (int n = 0; n < 10; n++) {
             int i = n;
-            // the strongest sets have a cap of their own over three seconds
-            for (int t = 0; t < 45; t++) steps.add(() -> { });
+            for (int t = 0; t < 25; t++) steps.add(() -> { });
             steps.add(() -> {
                 clean();
                 throwLump();
@@ -248,14 +248,29 @@ final class OwnGunsCheck {
         steps.add(() -> {
             String got = "corrosion " + java.util.Arrays.toString(k) + ", HP " + java.util.Arrays.toString(lost);
             boolean grows = true;
-            for (int i = 0; i < 6; i++) grows &= Math.abs(k[i] - Math.min(top, 0.1F * (i + 1))) < 1e-3F;
-            check(kit + ": a lump adds a tenth of corrosion, up to its top", grows, got);
+            for (int i = 0; i < 10; i++) grows &= Math.abs(k[i] - Math.min(top, 0.05F * (i + 1))) < 1e-3F;
+            check(kit + ": a lump adds a twentieth of corrosion, up to its top", grows, got);
             HurtNumbers n = HurtNumbers.get();
             HurtNumbers.Shot s = n.shot("nauseator", "biomass_compressed", null);
             HurtNumbers.ArmorSet set = n.set(kit, null);
             double times = HurtRule.life(n, s.blast(), set, true, false, false, 1) / HurtRule.life(n, s.blast(), set, true, false, false, 1 - most, 1);
-            check(kit + ": the last lump hurts more by what the set has lost", lost[0] > 0 && Math.abs(lost[5] / lost[0] / times - 1) < 0.05, got + ", asked x" + times);
+            check(kit + ": the last lump hurts more by what the set has lost", lost[0] > 0 && Math.abs(lost[9] / lost[0] / times - 1) < 0.05, got + ", asked x" + times);
         });
+    }
+
+    // held down it throws one each ten ticks: the game's own rest between two hurts takes none of them away
+    private static void stream(List<Runnable> steps) {
+        steps.add(() -> {
+            ready(4);
+            wear("t51");
+            clean();
+        });
+        for (int n = 0; n < 4; n++) {
+            steps.add(OwnGunsCheck::throwLump);
+            for (int t = 1; t < GunMoves.NAUSEATOR_DELAY; t++) steps.add(() -> { });
+        }
+        for (int t = 0; t < 15; t++) steps.add(() -> { });
+        steps.add(() -> check("four lumps in a row hurt four times", HURT.size() == 4, HURT + ", " + (HurtTableCheck.target.getMaxHealth() - HurtTableCheck.target.getHealth()) + " HP"));
     }
 
     private static void washed(List<Runnable> steps) {
@@ -278,7 +293,7 @@ final class OwnGunsCheck {
     private static void mends(List<Runnable> steps) {
         float[] k = new float[1];
         steps.add(() -> {
-            for (int i = 0; i < 4; i++) acup.gunfeel.gas.GasServer.lump(HurtTableCheck.target);
+            for (int i = 0; i < 8; i++) acup.gunfeel.gas.GasServer.lump(HurtTableCheck.target);
         });
         for (int t = 0; t < 190; t++) steps.add(() -> { });
         steps.add(() -> k[0] = corrosion());

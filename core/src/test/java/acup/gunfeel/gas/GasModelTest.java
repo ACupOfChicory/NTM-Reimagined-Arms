@@ -324,11 +324,11 @@ class GasModelTest {
     }
 
     @Test
-    void eachLumpAddsATenthUpToTheTop() {
+    void eachLumpAddsATwentiethUpToTheTop() {
         GasState s = new GasState();
-        for (int i = 1; i <= 6; i++) {
+        for (int i = 1; i <= 10; i++) {
             GasModel.corroded(s, GasRules.ACID_K_HIT);
-            assertEquals(Math.min(0.4F, 0.1F * i), s.k, 1e-6F);
+            assertEquals(Math.min(0.4F, 0.05F * i), s.k, 1e-6F);
         }
     }
 
@@ -350,7 +350,7 @@ class GasModelTest {
     @Test
     void waterWashesTheAcidOffAtOnceInTwoSeconds() {
         GasState s = new GasState();
-        for (int i = 0; i < 4; i++) GasModel.corroded(s, GasRules.ACID_K_HIT);
+        for (int i = 0; i < 8; i++) GasModel.corroded(s, GasRules.ACID_K_HIT);
         for (int t = 0; t < 20; t++) GasModel.tick(s, new float[GasState.N], NO_PROTECTION, 0F, 0, true, rng::nextInt);
         assertEquals(0.2F, s.k, 0.01F);
         for (int t = 0; t < 21; t++) GasModel.tick(s, new float[GasState.N], NO_PROTECTION, 0F, 0, true, rng::nextInt);

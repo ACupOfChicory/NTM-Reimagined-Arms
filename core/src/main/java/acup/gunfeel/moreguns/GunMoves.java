@@ -20,8 +20,8 @@ public final class GunMoves {
     private static final int TICK = 50;
     public static final int DRAW = 10;
     public static final int MANDRAKE_DELAY = 3, MANDRAKE_RELOAD = 60, MANDRAKE_JAM = 30;
-    public static final int SELF_CHARGER_DELAY = 5, SELF_CHARGER_JAM = 30, INSPECT = 50;
-    public static final int NAUSEATOR_DELAY = 20, NAUSEATOR_RELOAD = 50, NAUSEATOR_JAM = 30;
+    public static final int SELF_CHARGER_DELAY = 7, SELF_CHARGER_JAM = 30, INSPECT = 50;
+    public static final int NAUSEATOR_DELAY = 10, NAUSEATOR_RELOAD = 50, NAUSEATOR_JAM = 30;
     /** a strike: how long the gun is busy with it, and the tick it lands at */
     public static final int BUTT = 18, BUTT_HIT = 7, STAB = 16, STAB_HIT = 6;
     /** the ticks the reloads' sounds come at */
@@ -97,8 +97,8 @@ public final class GunMoves {
 
     // ---------------------------------------------------------------- the Nauseator
 
-    private static final List<Track> NAUSEATOR_SHOT = List.of(kick(-1.0, -5, 600),
-            new Track("Gear", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(700, Ease.SIN_FULL, 0, 0, 0, 0, 0, 180))));
+    private static final List<Track> NAUSEATOR_SHOT = List.of(kick(-0.7, -3.5, 440),
+            new Track("Gear", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(460, Ease.SIN_FULL, 0, 0, 0, 0, 0, 180))));
 
     // the lump is brought from below by the left hand, held over the tank's mouth and let go into it
     private static final List<Track> NAUSEATOR_LOAD = List.of(

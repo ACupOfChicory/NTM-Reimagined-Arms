@@ -64,7 +64,7 @@ public final class OwnGuns {
     /** what is put on them, by the item's name */
     public static final Map<String, RegistryHandle<Item>> PARTS = new LinkedHashMap<>();
 
-    public static final float MANDRAKE_DAMAGE = 6F, SELF_CHARGER_DAMAGE = 12F, NAUSEATOR_DAMAGE = 21F;
+    public static final float MANDRAKE_DAMAGE = 6F, SELF_CHARGER_DAMAGE = 17F, NAUSEATOR_DAMAGE = 10.5F;
     private static final float LUMP_REACH = 2.5F;
     private static final int SICK_TICKS = 120;
 
@@ -72,7 +72,7 @@ public final class OwnGuns {
     public static final BulletConfig PLASMA = new BulletConfig().setVel(5F).setSpread(0F).setLife(40).setWear(1F).setKnockback(0F)
             .setupDamageClass(DamageClass.PLASMA).setRicochetAngle(0F);
     /** the lump of biomass */
-    public static final BulletConfig LUMP = new BulletConfig().setItem(() -> ModItems.BIOMASS_COMPRESSED.get()).setReloadCount(5).setVel(1.6F).setGrav(0.045D).setLife(200)
+    public static final BulletConfig LUMP = new BulletConfig().setItem(() -> ModItems.BIOMASS_COMPRESSED.get()).setReloadCount(10).setVel(1.6F).setGrav(0.045D).setLife(200)
             .setSpread(0F).setKnockback(0F).setHeadshot(1F).setOnImpact(OwnGuns::splash);
 
     private OwnGuns() {
@@ -124,7 +124,7 @@ public final class OwnGuns {
     }
 
     private static GunConfig selfCharger() {
-        return base(GunMoves.SELF_CHARGER, 600F, new Receiver(0).dmg(SELF_CHARGER_DAMAGE).delay(GunMoves.SELF_CHARGER_DELAY).auto(true)
+        return base(GunMoves.SELF_CHARGER, 430F, new Receiver(0).dmg(SELF_CHARGER_DAMAGE).delay(GunMoves.SELF_CHARGER_DELAY).auto(true)
                 .spread(0.008F).spreadHipfire(0.015F).jam(GunMoves.SELF_CHARGER_JAM)
                 .sound(() -> (SoundEvent) ModSounds.GUN_LASER_GATLING_FIRE.get(), 1F, 0.8F)
                 .mag(new MagazineInfinite(PLASMA))
@@ -140,11 +140,11 @@ public final class OwnGuns {
     }
 
     private static GunConfig nauseator() {
-        return base(GunMoves.NAUSEATOR, 600F, new Receiver(0).dmg(NAUSEATOR_DAMAGE).delay(GunMoves.NAUSEATOR_DELAY)
+        return base(GunMoves.NAUSEATOR, 1200F, new Receiver(0).dmg(NAUSEATOR_DAMAGE).delay(GunMoves.NAUSEATOR_DELAY).auto(true)
                 .spreadHipfire(0F).reload(GunMoves.NAUSEATOR_RELOAD).jam(GunMoves.NAUSEATOR_JAM)
                 .sound(() -> (SoundEvent) ModSounds.GUN_CONGO_FIRE.get(), 1F, 0.65F)
-                .mag(new MagazineFullReload(0, 10).addConfigs(LUMP))
-                .offset(1.0, -0.0625 * 2, -0.25D).setupStandardFire().recoil(recoil(5F, 0.8F)))
+                .mag(new MagazineFullReload(0, 20).addConfigs(LUMP))
+                .offset(1.0, -0.0625 * 2, -0.25D).setupStandardFire().recoil(recoil(2.5F, 0.6F)))
                 .hideCrosshair(false);
     }
 

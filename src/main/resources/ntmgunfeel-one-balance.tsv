@@ -413,8 +413,8 @@ shot	mandrake	m44_fmj	smg	BULLET	-	21.4761	0.77	4.69936	4.8	0	0	0	1	14	48	0.4	0	
 shot	mandrake	m44_jhp	smg	BULLET	-	36.9602	0.245	8.83464	9	0	0	0	1	14	48	0.4	0	4	3
 shot	mandrake	m44_ap	smg	BULLET	-	45.4282	1.12	6.51741	7.5	0	0	0	1	14	48	0.4	0	4	3
 shot	mandrake	m44_express	smg	BULLET	-	21.7226	0.77	5.22882	9	0	0	0	1	14	48	0.4	0	4	3
-shot	selfcharger	selfcharge	rifle	BEAM	-	52.9712	1.2	7.50889	12	0	0	0	1	48	128	0.65	0	5	5
-shot	nauseator	biomass_compressed	launcher	BLAST	BLAST	30.4568	4.37367	0	0	23.3282	21	3.5	0.7	250	260	1	0	17.7778	20
+shot	selfcharger	selfcharge	rifle	BEAM	-	52.9712	1.2	10.5124	17	0	0	0	1	48	128	0.65	0	7	7
+shot	nauseator	biomass_compressed	launcher	BLAST	BLAST	30.4568	4.37367	0	0	11.6944	10.5	3.5	0.7	250	260	1	0	9.41176	10
 shot	amat	bmg50_nuclear	sniper	BLAST	BLAST	76	1.6	0	0	93.2744	80	8	0.333333	250	260	1	0	53.3333	40
 shot	tau	tau_uranium_charge	tau	BEAM	-	105.596	1.98	184.264	65	0	0	0	1	250	260	1	0	120	120
 shot	jet_lmg	r556_ap	mg	BULLET	-	62.7934	1.76	8.8633	12.5	0	0	0	1	48	128	0.65	0	10	10

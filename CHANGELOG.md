@@ -11,7 +11,7 @@
   hurt and sicken all near, break no blocks and eat armor away (see corrosion below). The blow is on the middle mouse button. Attachments: a 2x scope, a laser,
   a gravity unit and a shocker for the Mandrake, a 4x scope and a compressor for the Self-Charger.
 - Corrosion: the acid of the Nauseator and of the GL-54's acid grenade takes away the protection of the armor it
-  gets on, power armor too, so everyone's hits on its wearer hurt more. A lump of the Nauseator takes 10%, the
+  gets on, power armor too, so everyone's hits on its wearer hurt more. A lump of the Nauseator takes 5%, the
   cloud up to 10% a second, 40% at most; FAU and DNS lose 10% at most. The armor mends once no acid has touched it for
   10 seconds; water washes the acid off in two. Before, the grenade's acid did nothing to players under the mod's own
   balance. The corner of the screen shows how much your armor has lost.

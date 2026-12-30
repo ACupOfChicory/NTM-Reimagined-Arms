@@ -69,7 +69,7 @@ shot	charge_thrower	ct_mortar_charge	50	15	1
 shot	fliegerfaust	rocket_micro	15	4.5	1
 shot	missile_launcher_laser	redstone	75	22.5	1
 shot	gl54	gl54_grenade_he	45	0	1
-shot	nauseator	biomass_compressed	21	6.3	1
+shot	nauseator	biomass_compressed	10.5	3.15	1
 shot	amat	bmg50_nuclear	80	53.3333	1
 shot	jet_rocket	rocket_he	30	9	1
 shot	jet_bomb	nuke_standard	250	75	1

@@ -65,7 +65,7 @@ public final class GasRules {
      * there is of it, and what of it goes in a second: by itself, once nothing has added to it for ACID_K_HOLD ticks, and
      * in water.
      */
-    public static final float ACID_K_HIT = 0.10F, ACID_K_GAIN = 0.10F, ACID_K_MAX = 0.40F, ACID_K_DECAY = 0.04F, ACID_K_DECAY_WATER = 0.20F;
+    public static final float ACID_K_HIT = 0.05F, ACID_K_GAIN = 0.10F, ACID_K_MAX = 0.40F, ACID_K_DECAY = 0.04F, ACID_K_DECAY_WATER = 0.20F;
     public static final int ACID_K_HOLD = 200;
     /** Burn a second at C = 1 for each of the four slots that is not covered. */
     public static final float ACID_BURN_PER_SLOT = 0.05F;
