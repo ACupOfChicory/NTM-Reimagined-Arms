@@ -85,7 +85,7 @@ public final class GunMoves {
             new Track("Reels", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(70, Ease.SIN_DOWN, 0, 0, -0.35, 0, 0, 60), at(230, Ease.SIN_FULL, 0, 0, 0, 0, 0, 120))));
 
     private static final List<Track> CHARGER_STAB = List.of(new Track("Gun", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(170, Ease.SIN_DOWN, -0.2, 1.2, -1.9, 2, 4, 34),
-            at(300, Ease.SIN_UP, 1.2, 1.9, 2.9, -4, 8, 42), at(400, Ease.LINEAR, 1.2, 1.85, 2.6, -4, 8, 42), rest(STAB * TICK))));
+            at(300, Ease.SIN_UP, 1.0, 1.4, 1.7, -4, 8, 36), at(400, Ease.LINEAR, 1.0, 1.35, 1.5, -4, 8, 36), rest(STAB * TICK))));
 
     private static final List<Track> CHARGER_LOOK = List.of(new Track("Gun", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(450, Ease.SIN_FULL, -0.4, 1.3, -0.4, -10, 0, -36),
             at(1100, Ease.SIN_FULL, -0.4, 1.3, -0.4, -12, 0, -40), at(1650, Ease.SIN_FULL, 0.3, 1.2, -0.2, -8, 8, 28), at(2100, Ease.SIN_FULL, 0.3, 1.2, -0.2, -8, 8, 30), rest(INSPECT * TICK))),

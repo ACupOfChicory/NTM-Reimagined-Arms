@@ -1467,7 +1467,9 @@ MORE_GUNS field com/hbm/items/weapon/sedna/BulletConfig armorThresholdNegation F
 MORE_GUNS field com/hbm/items/weapon/sedna/BulletConfig wear F
 MORE_GUNS field com/hbm/items/weapon/sedna/Crosshair CIRCLE Lcom/hbm/items/weapon/sedna/Crosshair;
 MORE_GUNS field com/hbm/items/weapon/sedna/GunConfig smokeNodes Ljava/util/List;
+MORE_GUNS field com/hbm/items/weapon/sedna/ItemGunBaseNT aimingProgress F
 MORE_GUNS field com/hbm/items/weapon/sedna/ItemGunBaseNT lastShot [J
+MORE_GUNS field com/hbm/items/weapon/sedna/ItemGunBaseNT prevAimingProgress F
 MORE_GUNS field com/hbm/items/weapon/sedna/ItemGunBaseNT shotRand D
 MORE_GUNS field com/hbm/items/weapon/sedna/ItemGunBaseNT$GunState DRAWING Lcom/hbm/items/weapon/sedna/ItemGunBaseNT$GunState;
 MORE_GUNS field com/hbm/items/weapon/sedna/ItemGunBaseNT$GunState IDLE Lcom/hbm/items/weapon/sedna/ItemGunBaseNT$GunState;
@@ -1483,6 +1485,8 @@ MORE_GUNS field com/hbm/items/weapon/sedna/factory/XFactory44 m44_express Lcom/h
 MORE_GUNS field com/hbm/items/weapon/sedna/factory/XFactory44 m44_fmj Lcom/hbm/items/weapon/sedna/BulletConfig;
 MORE_GUNS field com/hbm/items/weapon/sedna/factory/XFactory44 m44_jhp Lcom/hbm/items/weapon/sedna/BulletConfig;
 MORE_GUNS field com/hbm/items/weapon/sedna/factory/XFactory44 m44_sp Lcom/hbm/items/weapon/sedna/BulletConfig;
+MORE_GUNS field com/hbm/items/weapon/sedna/factory/XFactory44 scope_lilmac Lnet/minecraft/resources/ResourceLocation;
+MORE_GUNS field com/hbm/items/weapon/sedna/factory/XFactory556mm scope Lnet/minecraft/resources/ResourceLocation;
 MORE_GUNS field com/hbm/render/anim/AnimationEnums$GunAnimation ALT_CYCLE Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
 MORE_GUNS field com/hbm/render/anim/AnimationEnums$GunAnimation CYCLE Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
 MORE_GUNS field com/hbm/render/anim/AnimationEnums$GunAnimation CYCLE_DRY Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
