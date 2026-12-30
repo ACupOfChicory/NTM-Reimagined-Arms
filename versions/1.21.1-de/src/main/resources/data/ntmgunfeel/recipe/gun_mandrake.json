@@ -1,8 +1,7 @@
 {
   "neoforge:conditions": [
     {
-      "type": "ntmgunfeel:system",
-      "id": "more_guns"
+      "type": "ntmgunfeel:more_guns"
     }
   ],
   "type": "hbm:crafting_shaped",

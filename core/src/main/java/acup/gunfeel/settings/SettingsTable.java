@@ -64,6 +64,8 @@ public final class SettingsTable {
                     .about("arms: guns, armour and blasts by the mod's tiers. ntm: NTM's own damage and armour. The recipes follow after /reload or a restart."),
             new Row(FIGHT, "gunRecipes", "Gun recipes").ours().when("ntm", "gunMechanismRecipes", "false")
                     .about("arms: a gun takes the mechanism of its tier. ntm: NTM's recipes. Counts after /reload or a restart."),
+            new Row(FIGHT, "moreGuns", "Three more guns").off().when("on", "moreGuns", "true")
+                    .about("The Mandrake, the Self-Charger and the Nauseator: their recipes and their place in the creative list. With the MechHBM mod they are there all the same. Counts when the world or the server starts again."),
             new Row(FIGHT, "modelHitboxes", "Exact hitboxes").on().when("off", "modelHitboxes", "false")
                     .about("Shots hit the model as it is drawn, the head and the limbs apart. Off: the game's plain box."),
             new Row(FIGHT, "damageCap", "Damage cap").on().when("off", "damageCap", "false")

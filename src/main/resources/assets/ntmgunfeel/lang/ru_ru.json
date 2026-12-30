@@ -221,6 +221,8 @@
   "ntmgunfeel.setting.balance.about": "Arms: оружие, броня и взрывы по тирам мода. NTM: урон и броня самого NTM. Рецепты меняются после /reload или перезапуска.",
   "ntmgunfeel.setting.gunRecipes": "Рецепты оружия",
   "ntmgunfeel.setting.gunRecipes.about": "Arms: оружию нужен механизм его тира. NTM: рецепты NTM. Действует после /reload или перезапуска.",
+  "ntmgunfeel.setting.moreGuns": "Ещё три пушки",
+  "ntmgunfeel.setting.moreGuns.about": "Мандрейк, Самозарядник и Тошнитель: их рецепты и место в творческом списке. С модом MechHBM они есть в любом случае. Действует после нового входа в мир или перезапуска сервера.",
   "ntmgunfeel.setting.modelHitboxes": "Точные хитбоксы",
   "ntmgunfeel.setting.modelHitboxes.about": "Выстрелы попадают в модель, как она нарисована, голова и конечности отдельно. Выкл: обычная коробка игры.",
   "ntmgunfeel.setting.damageCap": "Предел урона",

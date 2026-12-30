@@ -95,6 +95,7 @@ public final class GunFeelMod {
         acup.gunfeel.ai.AiPose.register(modBus);
         BalanceRecipes.register(modBus);
         GunMechanismRecipes.register(modBus);
+        acup.gunfeel.moreguns.MoreGuns.register(modBus);
         acup.gunfeel.compat.SystemCondition.register(modBus);
         // the items of the systems that are off: they stay in the world, doing nothing
         acup.gunfeel.compat.StandIns.register(modBus);
@@ -226,11 +227,15 @@ public final class GunFeelMod {
                     acup.gunfeel.ai.AiDebug.forget(e.getEntity().getUUID());
                     ClientHitsBase.SIGHT.left(e.getEntity().getId());
                 });
+        // before the recipes, which come next: JEI makes its list on getting them, by the server's settings (MoreGuns)
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.OnDatapackSyncEvent.class,
+                e -> {
+                    if (e.getPlayer() != null) ServerSettingsPayload.join(e.getPlayer());
+                });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent.class,
                 e -> {
                     if (e.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) {
                         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(sp, HelloPayload.ours());
-                        ServerSettingsPayload.join(sp);
                         acup.gunfeel.settings.SettingsServer.join(sp);
                     }
                 });

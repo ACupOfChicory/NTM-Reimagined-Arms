@@ -6,7 +6,8 @@
   seen in the glass, enlarged, with a reticle of its own, in place of a picture over the whole screen. The gun comes up,
   the view is enlarged and the mouse slows down smoothly, by TaCZ's code. It works with shader packs. The glass bends and darkens at its edge and has a fine reticle that stays where the bullet goes;
   a shot only pushes the scope back a little.
-- Three new guns, Minecraft 1.21.1 only so far. The Mandrake: a submachine gun with a drum of 28 .44 rounds, wide of the
+- Three new guns, Minecraft 1.21.1 only so far. They are off: the server setting `moreGuns` (Three more guns) puts them in
+  the game, and so does the mod MechHBM by being installed. The Mandrake: a submachine gun with a drum of 28 .44 rounds, wide of the
   mark, less so with a laser; it strikes with its butt. The Self-Charger: plasma that needs no ammunition and wears
   the gun out instead, with a plasma bayonet. The Nauseator: throws lumps of compressed biomass in an arc, which burst,
   hurt and sicken all near, break no blocks and eat armor away (see corrosion below). The blow is on the middle mouse button. Attachments: a 2x scope, a laser,

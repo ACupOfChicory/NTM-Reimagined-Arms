@@ -87,7 +87,7 @@ public final class OwnGuns {
         for (String part : GunParts.NAMES) PARTS.put(part, NeoForgeRegistrar.registerItem(ModRegistrar.NAMESPACE + ":" + part, props -> new GunParts.PartItem(part, props), () -> new Item.Properties().stacksTo(16)));
         ResourceKey<CreativeModeTab> weapons = ResourceKey.create(Registries.CREATIVE_MODE_TAB, ResourceLocation.fromNamespaceAndPath("hbm", "weapons"));
         modBus.addListener(BuildCreativeModeTabContentsEvent.class, e -> {
-            if (!e.getTabKey().equals(weapons)) return;
+            if (!e.getTabKey().equals(weapons) || !MoreGuns.on()) return;
             for (var g : GUNS.values()) e.accept(new ItemStack(g.get()));
             for (var p : PARTS.values()) e.accept(new ItemStack(p.get()));
         });

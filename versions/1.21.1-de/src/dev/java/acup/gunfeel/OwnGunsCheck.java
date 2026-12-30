@@ -51,7 +51,15 @@ final class OwnGunsCheck {
             HurtDoorBase.onLoss(loss -> {
                 if (listening && loss.target() == EntityBody.of(HurtTableCheck.target)) HURT.add(loss.what() == null ? "no mark" : loss.what().of() + ":" + loss.what().name());
             });
-            recipes();
+            recipes(false);
+        });
+        steps.add(() -> {
+            HurtTableCheck.keys(java.util.Map.of("balance", "arms", "balance.door", "true", "moreGuns", "true"));
+            var server = HurtTableCheck.level.getServer();
+            var loaded = server.reloadResources(List.copyOf(server.getPackRepository().getSelectedIds()));
+            server.managedBlock(loaded::isDone);
+            recipes(true);
+            HurtTableCheck.keys(java.util.Map.of("balance", "arms", "balance.door", "true"));
         });
         steps.add(() -> blow(GunMoves.MANDRAKE, null, "BLADE:mandrake_butt", GunMoves.BUTT, false));
         steps.add(() -> blow(GunMoves.MANDRAKE, "mandrake_shocker", "BLADE:mandrake_butt", GunMoves.BUTT, true));
@@ -323,7 +331,8 @@ final class OwnGunsCheck {
         });
     }
 
-    private static void recipes() {
+    // with the setting off, as it is by itself, none; with it on, one each
+    private static void recipes(boolean on) {
         List<String> all = new ArrayList<>(OwnGuns.GUNS.keySet());
         all.addAll(OwnGuns.PARTS.keySet());
         var manager = HurtTableCheck.level.getServer().getRecipeManager();
@@ -333,7 +342,7 @@ final class OwnGunsCheck {
                     && r.value().getResultItem(HurtTableCheck.level.registryAccess()).is(item)).toList();
             boolean whole = made.stream().allMatch(r -> !(r.value() instanceof CraftingRecipe c) || c.getIngredients().stream().noneMatch(i -> !i.isEmpty() && i.getItems().length == 0
                     || java.util.Arrays.stream(i.getItems()).anyMatch(s -> s.is(net.minecraft.world.item.Items.BARRIER))));
-            check(name + " has one recipe, of things that are", made.size() == 1 && whole, made.stream().map(r -> r.id().getPath()).toList().toString());
+            check(name + (on ? " has one recipe, of things that are" : " has no recipe with the setting off"), made.size() == (on ? 1 : 0) && whole, made.stream().map(r -> r.id().getPath()).toList().toString());
         }
     }
 }
