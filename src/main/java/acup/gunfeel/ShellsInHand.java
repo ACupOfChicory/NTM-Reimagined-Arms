@@ -17,8 +17,12 @@ import net.minecraft.world.item.ItemStack;
  * behind the last. Only the lever action shotgun's model is known.
  */
 public final class ShellsInHand {
-    /** a shell's length in the model, and how far the way into the gun goes down along it */
-    private static final float LENGTH = 0.82F, DOWN = 0.1F;
+    /** a shell's length in the model */
+    private static final double LENGTH = 0.82;
+    /** NTM's way of a shell into the gun is looked along by this many milliseconds, for no longer than that */
+    private static final int STEP = 5, LONGEST = 600;
+
+    private static final GunAnimState ANIM = new NtmAnimState();
 
     private static @Nullable ItemStack gun;
     private static boolean drawing;
@@ -52,12 +56,25 @@ public final class ShellsInHand {
         try {
             for (int i = 1; i < count; i++) {
                 pose.pushPose();
-                pose.translate(0F, -DOWN * i, LENGTH * i);
+                pose.translate(0, height(at, at[2] + LENGTH * i) - at[1], LENGTH * i);
                 WeaponItemRenderer.submitPart(collector, pose, type, model, part, light, color);
                 pose.popPose();
             }
         } finally {
             drawing = false;
         }
+    }
+
+    // how high the one behind will be when it comes as far as the one ahead is: both go the same way
+    private static double height(double[] now, double far) {
+        int from = Math.round(ANIM.millis());
+        double[] last = now;
+        for (int t = STEP; t <= LONGEST; t += STEP) {
+            double[] next = ANIM.busAt("SHELL", from + t);
+            if (next == null || next[2] < last[2]) break;
+            if (next[2] >= far) return next[2] == last[2] ? next[1] : last[1] + (next[1] - last[1]) * (far - last[2]) / (next[2] - last[2]);
+            last = next;
+        }
+        return last[1];
     }
 }

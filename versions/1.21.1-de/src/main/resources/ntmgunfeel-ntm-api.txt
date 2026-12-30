@@ -1,5 +1,6 @@
 AMMO_BAG field com/hbm/inventory/container/ModMenus AMMO_BAG Lcom/hbm/registration/RegistryHandle;
 AMMO_BAG method com/hbm/registration/RegistryHandle get ()Ljava/lang/Object;
+AMMO_CHOICE class com/hbm/backport/client/core/SubmitNodeCollector
 AMMO_CHOICE class com/hbm/backport/client/gui/GuiGraphicsExtractor
 AMMO_CHOICE class com/hbm/handler/HbmKeybinds$EnumKeybind
 AMMO_CHOICE class com/hbm/items/weapon/sedna/BulletConfig
@@ -8,8 +9,10 @@ AMMO_CHOICE class com/hbm/items/weapon/sedna/ItemGunBaseNT
 AMMO_CHOICE class com/hbm/items/weapon/sedna/Receiver
 AMMO_CHOICE class com/hbm/items/weapon/sedna/mags/IMagazine
 AMMO_CHOICE class com/hbm/items/weapon/sedna/mags/MagazineBelt
+AMMO_CHOICE class com/hbm/items/weapon/sedna/mags/MagazineSingleReload
 AMMO_CHOICE class com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase
 AMMO_CHOICE class com/hbm/registration/RegistryHandle
+AMMO_CHOICE class com/hbm/render/loader/HFRWavefrontObject
 AMMO_CHOICE field com/hbm/client/Keybinds GUN_PRIMARY Lcom/hbm/client/Keybinds$GameplayKey;
 AMMO_CHOICE field com/hbm/client/Keybinds GUN_SECONDARY Lcom/hbm/client/Keybinds$GameplayKey;
 AMMO_CHOICE field com/hbm/client/Keybinds GUN_TERTIARY Lcom/hbm/client/Keybinds$GameplayKey;
@@ -30,6 +33,7 @@ AMMO_CHOICE field com/hbm/items/weapon/sedna/mags/MagazineBelt acceptedBullets L
 AMMO_CHOICE field com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase acceptedBullets Ljava/util/List;
 AMMO_CHOICE field com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase capacity I
 AMMO_CHOICE field com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase index I
+AMMO_CHOICE field com/hbm/main/ResourceManager maresleg Lcom/hbm/render/loader/HFRWavefrontObject;
 AMMO_CHOICE method com/hbm/backport/client/gui/GuiGraphicsExtractor fill (IIIII)V
 AMMO_CHOICE method com/hbm/backport/client/gui/GuiGraphicsExtractor guiHeight ()I
 AMMO_CHOICE method com/hbm/backport/client/gui/GuiGraphicsExtractor guiWidth ()I
@@ -53,8 +57,10 @@ AMMO_CHOICE method com/hbm/items/weapon/sedna/ItemGunBaseNT setValueInt (Lnet/mi
 AMMO_CHOICE method com/hbm/items/weapon/sedna/Receiver getBaseDamage (Lnet/minecraft/world/item/ItemStack;)F
 AMMO_CHOICE method com/hbm/items/weapon/sedna/Receiver getMagazine (Lnet/minecraft/world/item/ItemStack;)Lcom/hbm/items/weapon/sedna/mags/IMagazine;
 AMMO_CHOICE method com/hbm/items/weapon/sedna/Receiver getSplitProjectiles (Lnet/minecraft/world/item/ItemStack;)F
+AMMO_CHOICE method com/hbm/items/weapon/sedna/mags/IMagazine getAmount (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/Container;)I
 AMMO_CHOICE method com/hbm/items/weapon/sedna/mags/IMagazine getType (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/Container;)Ljava/lang/Object;
 AMMO_CHOICE method com/hbm/items/weapon/sedna/mags/IMagazine handleAmmoBag (Lnet/minecraft/world/Container;Lcom/hbm/items/weapon/sedna/BulletConfig;I)V
+AMMO_CHOICE method com/hbm/items/weapon/sedna/mags/IMagazine reloadAction (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/Container;)V
 AMMO_CHOICE method com/hbm/items/weapon/sedna/mags/IMagazine shouldUseUpTrenchie (Lnet/minecraft/world/Container;)Z
 AMMO_CHOICE method com/hbm/items/weapon/sedna/mags/MagazineBelt getFirstConfig (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/Container;)Lcom/hbm/items/weapon/sedna/BulletConfig;
 AMMO_CHOICE method com/hbm/items/weapon/sedna/mags/MagazineBelt getMagType (Lnet/minecraft/world/item/ItemStack;)I
@@ -66,6 +72,8 @@ AMMO_CHOICE method com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase getTyp
 AMMO_CHOICE method com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase setAmount (Lnet/minecraft/world/item/ItemStack;I)V
 AMMO_CHOICE method com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase setType (Lnet/minecraft/world/item/ItemStack;Lcom/hbm/items/weapon/sedna/BulletConfig;)V
 AMMO_CHOICE method com/hbm/registration/RegistryHandle get ()Ljava/lang/Object;
+AMMO_CHOICE method com/hbm/render/item/weapon/sedna/ItemRenderWeaponBase submitPart (Lcom/hbm/backport/client/core/SubmitNodeCollector;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/RenderType;Lcom/hbm/render/loader/HFRWavefrontObject;III)V
+AMMO_CHOICE method com/hbm/render/loader/HFRWavefrontObject partId (Ljava/lang/String;)I
 ARMS class com/hbm/backport/client/core/SubmitNodeCollector
 ARMS class com/hbm/client/render/OtherHandCollector
 ARMS class com/hbm/extprop/HbmPlayerProps
