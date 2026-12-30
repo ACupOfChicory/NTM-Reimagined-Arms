@@ -471,7 +471,7 @@ public final class HurtNumbers {
     }
 
     // blows that are no item's plain swing: their damage says nothing about a sword with as much
-    private static final Set<String> NO_SWING = Set.of("fist", "fist_light", "ballistic_gauntlet", "bayonet", "hangman_smack", "mandrake_butt", "mandrake_shock", "plasma_bayonet", "ullapool_caber");
+    private static final Set<String> NO_SWING = Set.of("fist", "fist_light", "ballistic_gauntlet", "bayonet", "hangman_smack", "mandrake_butt", "plasma_bayonet", "ullapool_caber");
 
     /** a blade, an axe, a fist, by its item's name; "hand": the bare one, and any item that hits no harder */
     public Blade blade(String item, Facts facts) {

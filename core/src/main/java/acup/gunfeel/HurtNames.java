@@ -44,7 +44,7 @@ final class HurtNames {
     // a hand, a fist of a set, a gun's bayonet, a blow with a gun; the mob of all the others; a grenade's sleeve; rockets, effects and
     // apples that no item is named as
     private static final Set<String> NO_ITEM = Set.of("blade hand", "blade fist", "blade fist_light", "blade bayonet", "mob default",
-            "blade hangman_smack", "blade mandrake_butt", "blade mandrake_shock", "blade plasma_bayonet", "once grenade_frag", "once ncrpa_rocket", "magic harming", "magic poison", "magic wither", "med potion_heal2", "med enchanted_apple");
+            "blade hangman_smack", "blade mandrake_butt", "blade plasma_bayonet", "once grenade_frag", "once ncrpa_rocket", "magic harming", "magic poison", "magic wither", "med potion_heal2", "med enchanted_apple");
 
     /** what {@code rows} of the table name and {@code has} lacks, "section name" each, once and in the table's order;
      * {@code elsewhere}: what this version is known not to have, whose lines are for the others */

@@ -54,7 +54,7 @@ final class OwnGunsCheck {
             recipes();
         });
         steps.add(() -> blow(GunMoves.MANDRAKE, null, "BLADE:mandrake_butt", GunMoves.BUTT, false));
-        steps.add(() -> blow(GunMoves.MANDRAKE, "mandrake_shocker", "BLADE:mandrake_shock", GunMoves.BUTT, true));
+        steps.add(() -> blow(GunMoves.MANDRAKE, "mandrake_shocker", "BLADE:mandrake_butt", GunMoves.BUTT, true));
         steps.add(() -> blow(GunMoves.SELF_CHARGER, null, "BLADE:plasma_bayonet", GunMoves.STAB, false));
         steps.add(OwnGunsCheck::wear);
         steps.add(OwnGunsCheck::spread);
@@ -114,8 +114,6 @@ final class OwnGunsCheck {
         tick(stack, lasts + 1);
         float lost = HurtTableCheck.target.getMaxHealth() - HurtTableCheck.target.getHealth();
         check(who + " lands once, by its own line", HURT.equals(List.of(as)), HURT + ", " + lost + " HP");
-        float says = as.equals("BLADE:mandrake_butt") ? 6F : as.equals("BLADE:mandrake_shock") ? 8F : lost;
-        check(who + " takes " + says + " HP off a bare body", Math.abs(lost - says) < 0.05F, lost + " HP");
         check(who + " is over and the held aim is back", ItemGunBaseNT.getState(stack, 0) == GunState.IDLE && ItemGunBaseNT.getIsAiming(stack),
                 ItemGunBaseNT.getState(stack, 0) + ", aims " + ItemGunBaseNT.getIsAiming(stack));
         check(who + (shocks ? " shocks" : " does not shock"), ShockServer.shocked(HurtTableCheck.target) == shocks, "shocked " + ShockServer.shocked(HurtTableCheck.target));

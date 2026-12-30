@@ -40,7 +40,7 @@
   "ntmgunfeel.part.mandrake_scope": "Zoom: 2x",
   "ntmgunfeel.part.mandrake_laser": "Spread: -36%",
   "ntmgunfeel.part.mandrake_gravity": "Recoil: -45%",
-  "ntmgunfeel.part.mandrake_shocker": "Butt strike: stronger, shocks as the electroshock shell does, turns powered armor off",
+  "ntmgunfeel.part.mandrake_shocker": "Butt strike: shocks as the electroshock shell does, turns powered armor off",
   "ntmgunfeel.part.selfcharger_scope": "Zoom: 4x",
   "ntmgunfeel.part.selfcharger_compressor": "Damage: +25%\nWear: x2",
   "item.ntmgunfeel.ammo_g12_shock": "12 Gauge Electroshock Shell",

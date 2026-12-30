@@ -28,9 +28,9 @@ import net.minecraft.world.phys.HitResult;
 
 /** The second key of the Mandrake and the Self-Charger, a blow with the butt and with the plasma bayonet, and the sounds and cases of all three guns. */
 public final class GunStrikes {
-    /** the balance's names of the blows, and NTM's damage of them where its own numbers count */
-    public static final String BUTT = "mandrake_butt", SHOCK = "mandrake_shock", BAYONET = "plasma_bayonet";
-    private static final float BUTT_DAMAGE = 6F, SHOCK_DAMAGE = 8F, BAYONET_DAMAGE = 20F;
+    /** the balance's names of the two blows, and NTM's damage of them where its own numbers count */
+    public static final String BUTT = "mandrake_butt", BAYONET = "plasma_bayonet";
+    private static final float BUTT_DAMAGE = 10F, BAYONET_DAMAGE = 20F;
     private static final double REACH = 3D;
 
     private GunStrikes() {
@@ -107,10 +107,8 @@ public final class GunStrikes {
         HitResult hit = EntityDamageUtil.getMouseOver(holder, REACH);
         if (hit instanceof EntityHitResult struck) {
             Entity victim = struck.getEntity();
-            boolean shocks = butt && GunParts.on(stack, GunParts.SHOCKER);
-            float damage = shocks ? SHOCK_DAMAGE : butt ? BUTT_DAMAGE : BAYONET_DAMAGE;
-            boolean hurt = MeleeHits.blow(shocks ? SHOCK : butt ? BUTT : BAYONET, victim, () -> victim.hurt(holder.damageSources().playerAttack(holder), damage));
-            if (hurt && shocks && victim instanceof LivingEntity living) ShockServer.struck(living);
+            boolean hurt = MeleeHits.blow(butt ? BUTT : BAYONET, victim, () -> victim.hurt(holder.damageSources().playerAttack(holder), butt ? BUTT_DAMAGE : BAYONET_DAMAGE));
+            if (hurt && butt && GunParts.on(stack, GunParts.SHOCKER) && victim instanceof LivingEntity living) ShockServer.struck(living);
             victim.level().playSound(null, victim.getX(), victim.getY(), victim.getZ(), butt ? SoundEvents.PLAYER_ATTACK_STRONG : ModSounds.GUN_STAB.get(), SoundSource.PLAYERS, 1F,
                     0.9F + holder.getRandom().nextFloat() * 0.2F);
         } else if (hit instanceof BlockHitResult block && hit.getType() == HitResult.Type.BLOCK) {

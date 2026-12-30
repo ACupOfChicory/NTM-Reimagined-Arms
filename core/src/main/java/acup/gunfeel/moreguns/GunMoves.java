@@ -19,16 +19,16 @@ public final class GunMoves {
 
     private static final int TICK = 50;
     public static final int DRAW = 10;
-    public static final int MANDRAKE_DELAY = 3, MANDRAKE_RELOAD = 60, MANDRAKE_JAM = 30;
+    public static final int MANDRAKE_DELAY = 3, MANDRAKE_RELOAD = 70, MANDRAKE_JAM = 30;
     public static final int SELF_CHARGER_DELAY = 7, SELF_CHARGER_JAM = 30, INSPECT = 50;
     public static final int NAUSEATOR_DELAY = 10, NAUSEATOR_RELOAD = 50, NAUSEATOR_JAM = 30;
     /** a strike: how long the gun is busy with it, and the tick it lands at */
     public static final int BUTT = 18, BUTT_HIT = 7, STAB = 16, STAB_HIT = 6;
     /** the ticks the reloads' sounds come at */
-    public static final int DRUM_OUT = 10, DRUM_IN = 31, BOLT_BACK = 45, BIOMASS_IN = 32;
+    public static final int DRUM_OUT = 12, DRUM_IN = 36, BOLT_BACK = 52, BIOMASS_IN = 32;
 
     // the drum is out of sight between these, and is a new one after
-    private static final int DRUM_AWAY = 900, DRUM_BACK = 1100;
+    private static final int DRUM_AWAY = 1050, DRUM_BACK = 1280;
     private static final double BOLT = -0.95;
     /** the turns that leave the Nauseator's gear (five chambers) and the Self-Charger's reels as they were: a clip ends on one, or its end is a jump back */
     static final double GEAR_STEP = 72, REELS_STEP = 180;
@@ -61,13 +61,13 @@ public final class GunMoves {
 
     // up and rolled to show the drum; the old one drops, the new one comes from below; the bolt by the right hand
     private static final List<Track> MANDRAKE_LOAD = List.of(
-            new Track("Gun", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(400, Ease.SIN_FULL, -0.3, 1.6, -0.3, -12, 0, -14), at(560, Ease.SIN_FULL, -0.3, 1.45, -0.3, -10, 0, -15),
-                    at(DRUM_BACK, Ease.SIN_FULL, -0.3, 1.3, -0.3, -9, 0, -17), at(1500, Ease.SIN_FULL, -0.3, 1.5, -0.3, -12, 0, -14), at(1580, Ease.SIN_DOWN, -0.3, 1.68, -0.3, -13, 0, -14),
-                    at(1800, Ease.SIN_FULL, -0.3, 1.5, -0.3, -11, 0, -12), at(2100, Ease.SIN_FULL, 0.1, 1.0, 0, -7, 3, 10), at(2380, Ease.SIN_FULL, 0.1, 1.0, -0.15, -8, 3, 11),
-                    at(2520, Ease.SIN_DOWN, 0.1, 0.95, 0.1, -5, 3, 9), rest(MANDRAKE_RELOAD * TICK))),
-            new Track("Magazine", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(500, Ease.LINEAR, 0, 0, 0), at(620, Ease.SIN_UP, 0, -0.8, 0.1, 6, 0, 0), at(DRUM_AWAY, Ease.SIN_UP, 0.6, -9, -1, 20, 0, 0),
-                    at(DRUM_BACK, Ease.LINEAR, 0.6, -9, -1, 20, 0, 0), at(1430, Ease.SIN_DOWN, 0, -0.9, 0.1, 6, 0, 0), at(1560, Ease.SIN_FULL, 0, 0, 0))),
-            new Track("Bolt", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(2180, Ease.LINEAR, 0, 0, 0), at(2360, Ease.SIN_FULL, 0, 0, BOLT), at(2430, Ease.LINEAR, 0, 0, BOLT), at(2490, Ease.SIN_UP, 0, 0, 0))));
+            new Track("Gun", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(470, Ease.SIN_FULL, -0.3, 1.6, -0.3, -12, 0, -14), at(650, Ease.SIN_FULL, -0.3, 1.45, -0.3, -10, 0, -15),
+                    at(DRUM_BACK, Ease.SIN_FULL, -0.3, 1.3, -0.3, -9, 0, -17), at(1750, Ease.SIN_FULL, -0.3, 1.5, -0.3, -12, 0, -14), at(1840, Ease.SIN_DOWN, -0.3, 1.68, -0.3, -13, 0, -14),
+                    at(2100, Ease.SIN_FULL, -0.3, 1.5, -0.3, -11, 0, -12), at(2450, Ease.SIN_FULL, 0.1, 1.0, 0, -7, 3, 10), at(2780, Ease.SIN_FULL, 0.1, 1.0, -0.15, -8, 3, 11),
+                    at(2940, Ease.SIN_DOWN, 0.1, 0.95, 0.1, -5, 3, 9), rest(MANDRAKE_RELOAD * TICK))),
+            new Track("Magazine", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(580, Ease.LINEAR, 0, 0, 0), at(720, Ease.SIN_UP, 0, -0.8, 0.1, 6, 0, 0), at(DRUM_AWAY, Ease.SIN_UP, 0.6, -9, -1, 20, 0, 0),
+                    at(DRUM_BACK, Ease.LINEAR, 0.6, -9, -1, 20, 0, 0), at(1670, Ease.SIN_DOWN, 0, -0.9, 0.1, 6, 0, 0), at(1820, Ease.SIN_FULL, 0, 0, 0))),
+            new Track("Bolt", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(2540, Ease.LINEAR, 0, 0, 0), at(2750, Ease.SIN_FULL, 0, 0, BOLT), at(2840, Ease.LINEAR, 0, 0, BOLT), at(2900, Ease.SIN_UP, 0, 0, 0))));
 
     private static final List<Track> MANDRAKE_JAMMED = List.of(
             new Track("Gun", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(400, Ease.SIN_FULL, 0.1, 1.0, 0, -7, 3, 10), at(1050, Ease.SIN_FULL, 0.1, 1.0, -0.15, -8, 3, 11), rest(MANDRAKE_JAM * TICK))),
