@@ -9,6 +9,7 @@ import com.hbm.items.weapon.sedna.ItemGunBaseNT;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase;
 import com.hbm.render.loader.HFRWavefrontObject;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.LightTexture;
@@ -17,6 +18,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
@@ -107,15 +109,18 @@ public final class ScopeGlass {
     }
 
     private static LensCut cut(Lens glass, PoseStack.Pose place, float open) {
+        // without a shader pack the hand is drawn with the camera's turn in the game's own matrix, and the poses undo it
+        Matrix4f view = new Matrix4f(RenderSystem.getModelViewMatrix());
+        Vector3f eye = view.invert(new Matrix4f()).transformPosition(new Vector3f());
         float[][] rim = new float[POINTS][];
         for (int i = 0; i < POINTS; i++) {
             float a = Mth.TWO_PI * i / POINTS;
             Vector3f v = place.pose().transformPosition(glass.x + Mth.cos(a) * glass.radius * open, glass.y + Mth.sin(a) * glass.radius * open, glass.z, new Vector3f());
             // the glass is not all before the eye: nothing is seen through it
-            if (v.z > -0.02F) return null;
+            if (view.transformPosition(v, new Vector3f()).z > -0.02F) return null;
             rim[i] = new float[] {v.x, v.y, v.z};
         }
-        return new LensCut(rim);
+        return new LensCut(new float[] {eye.x, eye.y, eye.z}, rim);
     }
 
     // a flat ring before the glass, {@code near} of the way to the eye, with the whole glass's part of the picture on it

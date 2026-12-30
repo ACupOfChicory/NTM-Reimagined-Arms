@@ -10,6 +10,8 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 class LensCutTest {
+    private static final float[] EYE = new float[3];
+
     private static float[][] rim(int points, float radius, float z, boolean back) {
         float[][] rim = new float[points][];
         for (int i = 0; i < points; i++) {
@@ -42,7 +44,7 @@ class LensCutTest {
     @Test
     void theHoleIsTheLensSeenFromTheEye() {
         for (boolean back : new boolean[] {false, true}) {
-            var lens = new LensCut(rim(32, 0.1F, 0.25F, back));
+            var lens = new LensCut(EYE, rim(32, 0.1F, 0.25F, back));
             // twice as far, the hole is twice as wide
             var left = cut(lens, square(0, 0, 1, 0.5F));
             double hole = area(rim(32, 0.2F, 0.5F, false));
@@ -52,7 +54,7 @@ class LensCutTest {
 
     @Test
     void whatIsBesideItIsLeftAsItIs() {
-        var lens = new LensCut(rim(32, 0.1F, 0.25F, false));
+        var lens = new LensCut(EYE, rim(32, 0.1F, 0.25F, false));
         float[][] beside = square(2, 0, 0.5F, 0.5F);
         var left = cut(lens, beside);
         assertEquals(1, left.size());
@@ -61,18 +63,29 @@ class LensCutTest {
 
     @Test
     void whatIsBehindTheLensIsGone() {
-        assertTrue(cut(new LensCut(rim(32, 0.1F, 0.25F, false)), square(0.05F, 0, 0.05F, 0.5F)).isEmpty());
+        assertTrue(cut(new LensCut(EYE, rim(32, 0.1F, 0.25F, false)), square(0.05F, 0, 0.05F, 0.5F)).isEmpty());
     }
 
     @Test
     void whatIsBehindTheEyeStays() {
         float[][] behind = square(0, 0, 0.1F, -0.5F);
-        assertEquals(area(behind), cut(new LensCut(rim(32, 0.1F, 0.25F, false)), behind).stream().mapToDouble(LensCutTest::area).sum(), 1e-6);
+        assertEquals(area(behind), cut(new LensCut(EYE, rim(32, 0.1F, 0.25F, false)), behind).stream().mapToDouble(LensCutTest::area).sum(), 1e-6);
+    }
+
+    // the eye need not be the origin
+    @Test
+    void theEyeMayBeElsewhere() {
+        float[] eye = {3, -2, 5};
+        float[][] rim = rim(32, 0.1F, 0.25F, false), square = square(0.1F, 0, 0.5F, 0.5F);
+        double at = cut(new LensCut(EYE, rim), square).stream().mapToDouble(LensCutTest::area).sum();
+        for (float[][] all : new float[][][] {rim, square}) for (float[] p : all) for (int i = 0; i < 3; i++) p[i] += eye[i];
+        assertEquals(at, cut(new LensCut(eye, rim), square).stream().mapToDouble(LensCutTest::area).sum(), 1e-4);
+        assertTrue(at < 1 - 0.05);
     }
 
     @Test
     void theTextureGoesAlong() {
-        for (float[][] piece : cut(new LensCut(rim(24, 0.1F, 0.25F, false)), square(0.1F, -0.05F, 0.5F, 0.6F))) for (float[] v : piece) {
+        for (float[][] piece : cut(new LensCut(EYE, rim(24, 0.1F, 0.25F, false)), square(0.1F, -0.05F, 0.5F, 0.6F))) for (float[] v : piece) {
             assertEquals((v[0] + 0.4F) / 1F, v[3], 1e-4);
             assertEquals((v[1] + 0.55F) / 1F, v[4], 1e-4);
         }
@@ -84,7 +97,7 @@ class LensCutTest {
         Random random = new Random(7);
         float[][] rim = rim(16, 0.1F, 0.25F, false);
         for (float[] p : rim) p[2] += p[0] * 0.3F;
-        var lens = new LensCut(rim);
+        var lens = new LensCut(EYE, rim);
         for (int n = 0; n < 200; n++) {
             float[][] t = new float[3][];
             for (int i = 0; i < 3; i++) t[i] = new float[] {random.nextFloat() - 0.5F, random.nextFloat() - 0.5F, -0.3F - random.nextFloat()};
