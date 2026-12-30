@@ -30,6 +30,7 @@ TipCheck.java
 NameCheck.java
 BlastCheck.java
 BlastPoseCheck.java
+OwnGunsCheck.java
 WearCheck.java
 HealCheck.java
 MeleeCheck.java
