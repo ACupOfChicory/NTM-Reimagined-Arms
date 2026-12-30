@@ -68,6 +68,7 @@ final class OwnGunsCheck {
         acid(steps, "dns", 0.4F, 0.1);
         washed(steps);
         behindWall(steps);
+        mends(steps);
     }
 
     private static ItemStack gun(String name, String part) {
@@ -264,12 +265,25 @@ final class OwnGunsCheck {
             at[0] = HurtTableCheck.target.blockPosition();
             HurtTableCheck.level.setBlockAndUpdate(at[0], Blocks.WATER.defaultBlockState());
         });
-        for (int t = 0; t < 45; t++) steps.add(() -> { });
+        // a fake player has no ticks of its own to feel the water by
+        for (int t = 0; t < 45; t++) steps.add(() -> HurtTableCheck.target.baseTick());
         steps.add(() -> {
             check("water washes it off in two seconds", corrosion() == 0F, String.valueOf(corrosion()));
             HurtTableCheck.level.setBlockAndUpdate(at[0], Blocks.AIR.defaultBlockState());
         });
-        for (int t = 0; t < 10; t++) steps.add(() -> { });
+        for (int t = 0; t < 10; t++) steps.add(() -> HurtTableCheck.target.baseTick());
+    }
+
+    // left alone: nothing for ten seconds, then the armour mends in ten more
+    private static void mends(List<Runnable> steps) {
+        float[] k = new float[1];
+        steps.add(() -> {
+            for (int i = 0; i < 4; i++) acup.gunfeel.gas.GasServer.lump(HurtTableCheck.target);
+        });
+        for (int t = 0; t < 190; t++) steps.add(() -> { });
+        steps.add(() -> k[0] = corrosion());
+        for (int t = 0; t < 225; t++) steps.add(() -> { });
+        steps.add(() -> check("the armour mends ten seconds after the last lump", Math.abs(k[0] - 0.4F) < 1e-3F && corrosion() == 0F, k[0] + " after 9.5 s, " + corrosion() + " after 21 s"));
     }
 
     private static void behindWall(List<Runnable> steps) {
@@ -277,6 +291,7 @@ final class OwnGunsCheck {
         steps.add(() -> {
             ready(4);
             wear("t51");
+            HurtTableCheck.target.removeData(acup.gunfeel.gas.GasAttach.STATE.get());
             clean();
             BlockPos feet = HurtTableCheck.target.blockPosition();
             for (int x = -3; x <= 3; x++) for (int y = 0; y < 5; y++) wall.add(feet.offset(x, y, -1));
