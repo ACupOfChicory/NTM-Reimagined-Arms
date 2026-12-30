@@ -79,7 +79,8 @@ public final class ScopeLens {
         if (copy == null) copy = new TextureTarget("Scope", w, h, false, main.getColorTexture().getFormat());
         else if (copy.width != w || copy.height != h) copy.resize(w, h);
         var device = RenderSystem.getDevice();
-        device.createCommandEncoder().copyTextureToTexture(main.getColorTexture(), copy.getColorTexture(), 0, x0, y0, x0, y0, x1 - x0, y1 - y0);
+        // all of it: 26.2's own OpenGL copy of a part goes elsewhere (its far corner is the part's size, not its place and size)
+        device.createCommandEncoder().copyTextureToTexture(main.getColorTexture(), copy.getColorTexture(), 0, 0, 0, 0, 0, w, h);
         if (info == null) info = new MappableRingBuffer(() -> "Scope info", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_MAP_WRITE, SIZE);
         try (var view = info.currentBuffer().map(false, true)) {
             Std140Builder b = Std140Builder.intoBuffer(view.data());
