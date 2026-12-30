@@ -34,9 +34,13 @@ public final class ScopeGlass {
     private record Lens(HFRWavefrontObject model, int part, float x, float y, float z, float radius, float away, float zoom, ResourceLocation reticle, float sight) {}
 
     private static final int POINTS = 40;
-    /** the dark rim about the glass, of its radius, and from what part of the aiming on the glass opens */
-    private static final float RIM = 0.08F, OPENS = 0.55F;
-    private static final ResourceLocation BLACK = texture("black");
+    /** from what part of the aiming on the glass opens */
+    private static final float OPENS = 0.55F;
+    private static final ResourceLocation BLACK = texture("black"), METAL = texture("metal");
+    /** the eyepiece's rim: its steps outwards, of the glass's radius, how light each is, and how much its top is lighter */
+    private static final float[] STEPS = {1.02F, 1.045F, 1.06F, 1.105F, 1.12F, 1.165F};
+    private static final int[] LIGHT = {26, 62, 78, 40, 58}, TOP = {-8, 26, 40, 14, 26};
+    private static final int EDGES = 96;
 
     private static LensCapture capture;
     private static Lens lens;
@@ -112,7 +116,8 @@ public final class ScopeGlass {
         pose.last().pose().set(place.pose());
         pose.last().normal().set(place.normal());
         float r = glass.radius * open;
-        collector.submitCustomGeometry(pose, RenderType.entityCutoutNoCull(BLACK), (p, buffer) -> ring(p, buffer, glass, r * 0.98F, r + glass.radius * RIM, 0.02F, light));
+        collector.submitCustomGeometry(pose, RenderType.entityCutoutNoCull(BLACK), (p, buffer) -> ring(p, buffer, glass, r * 0.98F, r + glass.radius * 0.02F, 0.02F, light));
+        collector.submitCustomGeometry(pose, RenderType.entityCutoutNoCull(METAL), (p, buffer) -> rim(p, buffer, glass, light));
         Matrix4f screen = new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix()).mul(place.pose());
         Vector4f middle = screen.transform(new Vector4f(glass.x, glass.y, glass.z, 1F)), side = screen.transform(new Vector4f(glass.x - r, glass.y, glass.z, 1F)),
                 top = screen.transform(new Vector4f(glass.x, glass.y + r, glass.z, 1F));
@@ -148,6 +153,25 @@ public final class ScopeGlass {
             point(pose, buffer, glass, b, outer, near, light);
             point(pose, buffer, glass, a, outer, near, light);
         }
+    }
+
+    // the eyepiece's rim before the scope's own end, stepped, light from above, its outer step milled
+    private static void rim(PoseStack.Pose pose, VertexConsumer buffer, Lens glass, int light) {
+        for (int step = 0; step < LIGHT.length; step++) for (int i = 0; i < EDGES; i++) {
+            float a = Mth.TWO_PI * i / EDGES, b = Mth.TWO_PI * (i + 1) / EDGES, inner = STEPS[step] * glass.radius, outer = STEPS[step + 1] * glass.radius;
+            int cut = step == LIGHT.length - 1 && i % 3 == 0 ? 30 : 0;
+            int from = LIGHT[step] - cut + Math.round(TOP[step] * Mth.sin(a)), to = LIGHT[step] - cut + Math.round(TOP[step] * Mth.sin(b));
+            metal(pose, buffer, glass, a, inner, from, light);
+            metal(pose, buffer, glass, b, inner, to, light);
+            metal(pose, buffer, glass, b, outer, to, light);
+            metal(pose, buffer, glass, a, outer, from, light);
+        }
+    }
+
+    private static void metal(PoseStack.Pose pose, VertexConsumer buffer, Lens glass, float angle, float r, int shade, int light) {
+        float x = Mth.cos(angle) * r, y = Mth.sin(angle) * r;
+        buffer.addVertex(pose, glass.x + x, glass.y + y, glass.z - 0.015F).setColor(shade, shade, shade + 3, 255).setUv(0.5F - x * 1.2F, 0.5F - y * 1.2F)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, 0F, 0F, -1F);
     }
 
     private static void point(PoseStack.Pose pose, VertexConsumer buffer, Lens glass, float angle, float r, float near, int light) {
