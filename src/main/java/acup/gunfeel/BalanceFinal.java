@@ -301,7 +301,8 @@ public final class BalanceFinal extends BalanceFinalBase {
         String g = BalanceGuns.gunName(item);
         if (g != null) return g;
         var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
-        return id != null && id.getNamespace().equals(acup.gunfeel.gl54.Gl54Items.NAMESPACE) && id.getPath().equals("gun_gl54") ? "gl54" : null;
+        if (id == null || !id.getNamespace().equals(ModRegistrar.NAMESPACE)) return null;
+        return id.getPath().equals("gun_gl54") ? "gl54" : acup.gunfeel.moreguns.GunMoves.NAMES.get(id.getPath());
     }
     static String ammoName0(com.hbm.items.weapon.sedna.BulletConfig ammo) {
         if (ammo instanceof acup.gunfeel.gl54.GrenadeType g) {

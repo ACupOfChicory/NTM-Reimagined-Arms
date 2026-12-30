@@ -86,7 +86,15 @@ public class BalanceGunsBase {
 
     public static String ammoName(Object b) { return ammoName(b, GunPort.READS); }
 
+    // rounds of the mod's own that no item stands for, by name
+    private static final java.util.Map<Object, String> NO_ITEM = java.util.Collections.synchronizedMap(new java.util.IdentityHashMap<>());
+
+    /** {@code round} is no item (a gun that needs none): the balance's table has it as {@code name} */
+    public static void name(Object round, String name) { NO_ITEM.put(round, name); }
+
     static String ammoName(Object b, GunBalance reads) {
+        String own = b == null ? null : NO_ITEM.get(b);
+        if (own != null) return own;
         // A config without an ammo item cannot provide an ammo stack.
         if (reads.ammoItem(b) == null) return "config_" + reads.ammoId(b);
         Object s;

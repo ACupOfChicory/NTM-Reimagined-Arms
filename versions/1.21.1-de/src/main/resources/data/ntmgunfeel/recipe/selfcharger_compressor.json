@@ -1,0 +1,22 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "ntmgunfeel:system",
+      "id": "more_guns"
+    }
+  ],
+  "type": "hbm:crafting_shaped",
+  "pattern": [
+    "PNP",
+    "MNN",
+    "PNP"
+  ],
+  "key": {
+    "P": "#c:plates/saturnite",
+    "N": "#hbm:pipes/copper",
+    "M": "hbm:motor"
+  },
+  "result": {
+    "id": "ntmgunfeel:selfcharger_compressor"
+  }
+}

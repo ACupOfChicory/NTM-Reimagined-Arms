@@ -47,6 +47,10 @@ public final class GunFeelMod {
             acup.gunfeel.gl54.Gl54Items.register(modBus);
             if (dist.isClient()) acup.gunfeel.gl54.Gl54Client.init(modBus);
         }
+        if (Feature.MORE_GUNS.on()) {
+            acup.gunfeel.moreguns.OwnGuns.register(modBus);
+            if (dist.isClient()) acup.gunfeel.moreguns.OwnGunsClient.init(modBus);
+        }
         acup.gunfeel.gas.GasSetup.init(modBus, dist);
         // the hit marker and the damage indicator round the crosshair
         if (dist.isClient()) acup.gunfeel.hitmarker.client.HitMarkerClient.init(modBus);

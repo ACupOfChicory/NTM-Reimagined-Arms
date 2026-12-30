@@ -1,0 +1,58 @@
+{
+  "model": {
+    "type": "hbm:gun",
+    "base": "ntmgunfeel:item/gun_gl54_base",
+    "equipped_muzzles": [
+      {
+        "duration": 75,
+        "kind": "normal",
+        "length": 4.5,
+        "matrix": [
+          0,
+          0,
+          0.5,
+          0,
+          0,
+          0.5,
+          0,
+          1.23,
+          -0.5,
+          0,
+          0,
+          4.95,
+          0,
+          0,
+          0,
+          1
+        ],
+        "random_degrees": 90
+      }
+    ],
+    "mod_table": [
+      0,
+      0,
+      -15,
+      0,
+      0,
+      -15,
+      0,
+      18.75,
+      15,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "obj": "ntmgunfeel:models/weapons/mandrake.obj",
+    "parts": [
+      "Gun",
+      "Bolt",
+      "Sight",
+      "Magazine"
+    ],
+    "texture": "ntmgunfeel:textures/models/weapons/mandrake.png"
+  }
+}

@@ -405,6 +405,14 @@ shot	gl54	gl54_grenade_he	launcher	BLAST	BLAST	30.1592	4.41684	0	0	24.2371	45	3	
 shot	gl54	gl54_grenade_airburst	launcher	BLAST	BLAST	30.1592	4.41684	0	0	24.2371	23	3	1	250	260	1	0	16.7164	14
 shot	gl54	gl54_grenade_ap	launcher	BLAST	BLAST	55.6014	2.39577	0	0	39.3852	100	3	1	250	260	1	0	16.7164	14
 shot	gl54	gl54_grenade_inc	launcher	BLAST	BLAST	52.8704	2.51952	0	0	24.2371	7	3	1	250	260	1	0	16.7164	14
+shot	mandrake	m44_bp	smg	BULLET	-	21.7899	0.56	4.98885	4.5	0	0	0	1	14	48	0.4	0	4	3
+shot	mandrake	m44_sp	smg	BULLET	-	21.9947	0.63	5.01622	6	0	0	0	1	14	48	0.4	0	4	3
+shot	mandrake	m44_fmj	smg	BULLET	-	21.4761	0.77	4.69936	4.8	0	0	0	1	14	48	0.4	0	4	3
+shot	mandrake	m44_jhp	smg	BULLET	-	36.9602	0.245	8.83464	9	0	0	0	1	14	48	0.4	0	4	3
+shot	mandrake	m44_ap	smg	BULLET	-	45.4282	1.12	6.51741	7.5	0	0	0	1	14	48	0.4	0	4	3
+shot	mandrake	m44_express	smg	BULLET	-	21.7226	0.77	5.22882	9	0	0	0	1	14	48	0.4	0	4	3
+shot	selfcharger	selfcharge	rifle	BEAM	-	52.9712	1.2	7.50889	12	0	0	0	1	48	128	0.65	0	5	5
+shot	nauseator	biomass_compressed	launcher	BLAST	BLAST	30.4568	4.37367	0	0	33.326	30	3.5	0.7	250	260	1	0	17.7778	20
 shot	amat	bmg50_nuclear	sniper	BLAST	BLAST	76	1.6	0	0	93.2744	80	8	0.333333	250	260	1	0	53.3333	40
 shot	tau	tau_uranium_charge	tau	BEAM	-	105.596	1.98	184.264	65	0	0	0	1	250	260	1	0	120	120
 shot	jet_lmg	r556_ap	mg	BULLET	-	62.7934	1.76	8.8633	12.5	0	0	0	1	48	128	0.65	0	10	10
@@ -651,6 +659,8 @@ blade	shimmer_sledge	68.2935	31	117.741	2.52	30	0	0	1
 blade	shimmer_axe	68.2935	31	117.741	2.52	30	0	0	1
 blade	bayonet	16.277	15	16.1503	1.4	20	0	0	1
 blade	hangman_smack	16.277	10	16.1503	1.4	20	0	0	1
+blade	mandrake_butt	16.277	10	16.1503	1.4	20	0	0	1
+blade	plasma_bayonet	34.9269	20	48.7029	1.54	20	0	0	1
 blade	fist	45.1541	35	63.0957	1.4	20	0	0	1
 blade	ballistic_gauntlet	32.7542	16	48.1181	1.26	20	0	0	1
 blade	hand	0.999166	1	1	1.4	5	0	0	1

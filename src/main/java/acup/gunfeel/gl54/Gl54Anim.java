@@ -89,7 +89,7 @@ public final class Gl54Anim {
     }
 
     // core's keys on NTM's buses: a key's time there is from the key before
-    static BusAnimation bus(List<Gl54Reload.Track> tracks) {
+    public static BusAnimation bus(List<Gl54Reload.Track> tracks) {
         BusAnimation out = new BusAnimation();
         for (Gl54Reload.Track track : tracks) {
             AnimationSequence seq = new AnimationSequence();
