@@ -1431,6 +1431,180 @@ MODEL_HITBOXES method com/hbm/render/loader/GroupObject bounds ()[F
 MODEL_HITBOXES method com/hbm/render/loader/GroupObject quads (Z)[F
 MODEL_HITBOXES method com/hbm/render/loader/HFRWavefrontObject partId (Ljava/lang/String;)I
 MODEL_HITBOXES method com/hbm/util/EntityDamageUtil attackEntityFromNT (Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;FZZDFF)Z
+MORE_GUNS class com/hbm/backport/client/core/SubmitNodeCollector
+MORE_GUNS class com/hbm/backport/client/core/SubmitNodeCollector$CustomGeometryRenderer
+MORE_GUNS class com/hbm/client/render/RenderBulletMK4$State
+MORE_GUNS class com/hbm/client/render/RenderBulletMK4$Tracer
+MORE_GUNS class com/hbm/entity/projectile/EntityBulletBaseMK4
+MORE_GUNS class com/hbm/explosion/vanillant/ExplosionVNT
+MORE_GUNS class com/hbm/explosion/vanillant/standard/EntityProcessorCrossSmooth
+MORE_GUNS class com/hbm/explosion/vanillant/standard/PlayerProcessorStandard
+MORE_GUNS class com/hbm/handler/threading/TargetPoint
+MORE_GUNS class com/hbm/items/weapon/sedna/BulletConfig
+MORE_GUNS class com/hbm/items/weapon/sedna/GunConfig
+MORE_GUNS class com/hbm/items/weapon/sedna/ItemGunBaseNT
+MORE_GUNS class com/hbm/items/weapon/sedna/ItemGunBaseNT$LambdaContext
+MORE_GUNS class com/hbm/items/weapon/sedna/Receiver
+MORE_GUNS class com/hbm/items/weapon/sedna/hud/IHUDComponent
+MORE_GUNS class com/hbm/items/weapon/sedna/mags/MagazineFullReload
+MORE_GUNS class com/hbm/items/weapon/sedna/mags/MagazineInfinite
+MORE_GUNS class com/hbm/items/weapon/sedna/mods/WeaponModBase
+MORE_GUNS class com/hbm/items/weapon/sedna/mods/XWeaponModManager$WeaponModDefinition
+MORE_GUNS class com/hbm/packet/toclient/MuzzleFlashPayload
+MORE_GUNS class com/hbm/registration/RegistryHandle
+MORE_GUNS class com/hbm/render/anim/AnimationEnums$GunAnimation
+MORE_GUNS class com/hbm/render/anim/BusAnimation
+MORE_GUNS class com/hbm/render/item/weapon/sedna/ItemRenderWeaponBase
+MORE_GUNS class com/hbm/render/item/weapon/sedna/RestBody
+MORE_GUNS class com/hbm/render/loader/HFRWavefrontObject
+MORE_GUNS field com/hbm/client/render/RenderBulletMK4$State light I
+MORE_GUNS field com/hbm/entity/projectile/EntityBulletBaseMK4 config Lcom/hbm/items/weapon/sedna/BulletConfig;
+MORE_GUNS field com/hbm/entity/projectile/EntityBulletBaseMK4 damage F
+MORE_GUNS field com/hbm/entity/projectile/EntityBulletBaseMK4 tickCount I
+MORE_GUNS field com/hbm/items/ModItems BIOMASS_COMPRESSED Lcom/hbm/registration/RegistryHandle;
+MORE_GUNS field com/hbm/items/weapon/sedna/BulletConfig armorPiercingPercent F
+MORE_GUNS field com/hbm/items/weapon/sedna/BulletConfig armorThresholdNegation F
+MORE_GUNS field com/hbm/items/weapon/sedna/BulletConfig wear F
+MORE_GUNS field com/hbm/items/weapon/sedna/Crosshair CIRCLE Lcom/hbm/items/weapon/sedna/Crosshair;
+MORE_GUNS field com/hbm/items/weapon/sedna/GunConfig smokeNodes Ljava/util/List;
+MORE_GUNS field com/hbm/items/weapon/sedna/ItemGunBaseNT lastShot [J
+MORE_GUNS field com/hbm/items/weapon/sedna/ItemGunBaseNT shotRand D
+MORE_GUNS field com/hbm/items/weapon/sedna/ItemGunBaseNT$GunState DRAWING Lcom/hbm/items/weapon/sedna/ItemGunBaseNT$GunState;
+MORE_GUNS field com/hbm/items/weapon/sedna/ItemGunBaseNT$GunState IDLE Lcom/hbm/items/weapon/sedna/ItemGunBaseNT$GunState;
+MORE_GUNS field com/hbm/items/weapon/sedna/ItemGunBaseNT$WeaponQuality A_SIDE Lcom/hbm/items/weapon/sedna/ItemGunBaseNT$WeaponQuality;
+MORE_GUNS field com/hbm/items/weapon/sedna/factory/Lego LAMBDA_STANDARD_FIRE Ljava/util/function/BiConsumer;
+MORE_GUNS field com/hbm/items/weapon/sedna/factory/Lego LAMBDA_STANDARD_SMOKE Ljava/util/function/BiConsumer;
+MORE_GUNS field com/hbm/items/weapon/sedna/factory/LegoClient HUD_COMPONENT_AMMO Lcom/hbm/items/weapon/sedna/hud/HUDComponentAmmoCounter;
+MORE_GUNS field com/hbm/items/weapon/sedna/factory/LegoClient HUD_COMPONENT_DURABILITY Lcom/hbm/items/weapon/sedna/hud/HUDComponentDurabilityBar;
+MORE_GUNS field com/hbm/items/weapon/sedna/factory/LegoClient RENDER_DU_BULLET Lcom/hbm/client/render/RenderBulletMK4$Tracer;
+MORE_GUNS field com/hbm/items/weapon/sedna/factory/XFactory44 m44_ap Lcom/hbm/items/weapon/sedna/BulletConfig;
+MORE_GUNS field com/hbm/items/weapon/sedna/factory/XFactory44 m44_bp Lcom/hbm/items/weapon/sedna/BulletConfig;
+MORE_GUNS field com/hbm/items/weapon/sedna/factory/XFactory44 m44_express Lcom/hbm/items/weapon/sedna/BulletConfig;
+MORE_GUNS field com/hbm/items/weapon/sedna/factory/XFactory44 m44_fmj Lcom/hbm/items/weapon/sedna/BulletConfig;
+MORE_GUNS field com/hbm/items/weapon/sedna/factory/XFactory44 m44_jhp Lcom/hbm/items/weapon/sedna/BulletConfig;
+MORE_GUNS field com/hbm/items/weapon/sedna/factory/XFactory44 m44_sp Lcom/hbm/items/weapon/sedna/BulletConfig;
+MORE_GUNS field com/hbm/render/anim/AnimationEnums$GunAnimation ALT_CYCLE Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
+MORE_GUNS field com/hbm/render/anim/AnimationEnums$GunAnimation CYCLE Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
+MORE_GUNS field com/hbm/render/anim/AnimationEnums$GunAnimation CYCLE_DRY Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
+MORE_GUNS field com/hbm/render/anim/AnimationEnums$GunAnimation EQUIP Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
+MORE_GUNS field com/hbm/render/anim/AnimationEnums$GunAnimation JAMMED Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
+MORE_GUNS field com/hbm/render/anim/AnimationEnums$GunAnimation RELOAD Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
+MORE_GUNS field com/hbm/render/loader/GroupObject name Ljava/lang/String;
+MORE_GUNS field com/hbm/render/loader/HFRWavefrontObject groups [Lcom/hbm/render/loader/GroupObject;
+MORE_GUNS field com/hbm/sound/ModSounds GUN_CONGO_FIRE Lcom/hbm/registration/RegistryHandle;
+MORE_GUNS field com/hbm/sound/ModSounds GUN_DRY_FIRE Lcom/hbm/registration/RegistryHandle;
+MORE_GUNS field com/hbm/sound/ModSounds GUN_GREASEGUN_FIRE Lcom/hbm/registration/RegistryHandle;
+MORE_GUNS field com/hbm/sound/ModSounds GUN_LASER_GATLING_FIRE Lcom/hbm/registration/RegistryHandle;
+MORE_GUNS field com/hbm/sound/ModSounds GUN_LATCH_OPEN Lcom/hbm/registration/RegistryHandle;
+MORE_GUNS field com/hbm/sound/ModSounds GUN_MAG_INSERT Lcom/hbm/registration/RegistryHandle;
+MORE_GUNS field com/hbm/sound/ModSounds GUN_MAG_REMOVE Lcom/hbm/registration/RegistryHandle;
+MORE_GUNS field com/hbm/sound/ModSounds GUN_PISTOL_COCK Lcom/hbm/registration/RegistryHandle;
+MORE_GUNS field com/hbm/sound/ModSounds GUN_RIFLE_COCK Lcom/hbm/registration/RegistryHandle;
+MORE_GUNS field com/hbm/sound/ModSounds GUN_STAB Lcom/hbm/registration/RegistryHandle;
+MORE_GUNS field com/hbm/util/DamageClass PLASMA Lcom/hbm/util/DamageClass;
+MORE_GUNS method com/hbm/backport/client/core/SubmitNodeCollector submitCustomGeometry (Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/RenderType;Lcom/hbm/backport/client/core/SubmitNodeCollector$CustomGeometryRenderer;)V
+MORE_GUNS method com/hbm/backport/client/rendertype/RenderTypes entityCutout (Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/RenderType;
+MORE_GUNS method com/hbm/client/model/Meshes load (Lnet/minecraft/resources/ResourceLocation;)Lcom/hbm/render/loader/HFRWavefrontObject;
+MORE_GUNS method com/hbm/client/render/RenderBulletMK4 setRenderer (Lcom/hbm/items/weapon/sedna/BulletConfig;Lcom/hbm/client/render/RenderBulletMK4$Tracer;)V own
+MORE_GUNS method com/hbm/entity/projectile/EntityBulletBaseMK4 discard ()V
+MORE_GUNS method com/hbm/entity/projectile/EntityBulletBaseMK4 getThrower ()Lnet/minecraft/world/entity/LivingEntity;
+MORE_GUNS method com/hbm/entity/projectile/EntityBulletBaseMK4 level ()Lnet/minecraft/world/level/Level;
+MORE_GUNS method com/hbm/explosion/vanillant/ExplosionVNT <init> (Lnet/minecraft/world/level/Level;DDDFLnet/minecraft/world/entity/Entity;)V
+MORE_GUNS method com/hbm/explosion/vanillant/ExplosionVNT explode ()V
+MORE_GUNS method com/hbm/explosion/vanillant/ExplosionVNT setEntityProcessor (Lcom/hbm/explosion/vanillant/interfaces/IEntityProcessor;)Lcom/hbm/explosion/vanillant/ExplosionVNT;
+MORE_GUNS method com/hbm/explosion/vanillant/ExplosionVNT setPlayerProcessor (Lcom/hbm/explosion/vanillant/interfaces/IPlayerProcessor;)Lcom/hbm/explosion/vanillant/ExplosionVNT;
+MORE_GUNS method com/hbm/explosion/vanillant/standard/EntityProcessorCrossSmooth <init> (DF)V
+MORE_GUNS method com/hbm/explosion/vanillant/standard/EntityProcessorCrossSmooth setKnockback (D)Lcom/hbm/explosion/vanillant/standard/EntityProcessorCross;
+MORE_GUNS method com/hbm/explosion/vanillant/standard/EntityProcessorCrossSmooth setupPiercing (FF)Lcom/hbm/explosion/vanillant/standard/EntityProcessorCrossSmooth;
+MORE_GUNS method com/hbm/explosion/vanillant/standard/PlayerProcessorStandard <init> ()V
+MORE_GUNS method com/hbm/handler/threading/TargetPoint <init> (Lnet/minecraft/server/level/ServerLevel;DDDD)V
+MORE_GUNS method com/hbm/items/weapon/sedna/BulletConfig <init> ()V
+MORE_GUNS method com/hbm/items/weapon/sedna/BulletConfig setGrav (D)Lcom/hbm/items/weapon/sedna/BulletConfig;
+MORE_GUNS method com/hbm/items/weapon/sedna/BulletConfig setHeadshot (F)Lcom/hbm/items/weapon/sedna/BulletConfig;
+MORE_GUNS method com/hbm/items/weapon/sedna/BulletConfig setItem (Ljava/util/function/Supplier;)Lcom/hbm/items/weapon/sedna/BulletConfig;
+MORE_GUNS method com/hbm/items/weapon/sedna/BulletConfig setKnockback (F)Lcom/hbm/items/weapon/sedna/BulletConfig;
+MORE_GUNS method com/hbm/items/weapon/sedna/BulletConfig setLife (I)Lcom/hbm/items/weapon/sedna/BulletConfig;
+MORE_GUNS method com/hbm/items/weapon/sedna/BulletConfig setOnImpact (Ljava/util/function/BiConsumer;)Lcom/hbm/items/weapon/sedna/BulletConfig;
+MORE_GUNS method com/hbm/items/weapon/sedna/BulletConfig setReloadCount (I)Lcom/hbm/items/weapon/sedna/BulletConfig;
+MORE_GUNS method com/hbm/items/weapon/sedna/BulletConfig setRicochetAngle (F)Lcom/hbm/items/weapon/sedna/BulletConfig;
+MORE_GUNS method com/hbm/items/weapon/sedna/BulletConfig setSpread (F)Lcom/hbm/items/weapon/sedna/BulletConfig;
+MORE_GUNS method com/hbm/items/weapon/sedna/BulletConfig setVel (F)Lcom/hbm/items/weapon/sedna/BulletConfig;
+MORE_GUNS method com/hbm/items/weapon/sedna/BulletConfig setWear (F)Lcom/hbm/items/weapon/sedna/BulletConfig;
+MORE_GUNS method com/hbm/items/weapon/sedna/BulletConfig setupDamageClass (Lcom/hbm/util/DamageClass;)Lcom/hbm/items/weapon/sedna/BulletConfig;
+MORE_GUNS method com/hbm/items/weapon/sedna/GunConfig <init> ()V
+MORE_GUNS method com/hbm/items/weapon/sedna/GunConfig anim (Ljava/util/function/BiFunction;)Lcom/hbm/items/weapon/sedna/GunConfig;
+MORE_GUNS method com/hbm/items/weapon/sedna/GunConfig crosshair (Lcom/hbm/items/weapon/sedna/Crosshair;)Lcom/hbm/items/weapon/sedna/GunConfig;
+MORE_GUNS method com/hbm/items/weapon/sedna/GunConfig draw (I)Lcom/hbm/items/weapon/sedna/GunConfig;
+MORE_GUNS method com/hbm/items/weapon/sedna/GunConfig dura (F)Lcom/hbm/items/weapon/sedna/GunConfig;
+MORE_GUNS method com/hbm/items/weapon/sedna/GunConfig getDurability (Lnet/minecraft/world/item/ItemStack;)F
+MORE_GUNS method com/hbm/items/weapon/sedna/GunConfig getReceivers (Lnet/minecraft/world/item/ItemStack;)[Lcom/hbm/items/weapon/sedna/Receiver;
+MORE_GUNS method com/hbm/items/weapon/sedna/GunConfig hideCrosshair (Z)Lcom/hbm/items/weapon/sedna/GunConfig;
+MORE_GUNS method com/hbm/items/weapon/sedna/GunConfig hud ([Lcom/hbm/items/weapon/sedna/hud/IHUDComponent;)Lcom/hbm/items/weapon/sedna/GunConfig;
+MORE_GUNS method com/hbm/items/weapon/sedna/GunConfig inspect (I)Lcom/hbm/items/weapon/sedna/GunConfig;
+MORE_GUNS method com/hbm/items/weapon/sedna/GunConfig orchestra (Ljava/util/function/BiConsumer;)Lcom/hbm/items/weapon/sedna/GunConfig;
+MORE_GUNS method com/hbm/items/weapon/sedna/GunConfig ps (Ljava/util/function/BiConsumer;)Lcom/hbm/items/weapon/sedna/GunConfig;
+MORE_GUNS method com/hbm/items/weapon/sedna/GunConfig rec ([Lcom/hbm/items/weapon/sedna/Receiver;)Lcom/hbm/items/weapon/sedna/GunConfig;
+MORE_GUNS method com/hbm/items/weapon/sedna/GunConfig setupStandardConfiguration ()Lcom/hbm/items/weapon/sedna/GunConfig;
+MORE_GUNS method com/hbm/items/weapon/sedna/GunConfig smoke (Ljava/util/function/BiConsumer;)Lcom/hbm/items/weapon/sedna/GunConfig;
+MORE_GUNS method com/hbm/items/weapon/sedna/ItemGunBaseNT <init> (Lcom/hbm/items/weapon/sedna/ItemGunBaseNT$WeaponQuality;Lnet/minecraft/world/item/Item$Properties;[Lcom/hbm/items/weapon/sedna/GunConfig;)V
+MORE_GUNS method com/hbm/items/weapon/sedna/ItemGunBaseNT getAnimTimer (Lnet/minecraft/world/item/ItemStack;I)I
+MORE_GUNS method com/hbm/items/weapon/sedna/ItemGunBaseNT getConfig (Lnet/minecraft/world/item/ItemStack;I)Lcom/hbm/items/weapon/sedna/GunConfig;
+MORE_GUNS method com/hbm/items/weapon/sedna/ItemGunBaseNT getIsAiming (Lnet/minecraft/world/item/ItemStack;)Z
+MORE_GUNS method com/hbm/items/weapon/sedna/ItemGunBaseNT getLastAnim (Lnet/minecraft/world/item/ItemStack;I)Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
+MORE_GUNS method com/hbm/items/weapon/sedna/ItemGunBaseNT getState (Lnet/minecraft/world/item/ItemStack;I)Lcom/hbm/items/weapon/sedna/ItemGunBaseNT$GunState;
+MORE_GUNS method com/hbm/items/weapon/sedna/ItemGunBaseNT getWear (Lnet/minecraft/world/item/ItemStack;I)F
+MORE_GUNS method com/hbm/items/weapon/sedna/ItemGunBaseNT playAnimation (Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lcom/hbm/render/anim/AnimationEnums$GunAnimation;I)V
+MORE_GUNS method com/hbm/items/weapon/sedna/ItemGunBaseNT setIsAiming (Lnet/minecraft/world/item/ItemStack;Z)V
+MORE_GUNS method com/hbm/items/weapon/sedna/ItemGunBaseNT setState (Lnet/minecraft/world/item/ItemStack;ILcom/hbm/items/weapon/sedna/ItemGunBaseNT$GunState;)V
+MORE_GUNS method com/hbm/items/weapon/sedna/ItemGunBaseNT setTimer (Lnet/minecraft/world/item/ItemStack;II)V
+MORE_GUNS method com/hbm/items/weapon/sedna/ItemGunBaseNT setWear (Lnet/minecraft/world/item/ItemStack;IF)V
+MORE_GUNS method com/hbm/items/weapon/sedna/ItemGunBaseNT setupRecoil (FF)V
+MORE_GUNS method com/hbm/items/weapon/sedna/ItemGunBaseNT$LambdaContext config ()Lcom/hbm/items/weapon/sedna/GunConfig;
+MORE_GUNS method com/hbm/items/weapon/sedna/ItemGunBaseNT$LambdaContext configIndex ()I
+MORE_GUNS method com/hbm/items/weapon/sedna/ItemGunBaseNT$LambdaContext entity ()Lnet/minecraft/world/entity/LivingEntity;
+MORE_GUNS method com/hbm/items/weapon/sedna/ItemGunBaseNT$LambdaContext getPlayer ()Lnet/minecraft/world/entity/player/Player;
+MORE_GUNS method com/hbm/items/weapon/sedna/ItemGunBaseNT$LambdaContext inventory ()Lnet/minecraft/world/Container;
+MORE_GUNS method com/hbm/items/weapon/sedna/Receiver <init> (I)V
+MORE_GUNS method com/hbm/items/weapon/sedna/Receiver auto (Z)Lcom/hbm/items/weapon/sedna/Receiver;
+MORE_GUNS method com/hbm/items/weapon/sedna/Receiver delay (I)Lcom/hbm/items/weapon/sedna/Receiver;
+MORE_GUNS method com/hbm/items/weapon/sedna/Receiver dmg (F)Lcom/hbm/items/weapon/sedna/Receiver;
+MORE_GUNS method com/hbm/items/weapon/sedna/Receiver dryfireAfterAuto (Z)Lcom/hbm/items/weapon/sedna/Receiver;
+MORE_GUNS method com/hbm/items/weapon/sedna/Receiver fire (Ljava/util/function/BiConsumer;)Lcom/hbm/items/weapon/sedna/Receiver;
+MORE_GUNS method com/hbm/items/weapon/sedna/Receiver getMagazine (Lnet/minecraft/world/item/ItemStack;)Lcom/hbm/items/weapon/sedna/mags/IMagazine;
+MORE_GUNS method com/hbm/items/weapon/sedna/Receiver jam (I)Lcom/hbm/items/weapon/sedna/Receiver;
+MORE_GUNS method com/hbm/items/weapon/sedna/Receiver mag (Lcom/hbm/items/weapon/sedna/mags/IMagazine;)Lcom/hbm/items/weapon/sedna/Receiver;
+MORE_GUNS method com/hbm/items/weapon/sedna/Receiver offset (DDD)Lcom/hbm/items/weapon/sedna/Receiver;
+MORE_GUNS method com/hbm/items/weapon/sedna/Receiver recoil (Ljava/util/function/BiConsumer;)Lcom/hbm/items/weapon/sedna/Receiver;
+MORE_GUNS method com/hbm/items/weapon/sedna/Receiver reload (I)Lcom/hbm/items/weapon/sedna/Receiver;
+MORE_GUNS method com/hbm/items/weapon/sedna/Receiver setupStandardFire ()Lcom/hbm/items/weapon/sedna/Receiver;
+MORE_GUNS method com/hbm/items/weapon/sedna/Receiver sound (Ljava/util/function/Supplier;FF)Lcom/hbm/items/weapon/sedna/Receiver;
+MORE_GUNS method com/hbm/items/weapon/sedna/Receiver spread (F)Lcom/hbm/items/weapon/sedna/Receiver;
+MORE_GUNS method com/hbm/items/weapon/sedna/Receiver spreadHipfire (F)Lcom/hbm/items/weapon/sedna/Receiver;
+MORE_GUNS method com/hbm/items/weapon/sedna/mags/IMagazine getCasing (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/Container;)Lcom/hbm/particle/SpentCasing;
+MORE_GUNS method com/hbm/items/weapon/sedna/mags/MagazineFullReload <init> (II)V
+MORE_GUNS method com/hbm/items/weapon/sedna/mags/MagazineFullReload addConfigs ([Lcom/hbm/items/weapon/sedna/BulletConfig;)Lcom/hbm/items/weapon/sedna/mags/MagazineFullReload;
+MORE_GUNS method com/hbm/items/weapon/sedna/mags/MagazineInfinite <init> (Lcom/hbm/items/weapon/sedna/BulletConfig;)V
+MORE_GUNS method com/hbm/items/weapon/sedna/mods/WeaponModBase <init> (I[Ljava/lang/String;)V
+MORE_GUNS method com/hbm/items/weapon/sedna/mods/XWeaponModManager hasUpgrade (Lnet/minecraft/world/item/ItemStack;II)Z
+MORE_GUNS method com/hbm/items/weapon/sedna/mods/XWeaponModManager init ()V
+MORE_GUNS method com/hbm/items/weapon/sedna/mods/XWeaponModManager$WeaponModDefinition <init> (Ljava/util/function/Supplier;Lnet/minecraft/world/item/Item;)V
+MORE_GUNS method com/hbm/items/weapon/sedna/mods/XWeaponModManager$WeaponModDefinition addMod (Lnet/minecraft/world/item/Item;Lcom/hbm/items/weapon/sedna/mods/IWeaponMod;)Lcom/hbm/items/weapon/sedna/mods/XWeaponModManager$WeaponModDefinition;
+MORE_GUNS method com/hbm/packet/PacketWire sendToAllAround (Lcom/hbm/packet/threading/ThreadedPayload;Lcom/hbm/handler/threading/TargetPoint;)V
+MORE_GUNS method com/hbm/packet/toclient/MuzzleFlashPayload <init> (Lnet/minecraft/world/entity/LivingEntity;)V
+MORE_GUNS method com/hbm/particle/SpentCasing getName ()Ljava/lang/String;
+MORE_GUNS method com/hbm/particle/helper/CasingCreator composeEffect (Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;DDDDDDDFFLjava/lang/String;)V
+MORE_GUNS method com/hbm/registration/NeoForgeRegistrar registerItem (Ljava/lang/String;Ljava/util/function/Function;Ljava/util/function/Supplier;)Lcom/hbm/registration/RegistryHandle;
+MORE_GUNS method com/hbm/registration/RegistryHandle get ()Ljava/lang/Object;
+MORE_GUNS method com/hbm/render/anim/AnimationEnums$GunAnimation name ()Ljava/lang/String;
+MORE_GUNS method com/hbm/render/anim/AnimationEnums$GunAnimation ordinal ()I
+MORE_GUNS method com/hbm/render/anim/AnimationEnums$GunAnimation values ()[Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
+MORE_GUNS method com/hbm/render/anim/HbmAnimations getRelevantTransformation (Ljava/lang/String;)[D
+MORE_GUNS method com/hbm/render/item/weapon/sedna/ItemRenderWeaponBase <init> ()V
+MORE_GUNS method com/hbm/render/item/weapon/sedna/ItemRenderWeaponBase register (Ljava/util/function/Supplier;Lcom/hbm/render/item/weapon/sedna/ItemRenderWeaponBase;)V
+MORE_GUNS method com/hbm/render/item/weapon/sedna/RestBody part (Lorg/joml/Matrix4fc;Lcom/hbm/render/loader/HFRWavefrontObject;ILnet/minecraft/resources/ResourceLocation;)V
+MORE_GUNS method com/hbm/render/loader/HFRWavefrontObject partId (Ljava/lang/String;)I
+MORE_GUNS method com/hbm/render/loader/HFRWavefrontObject renderPart (Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V
+MORE_GUNS method com/hbm/util/EntityDamageUtil getMouseOver (Lnet/minecraft/world/entity/player/Player;D)Lnet/minecraft/world/phys/HitResult;
 NTM_FIRE class com/hbm/backport/client/particle/QuadParticleRenderState
 NTM_FIRE class com/hbm/backport/client/particle/SingleQuadParticle
 NTM_FIRE class com/hbm/entity/effect/EntityFireLingering
