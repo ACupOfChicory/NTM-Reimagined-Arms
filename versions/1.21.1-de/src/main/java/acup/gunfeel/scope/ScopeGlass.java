@@ -28,9 +28,10 @@ import org.joml.Vector3f;
 public final class ScopeGlass {
     /**
      * The glass at the eye's end of a scope, in the units of the gun's model: the part it is of, its middle, its radius;
-     * {@code zoom}: how many times nearer all is; {@code reticle}: textures/scope/
+     * {@code zoom}: how many times nearer all is; {@code reticle}: textures/scope/,
+     * {@code lit}: what of it glows
      */
-    private record Lens(HFRWavefrontObject model, int part, float x, float y, float z, float radius, float zoom, ResourceLocation reticle) {}
+    private record Lens(HFRWavefrontObject model, int part, float x, float y, float z, float radius, float zoom, ResourceLocation reticle, ResourceLocation lit) {}
 
     private static final int POINTS = 40;
     /** the dark rim's share of the glass, and from what part of the aiming on the glass opens */
@@ -50,7 +51,7 @@ public final class ScopeGlass {
 
     // the models are there only once the game's resources are
     private static final class Lenses {
-        static final Lens G3 = new Lens(ResourceManager.g3, ResourceManager.g3.partId("Scope"), 0F, 1.84F, -5.62F, 0.31F, 3.3F, texture("g3"));
+        static final Lens G3 = new Lens(ResourceManager.g3, ResourceManager.g3.partId("Scope"), 0F, 1.84F, -5.62F, 0.31F, 3.3F, texture("g3"), texture("g3_lit"));
     }
 
     private static Lens of(ItemStack stack) {
@@ -92,7 +93,7 @@ public final class ScopeGlass {
     }
 
     /** the gun and the arms are all there: they are drawn, and the glass */
-    public static void end(SubmitNodeCollector collector) {
+    public static void end(SubmitNodeCollector collector, int light) {
         LensCapture all = capture;
         Lens glass = lens;
         PoseStack.Pose place = at;
@@ -107,8 +108,9 @@ public final class ScopeGlass {
         pose.last().pose().set(place.pose());
         pose.last().normal().set(place.normal());
         float r = glass.radius * open;
-        collector.submitCustomGeometry(pose, RenderType.entityCutoutNoCull(glass.reticle), (p, buffer) -> ring(p, buffer, glass, 0F, r, 0.01F));
-        collector.submitCustomGeometry(pose, RenderType.entityCutoutNoCull(BLACK), (p, buffer) -> ring(p, buffer, glass, r - glass.radius * RIM, r, 0.02F));
+        collector.submitCustomGeometry(pose, RenderType.entityCutoutNoCull(glass.reticle), (p, buffer) -> ring(p, buffer, glass, 0F, r, 0.01F, light));
+        collector.submitCustomGeometry(pose, RenderType.entityCutoutNoCull(glass.lit), (p, buffer) -> ring(p, buffer, glass, 0F, r, 0.015F, LightTexture.FULL_BRIGHT));
+        collector.submitCustomGeometry(pose, RenderType.entityCutoutNoCull(BLACK), (p, buffer) -> ring(p, buffer, glass, r - glass.radius * RIM, r, 0.02F, light));
     }
 
     private static LensCut cut(Lens glass, PoseStack.Pose place, float open) {
@@ -127,21 +129,21 @@ public final class ScopeGlass {
     }
 
     // a flat ring before the glass, {@code near} of the way to the eye, with the whole glass's part of the picture on it
-    private static void ring(PoseStack.Pose pose, VertexConsumer buffer, Lens glass, float inner, float outer, float near) {
+    private static void ring(PoseStack.Pose pose, VertexConsumer buffer, Lens glass, float inner, float outer, float near, int light) {
         inner = Math.max(0F, inner);
         for (int i = 0; i < POINTS; i++) {
             float a = Mth.TWO_PI * i / POINTS, b = Mth.TWO_PI * (i + 1) / POINTS;
-            point(pose, buffer, glass, a, inner, near);
-            point(pose, buffer, glass, a, outer, near);
-            point(pose, buffer, glass, b, outer, near);
-            point(pose, buffer, glass, b, inner, near);
+            point(pose, buffer, glass, a, inner, near, light);
+            point(pose, buffer, glass, a, outer, near, light);
+            point(pose, buffer, glass, b, outer, near, light);
+            point(pose, buffer, glass, b, inner, near, light);
         }
     }
 
-    private static void point(PoseStack.Pose pose, VertexConsumer buffer, Lens glass, float angle, float r, float near) {
+    private static void point(PoseStack.Pose pose, VertexConsumer buffer, Lens glass, float angle, float r, float near, int light) {
         float x = Mth.cos(angle) * r, y = Mth.sin(angle) * r;
         // the model's +x is the eye's left
         buffer.addVertex(pose, glass.x + x, glass.y + y, glass.z - near).setColor(255, 255, 255, 255).setUv(0.5F - x / glass.radius / 2F, 0.5F - y / glass.radius / 2F)
-                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0F, 0F, -1F);
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, 0F, 0F, -1F);
     }
 }

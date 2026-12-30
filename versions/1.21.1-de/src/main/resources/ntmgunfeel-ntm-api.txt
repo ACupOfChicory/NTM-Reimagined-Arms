@@ -1885,7 +1885,6 @@ SCOPES field com/hbm/items/ModItems GUN_G3_ZEBRA Lcom/hbm/registration/RegistryH
 SCOPES field com/hbm/items/weapon/sedna/ItemGunBaseNT aimingProgress F
 SCOPES field com/hbm/items/weapon/sedna/ItemGunBaseNT prevAimingProgress F
 SCOPES field com/hbm/main/ResourceManager g3 Lcom/hbm/render/loader/HFRWavefrontObject;
-SCOPES field com/hbm/render/item/weapon/sedna/ItemRenderWeaponBase interp F
 SCOPES method com/hbm/backport/client/core/SubmitNodeCollector immediate (Lnet/minecraft/client/renderer/MultiBufferSource;)Lcom/hbm/backport/client/core/SubmitNodeCollector;
 SCOPES method com/hbm/backport/client/core/SubmitNodeCollector submitCustomGeometry (Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/RenderType;Lcom/hbm/backport/client/core/SubmitNodeCollector$CustomGeometryRenderer;)V
 SCOPES method com/hbm/registration/RegistryHandle get ()Ljava/lang/Object;

@@ -24,7 +24,7 @@ public abstract class MixinScopeGlass {
     private void gunfeel$glass(ItemStack stack, LocalPlayer player, PoseStack pose, SubmitNodeCollector collector, int light, Operation<Void> original) {
         SubmitNodeCollector held = Arms.measuring || Arms.aside() || collector == Arms.NOWHERE || collector instanceof OtherHandCollector ? null : ScopeGlass.begin(stack);
         original.call(stack, player, pose, held == null ? collector : held, light);
-        if (held != null) ScopeGlass.end(collector);
+        if (held != null) ScopeGlass.end(collector, light);
     }
 
     @Inject(method = "submitPart(Lcom/hbm/backport/client/core/SubmitNodeCollector;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/RenderType;Lcom/hbm/render/loader/HFRWavefrontObject;III)V",
