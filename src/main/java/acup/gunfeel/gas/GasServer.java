@@ -140,7 +140,12 @@ public final class GasServer extends GasServerBase {
         GasServerBase.milk(EntityBody.of(e));
     }
 
-    /** The acid's corrosion on this one, 0 to 0.75 (0 on a client: the armour is worked out on the server). */
+    /** A lump of the Nauseator has burst on this one. */
+    public static void lump(LivingEntity e) {
+        GasServerBase.lump(EntityBody.of(e));
+    }
+
+    /** The acid's corrosion on this one, 0 to GasRules.ACID_K_MAX (0 on a client: the armour is worked out on the server). */
     public static float corrosion(LivingEntity e) {
         return GasServerBase.corrosion(EntityBody.of(e));
     }

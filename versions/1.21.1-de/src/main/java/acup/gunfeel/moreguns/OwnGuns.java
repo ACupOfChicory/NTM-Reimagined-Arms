@@ -1,5 +1,7 @@
 package acup.gunfeel.moreguns;
 
+import net.minecraft.world.entity.player.Player;
+import acup.gunfeel.gas.GasServer;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.BiConsumer;
@@ -62,7 +64,7 @@ public final class OwnGuns {
     /** what is put on them, by the item's name */
     public static final Map<String, RegistryHandle<Item>> PARTS = new LinkedHashMap<>();
 
-    public static final float MANDRAKE_DAMAGE = 6F, SELF_CHARGER_DAMAGE = 12F, NAUSEATOR_DAMAGE = 30F;
+    public static final float MANDRAKE_DAMAGE = 6F, SELF_CHARGER_DAMAGE = 12F, NAUSEATOR_DAMAGE = 21F;
     private static final float LUMP_REACH = 2.5F;
     private static final int SICK_TICKS = 120;
 
@@ -155,7 +157,7 @@ public final class OwnGuns {
         };
     }
 
-    // the lump bursts: a blow to all near, that breaks no block, and sickness
+    // the lump bursts: a blow to all near, that breaks no block, sickness, and acid on the armour of all it can reach
     private static void splash(EntityBulletBaseMK4 bullet, HitResult hit) {
         if (!(bullet.level() instanceof ServerLevel level)) return;
         if (hit instanceof net.minecraft.world.phys.EntityHitResult e && e.getEntity() == bullet.getThrower() && bullet.tickCount < 3) return;
@@ -165,8 +167,12 @@ public final class OwnGuns {
         burst.setPlayerProcessor(new PlayerProcessorStandard());
         burst.explode();
         for (LivingEntity near : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(LUMP_REACH), e -> e.isAlive() && !e.isSpectator()
-                && e.getBoundingBox().distanceToSqr(at) <= LUMP_REACH * LUMP_REACH))
+                && e.getBoundingBox().distanceToSqr(at) <= LUMP_REACH * LUMP_REACH)) {
             near.addEffect(new MobEffectInstance(MobEffects.CONFUSION, SICK_TICKS), bullet.getThrower());
+            boolean spared = near instanceof Player p && (p.getAbilities().invulnerable || bullet.getThrower() instanceof Player by && by != p && !by.canHarmPlayer(p));
+            // after the blow: a lump does not make its own stronger; from a little before the wall it has struck
+            if (!spared && net.minecraft.world.level.Explosion.getSeenPercent(at.subtract(bullet.getDeltaMovement().normalize().scale(0.1)), near) > 0F) GasServer.lump(near);
+        }
         level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(ModItems.BIOMASS_COMPRESSED.get())), at.x, at.y, at.z, 40, 0.4, 0.4, 0.4, 0.18);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.SLIME_BLOCK_BREAK, SoundSource.PLAYERS, 2F, 0.6F + level.random.nextFloat() * 0.2F);
         bullet.discard();

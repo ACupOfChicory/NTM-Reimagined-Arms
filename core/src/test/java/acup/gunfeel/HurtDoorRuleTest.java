@@ -60,7 +60,7 @@ class HurtDoorRuleTest {
     private double blocks, swing = 1;
     private float pads = 1;
     private boolean owned, dry;
-    private double uncovered = 1;
+    private double uncovered = 1, corrosion;
     private @Nullable Object round;
 
     private final HurtDoorRule rule = new HurtDoorRule(new HurtDoorRule.Reads() {
@@ -108,6 +108,11 @@ class HurtDoorRuleTest {
         @Override
         public boolean shocked(Body player) {
             return shocked.contains(player);
+        }
+
+        @Override
+        public double corrosion(Body target) {
+            return corrosion;
         }
 
         @Override

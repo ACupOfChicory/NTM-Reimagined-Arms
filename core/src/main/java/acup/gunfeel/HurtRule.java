@@ -25,14 +25,30 @@ public final class HurtRule {
      * {@link #extra}, 1 for none.
      */
     public static double hurt(HurtNumbers n, Force f, double share, ArmorSet set, boolean on, boolean flying, boolean shocked, double extra) {
+        return hurt(n, f, share, set, on, flying, shocked, 1, extra);
+    }
+
+    /** {@code left}: the share of the set's life acid has left ({@link #uncorroded}) */
+    public static double hurt(HurtNumbers n, Force f, double share, ArmorSet set, boolean on, boolean flying, boolean shocked, double left, double extra) {
         if (!(share > 0) || !(f.hp() > 0)) return 0;
-        return f.hp() * share / life(n, f, set, on, flying, shocked, extra);
+        return f.hp() * share / life(n, f, set, on, flying, shocked, left, extra);
+    }
+
+    /** What the acid's corrosion {@code k} (0 to GasRules.ACID_K_MAX) leaves of a set's life: the strongest sets lose less. */
+    public static double uncorroded(HurtNumbers n, ArmorSet set, double k) {
+        if (!(k > 0)) return 1;
+        double lost = n.corrosion * Math.min(1, k / acup.gunfeel.gas.GasRules.ACID_K_MAX);
+        return 1 - (set.apex() == null ? lost : Math.min(n.corrosionApex, lost));
     }
 
     /** How many times weaker than off a bare body a hit of {@code f} is: at least 1, infinite for what the set does not let in. */
     public static double life(HurtNumbers n, Force f, ArmorSet set, boolean on, boolean flying, boolean shocked, double extra) {
+        return life(n, f, set, on, flying, shocked, 1, extra);
+    }
+
+    static double life(HurtNumbers n, Force f, ArmorSet set, boolean on, boolean flying, boolean shocked, double left, double extra) {
         if (f.kind() == HurtKind.FALL) return 1 / fall(n, set, on);
-        double hold = hold(n, set, on, flying, shocked), add = set.add(f.kind()), core = set.core(f.kind());
+        double hold = hold(n, set, on, flying, shocked) * left, add = set.add(f.kind()), core = set.core(f.kind());
         if (Double.isInfinite(add)) {
             if (on) return Double.POSITIVE_INFINITY;
             // what the charge kept out altogether: without it the set's whole budget is left
@@ -62,10 +78,10 @@ public final class HurtRule {
     }
 
     /** The world's own hurt, {@code damage} HP off a bare body: a fall, an anvil, lava, a saw. No labor, so no threshold. */
-    public static double world(HurtNumbers n, HurtKind kind, double damage, ArmorSet set, boolean on, boolean shocked, double extra) {
+    public static double world(HurtNumbers n, HurtKind kind, double damage, ArmorSet set, boolean on, boolean shocked, double left, double extra) {
         if (!(damage > 0)) return 0;
         if (kind == HurtKind.FALL) return damage * fall(n, set, on);
-        return damage / life(n, new Force(damage, damage, 0, 1, kind), set, on, false, shocked, extra);
+        return damage / life(n, new Force(damage, damage, 0, 1, kind), set, on, false, shocked, left, extra);
     }
 
     /**

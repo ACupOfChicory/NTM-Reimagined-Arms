@@ -116,6 +116,13 @@ public final class BalanceTips {
         lines.add(at < 0 ? lines.size() : at, line);
     }
 
+    /** what acid does to armour: {@code hit}, what one hit of it takes off a set, 0 for a cloud */
+    public static MutableComponent corrosion(float hit) {
+        double most = HurtDoorBase.on() ? HurtNumbers.get().corrosion : acup.gunfeel.gas.GasRules.ACID_K_MAX;
+        long top = Math.round(most * 100), one = Math.round(most * hit / acup.gunfeel.gas.GasRules.ACID_K_MAX * 100);
+        return hit > 0F ? line("corrosion_hit", one, top) : line("corrosion", top);
+    }
+
     /** a line that belongs under all NTM says of a gun */
     static void addUnderGun(List<Component> lines, List<Component> under) {
         int at = find(lines, QUALITY);

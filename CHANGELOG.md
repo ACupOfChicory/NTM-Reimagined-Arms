@@ -8,8 +8,13 @@
 - Three new guns, Minecraft 1.21.1 only so far. The Mandrake: a submachine gun with a drum of 40 .44 rounds, wide of the
   mark until a laser is put on it; it strikes with its butt. The Self-Charger: plasma that needs no ammunition and wears
   the gun out instead, with a plasma bayonet. The Nauseator: throws lumps of compressed biomass in an arc, which burst,
-  hurt and sicken all near and break no blocks. The blow is on the middle mouse button. Attachments: a 2x scope, a laser,
+  hurt and sicken all near, break no blocks and eat armor away (see corrosion below). The blow is on the middle mouse button. Attachments: a 2x scope, a laser,
   a gravity unit and a shocker for the Mandrake, a 4x scope and a compressor for the Self-Charger.
+- Corrosion: the acid of the Nauseator and of the GL-54's acid grenade takes away the protection of the armor it
+  gets on, power armor too, so everyone's hits on its wearer hurt more. A lump of the Nauseator takes 10%, the
+  cloud up to 10% a second, 40% at most; FAU and DNS lose 10% at most. The armor mends once no acid has touched it for
+  10 seconds; water washes the acid off in two. Before, the grenade's acid did nothing to players under the mod's own
+  balance. The corner of the screen shows how much your armor has lost.
 - Soldiers of the mob AI are hurt as players are: by the same formula, with the same armour, head hits and
   limits. Before, those in full DNS or FAU armour took no damage from bullets, beams and blasts at all.
   Minecraft 26.2 and 1.21.1.

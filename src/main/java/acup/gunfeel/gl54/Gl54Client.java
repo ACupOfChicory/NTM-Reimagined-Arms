@@ -67,6 +67,7 @@ public final class Gl54Client {
     // the gun's tooltip tells how to measure, with the key as the player has it: with the right button for the aim (the mod's
     // default) it is the key NTM binds to its aim, the middle button; with the aim on NTM's own key it is NTM's second one
     static void tooltip(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) {
+        if (e.getItemStack().getItem() instanceof GrenadeItem g && g.kind.equals(GrenadeKind.ACID.key)) e.getToolTip().add(acup.gunfeel.BalanceTips.corrosion(0F));
         if (Gl54Items.GUN == null || e.getItemStack().getItem() != Gl54Items.GUN.get()) return;
         boolean swapped = acup.gunfeel.Config.enabled && acup.gunfeel.Config.aimOnRightButton;
         var key = swapped ? com.hbm.client.Keybinds.GUN_TERTIARY : com.hbm.client.Keybinds.GUN_SECONDARY;

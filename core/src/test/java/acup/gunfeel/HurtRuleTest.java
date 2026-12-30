@@ -145,12 +145,12 @@ class HurtRuleTest {
     /** the world's own hurt has no labor: a set takes off its share, however late the set */
     @Test
     void theWorldsOwnHurt() {
-        assertEquals(30, HurtRule.world(N, HurtKind.FALL, 30, HurtNumbers.BARE, true, false, 1));
-        assertEquals(0, HurtRule.world(N, HurtKind.FALL, 30, set("t51"), true, false, 1));
-        assertEquals(15, HurtRule.world(N, HurtKind.FALL, 30, set("t51"), false, false, 1), "without its charge half of what it did");
-        assertEquals(0, HurtRule.world(N, HurtKind.FIRE, 4, set("dns"), true, false, 1));
-        assertTrue(HurtRule.world(N, HurtKind.FIRE, 4, set("dns"), false, false, 1) > 0);
-        double saw = HurtRule.world(N, HurtKind.MELEE, 100, set("t51"), true, false, 1);
+        assertEquals(30, HurtRule.world(N, HurtKind.FALL, 30, HurtNumbers.BARE, true, false, 1, 1));
+        assertEquals(0, HurtRule.world(N, HurtKind.FALL, 30, set("t51"), true, false, 1, 1));
+        assertEquals(15, HurtRule.world(N, HurtKind.FALL, 30, set("t51"), false, false, 1, 1), "without its charge half of what it did");
+        assertEquals(0, HurtRule.world(N, HurtKind.FIRE, 4, set("dns"), true, false, 1, 1));
+        assertTrue(HurtRule.world(N, HurtKind.FIRE, 4, set("dns"), false, false, 1, 1) > 0);
+        double saw = HurtRule.world(N, HurtKind.MELEE, 100, set("t51"), true, false, 1, 1);
         near(100 / (1 + set("t51").add(HurtKind.MELEE)), saw, "a saw");
     }
 
@@ -479,5 +479,20 @@ class HurtRuleTest {
     @Test
     void theOldJavasJarHasTheTable() throws IOException {
         assertTrue(Files.readAllLines(Path.of("port/1.7.10/shared-resources.txt")).contains("ntmgunfeel-one-balance.tsv"));
+    }
+
+    @Test
+    void acidTakesItsShareOfASetsLifeAndLittleOfTheStrongest() {
+        double top = acup.gunfeel.gas.GasRules.ACID_K_MAX;
+        assertEquals(1, HurtRule.uncorroded(N, set("t51"), 0));
+        assertEquals(0.9, HurtRule.uncorroded(N, set("t51"), top / 4), 1e-6);
+        assertEquals(0.6, HurtRule.uncorroded(N, set("t51"), top), 1e-6);
+        assertEquals(0.6, HurtRule.uncorroded(N, set("t51"), 5), 1e-6);
+        for (String apex : new String[] {"fau", "dns"}) for (double k : new double[] {top / 4, top}) assertEquals(0.9, HurtRule.uncorroded(N, set(apex), k), 1e-6, apex);
+        Force f = new Force(10, 10, 60, 1, HurtKind.BULLET);
+        double whole = HurtRule.hurt(N, f, 1, set("t51"), true, false, false, 1), eaten = HurtRule.hurt(N, f, 1, set("t51"), true, false, false, 0.6, 1);
+        assertTrue(eaten > whole * 1.2 && eaten < whole / 0.6 * 2, whole + " and " + eaten);
+        assertEquals(whole, HurtRule.hurt(N, f, 1, set("t51"), true, false, false, 1, 1));
+        assertEquals(10, HurtRule.hurt(N, f, 1, HurtNumbers.BARE, true, false, false, 0.6, 1), 1e-9, "nothing to eat on a bare body");
     }
 }

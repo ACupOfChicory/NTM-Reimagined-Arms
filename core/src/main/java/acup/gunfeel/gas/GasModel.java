@@ -154,9 +154,11 @@ public final class GasModel {
             lungGain += gain;
             if (raw <= 0.001F) {
                 s.dose[i] = Math.max(0F, s.dose[i] - GasRules.ACID_DECAY * DT);
-                s.k = Math.max(0F, s.k - (wet ? GasRules.ACID_K_DECAY_WATER : GasRules.ACID_K_DECAY) * DT);
+                if (wet) s.kHold = 0;
+                if (s.kHold > 0) s.kHold--;
+                else s.k = Math.max(0F, s.k - (wet ? GasRules.ACID_K_DECAY_WATER : GasRules.ACID_K_DECAY) * DT);
             } else {
-                s.k = Math.min(GasRules.ACID_K_MAX, s.k + GasRules.ACID_K_GAIN * raw * DT);
+                corroded(s, GasRules.ACID_K_GAIN * raw * DT);
                 damage(s, GasRules.ACID_BURN_PER_SLOT * bare * raw * DT);
             }
         }
@@ -169,6 +171,12 @@ public final class GasModel {
 
     private static void damage(GasState s, float hp) {
         if (hp > 0F) s.pending += hp;
+    }
+
+    /** Acid on the armour: {@code by} more of the corrosion K. */
+    public static void corroded(GasState s, float by) {
+        s.k = Math.min(GasRules.ACID_K_MAX, s.k + by);
+        s.kHold = GasRules.ACID_K_HOLD;
     }
 
     /** A threshold, a percentage or a count of armour points under the acid's corrosion K: (1 - K) of it is left. */

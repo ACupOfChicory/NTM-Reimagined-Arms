@@ -1,5 +1,7 @@
 package acup.gunfeel.moreguns;
 
+import acup.gunfeel.BalanceTips;
+import acup.gunfeel.gas.GasRules;
 import com.hbm.backport.client.rendertype.RenderTypes;
 import com.hbm.client.model.Meshes;
 import com.hbm.client.render.RenderBulletMK4;
@@ -12,6 +14,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
 /** The client's side of the mod's own guns: how they, their plasma and their lump are drawn, put in after every reload of the resources. */
 public final class OwnGunsClient {
@@ -23,6 +27,9 @@ public final class OwnGunsClient {
 
     public static void init(IEventBus modBus) {
         modBus.addListener(RegisterClientReloadListenersEvent.class, e -> e.registerReloadListener((ResourceManagerReloadListener) manager -> setup()));
+        NeoForge.EVENT_BUS.addListener(ItemTooltipEvent.class, e -> {
+            if (e.getItemStack().is(OwnGuns.GUNS.get(GunMoves.NAUSEATOR).get())) BalanceTips.addOfGun(e.getToolTip(), BalanceTips.corrosion(GasRules.ACID_K_HIT));
+        });
     }
 
     static void setup() {

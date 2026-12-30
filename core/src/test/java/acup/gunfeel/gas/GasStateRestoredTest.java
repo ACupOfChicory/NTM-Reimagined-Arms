@@ -69,7 +69,7 @@ class GasStateRestoredTest {
     }
 
     // what the rule does with the odd ones, as it did: NaN stays NaN (Math.max lets it through), -0 becomes +0,
-    // -infinity 0, a dose past the gases dropped, K cut to 0.75
+    // -infinity 0, a dose past the gases dropped, K cut to its top
     @Test
     void theOddOnesAsTheyWere() {
         GasState s = GasState.restored(new float[]{Float.NaN, -0F, Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY, 9F}, Float.NaN, 7, true);
@@ -79,7 +79,7 @@ class GasStateRestoredTest {
         assertEquals(Float.POSITIVE_INFINITY, s.dose[3]);
         assertEquals(4, GasState.N, "the fifth dose is past the gases");
         assertEquals(Float.floatToRawIntBits(Float.NaN), Float.floatToRawIntBits(s.k));
-        assertEquals(0.75F, GasState.restored(new float[0], Float.POSITIVE_INFINITY, -1, false).k);
+        assertEquals(GasRules.ACID_K_MAX, GasState.restored(new float[0], Float.POSITIVE_INFINITY, -1, false).k);
         assertEquals(0, Float.floatToRawIntBits(GasState.restored(new float[0], -0F, -1, false).k));
         assertEquals(7, s.latent);
         assertEquals(true, s.smelled);

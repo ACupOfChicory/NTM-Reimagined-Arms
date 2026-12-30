@@ -15,6 +15,8 @@ public final class GasState {
     public final float[] dose = new float[N];
     /** The acid's corrosion of the armour, 0 to {@link GasRules#ACID_K_MAX}. */
     public float k;
+    /** Ticks K stays as it is before it begins to go (not saved). */
+    public int kHold;
     /** Phosgene: ticks left of the quiet before the lungs swell; 0 while they are swollen; -1 before the smell. */
     public int latent = -1;
     public boolean smelled;

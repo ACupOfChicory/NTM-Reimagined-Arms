@@ -209,6 +209,11 @@ final class HurtTips {
         }
 
         @Override
+        public double corrosion(Body target) {
+            return real.corrosion(target);
+        }
+
+        @Override
         public void struck(Body target, boolean shocks, boolean attack) {
         }
 

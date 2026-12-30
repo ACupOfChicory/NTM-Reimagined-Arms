@@ -11,7 +11,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 /**
  * Client: a small mark for each gas that is working on the player, in the corner HUD's manner (white text with a shadow
  * and a two-pixel bar under it): CL for chlorine, MU for mustard (the colour of the gas, the bar is the dose against the
- * dose that hurts) and K for the acid's corrosion of the armour (the bar is K against its cap). Phosgene has no mark: its
+ * dose that hurts) and the armour's loss for the acid's corrosion of the armour (the bar is K against its cap). Phosgene has no mark: its
  * smell is the only warning. Bottom left, above the hotbar's edge, so it does not meet the gun's block on the right.
  */
 public final class GasHud {
@@ -27,12 +27,13 @@ public final class GasHud {
         java.util.List<Mark> out = new java.util.ArrayList<>();
         if (chlorine >= GasRules.CHLORINE_COUGH_DOSE) out.add(new Mark("CL", 0xFF000000 | GasKind.CHLORINE.rgb, Math.min(1F, chlorine / (GasRules.CHLORINE_DAMAGE_DOSE * 3F))));
         if (mustard >= 0.2F) out.add(new Mark("MU", 0xFF000000 | GasKind.MUSTARD.rgb, Math.min(1F, mustard / GasRules.MUSTARD_L3)));
-        if (k >= 0.01F) out.add(new Mark("K " + Math.round(k * 100F) + "%", 0xFF000000 | GasKind.ACID.rgb, Math.min(1F, k / GasRules.ACID_K_MAX)));
+        if (k >= 0.01F) out.add(new Mark(net.minecraft.network.chat.Component.translatable("ntmgunfeel.hud.corrosion").getString() + " -" + Math.round(k * 100F) + "%", 0xFF000000 | GasKind.ACID.rgb, Math.min(1F, k / GasRules.ACID_K_MAX)));
         return out;
     }
 
     public static void layer(GuiGraphicsExtractor g, DeltaTracker delta) {
-        var marks = marks(GasClient.dose(GasState.CHLORINE), GasClient.dose(GasState.MUSTARD), GasClient.k());
+        var player = Minecraft.getInstance().player;
+        var marks = marks(GasClient.dose(GasState.CHLORINE), GasClient.dose(GasState.MUSTARD), player == null ? 0F : acup.gunfeel.HurtDoor.corroded(player, GasClient.k()));
         //? if >=26 {
         if (marks.isEmpty() || Minecraft.getInstance().gui.hud.isHidden()) return;
         //?} else {

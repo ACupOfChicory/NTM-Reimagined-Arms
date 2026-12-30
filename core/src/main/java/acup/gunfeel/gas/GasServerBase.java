@@ -366,7 +366,17 @@ public class GasServerBase {
         if (s != null) GasModel.milk(s);
     }
 
-    /** The acid's corrosion on this one, 0 to 0.75 (0 on a client: the armour is worked out on the server). */
+    /** A lump of the Nauseator has burst on this one. */
+    public static void lump(Body e) {
+        lump(e, Ports.BODIES);
+    }
+
+    static void lump(Body e, GasBodies port) {
+        GasModel.corroded(port.state(e), GasRules.ACID_K_HIT);
+        afflicted(e.level()).add(e);
+    }
+
+    /** The acid's corrosion on this one, 0 to {@link GasRules#ACID_K_MAX} (0 on a client: the armour is worked out on the server). */
     public static float corrosion(Body e) {
         return corrosion(e, Ports.BODIES);
     }

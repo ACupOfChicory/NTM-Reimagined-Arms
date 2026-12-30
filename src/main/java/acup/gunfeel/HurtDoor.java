@@ -298,6 +298,13 @@ public final class HurtDoor extends HurtDoorBase {
         goesOff(HurtWhat.once(item), by, blast);
     }
 
+    private static final HurtDoorRule WORN = new HurtDoorRule(new HurtDoorReads(), HurtNumbers::get);
+
+    /** The share of its protection the armour of {@code e} has lost to the acid's corrosion {@code k}; {@code k} itself while NTM's rules hold. */
+    public static float corroded(LivingEntity e, float k) {
+        return k > 0F && HurtDoorBase.on() ? (float) WORN.corroded(EntityBody.of(e), k) : k;
+    }
+
     /** a grenade's sleeve lets its fragments out */
     public static void sleeve(net.minecraft.world.entity.@Nullable Entity by, Runnable fragments) {
         goesOff(HurtWhat.once(HurtWhat.SLEEVE), by, fragments);

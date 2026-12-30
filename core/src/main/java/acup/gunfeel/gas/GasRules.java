@@ -60,7 +60,13 @@ public final class GasRules {
     public static final float MUSTARD_REGENERATION = 0.4F;
 
     // ---- acid
-    public static final float ACID_K_GAIN = 0.20F, ACID_K_MAX = 0.75F, ACID_K_DECAY = 0.01F, ACID_K_DECAY_WATER = 0.10F;
+    /**
+     * The corrosion K of the armour: what a lump of the Nauseator adds, what a second in the cloud at C = 1 does, the most
+     * there is of it, and what of it goes in a second: by itself, once nothing has added to it for ACID_K_HOLD ticks, and
+     * in water.
+     */
+    public static final float ACID_K_HIT = 0.10F, ACID_K_GAIN = 0.10F, ACID_K_MAX = 0.40F, ACID_K_DECAY = 0.04F, ACID_K_DECAY_WATER = 0.20F;
+    public static final int ACID_K_HOLD = 200;
     /** Burn a second at C = 1 for each of the four slots that is not covered. */
     public static final float ACID_BURN_PER_SLOT = 0.05F;
     public static final float ACID_DECAY = 0.5F;

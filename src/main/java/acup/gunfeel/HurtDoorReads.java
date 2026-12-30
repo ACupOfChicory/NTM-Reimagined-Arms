@@ -153,6 +153,11 @@ final class HurtDoorReads implements HurtDoorRule.Reads {
     }
 
     @Override
+    public double corrosion(Body target) {
+        return acup.gunfeel.gas.GasServer.corrosion((LivingEntity) EntityBody.entity(target));
+    }
+
+    @Override
     public void struck(Body target, boolean shocks, boolean attack) {
         SuitShock.struck((LivingEntity) EntityBody.entity(target), shocks, attack);
     }

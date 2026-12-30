@@ -1,0 +1,10 @@
+The Mandrake, the Self-Charger and the Nauseator
+================================================
+
+The 3D models and textures of the three guns and of their attachments are by REDEMAX.
+License: GNU General Public License, version 3.0 (LICENSES/GPL-3.0-only.txt).
+
+Changes:
+- Converted by a script (tools/bb_export.py) into NTM's model format: scaled, moved to the
+  hand, split into named parts; the pictures of a gun and its attachments put into one texture.
+- The item icons of the attachments are made from the same models.

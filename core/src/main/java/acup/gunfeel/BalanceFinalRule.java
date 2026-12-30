@@ -96,15 +96,15 @@ public final class BalanceFinalRule {
     }
 
     /**
-     * the acid's rule (balance.final.acid; Fable №2, 2.4): a set under the acid's corrosion K (0 to 0.75) counts
-     * {@code tiers · K / 0.75 · g} tiers lower, g = 1 up to tier {@code tier + full}, then down to 0 over {@code fade}
+     * the acid's rule (balance.final.acid; Fable №2, 2.4): a set under the acid's corrosion K (0 to K_MAX) counts
+     * {@code tiers · K / K_MAX · g} tiers lower, g = 1 up to tier {@code tier + full}, then down to 0 over {@code fade}
      * tiers; {@code tiers} 0: off (X922)
      */
     public record Acid(double tiers, double tier, double full, double fade) {
         public static final Acid OFF = new Acid(0, 4, 1, 3);
         public static final Acid DEFAULT = new Acid(1.0, 4, 1, 3);
         /** the corrosion's top (GasRules) */
-        public static final double K_MAX = 0.75;
+        public static final double K_MAX = acup.gunfeel.gas.GasRules.ACID_K_MAX;
 
         public boolean on() {
             return tiers > 0;

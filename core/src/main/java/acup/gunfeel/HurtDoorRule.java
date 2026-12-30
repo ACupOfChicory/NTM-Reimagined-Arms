@@ -65,6 +65,9 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
         /** an electric shock holds {@code player}'s set now (SuitStates) */
         boolean shocked(Body player);
 
+        /** the acid's corrosion of what {@code target} wears, 0 to GasRules.ACID_K_MAX */
+        double corrosion(Body target);
+
         /** {@code target} has lost something to a hurt: {@code shocks} its set, {@code attack}: by one who strikes */
         void struck(Body target, boolean shocks, boolean attack);
 
@@ -118,12 +121,18 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
         };
         double extra = HurtRule.extra(n, set, kind, worn.protection(), own, target.effectAmplifier(Body.EFFECT_RESISTANCE) + 1, worn.inserts());
         boolean shocked = reads.shocked(target);
-        double uncovered = reads.uncovered(target);
+        double uncovered = reads.uncovered(target), left = HurtRule.uncorroded(n, set, reads.corrosion(target));
         if (b.world) {
-            double hp = HurtRule.world(n, kind, b.force.hp() * uncovered, set, worn.on(), shocked, extra);
+            double hp = HurtRule.world(n, kind, b.force.hp() * uncovered, set, worn.on(), shocked, left, extra);
             return (float) (kind == HurtKind.FALL ? hp * reads.pads(target, hurt) : hp);
         }
-        return (float) HurtRule.hurt(n, b.force, b.share * uncovered, set, worn.on(), worn.flying(), shocked, extra);
+        return (float) HurtRule.hurt(n, b.force, b.share * uncovered, set, worn.on(), worn.flying(), shocked, left, extra);
+    }
+
+    /** the share of its protection {@code player}'s set has lost to corrosion {@code k} */
+    double corroded(Body player, double k) {
+        HurtNumbers n = numbers.get();
+        return 1 - HurtRule.uncorroded(n, set(n, reads.worn(player)), k);
     }
 
     @Override

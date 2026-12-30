@@ -301,7 +301,7 @@ public final class HurtNumbers {
     }
 
     // the rule's constants, for HurtRule
-    final double k, h0, q, margin, off, extra, charm, buff, strong, mobMin;
+    final double k, h0, q, margin, off, extra, charm, buff, strong, mobMin, corrosion, corrosionApex;
     private final double mixed, capHp, gunMob;
     private final int capTicks, shockTicks, shockFree;
     private final double[] pieces;
@@ -350,6 +350,8 @@ public final class HurtNumbers {
         margin = rule("MARGIN", 1);
         off = rule("OFF", 0.5);
         extra = rule("EXTRA", 1.2);
+        corrosion = rule("CORROSION", 0.4);
+        corrosionApex = rule("CORROSION_APEX", 0.1);
         charm = rule("CHARM", 0.0075);
         buff = rule("BUFF", 0.05);
         strong = rule("STRONG", 1.2);

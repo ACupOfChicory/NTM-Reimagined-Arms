@@ -64,6 +64,10 @@ final class OwnGunsCheck {
         steps.add(() -> check("the compressor's shot is a quarter stronger", plain[0] > 0 && Math.abs(pressed[0] / plain[0] - 1.25F) < 0.02F, plain[0] + " and " + pressed[0] + " HP"));
         steps.add(OwnGunsCheck::load);
         lump(steps);
+        acid(steps, "t51", 0.4F, 0.4);
+        acid(steps, "fau", 0.4F, 0.1);
+        washed(steps);
+        behindWall(steps);
     }
 
     private static ItemStack gun(String name, String part) {
@@ -176,12 +180,7 @@ final class OwnGunsCheck {
             HurtTableCheck.target.removeAllEffects();
             glass[0] = HurtTableCheck.target.blockPosition().east();
             HurtTableCheck.level.setBlockAndUpdate(glass[0], Blocks.GLASS.defaultBlockState());
-            ItemStack stack = gun(GunMoves.NAUSEATOR, null);
-            var config = ((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0);
-            var receiver = config.getReceivers(stack)[0];
-            receiver.getMagazine(stack).setAmount(stack, 1);
-            ItemGunBaseNT.setIsAiming(stack, true);
-            receiver.getOnFire(stack).accept(stack, new LambdaContext(config, HurtTableCheck.gunner, HurtTableCheck.gunner.getInventory(), 0));
+            throwLump();
         });
         for (int i = 0; i < 20; i++) steps.add(() -> { });
         steps.add(() -> {
@@ -191,6 +190,94 @@ final class OwnGunsCheck {
             check("the lump breaks no block", HurtTableCheck.level.getBlockState(glass[0]).is(Blocks.GLASS), "glass beside the target: " + HurtTableCheck.level.getBlockState(glass[0]));
             HurtTableCheck.level.setBlockAndUpdate(glass[0], Blocks.AIR.defaultBlockState());
             HurtTableCheck.target.removeAllEffects();
+            listening = false;
+        });
+    }
+
+    private static void throwLump() {
+        ItemStack stack = gun(GunMoves.NAUSEATOR, null);
+        var config = ((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0);
+        var receiver = config.getReceivers(stack)[0];
+        receiver.getMagazine(stack).setAmount(stack, 1);
+        ItemGunBaseNT.setIsAiming(stack, true);
+        receiver.getOnFire(stack).accept(stack, new LambdaContext(config, HurtTableCheck.gunner, HurtTableCheck.gunner.getInventory(), 0));
+    }
+
+    private static float corrosion() {
+        return acup.gunfeel.gas.GasServer.corrosion(HurtTableCheck.target);
+    }
+
+    private static void clean() {
+        HurtTableCheck.target.removeAllEffects();
+        HurtTableCheck.target.setHealth(HurtTableCheck.target.getMaxHealth());
+    }
+
+    // lumps one after another at one in a whole set: the corrosion grows to its top, and each lump hurts the more by what the set has lost
+    private static void acid(List<Runnable> steps, String kit, float top, double most) {
+        float[] lost = new float[6], k = new float[6];
+        steps.add(() -> {
+            ready(4);
+            SuitCheck.fresh(HurtTableCheck.kit(kit));
+        });
+        for (int n = 0; n < 6; n++) {
+            int i = n;
+            // the strongest sets have a cap of their own over three seconds
+            for (int t = 0; t < 45; t++) steps.add(() -> { });
+            steps.add(() -> {
+                clean();
+                throwLump();
+            });
+            for (int t = 0; t < 20; t++) steps.add(() -> { });
+            steps.add(() -> {
+                lost[i] = HurtTableCheck.target.getMaxHealth() - HurtTableCheck.target.getHealth();
+                k[i] = corrosion();
+            });
+        }
+        steps.add(() -> {
+            String got = "corrosion " + java.util.Arrays.toString(k) + ", HP " + java.util.Arrays.toString(lost);
+            boolean grows = true;
+            for (int i = 0; i < 6; i++) grows &= Math.abs(k[i] - Math.min(top, 0.1F * (i + 1))) < 1e-3F;
+            check(kit + ": a lump adds a tenth of corrosion, up to its top", grows, got);
+            HurtNumbers n = HurtNumbers.get();
+            HurtNumbers.Shot s = n.shot("nauseator", "biomass_compressed", null);
+            HurtNumbers.ArmorSet set = n.set(kit, null);
+            double times = HurtRule.life(n, s.blast(), set, true, false, false, 1) / HurtRule.life(n, s.blast(), set, true, false, false, 1 - most, 1);
+            check(kit + ": the last lump hurts more by what the set has lost", lost[0] > 0 && Math.abs(lost[5] / lost[0] / times - 1) < 0.05, got + ", asked x" + times);
+        });
+    }
+
+    private static void washed(List<Runnable> steps) {
+        BlockPos[] at = {null};
+        steps.add(() -> {
+            check("the corrosion is there before the water", corrosion() > 0.3F, String.valueOf(corrosion()));
+            at[0] = HurtTableCheck.target.blockPosition();
+            HurtTableCheck.level.setBlockAndUpdate(at[0], Blocks.WATER.defaultBlockState());
+        });
+        for (int t = 0; t < 45; t++) steps.add(() -> { });
+        steps.add(() -> {
+            check("water washes it off in two seconds", corrosion() == 0F, String.valueOf(corrosion()));
+            HurtTableCheck.level.setBlockAndUpdate(at[0], Blocks.AIR.defaultBlockState());
+        });
+        for (int t = 0; t < 10; t++) steps.add(() -> { });
+    }
+
+    private static void behindWall(List<Runnable> steps) {
+        List<BlockPos> wall = new ArrayList<>();
+        steps.add(() -> {
+            ready(4);
+            SuitCheck.fresh(HurtTableCheck.kit("t51"));
+            clean();
+            BlockPos feet = HurtTableCheck.target.blockPosition();
+            for (int x = -3; x <= 3; x++) for (int y = 0; y < 5; y++) wall.add(feet.offset(x, y, -1));
+            for (BlockPos p : wall) HurtTableCheck.level.setBlockAndUpdate(p, Blocks.STONE.defaultBlockState());
+            throwLump();
+        });
+        for (int t = 0; t < 20; t++) steps.add(() -> { });
+        steps.add(() -> {
+            check("no acid through a wall", corrosion() == 0F, String.valueOf(corrosion()));
+            for (BlockPos p : wall) HurtTableCheck.level.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState());
+            SuitCheck.fresh(HurtTableCheck.kit("bare"));
+            clean();
             listening = false;
         });
     }

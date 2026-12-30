@@ -111,7 +111,7 @@ marked below say the value itself.
 | `inserts` | `protection`: the share an insert takes off |
 | `medicines` | the values themselves: `hp`, over how many `seconds`, the `pause` before the next one |
 | `mobs` | `damage`, `health`; any mob of any mod may be named |
-| `rules` | the values themselves: `most_hp_per_second` (17: nobody loses more in a second, however many shoot; a player's shot in the head, Folly's Silver Bullet, a rocket with a shaped charge and the middle of a nuclear blast are free of it), and what a hit in the `head` (1.5), `body` (1), `arms` (0.85) and `legs` (0.7) counts for |
+| `rules` | the values themselves: `most_hp_per_second` (17: nobody loses more in a second, however many shoot; a player's shot in the head, Folly's Silver Bullet, a rocket with a shaped charge and the middle of a nuclear blast are free of it), `corrosion` (0.4) and `corrosion_apex` (0.1): the most of its protection a set loses to acid, and the most FAU and DNS do; and what a hit in the `head` (1.5), `body` (1), `arms` (0.85) and `legs` (0.7) counts for |
 
 What a gun's change on all rounds and a round's own say are multiplied together.
 

@@ -313,33 +313,48 @@ class GasModelTest {
     // ---- acid
 
     @Test
-    void acidCorrosionGrowsBy02TimesCAndStopsAt075() {
+    void acidCorrosionGrowsByATenthASecondTimesCAndStopsAtTheTop() {
         GasState s = new GasState();
         run(s, AC, 1F, 0F, 2F);
-        assertEquals(0.4F, s.k, 0.01F);
+        assertEquals(0.2F, s.k, 0.01F);
         run(s, AC, 0.5F, 0F, 2F);
-        assertEquals(0.6F, s.k, 0.01F);
+        assertEquals(0.3F, s.k, 0.01F);
         run(s, AC, 1F, 0F, 20F);
-        assertEquals(0.75F, s.k, 1e-6F);
+        assertEquals(0.4F, s.k, 1e-6F);
     }
 
     @Test
-    void acidDoesNotWearOffInsideAndDecaysOutsideByAHundredthASecond() {
+    void eachLumpAddsATenthUpToTheTop() {
+        GasState s = new GasState();
+        for (int i = 1; i <= 6; i++) {
+            GasModel.corroded(s, GasRules.ACID_K_HIT);
+            assertEquals(Math.min(0.4F, 0.1F * i), s.k, 1e-6F);
+        }
+    }
+
+    @Test
+    void theArmourMendsOnlyTenSecondsAfterTheLastOfTheAcid() {
         GasState s = new GasState();
         run(s, AC, 1F, 0F, 10F);
-        run(s, AC, 0.0F, 0F, 0F);
-        outside(s, 30F);
-        assertEquals(0.45F, s.k, 0.01F);
-        outside(s, 100F);
+        outside(s, 9.9F);
+        assertEquals(0.4F, s.k, 1e-6F);
+        GasModel.corroded(s, GasRules.ACID_K_HIT);
+        outside(s, 9.9F);
+        assertEquals(0.4F, s.k, 1e-6F, "a new lump begins the wait anew");
+        outside(s, 5.1F);
+        assertEquals(0.2F, s.k, 0.01F);
+        outside(s, 6F);
         assertEquals(0F, s.k);
     }
 
     @Test
-    void waterWashesTheAcidOffTenTimesFaster() {
+    void waterWashesTheAcidOffAtOnceInTwoSeconds() {
         GasState s = new GasState();
-        s.k = 0.75F;
-        for (int t = 0; t < 20 * 5; t++) GasModel.tick(s, new float[GasState.N], NO_PROTECTION, 0F, 0, true, rng::nextInt);
-        assertEquals(0.25F, s.k, 0.01F);
+        for (int i = 0; i < 4; i++) GasModel.corroded(s, GasRules.ACID_K_HIT);
+        for (int t = 0; t < 20; t++) GasModel.tick(s, new float[GasState.N], NO_PROTECTION, 0F, 0, true, rng::nextInt);
+        assertEquals(0.2F, s.k, 0.01F);
+        for (int t = 0; t < 21; t++) GasModel.tick(s, new float[GasState.N], NO_PROTECTION, 0F, 0, true, rng::nextInt);
+        assertEquals(0F, s.k);
     }
 
     @Test
@@ -382,18 +397,18 @@ class GasModelTest {
         // NTM: amount - DT, then times (1 - DR). A steel set (2, 10%) against a 1.25 shard
         float dt = 2F, dr = 0.10F, shard = 1.25F;
         assertEquals(0F, after(shard, dt, dr), "uncorroded steel stops it");
-        float k = 0.75F;
+        float k = 0.4F;
         float dt2 = GasModel.corrode(dt, k), dr2 = GasModel.corrode(dr, k);
-        assertEquals(0.5F, dt2, 1e-6F);
-        assertEquals(0.025F, dr2, 1e-6F);
-        assertEquals(0.73F, after(shard, dt2, dr2), 0.01F);
+        assertEquals(1.2F, dt2, 1e-6F);
+        assertEquals(0.06F, dr2, 1e-6F);
+        assertEquals(0.047F, after(shard, dt2, dr2), 0.001F);
         // half way
-        assertEquals(1.0F, GasModel.corrode(2F, 0.5F), 1e-6F);
+        assertEquals(1.6F, GasModel.corrode(2F, 0.2F), 1e-6F);
         assertEquals(2F, GasModel.corrode(2F, 0F), 1e-6F);
         // never past the cap
-        assertEquals(0.5F, GasModel.corrode(2F, 5F), 1e-6F);
+        assertEquals(1.2F, GasModel.corrode(2F, 5F), 1e-6F);
         // the vanilla armour points go the same way
-        assertEquals(5F, GasModel.corrode(20F, 0.75F), 1e-5F);
+        assertEquals(12F, GasModel.corrode(20F, 0.4F), 1e-5F);
     }
 
     private static float after(float amount, float dt, float dr) {

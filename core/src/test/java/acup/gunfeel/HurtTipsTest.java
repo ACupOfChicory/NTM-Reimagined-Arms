@@ -44,6 +44,7 @@ class HurtTipsTest {
     private HurtDoorRule.Reads reads(Worn worn) {
         return (HurtDoorRule.Reads) Proxy.newProxyInstance(HurtDoorRule.class.getClassLoader(), new Class<?>[] {HurtDoorRule.Reads.class}, (p, m, a) -> switch (m.getName()) {
             case "worn" -> worn;
+            case "corrosion" -> 0.0;
             case "shocked" -> shocked;
             default -> throw new AssertionError(m.getName());
         });
