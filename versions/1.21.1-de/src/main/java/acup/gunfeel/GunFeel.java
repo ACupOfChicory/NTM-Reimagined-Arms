@@ -44,7 +44,7 @@ public final class GunFeel {
             if (acup.gunfeel.compat.Feature.MACHINE_MESH.on()) MeshShapes.frame();
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ViewportEvent.ComputeCameraAngles.class, e -> {
-            if (Config.enabled && acup.gunfeel.compat.Feature.RECOIL.on() && CameraBurst.roll != 0F) e.setRoll(e.getRoll() + CameraBurst.roll);
+            if (Config.enabled && acup.gunfeel.compat.Feature.RECOIL.on() && CameraBurst.roll != 0F) e.setRoll(e.getRoll() + CameraBurst.roll * (1F - NtmClient.eased.looking()));
         });
         // charlie's: the turn the player sees sent with a gun key and while a fire key is held (ClickAim)
         NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Post.class, e -> ClickAim.frame());

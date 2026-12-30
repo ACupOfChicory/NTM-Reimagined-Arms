@@ -1,0 +1,55 @@
+#version 150
+
+// the finished frame, and the reticle: black and glowing lines on nothing
+uniform sampler2D Sampler0;
+uniform sampler2D Sampler1;
+
+uniform vec2 ScreenSize;
+uniform vec2 GlassAt;
+uniform vec2 GlassSize;
+uniform float Sight;
+uniform float Open;
+
+out vec4 fragColor;
+
+vec2 bent(vec2 p, float by) {
+    float r2 = dot(p, p);
+    return GlassAt + p * GlassSize * (1.0 - by * r2 * r2);
+}
+
+vec4 reticle(vec2 pixel) {
+    // sixteen looks within the pixel: thin lines stay whole at any size of the screen
+    vec4 sum = vec4(0.0);
+    for (int i = 0; i < 16; i++) {
+        vec2 at = pixel + (vec2(float(i % 4), float(i / 4)) - 1.5) * 0.25;
+        vec2 q = (at - ScreenSize * 0.5) / (Sight * ScreenSize.y);
+        if (max(abs(q.x), abs(q.y)) < 0.998) {
+            vec4 c = texture(Sampler1, vec2(0.5 + q.x * 0.5, 0.5 - q.y * 0.5));
+            sum += vec4(c.rgb * c.a, c.a);
+        }
+    }
+    return sum / 16.0;
+}
+
+void main() {
+    vec2 uv = gl_FragCoord.xy / ScreenSize;
+    vec2 p = (uv - GlassAt) / GlassSize;
+    float r = length(p);
+    if (r >= 1.0) discard;
+
+    vec3 color = vec3(texture(Sampler0, bent(p, 0.085)).r, texture(Sampler0, bent(p, 0.075)).g, texture(Sampler0, bent(p, 0.063)).b);
+    // the coating: a little green, and a violet gleam along the upper edge
+    color *= vec3(0.95, 1.0, 0.97);
+    float gleam = smoothstep(0.60, 0.88, r) * smoothstep(0.98, 0.88, r) * smoothstep(0.45, 1.0, dot(p, normalize(vec2(-0.55, 0.83))) / max(r, 0.001));
+    color += vec3(0.20, 0.16, 0.34) * gleam * 0.55;
+
+    vec4 lines = reticle(gl_FragCoord.xy) * Open;
+    color = color * (1.0 - lines.a) + lines.rgb;
+
+    // the tube's shadow, which comes in from a side while the glass is not straight before the eye
+    float side = length(p + (GlassAt - 0.5) / GlassSize * 1.4);
+    float shadow = smoothstep(0.70, 1.0, r) * 0.75 + smoothstep(0.93, 1.0, r) * 0.25;
+    shadow = max(shadow, smoothstep(0.88, 1.35, side) * 0.96);
+    color *= 1.0 - shadow;
+    fragColor = vec4(color, 1.0);
+}

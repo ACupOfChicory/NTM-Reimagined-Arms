@@ -14,6 +14,8 @@ import acup.gunfeel.host.HookPoint;
 // The kicks and their sum are core's (ModelKick); here: the settings, the clock and the gun's pose.
 public final class ModelRecoil {
     private static final float[] SUM = new float[5];
+    /** the most a gun comes back to an eye at its scope, in blocks: TaCZ's scopes grow by a sixth at a shot */
+    private static final float SCOPED = 0.05F;
 
     private ModelRecoil() {
     }
@@ -60,7 +62,18 @@ public final class ModelRecoil {
         float pitch = SUM[0], yaw = SUM[1], roll = SUM[2], y = SUM[3], z = SUM[4];
         if (TestLog.frames()) TestLog.c(-1, "kick", "shots", ModelKick.shots(), "pitch", pitch, "yaw", yaw, "roll", roll, "y", y, "z", z, "size", size, "pivot", pivot);
         float px = size * 0.016F; // one kick unit (1/16 of the gun length scale) in this frame
-        pose.translate(0F, y * px, -z * px);
+        float back = z * px, looking = NtmClient.eased.looking();
+        if (looking > 0F) {
+            // before the eye a turn of the gun throws the whole scope about: it goes back alone, and never forward
+            float push = back <= 0F ? 0F : SCOPED * (1F - (float) Math.exp(-back / SCOPED));
+            float loose = 1F - looking;
+            back = back * loose + push * looking;
+            y *= loose;
+            pitch *= loose;
+            yaw *= loose;
+            roll *= loose;
+        }
+        pose.translate(0F, y * px, -back);
         pose.translate(pivot.x, pivot.y, pivot.z);
         pose.mulPose(Axis.XP.rotationDegrees(-pitch * Config.modelRotate));
         pose.mulPose(Axis.YP.rotationDegrees(yaw * Config.modelRotate));

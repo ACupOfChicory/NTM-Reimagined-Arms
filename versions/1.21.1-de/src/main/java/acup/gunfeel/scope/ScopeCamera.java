@@ -23,8 +23,29 @@ public final class ScopeCamera {
     private ScopeCamera() {
     }
 
-    public static void init() {
-        NtmClient.eased = ScopeCamera::eased;
+    public static void init(net.neoforged.bus.api.IEventBus modBus) {
+        ScopeLens.init(modBus);
+        NtmClient.eased = new NtmClient.Eased() {
+            @Override
+            public float at(float raw) {
+                return eased(raw);
+            }
+
+            @Override
+            public float away(ItemStack stack) {
+                return ScopeGlass.on(stack) ? ScopeGlass.away(stack) : 0F;
+            }
+
+            @Override
+            public float looking() {
+                return ScopeGlass.on(held()) ? ScopeGlass.open() : 0F;
+            }
+
+            @Override
+            public float zoom() {
+                return ScopeGlass.on(held()) ? ScopeGlass.zoom(held()) : 1F;
+            }
+        };
         NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeFov.class, e -> {
             var mc = Minecraft.getInstance();
             // the world's only, not the hand's

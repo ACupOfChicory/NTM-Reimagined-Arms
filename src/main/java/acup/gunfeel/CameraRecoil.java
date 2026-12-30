@@ -47,6 +47,14 @@ public final class CameraRecoil {
         boolean aiming = holder != null && com.hbm.items.weapon.sedna.GunBaseNTItem.getIsAiming(holder.getMainHandItem());
         float armor = Prone.cameraRecoil(holder);
         if (TestLog.client && armor != 1F) TestLog.c(-1, "power_armor", "camera", armor, "model", Prone.recoil(holder), "armor", PowerArmor.recoil(holder), "lying", Prone.lying(holder));
+        float zoom = aiming ? NtmClient.eased.zoom() : 1F;
+        if (zoom > 1F) {
+            // the whole kick as TaCZ has it in a scope, and NTM's random part of it no wider on the screen than without one
+            float less = (float) Math.min(Math.sqrt(zoom), 1.5);
+            armor /= less;
+            vertical *= less / zoom;
+            horizontal *= less / zoom;
+        }
         LocalPlayer pl = Minecraft.getInstance().player;
         CameraBurst.shot(vertical, horizontal, min, aiming, armor, pl != null, pl == null ? 0F : pl.getXRot());
     }

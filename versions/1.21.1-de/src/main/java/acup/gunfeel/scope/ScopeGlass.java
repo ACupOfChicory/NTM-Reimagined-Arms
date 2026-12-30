@@ -11,7 +11,6 @@ import com.hbm.render.loader.HFRWavefrontObject;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -19,6 +18,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.joml.Vector4f;
 
 /**
  * The scopes one looks through: the gun stays before the eye as it is aimed, the glass at the near end of its scope opens
@@ -28,14 +28,14 @@ import org.joml.Vector3f;
 public final class ScopeGlass {
     /**
      * The glass at the eye's end of a scope, in the units of the gun's model: the part it is of, its middle, its radius;
-     * {@code zoom}: how many times nearer all is; {@code reticle}: textures/scope/,
-     * {@code lit}: what of it glows
+     * {@code away}: how much further from the eye than NTM's the gun is held, in blocks; {@code zoom}: how many times
+     * nearer all is; {@code reticle}: textures/scope/, {@code sight}: its half's share of the screen's half height
      */
-    private record Lens(HFRWavefrontObject model, int part, float x, float y, float z, float radius, float zoom, ResourceLocation reticle, ResourceLocation lit) {}
+    private record Lens(HFRWavefrontObject model, int part, float x, float y, float z, float radius, float away, float zoom, ResourceLocation reticle, float sight) {}
 
     private static final int POINTS = 40;
-    /** the dark rim's share of the glass, and from what part of the aiming on the glass opens */
-    private static final float RIM = 0.07F, OPENS = 0.55F;
+    /** the dark rim about the glass, of its radius, and from what part of the aiming on the glass opens */
+    private static final float RIM = 0.08F, OPENS = 0.55F;
     private static final ResourceLocation BLACK = texture("black");
 
     private static LensCapture capture;
@@ -51,7 +51,7 @@ public final class ScopeGlass {
 
     // the models are there only once the game's resources are
     private static final class Lenses {
-        static final Lens G3 = new Lens(ResourceManager.g3, ResourceManager.g3.partId("Scope"), 0F, 1.84F, -5.62F, 0.31F, 3.3F, texture("g3"), texture("g3_lit"));
+        static final Lens G3 = new Lens(ResourceManager.g3, ResourceManager.g3.partId("Scope"), 0F, 1.84F, -5.76F, 0.34F, 0.25F, 3.3F, texture("g3"), 0.4F);
     }
 
     private static Lens of(ItemStack stack) {
@@ -69,7 +69,11 @@ public final class ScopeGlass {
         return of(stack).zoom;
     }
 
-    private static float open() {
+    static float away(ItemStack stack) {
+        return of(stack).away;
+    }
+
+    static float open() {
         float aimed = NtmClient.aim(NtmClient.partial());
         float t = Mth.clamp((aimed - OPENS) / (1F - OPENS), 0F, 1F);
         return t * t * (3F - 2F * t);
@@ -108,9 +112,14 @@ public final class ScopeGlass {
         pose.last().pose().set(place.pose());
         pose.last().normal().set(place.normal());
         float r = glass.radius * open;
-        collector.submitCustomGeometry(pose, RenderType.entityCutoutNoCull(glass.reticle), (p, buffer) -> ring(p, buffer, glass, 0F, r, 0.01F, light));
-        collector.submitCustomGeometry(pose, RenderType.entityCutoutNoCull(glass.lit), (p, buffer) -> ring(p, buffer, glass, 0F, r, 0.015F, LightTexture.FULL_BRIGHT));
-        collector.submitCustomGeometry(pose, RenderType.entityCutoutNoCull(BLACK), (p, buffer) -> ring(p, buffer, glass, r - glass.radius * RIM, r, 0.02F, light));
+        collector.submitCustomGeometry(pose, RenderType.entityCutoutNoCull(BLACK), (p, buffer) -> ring(p, buffer, glass, r * 0.98F, r + glass.radius * RIM, 0.02F, light));
+        Matrix4f screen = new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix()).mul(place.pose());
+        Vector4f middle = screen.transform(new Vector4f(glass.x, glass.y, glass.z, 1F)), side = screen.transform(new Vector4f(glass.x - r, glass.y, glass.z, 1F)),
+                top = screen.transform(new Vector4f(glass.x, glass.y + r, glass.z, 1F));
+        if (middle.w <= 0F || side.w <= 0F || top.w <= 0F) return;
+        float x = middle.x / middle.w, y = middle.y / middle.w;
+        ScopeLens.seen(new ScopeLens.Glass(x, y, (float) Math.hypot(side.x / side.w - x, side.y / side.w - y), (float) Math.hypot(top.x / top.w - x, top.y / top.w - y),
+                open, glass.reticle, glass.sight));
     }
 
     private static LensCut cut(Lens glass, PoseStack.Pose place, float open) {

@@ -47,6 +47,21 @@ public final class NtmClient {
     /** how a gun comes up to the eye, by how far NTM has it (1.21.1's ScopeCamera, for the guns with its scopes) */
     public interface Eased {
         float at(float raw);
+
+        /** how much further from the eye than NTM's place this gun is held once aimed, in blocks */
+        default float away(net.minecraft.world.item.ItemStack stack) {
+            return 0F;
+        }
+
+        /** how much a scope is being looked through now, 0 to 1: the gun's kick is a push back alone then */
+        default float looking() {
+            return 0F;
+        }
+
+        /** how many times nearer all is in the scope looked through */
+        default float zoom() {
+            return 1F;
+        }
     }
 
     public static Eased eased = raw -> raw;
