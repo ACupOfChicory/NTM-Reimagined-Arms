@@ -68,6 +68,8 @@ final class NameCheck {
                 case "tau" -> Set.of(line(), "tau." + BalanceFinalBase.CHARGED);
                 // a blow with the gun
                 case "hangman" -> Set.of("BLADE:hangman_smack");
+                case "mandrake" -> Set.of("BLADE:mandrake_butt");
+                case "selfcharger" -> Set.of("BLADE:plasma_bayonet");
                 // two shells at once: the second finds the target shocked and is REPEAT of a slug of the same gun
                 case "spas12" -> round == acup.gunfeel.shock.ShockAmmo.config() ? Set.of(line(), "spas12.g12_slug") : Set.of(line());
                 default -> Set.of(line());
@@ -75,7 +77,7 @@ final class NameCheck {
         }
 
         boolean fires() {
-            return !(second && name.equals("hangman"));
+            return !(second && Set.of("hangman", "mandrake", "selfcharger").contains(name));
         }
 
         /** goes off or bursts on for long after the shot */
