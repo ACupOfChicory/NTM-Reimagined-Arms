@@ -4,7 +4,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.hbm.items.weapon.sedna.GunConfig;
 import com.hbm.items.weapon.sedna.Receiver;
+import com.hbm.items.weapon.sedna.factory.XFactory44;
+import com.hbm.items.weapon.sedna.factory.XFactory556mm;
 import com.hbm.items.weapon.sedna.mods.WeaponModBase;
 import com.hbm.items.weapon.sedna.mods.XWeaponModManager;
 
@@ -47,6 +50,8 @@ public final class GunParts {
         public <T> T eval(T base, ItemStack gun, String key, Object parent) {
             if (name.equals(LASER) && (key.equals(Receiver.F_SPREADINNATE) || key.equals(Receiver.F_SPREADHIPFIRE))) return cast((Float) base * LASER_SPREAD, base);
             if (name.equals(COMPRESSOR) && key.equals(Receiver.F_BASEDAMAGE)) return cast((Float) base * COMPRESSOR_DAMAGE, base);
+            if (name.equals(SCOPE_2X) && key.equals(GunConfig.O_SCOPETEXTURE)) return cast(XFactory44.scope_lilmac, base);
+            if (name.equals(SCOPE_4X) && key.equals(GunConfig.O_SCOPETEXTURE)) return cast(XFactory556mm.scope, base);
             return base;
         }
     }

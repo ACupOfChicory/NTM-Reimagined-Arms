@@ -26,15 +26,15 @@ import net.minecraft.world.item.ItemStack;
 final class ItemRenderOwnGun extends ItemRenderWeaponBase {
     /**
      * Where a gun is held at the hip (before NTM's 0.8) and aimed, with a scope {@code scopeY} of it; {@code zoom}, {@code scoped}:
-     * how much of the view the aim takes off; the muzzle in the model and how big its smoke and flash are (0: none).
+     * how much of the view the aim takes off; the muzzle in the model and how big its flash is (0: none).
      */
-    record Held(float hipX, float hipY, float hipZ, float aimX, float aimY, float aimZ, float scopeY, float zoom, float scoped, float muzzleY, float muzzleZ, float flash) {
+    record Held(float size, float hipX, float hipY, float hipZ, float aimX, float aimY, float aimZ, float scopeY, float zoom, float scoped, float muzzleY, float muzzleZ, float flash) {
     }
 
-    static final Held MANDRAKE = new Held(-1.45F, -1.95F, 1.45F, 0F, -1.0F, 0.6F, -1.12F, 0.25F, 0.5F, 1.23F, 4.95F, 9F),
-            SELF_CHARGER = new Held(-1.45F, -1.95F, 1.5F, 0F, -1.13F, 0.6F, -1.18F, 0.25F, 0.75F, 1.34F, 4.2F, 5F),
-            NAUSEATOR = new Held(-1.6F, -2.0F, 1.5F, -0.8F, -1.25F, 0.8F, -1.25F, 0.2F, 0.2F, 1.39F, 4.0F, 0F);
-    private static final float SCALE = 0.5F, HIP = 0.8F, AHEAD = 0.875F;
+    static final Held MANDRAKE = new Held(0.5F, -1.45F, -1.95F, 1.45F, 0F, -1.0F, 0.6F, -1.12F, 0.25F, 0.5F, 1.23F, 4.95F, 9F),
+            SELF_CHARGER = new Held(0.5F, -1.5F, -2.0F, 2.55F, 0F, -1.13F, 1.2F, -1.28F, 0.25F, 0.75F, 1.34F, 4.2F, 0F),
+            NAUSEATOR = new Held(0.42F, -1.75F, -1.85F, 2.6F, -1.0F, -1.15F, 1.7F, -1.15F, 0.2F, 0.2F, 1.39F, 4.0F, 0F);
+    private static final float HIP = 0.8F, AHEAD = 0.875F;
     private static final String LUMP = "Ball";
 
     private final Held held;
@@ -92,8 +92,10 @@ final class ItemRenderOwnGun extends ItemRenderWeaponBase {
 
     @Override
     public void renderFirstPerson(ItemStack stack, PoseStack pose, SubmitNodeCollector collector, int light) {
+        // NTM's picture of a scope is over the whole screen then
+        if (scoped(stack) && ItemGunBaseNT.prevAimingProgress == 1F && ItemGunBaseNT.aimingProgress == 1F) return;
         ItemGunBaseNT gun = (ItemGunBaseNT) stack.getItem();
-        pose.scale(SCALE, SCALE, SCALE);
+        pose.scale(held.size, held.size, held.size);
         boolean loading = NtmClient.playing() && NtmClient.lastAnimation(0) == GunAnimation.RELOAD;
         pose.pushPose();
         double[] whole = HbmAnimations.getRelevantTransformation("Gun");
@@ -127,7 +129,7 @@ final class ItemRenderOwnGun extends ItemRenderWeaponBase {
 
     @Override
     public void restBody(ItemStack stack, RestBody rest) {
-        Matrix4f m = new Matrix4f().translate(0F, 0F, AHEAD).translate(held.hipX * HIP, held.hipY * HIP, held.hipZ * HIP).scale(SCALE);
+        Matrix4f m = new Matrix4f().translate(0F, 0F, AHEAD).translate(held.hipX * HIP, held.hipY * HIP, held.hipZ * HIP).scale(held.size);
         for (int i = 0; i < mesh.groups.length; i++) if (shown(stack, i, false)) rest.part(m, mesh, i, texture);
     }
 }

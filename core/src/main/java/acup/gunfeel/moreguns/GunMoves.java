@@ -74,7 +74,7 @@ public final class GunMoves {
 
     // the butt goes ahead: the gun turns across the body, the barrel to the left shoulder
     private static final List<Track> MANDRAKE_BUTT = List.of(new Track("Gun", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(180, Ease.SIN_DOWN, -0.8, 0.6, -1.6, -18, 55, 8),
-            at(350, Ease.SIN_UP, 1.2, 1.4, 2.4, -8, 128, 4), at(430, Ease.SIN_DOWN, 1.1, 1.3, 2.1, -8, 122, 4), rest(BUTT * TICK))));
+            at(350, Ease.SIN_UP, 0.6, 1.5, 4.4, -6, 152, 4), at(430, Ease.SIN_DOWN, 0.6, 1.4, 4.0, -6, 148, 4), rest(BUTT * TICK))));
 
     private static final List<Track> MANDRAKE_LOOK = List.of(new Track("Gun", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(450, Ease.SIN_FULL, -0.4, 1.4, -0.4, -10, 0, -38),
             at(1150, Ease.SIN_FULL, -0.4, 1.4, -0.4, -12, 0, -42), at(1650, Ease.SIN_FULL, 0.3, 1.2, -0.2, -8, 8, 28), at(2100, Ease.SIN_FULL, 0.3, 1.2, -0.2, -8, 8, 30), rest(INSPECT * TICK))));
@@ -84,8 +84,8 @@ public final class GunMoves {
     private static final List<Track> CHARGER_SHOT = List.of(kick(-0.3, -1.0, 220),
             new Track("Reels", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(70, Ease.SIN_DOWN, 0, 0, -0.35, 0, 0, 60), at(230, Ease.SIN_FULL, 0, 0, 0, 0, 0, 120))));
 
-    private static final List<Track> CHARGER_STAB = List.of(new Track("Gun", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(170, Ease.SIN_DOWN, -0.2, 0.5, -1.9, 4, 0, -10),
-            at(300, Ease.SIN_UP, 0.9, 0.9, 3.6, -3, 5, -16), at(400, Ease.LINEAR, 0.9, 0.85, 3.3, -3, 5, -16), rest(STAB * TICK))));
+    private static final List<Track> CHARGER_STAB = List.of(new Track("Gun", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(170, Ease.SIN_DOWN, -0.2, 1.2, -1.9, 2, 4, 34),
+            at(300, Ease.SIN_UP, 1.2, 1.9, 2.9, -4, 8, 42), at(400, Ease.LINEAR, 1.2, 1.85, 2.6, -4, 8, 42), rest(STAB * TICK))));
 
     private static final List<Track> CHARGER_LOOK = List.of(new Track("Gun", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(450, Ease.SIN_FULL, -0.4, 1.3, -0.4, -10, 0, -36),
             at(1100, Ease.SIN_FULL, -0.4, 1.3, -0.4, -12, 0, -40), at(1650, Ease.SIN_FULL, 0.3, 1.2, -0.2, -8, 8, 28), at(2100, Ease.SIN_FULL, 0.3, 1.2, -0.2, -8, 8, 30), rest(INSPECT * TICK))),
@@ -102,10 +102,10 @@ public final class GunMoves {
 
     // the lump is brought from below by the left hand, held over the tank's mouth and let go into it
     private static final List<Track> NAUSEATOR_LOAD = List.of(
-            new Track("Gun", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(450, Ease.SIN_FULL, 0.2, -1.1, 1.0, 8, 4, -8), at(1500, Ease.SIN_FULL, 0.2, -1.2, 1.0, 9, 4, -8),
-                    at(1640, Ease.SIN_DOWN, 0.2, -1.4, 1.0, 10, 4, -8), at(1900, Ease.SIN_FULL, 0.2, -1.15, 1.0, 8, 4, -8), rest(NAUSEATOR_RELOAD * TICK))),
-            new Track("Ball", List.of(at(0, Ease.LINEAR, 4.5, -6, 0), at(600, Ease.LINEAR, 4.5, -6, 0), at(1050, Ease.SIN_DOWN, 1.3, 1.9, 0.2), at(1300, Ease.SIN_FULL, 0, 1.75, 0),
-                    at(1420, Ease.LINEAR, 0, 1.7, 0), at(1580, Ease.SIN_UP, 0, -0.6, 0), at(NAUSEATOR_RELOAD * TICK, Ease.LINEAR, 0, -0.6, 0))),
+            new Track("Gun", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(450, Ease.SIN_FULL, 0.6, -0.9, 0.6, 8, 4, -8), at(1500, Ease.SIN_FULL, 0.6, -1.0, 0.6, 9, 4, -8),
+                    at(1640, Ease.SIN_DOWN, 0.6, -1.2, 0.6, 10, 4, -8), at(1900, Ease.SIN_FULL, 0.6, -0.95, 0.6, 8, 4, -8), rest(NAUSEATOR_RELOAD * TICK))),
+            new Track("Ball", List.of(at(0, Ease.LINEAR, 4.5, -6, 0), at(600, Ease.LINEAR, 4.5, -6, 0), at(1050, Ease.SIN_DOWN, 1.5, 1.7, -2.9), at(1300, Ease.SIN_FULL, 0, 1.6, -3.12),
+                    at(1420, Ease.LINEAR, 0, 1.55, -3.12), at(1580, Ease.SIN_UP, 0, -0.5, -3.12), at(NAUSEATOR_RELOAD * TICK, Ease.LINEAR, 0, -0.5, -3.12))),
             new Track("Gear", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(1650, Ease.LINEAR, 0, 0, 0), at(2350, Ease.SIN_FULL, 0, 0, 0, 0, 0, 180))));
 
     private static final List<Track> NAUSEATOR_LOOK = List.of(new Track("Gun", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(500, Ease.SIN_FULL, -0.2, 0.9, -0.3, -6, 0, -30),

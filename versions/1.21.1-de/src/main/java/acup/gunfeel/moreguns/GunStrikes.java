@@ -65,7 +65,7 @@ public final class GunStrikes {
                 if (timer == 6) play(holder, ModSounds.GUN_LATCH_OPEN.get(), 1F, 1F);
             }
             case CYCLE -> {
-                if (timer == 0 && !lumps) flash(holder);
+                if (timer == 0 && mandrake) flash(holder);
                 if (timer == 1 && mandrake) casing(stack, ctx);
             }
             case CYCLE_DRY -> {
