@@ -7,8 +7,10 @@ import org.joml.Vector3f;
 import org.joml.Vector4f;
 
 import com.mojang.blaze3d.GpuFormat;
+import com.mojang.blaze3d.IndexType;
 import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.BindGroupLayout;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
@@ -24,6 +26,7 @@ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexSorting;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BindGroupLayouts;
@@ -48,6 +51,9 @@ import net.neoforged.neoforge.common.NeoForge;
  * right after the ribbons are in it: a ribbon before them is not drawn twice) and the frame's after the weather. Water,
  * glass, particles and the sky's clouds write theirs; CrankShaft lays NTM's clouds and the mobs it takes later than the
  * first of the two and leaves the nearest one's depth in the frame.
+ *
+ * The smoke's slices (SmokeSlices) go the same way, before the ribbons and sorted far to near, as the queue sorts them:
+ * the water and the glass behind them were seen through them.
  *
  * The first pass alone under the vanilla transparency chain and a shader pack (a target of its own for each layer,
  * another frame altogether), and once the second has failed. With a shader pack the queue's layer is another too
@@ -75,10 +81,13 @@ public final class RibbonPasses26 {
     private static boolean packed;
     private static ByteBufferBuilder bytes;
     private static BufferBuilder kept;
+    // the smoke's slices likewise, and the room their order is sorted in
+    private static ByteBufferBuilder smokeBytes, order;
+    private static BufferBuilder smoke;
 
     private static GpuTexture before;
     private static GpuTextureView beforeView;
-    private static GpuBuffer vertices;
+    private static GpuBuffer vertices, smokeVertices, smokeIndices;
 
     private RibbonPasses26() {
     }
@@ -124,6 +133,17 @@ public final class RibbonPasses26 {
         return (pose, vc) -> ribbons.render(pose, keeping ? new Both(vc, kept()) : vc);
     }
 
+    /** the smoke's slices for the game's queue (debug_quads), kept likewise */
+    public static SubmitNodeCollector.CustomGeometryRenderer smokeTwice(SubmitNodeCollector.CustomGeometryRenderer slices) {
+        return (pose, vc) -> {
+            if (keeping && smoke == null) {
+                if (smokeBytes == null) smokeBytes = new ByteBufferBuilder(1 << 16);
+                smoke = new BufferBuilder(smokeBytes, PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            }
+            slices.render(pose, keeping ? new Both(vc, smoke) : vc);
+        };
+    }
+
     private static BufferBuilder kept() {
         if (kept == null) {
             if (bytes == null) bytes = new ByteBufferBuilder(1 << 16);
@@ -135,13 +155,14 @@ public final class RibbonPasses26 {
     // a frame that never came to its second pass, or whose ribbons broke off
     private static void drop() {
         keeping = copied = false;
-        kept = null;
+        kept = smoke = null;
         if (bytes != null) bytes.discard();
+        if (smokeBytes != null) smokeBytes.discard();
     }
 
-    // a frame without ribbons costs nothing
+    // a frame without ribbons and slices costs nothing
     private static void queueDone() {
-        if (kept == null) return;
+        if (kept == null && smoke == null) return;
         try {
             RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
             GpuTexture depth = main.getDepthTexture();
@@ -163,51 +184,79 @@ public final class RibbonPasses26 {
     }
 
     private static void over(RenderLevelStageEvent.AfterWeather e) {
-        BufferBuilder ribbons = copied ? kept : null;
-        kept = null;
+        BufferBuilder ribbons = copied ? kept : null, slices = copied ? smoke : null;
+        kept = smoke = null;
         keeping = copied = false;
-        if (ribbons == null) return;
-        try (MeshData mesh = ribbons.build()) {
-            if (mesh != null) draw(mesh, e.getModelViewMatrix());
+        try {
+            if (slices != null) try (MeshData mesh = slices.build()) {
+                if (mesh != null) drawSmoke(mesh, e.getModelViewMatrix());
+            }
+            if (ribbons != null) try (MeshData mesh = ribbons.build()) {
+                if (mesh != null) draw(mesh, e.getModelViewMatrix());
+            }
         } catch (RuntimeException x) {
             fail(x);
         }
     }
 
     private static void draw(MeshData mesh, org.joml.Matrix4fc view) {
-        RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
-        // the window changed its size within the frame
-        if (main.width != before.getWidth(0) || main.height != before.getHeight(0)) return;
-        var device = RenderSystem.getDevice();
-        var encoder = device.createCommandEncoder();
-        java.nio.ByteBuffer data = mesh.vertexBuffer();
-        int size = data.remaining(), count = mesh.drawState().indexCount();
-        if (vertices == null || vertices.size() < size) {
-            if (vertices != null) vertices.close();
-            vertices = device.createBuffer(() -> "Ribbon vertices", GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_COPY_DST, size * 3L / 2L);
-        }
-        encoder.writeToBuffer(vertices.slice(0, size), data);
+        if (resized()) return;
+        int size = mesh.vertexBuffer().remaining(), count = mesh.drawState().indexCount();
+        vertices = write(vertices, "Ribbon vertices", GpuBuffer.USAGE_VERTEX, mesh.vertexBuffer());
         var indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
-        GpuBuffer index = indices.getBuffer(count);
+        var transforms = pass(vertices.slice(0, size), indices.getBuffer(count), indices.type(), count, view);
+        SmokeFront.ribbons(vertices.slice(0, size), transforms, count);
+    }
+
+    private static void drawSmoke(MeshData mesh, org.joml.Matrix4fc view) {
+        if (resized()) return;
+        if (order == null) order = new ByteBufferBuilder(1 << 14);
+        mesh.sortQuads(order, VertexSorting.DISTANCE_TO_ORIGIN);
+        int size = mesh.vertexBuffer().remaining();
+        smokeVertices = write(smokeVertices, "Smoke slices", GpuBuffer.USAGE_VERTEX, mesh.vertexBuffer());
+        smokeIndices = write(smokeIndices, "Smoke slices' order", GpuBuffer.USAGE_INDEX, mesh.indexBuffer());
+        pass(smokeVertices.slice(0, size), smokeIndices, mesh.drawState().indexType(), mesh.drawState().indexCount(), view);
+    }
+
+    // the window changed its size within the frame
+    private static boolean resized() {
+        RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+        return main.width != before.getWidth(0) || main.height != before.getHeight(0);
+    }
+
+    // into the buffer, or into a new one when it is too small
+    private static GpuBuffer write(GpuBuffer to, String name, int usage, java.nio.ByteBuffer data) {
+        var device = RenderSystem.getDevice();
+        int size = data.remaining();
+        if (to == null || to.size() < size) {
+            if (to != null) to.close();
+            to = device.createBuffer(() -> name, usage | GpuBuffer.USAGE_COPY_DST, size * 3L / 2L);
+        }
+        device.createCommandEncoder().writeToBuffer(to.slice(0, size), data);
+        return to;
+    }
+
+    private static GpuBufferSlice pass(GpuBufferSlice quads, GpuBuffer index, IndexType type, int count, org.joml.Matrix4fc view) {
+        RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
         var transforms = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(view), new Vector4f(1F, 1F, 1F, 1F), new Vector3f(), new Matrix4f());
         var nearest = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
-        try (RenderPass pass = encoder.createRenderPass(() -> "Ribbons over what covered them", main.getColorTextureView(), Optional.empty())) {
+        try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Ribbons over what covered them", main.getColorTextureView(), Optional.empty())) {
             pass.setPipeline(OVER);
             RenderSystem.bindDefaultUniforms(pass);
             pass.setUniform("DynamicTransforms", transforms);
             pass.bindTexture("Before", beforeView, nearest);
             pass.bindTexture("Now", main.getDepthTextureView(), nearest);
-            pass.setVertexBuffer(0, vertices.slice(0, size));
-            pass.setIndexBuffer(index, indices.type());
+            pass.setVertexBuffer(0, quads);
+            pass.setIndexBuffer(index, type);
             pass.drawIndexed(count, 1, 0, 0, 0);
         }
-        SmokeFront.ribbons(vertices.slice(0, size), transforms, count);
+        return transforms;
     }
 
     private static void fail(RuntimeException x) {
         broken = true;
         drop();
-        GunFeel.LOGGER.warn("[tracers] the pass over water and glass failed, the tracers are drawn once from now on", x);
+        GunFeel.LOGGER.warn("[tracers] the pass over water and glass failed, the tracers and the simple smoke are drawn once from now on", x);
     }
 
     /** the queue's consumer and the kept one, vertex by vertex */

@@ -100,10 +100,11 @@ class RibbonPasses26Test {
     }
 
     @Test
-    void allFourKindsAreDrawnTwiceAndTheSmokeIsNot() throws IOException {
+    void allFourKindsAreDrawnTwiceAndTheSmokeApart() throws IOException {
         for (String cls : List.of("acup/gunfeel/RenderPort26", "acup/gunfeel/gl54/frag/FragFx", "acup/gunfeel/water/SunkBullets"))
             assertTrue(uses(cls, null).contains("RibbonPasses26.twice"), cls);
-        assertFalse(uses("acup/gunfeel/smoke/client/SmokeSlices", null).contains("RibbonPasses26.twice"));
+        List<String> smoke = uses("acup/gunfeel/smoke/client/SmokeSlices", null);
+        assertTrue(smoke.contains("RibbonPasses26.smokeTwice") && !smoke.contains("RibbonPasses26.twice"), "sorted, and no depth of theirs for the other smoke");
         // the tracers and the laser: by the material they share
         assertEquals("debug_quads", TracerRibbons.MATERIAL.name());
         assertEquals("debug_quads", acup.gunfeel.gl54.Gl54LaserRenderer.WORLD.name());

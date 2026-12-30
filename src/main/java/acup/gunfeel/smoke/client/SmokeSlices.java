@@ -101,7 +101,7 @@ public final class SmokeSlices {
                 // improved transparency lays the items, the particles, the rain and the sky's clouds by the depths
                 if (SmokeRender.chained() && covers(draw)) e.getSubmitNodeCollector().order(SmokeCoverLayer.ORDER)
                         .submitCustomGeometry(e.getPoseStack(), SmokeCoverLayer.type(), (p, vc) -> cover(draw, cam, p, vc));
-                e.getSubmitNodeCollector().submitCustomGeometry(e.getPoseStack(), RenderTypes.debugQuads(), (p, vc) -> {
+                e.getSubmitNodeCollector().submitCustomGeometry(e.getPoseStack(), RenderTypes.debugQuads(), acup.gunfeel.RibbonPasses26.smokeTwice((p, vc) -> {
                     for (Built b : draw) {
                         float ox = (float) (b.cloud.baseX() - cam.x), oy = (float) (b.cloud.baseY() - cam.y), oz = (float) (b.cloud.baseZ() - cam.z);
                         float[] q = b.corners;
@@ -109,7 +109,7 @@ public final class SmokeSlices {
                         for (int i = 0, n = b.count * 4; i < n; i++)
                             vc.addVertex(p, ox + q[i * 3], oy + q[i * 3 + 1], oz + q[i * 3 + 2]).setColor(col[i]);
                     }
-                });
+                }));
             }
             //?} else {
             /*var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
