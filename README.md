@@ -564,7 +564,7 @@ kept in `config/ntmgunfeel/old/`, with a list of what is fixed in the mod now.
 | --- | --- | --- | --- |
 | `balance` | `arms` | `arms`, `ntm` | Balance. arms: guns, armour and blasts by the mod's tiers. ntm: NTM's own damage and armour. The recipes follow after /reload or a restart. |
 | `gunRecipes` | `arms` | `arms`, `ntm` | Gun recipes. arms: a gun takes the mechanism of its tier. ntm: NTM's recipes. Counts after /reload or a restart. |
-| `moreGuns` | `off` | `off`, `on` | Three more guns. The Mandrake, the Self-Charger and the Nauseator: their recipes and their place in the creative list. With the MechHBM mod they are there all the same. Counts when the world or the server starts again. |
+| `moreGuns` | `off` | `off`, `on` | Three more guns. The Mandrake, the Self-Charger and the Nauseator: their recipes and their place in the creative list. With the MechHBM mod they are there all the same. Minecraft 1.21.1 only so far. Counts when the world or the server starts again. |
 | `modelHitboxes` | `on` | `off`, `on` | Exact hitboxes. Shots hit the model as it is drawn, the head and the limbs apart. Off: the game's plain box. |
 | `damageCap` | `on` | `off`, `on` | Damage cap. No single shot or blast takes a player's whole health, but for a slow rifle's headshot. |
 | `bulletSpeed` | `1.6` | 0.5 to 3 | Bullet speed. Times NTM's bullet speed. |

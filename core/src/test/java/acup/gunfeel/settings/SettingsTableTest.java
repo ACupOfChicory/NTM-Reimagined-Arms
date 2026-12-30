@@ -84,7 +84,7 @@ class SettingsTableTest {
     @Test
     void everyKeyIsRead() throws Exception {
         StringBuilder code = new StringBuilder();
-        for (Path dir : List.of(Path.of("core/src/main/java"), Path.of("src/main/java"))) try (Stream<Path> files = Files.walk(dir)) {
+        for (Path dir : List.of(Path.of("core/src/main/java"), Path.of("src/main/java"), Path.of("versions/1.21.1-de/src/main/java"))) try (Stream<Path> files = Files.walk(dir)) {
             for (Path f : files.filter(p -> p.toString().endsWith(".java") && !p.toString().contains("settings")).toList()) code.append(Files.readString(f));
         }
         for (Setting s : all()) if (s.ready) for (String v : values(s)) for (String k : s.keys(v).keySet())
