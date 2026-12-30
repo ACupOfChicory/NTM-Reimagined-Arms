@@ -133,10 +133,11 @@ public final class ScopeGlass {
         inner = Math.max(0F, inner);
         for (int i = 0; i < POINTS; i++) {
             float a = Mth.TWO_PI * i / POINTS, b = Mth.TWO_PI * (i + 1) / POINTS;
+            // its face to the eye: a shader pack goes by the order of the corners
             point(pose, buffer, glass, a, inner, near, light);
-            point(pose, buffer, glass, a, outer, near, light);
-            point(pose, buffer, glass, b, outer, near, light);
             point(pose, buffer, glass, b, inner, near, light);
+            point(pose, buffer, glass, b, outer, near, light);
+            point(pose, buffer, glass, a, outer, near, light);
         }
     }
 
