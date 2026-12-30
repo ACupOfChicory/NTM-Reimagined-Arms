@@ -30,6 +30,8 @@ public final class GunMoves {
     // the drum is out of sight between these, and is a new one after
     private static final int DRUM_AWAY = 900, DRUM_BACK = 1100;
     private static final double BOLT = -0.95;
+    /** the turns that leave the Nauseator's gear (five chambers) and the Self-Charger's reels as they were: a clip ends on one, or its end is a jump back */
+    static final double GEAR_STEP = 72, REELS_STEP = 180;
 
     private GunMoves() {
     }
@@ -82,7 +84,7 @@ public final class GunMoves {
     // ---------------------------------------------------------------- the Self-Charger
 
     private static final List<Track> CHARGER_SHOT = List.of(kick(-0.05, -0.15, 220),
-            new Track("Reels", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(70, Ease.SIN_DOWN, 0, 0, -0.35, 0, 0, 60), at(230, Ease.SIN_FULL, 0, 0, 0, 0, 0, 120))));
+            new Track("Reels", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(70, Ease.SIN_DOWN, 0, 0, -0.35, 0, 0, REELS_STEP / 2), at(230, Ease.SIN_FULL, 0, 0, 0, 0, 0, REELS_STEP))));
 
     private static final List<Track> CHARGER_STAB = List.of(new Track("Gun", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(170, Ease.SIN_DOWN, -0.2, 1.2, -1.9, 2, 4, 34),
             at(300, Ease.SIN_UP, 1.0, 1.4, 1.7, -4, 8, 36), at(400, Ease.LINEAR, 1.0, 1.35, 1.5, -4, 8, 36), rest(STAB * TICK))));
@@ -98,7 +100,7 @@ public final class GunMoves {
     // ---------------------------------------------------------------- the Nauseator
 
     private static final List<Track> NAUSEATOR_SHOT = List.of(kick(-0.7, -3.5, 440),
-            new Track("Gear", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(460, Ease.SIN_FULL, 0, 0, 0, 0, 0, 180))));
+            new Track("Gear", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(360, Ease.SIN_DOWN, 0, 0, 0, 0, 0, GEAR_STEP))));
 
     // the lump is brought from below by the left hand, held over the tank's mouth and let go into it
     private static final List<Track> NAUSEATOR_LOAD = List.of(
@@ -106,7 +108,7 @@ public final class GunMoves {
                     at(1640, Ease.SIN_DOWN, 0.6, -1.2, 0.6, 10, 4, -8), at(1900, Ease.SIN_FULL, 0.6, -0.95, 0.6, 8, 4, -8), rest(NAUSEATOR_RELOAD * TICK))),
             new Track("Ball", List.of(at(0, Ease.LINEAR, 4.5, -6, 0), at(600, Ease.LINEAR, 4.5, -6, 0), at(1050, Ease.SIN_DOWN, 1.5, 1.7, -2.9), at(1300, Ease.SIN_FULL, 0, 1.6, -3.12),
                     at(1420, Ease.LINEAR, 0, 1.55, -3.12), at(1580, Ease.SIN_UP, 0, -0.5, -3.12), at(NAUSEATOR_RELOAD * TICK, Ease.LINEAR, 0, -0.5, -3.12))),
-            new Track("Gear", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(1650, Ease.LINEAR, 0, 0, 0), at(2350, Ease.SIN_FULL, 0, 0, 0, 0, 0, 180))));
+            new Track("Gear", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(1650, Ease.LINEAR, 0, 0, 0), at(2350, Ease.SIN_FULL, 0, 0, 0, 0, 0, 2 * GEAR_STEP))));
 
     private static final List<Track> NAUSEATOR_LOOK = List.of(new Track("Gun", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(500, Ease.SIN_FULL, -0.2, 0.9, -0.3, -6, 0, -30),
             at(1200, Ease.SIN_FULL, -0.2, 0.9, -0.3, -8, 0, -34), at(1700, Ease.SIN_FULL, 0.3, 0.7, 0, -4, 8, 22), at(2100, Ease.SIN_FULL, 0.3, 0.7, 0, -4, 8, 24), rest(INSPECT * TICK))),
@@ -114,7 +116,7 @@ public final class GunMoves {
 
     private static final List<Track> NAUSEATOR_JAMMED = List.of(new Track("Gun", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(350, Ease.SIN_FULL, 0, 0.4, 0, -4, 0, -12), at(600, Ease.SIN_UP, 0, 0.1, 0, 0, 0, -12),
             at(720, Ease.SIN_DOWN, 0, 0.45, 0, -5, 0, -12), rest(NAUSEATOR_JAM * TICK))),
-            new Track("Gear", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(500, Ease.LINEAR, 0, 0, 0), at(600, Ease.SIN_FULL, 0, 0, 0, 0, 0, 25), at(700, Ease.SIN_FULL, 0, 0, 0), at(1300, Ease.SIN_FULL, 0, 0, 0, 0, 0, 180))));
+            new Track("Gear", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(500, Ease.LINEAR, 0, 0, 0), at(600, Ease.SIN_FULL, 0, 0, 0, 0, 0, 25), at(700, Ease.SIN_FULL, 0, 0, 0), at(1300, Ease.SIN_FULL, 0, 0, 0, 0, 0, 2 * GEAR_STEP))));
 
     /** the lump by itself is seen while the hand has it and as it falls: not in the gun at rest */
     public static boolean lumpShown(boolean reloading) {
@@ -160,7 +162,7 @@ public final class GunMoves {
     public static double[] pivot(String part) {
         return switch (part) {
             case "Reels" -> new double[] {0, 1.34, 0};
-            case "Gear" -> new double[] {0, 1.44, 0};
+            case "Gear" -> new double[] {0, 1.39, 0};
             case "Magazine" -> new double[] {0, 0.6, 1.1};
             default -> new double[] {0, 0, 0};
         };
