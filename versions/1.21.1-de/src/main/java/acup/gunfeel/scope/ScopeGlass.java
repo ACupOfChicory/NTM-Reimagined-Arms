@@ -1,0 +1,139 @@
+package acup.gunfeel.scope;
+
+import acup.gunfeel.Config;
+import acup.gunfeel.GunScope;
+import acup.gunfeel.compat.Feature;
+import com.hbm.backport.client.core.SubmitNodeCollector;
+import com.hbm.items.ModItems;
+import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.main.ResourceManager;
+import com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase;
+import com.hbm.render.loader.HFRWavefrontObject;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
+import org.joml.Vector3f;
+
+/**
+ * The scopes one looks through: the gun stays before the eye as it is aimed, the glass at the near end of its scope opens
+ * on the world, enlarged as NTM enlarges it, with a reticle in the glass and nowhere else. NTM's own way, a picture over
+ * the whole screen in place of the gun, is left out for these guns.
+ */
+public final class ScopeGlass {
+    /**
+     * The glass at the eye's end of a scope, in the units of the gun's model: the part it is of, its middle, its radius;
+     * {@code reticle}: textures/scope/
+     */
+    private record Lens(HFRWavefrontObject model, int part, float x, float y, float z, float radius, ResourceLocation reticle) {}
+
+    private static final int POINTS = 40;
+    /** the dark rim's share of the glass, and from what part of the aiming on the glass opens */
+    private static final float RIM = 0.07F, OPENS = 0.55F;
+    private static final ResourceLocation BLACK = texture("black");
+
+    private static LensCapture capture;
+    private static Lens lens;
+    private static PoseStack.Pose at;
+
+    private ScopeGlass() {
+    }
+
+    private static ResourceLocation texture(String name) {
+        return ResourceLocation.fromNamespaceAndPath("ntmgunfeel", "textures/scope/" + name + ".png");
+    }
+
+    // the models are there only once the game's resources are
+    private static final class Lenses {
+        static final Lens G3 = new Lens(ResourceManager.g3, ResourceManager.g3.partId("Scope"), 0F, 1.84F, -5.62F, 0.31F, texture("g3"));
+    }
+
+    private static Lens of(ItemStack stack) {
+        if (!Feature.SCOPES.on() || !Config.enabled || !GunScope.scoped(stack)) return null;
+        if (stack.is(ModItems.GUN_G3_ZEBRA.get()) || stack.is(ModItems.GUN_G3.get())) return Lenses.G3;
+        return null;
+    }
+
+    /** this gun's scope is looked through, not NTM's picture */
+    public static boolean on(ItemStack stack) {
+        return of(stack) != null;
+    }
+
+    private static float open() {
+        float aimed = Mth.lerp(ItemRenderWeaponBase.interp, ItemGunBaseNT.prevAimingProgress, ItemGunBaseNT.aimingProgress);
+        float t = Mth.clamp((aimed - OPENS) / (1F - OPENS), 0F, 1F);
+        return t * t * (3F - 2F * t);
+    }
+
+    /** the gun is about to be drawn: into what is given back, or as always if null */
+    public static SubmitNodeCollector begin(ItemStack stack) {
+        lens = of(stack);
+        at = null;
+        if (lens == null || open() <= 0.01F) {
+            lens = null;
+            return null;
+        }
+        capture = new LensCapture();
+        return capture.collector();
+    }
+
+    /** a part of a gun is drawn: the scope's tells where its glass is */
+    public static void part(PoseStack pose, HFRWavefrontObject model, int part) {
+        if (lens != null && lens.model == model && lens.part == part) at = pose.last().copy();
+    }
+
+    /** the gun and the arms are all there: they are drawn, and the glass */
+    public static void end(SubmitNodeCollector collector) {
+        LensCapture all = capture;
+        Lens glass = lens;
+        PoseStack.Pose place = at;
+        capture = null;
+        lens = null;
+        at = null;
+        float open = open();
+        LensCut cut = place == null ? null : cut(glass, place, open);
+        all.draw(collector, cut);
+        if (cut == null) return;
+        PoseStack pose = new PoseStack();
+        pose.last().pose().set(place.pose());
+        pose.last().normal().set(place.normal());
+        float r = glass.radius * open;
+        collector.submitCustomGeometry(pose, RenderType.entityCutoutNoCull(glass.reticle), (p, buffer) -> ring(p, buffer, glass, 0F, r, 0.01F));
+        collector.submitCustomGeometry(pose, RenderType.entityCutoutNoCull(BLACK), (p, buffer) -> ring(p, buffer, glass, r - glass.radius * RIM, r, 0.02F));
+    }
+
+    private static LensCut cut(Lens glass, PoseStack.Pose place, float open) {
+        float[][] rim = new float[POINTS][];
+        for (int i = 0; i < POINTS; i++) {
+            float a = Mth.TWO_PI * i / POINTS;
+            Vector3f v = place.pose().transformPosition(glass.x + Mth.cos(a) * glass.radius * open, glass.y + Mth.sin(a) * glass.radius * open, glass.z, new Vector3f());
+            // the glass is not all before the eye: nothing is seen through it
+            if (v.z > -0.02F) return null;
+            rim[i] = new float[] {v.x, v.y, v.z};
+        }
+        return new LensCut(rim);
+    }
+
+    // a flat ring before the glass, {@code near} of the way to the eye, with the whole glass's part of the picture on it
+    private static void ring(PoseStack.Pose pose, VertexConsumer buffer, Lens glass, float inner, float outer, float near) {
+        inner = Math.max(0F, inner);
+        for (int i = 0; i < POINTS; i++) {
+            float a = Mth.TWO_PI * i / POINTS, b = Mth.TWO_PI * (i + 1) / POINTS;
+            point(pose, buffer, glass, a, inner, near);
+            point(pose, buffer, glass, a, outer, near);
+            point(pose, buffer, glass, b, outer, near);
+            point(pose, buffer, glass, b, inner, near);
+        }
+    }
+
+    private static void point(PoseStack.Pose pose, VertexConsumer buffer, Lens glass, float angle, float r, float near) {
+        float x = Mth.cos(angle) * r, y = Mth.sin(angle) * r;
+        // the model's +x is the eye's left
+        buffer.addVertex(pose, glass.x + x, glass.y + y, glass.z - near).setColor(255, 255, 255, 255).setUv(0.5F - x / glass.radius / 2F, 0.5F - y / glass.radius / 2F)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0F, 0F, -1F);
+    }
+}

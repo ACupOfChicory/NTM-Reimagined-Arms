@@ -1,0 +1,20 @@
+package acup.gunfeel.mixin;
+
+import acup.gunfeel.scope.ScopeGlass;
+import com.hbm.render.item.weapon.sedna.ItemRenderG3;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.sugar.Local;
+import net.minecraft.world.item.ItemStack;
+import org.objectweb.asm.Opcodes;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+
+// NTM draws no gun once it is aimed through a scope (its picture is over the screen then): ScopeGlass's guns are drawn on.
+@Mixin(value = ItemRenderG3.class, remap = false)
+public abstract class MixinScopedGuns {
+    @ModifyExpressionValue(method = "renderFirstPerson", at = @At(value = "FIELD", opcode = Opcodes.GETSTATIC,
+            target = "Lcom/hbm/items/weapon/sedna/ItemGunBaseNT;prevAimingProgress:F"))
+    private float gunfeel$drawn(float aimed, @Local(argsOnly = true) ItemStack stack) {
+        return ScopeGlass.on(stack) ? 0F : aimed;
+    }
+}
