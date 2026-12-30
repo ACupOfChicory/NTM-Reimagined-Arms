@@ -37,8 +37,8 @@ public final class HipPlace {
             aZ = a.z;
         }
         float[] hip = HipAnim.hip();
-        if (!hold && !aimHold && hip[0] == 1F && hip[1] == 1F && hip[2] == 1F && tilt == null) return false;
         float p = NtmClient.aim(NtmClient.partial());
+        if (!hold && !aimHold && hip[0] == 1F && hip[1] == 1F && hip[2] == 1F && tilt == null && p == NtmClient.rawAim(NtmClient.partial())) return false;
         double hx = sX * hip[0], hy = sY * hip[1];
         double hz = sZ > 0 ? sZ * hip[2] : sZ;
         if (pistol) {

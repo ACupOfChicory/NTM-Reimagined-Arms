@@ -44,7 +44,19 @@ public final class NtmClient {
         *///?}
     }
 
+    /** how a gun comes up to the eye, by how far NTM has it (1.21.1's ScopeCamera, for the guns with its scopes) */
+    public interface Eased {
+        float at(float raw);
+    }
+
+    public static Eased eased = raw -> raw;
+
     public static float aim(float partial) {
+        return eased.at(rawAim(partial));
+    }
+
+    /** as NTM has it: by the game's ticks */
+    public static float rawAim(float partial) {
         float before = previousAim();
         return before + (aim() - before) * partial;
     }

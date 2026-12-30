@@ -2,12 +2,11 @@ package acup.gunfeel.scope;
 
 import acup.gunfeel.Config;
 import acup.gunfeel.GunScope;
+import acup.gunfeel.NtmClient;
 import acup.gunfeel.compat.Feature;
 import com.hbm.backport.client.core.SubmitNodeCollector;
 import com.hbm.items.ModItems;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
 import com.hbm.main.ResourceManager;
-import com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase;
 import com.hbm.render.loader.HFRWavefrontObject;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -29,9 +28,9 @@ import org.joml.Vector3f;
 public final class ScopeGlass {
     /**
      * The glass at the eye's end of a scope, in the units of the gun's model: the part it is of, its middle, its radius;
-     * {@code reticle}: textures/scope/
+     * {@code zoom}: how many times nearer all is; {@code reticle}: textures/scope/
      */
-    private record Lens(HFRWavefrontObject model, int part, float x, float y, float z, float radius, ResourceLocation reticle) {}
+    private record Lens(HFRWavefrontObject model, int part, float x, float y, float z, float radius, float zoom, ResourceLocation reticle) {}
 
     private static final int POINTS = 40;
     /** the dark rim's share of the glass, and from what part of the aiming on the glass opens */
@@ -51,7 +50,7 @@ public final class ScopeGlass {
 
     // the models are there only once the game's resources are
     private static final class Lenses {
-        static final Lens G3 = new Lens(ResourceManager.g3, ResourceManager.g3.partId("Scope"), 0F, 1.84F, -5.62F, 0.31F, texture("g3"));
+        static final Lens G3 = new Lens(ResourceManager.g3, ResourceManager.g3.partId("Scope"), 0F, 1.84F, -5.62F, 0.31F, 3.3F, texture("g3"));
     }
 
     private static Lens of(ItemStack stack) {
@@ -65,8 +64,12 @@ public final class ScopeGlass {
         return of(stack) != null;
     }
 
+    static float zoom(ItemStack stack) {
+        return of(stack).zoom;
+    }
+
     private static float open() {
-        float aimed = Mth.lerp(ItemRenderWeaponBase.interp, ItemGunBaseNT.prevAimingProgress, ItemGunBaseNT.aimingProgress);
+        float aimed = NtmClient.aim(NtmClient.partial());
         float t = Mth.clamp((aimed - OPENS) / (1F - OPENS), 0F, 1F);
         return t * t * (3F - 2F * t);
     }

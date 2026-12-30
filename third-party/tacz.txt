@@ -20,6 +20,12 @@ https://github.com/MCModderAnchor/TACZ
 - LocalPlayerCrawl.java — client/gameplay/LocalPlayerCrawl.java;
 - LivingEntityCrawl.java — entity/shooter/LivingEntityCrawl.java;
 - CrawlPitch.java — метод getCrawlPitch из mixin/client/MouseHandlerMixin.java.
+- ScopeZoom.java — magnificationToFov и zoomSensitivityRatio из
+  util/math/MathUtil.java, easeInExpo из util/math/Easing.java, расчёт
+  приближения из client/event/CameraSetupEvent.java и чувствительности мыши из
+  mixin/client/MouseHandlerMixin.java (версия исходников b971bad).
+Числа сглаживания прицела (ScopeCamera.java) — AIMING_DYNAMICS и
+WORLD_FOV_DYNAMICS из TaCZ.
 Пакет ClientMessagePlayerCrawl переписан своим ProneCrawlPayload (без кода
 TaCZ, кроме комментария обработчика).
 Изменения в каждом файле перечислены в его шапке.

@@ -47,6 +47,7 @@ public final class GunFeelMod {
             acup.gunfeel.gl54.Gl54Items.register(modBus);
             if (dist.isClient()) acup.gunfeel.gl54.Gl54Client.init(modBus);
         }
+        if (Feature.SCOPES.on() && dist.isClient()) acup.gunfeel.scope.ScopeCamera.init();
         if (Feature.MORE_GUNS.on()) {
             acup.gunfeel.moreguns.OwnGuns.register(modBus);
             if (dist.isClient()) acup.gunfeel.moreguns.OwnGunsClient.init(modBus);

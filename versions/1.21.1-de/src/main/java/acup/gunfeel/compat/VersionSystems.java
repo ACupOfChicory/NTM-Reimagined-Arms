@@ -20,11 +20,11 @@ public final class VersionSystems {
                     Feature.MACHINE_MESH, List.of("MixinHbmVisual"),
                     Feature.MINI_NUKE_CLOUD, List.of("MukePayloadAccess"),
                     // what a big blast costs, as the count of its particles
-                    Feature.SCOPES, List.of("MixinScopeGlass", "MixinScopedGuns", "MixinScopePicture"),
+                    Feature.SCOPES, List.of("MixinScopeGlass", "MixinScopedGuns", "MixinScopePicture", "MixinScopeFov"),
                     Feature.BLAST_PARTICLES, List.of("MixinNukeRays")),
             Map.of(
                     Feature.CASINGS, List.of("NtmCasings"),
-                    Feature.SCOPES, List.of("ScopeGlass", "LensCapture"),
+                    Feature.SCOPES, List.of("ScopeGlass", "LensCapture", "ScopeCamera"),
                     Feature.MORE_GUNS, List.of("OwnGuns", "GunStrikes", "GunParts", "ItemRenderOwnGun", "OwnGunsClient"),
                     Feature.ROWS, List.of("RowParts", "RowSkins", "RowReader", "RowKeyPayload", "RowTip", "RowStore", "RowKeeper",
                             "RowStackPayload", "RowTurnPayload", "RowSkinPayload", "RowLayer"),
