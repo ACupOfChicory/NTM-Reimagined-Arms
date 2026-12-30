@@ -7,6 +7,7 @@
 // Without FOLD_DEPTH: the frame the chain would make, with the same layers in the same order, laid the same way
 // (post/transparency.fsh), its alpha the cover of the layers in front of the main one.
 // FOLD_DEPTH: the depth of the nearest layer in front of the main one, else the main one's (reversed depth, near 1).
+// DEPTH_FORWARD: the targets' depth the usual way round (1.21.1: near 0), taken here turned round.
 
 #if !defined(FOLD_DEPTH)
 uniform sampler2D MainSampler;
@@ -23,6 +24,12 @@ uniform sampler2D WeatherDepthSampler;
 uniform sampler2D CloudsSampler;
 uniform sampler2D CloudsDepthSampler;
 
+#if defined(DEPTH_FORWARD)
+#define DEPTH(from) (1.0 - texture(from, texCoord).r)
+#else
+#define DEPTH(from) (texture(from, texCoord).r)
+#endif
+
 in vec2 texCoord;
 
 out vec4 fragColor;
@@ -37,13 +44,13 @@ void consider(vec4 color, float depth) {
 }
 
 void main() {
-    float mainDepth = texture(MainDepthSampler, texCoord).r;
+    float mainDepth = DEPTH(MainDepthSampler);
     nearest = mainDepth;
-    consider(texture(TranslucentSampler, texCoord), texture(TranslucentDepthSampler, texCoord).r);
-    consider(texture(ItemEntitySampler, texCoord), texture(ItemEntityDepthSampler, texCoord).r);
-    consider(texture(ParticlesSampler, texCoord), texture(ParticlesDepthSampler, texCoord).r);
-    consider(texture(WeatherSampler, texCoord), texture(WeatherDepthSampler, texCoord).r);
-    consider(texture(CloudsSampler, texCoord), texture(CloudsDepthSampler, texCoord).r);
+    consider(texture(TranslucentSampler, texCoord), DEPTH(TranslucentDepthSampler));
+    consider(texture(ItemEntitySampler, texCoord), DEPTH(ItemEntityDepthSampler));
+    consider(texture(ParticlesSampler, texCoord), DEPTH(ParticlesDepthSampler));
+    consider(texture(WeatherSampler, texCoord), DEPTH(WeatherDepthSampler));
+    consider(texture(CloudsSampler, texCoord), DEPTH(CloudsDepthSampler));
     fragColor = vec4(nearest, 0.0, 0.0, 1.0);
 }
 #else
@@ -87,15 +94,15 @@ vec3 blend(vec3 dst, vec4 src) {
 
 void main() {
     color_layers[0] = vec4(texture(MainSampler, texCoord).rgb, 1.0);
-    depth_layers[0] = texture(MainDepthSampler, texCoord).r;
+    depth_layers[0] = DEPTH(MainDepthSampler);
     main_layer[0] = true;
     active_layers = 1;
 
-    try_insert(texture(TranslucentSampler, texCoord), texture(TranslucentDepthSampler, texCoord).r);
-    try_insert(texture(ItemEntitySampler, texCoord), texture(ItemEntityDepthSampler, texCoord).r);
-    try_insert(texture(ParticlesSampler, texCoord), texture(ParticlesDepthSampler, texCoord).r);
-    try_insert(texture(WeatherSampler, texCoord), texture(WeatherDepthSampler, texCoord).r);
-    try_insert(texture(CloudsSampler, texCoord), texture(CloudsDepthSampler, texCoord).r);
+    try_insert(texture(TranslucentSampler, texCoord), DEPTH(TranslucentDepthSampler));
+    try_insert(texture(ItemEntitySampler, texCoord), DEPTH(ItemEntityDepthSampler));
+    try_insert(texture(ParticlesSampler, texCoord), DEPTH(ParticlesDepthSampler));
+    try_insert(texture(WeatherSampler, texCoord), DEPTH(WeatherDepthSampler));
+    try_insert(texture(CloudsSampler, texCoord), DEPTH(CloudsDepthSampler));
 
     vec3 texelAccum = color_layers[0].rgb;
     // what the layers over the main one let through of it

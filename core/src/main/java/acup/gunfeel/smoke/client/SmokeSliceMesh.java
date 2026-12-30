@@ -9,7 +9,7 @@ import acup.gunfeel.smoke.SmokeGrid;
  * them while they fit (26.2: {@code SmokeSlices}).
  */
 public final class SmokeSliceMesh {
-    private static final float STEP = 0.5F;
+    static final float STEP = 0.5F;
     // a corner this transparent counts as empty; a quad of four such corners is left out
     private static final float EMPTY = 0.004F;
     // another axis takes over only when its share of the view direction is this much larger

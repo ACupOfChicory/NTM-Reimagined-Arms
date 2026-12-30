@@ -41,7 +41,7 @@ public final class SmokeSlices {
     // one cloud's quads: the corners relative to the cloud's cell (0, 0, 0), x, y, z each, their colours (ARGB) and the
     // shares of the kind's colour in them; shade: the cells' light and spots, looked up again with RELIGHT; stamp: the grid's contentHash they were built from, age: the tick they were last found to still fit, eye: where
     // they are looked at from
-    private record Built(SmokeClouds.Cloud cloud, int age, int axis, long stamp, Vec3 eye, SmokeShade shade, float[] corners, int[] colours, float[] shades, int count) {
+    private record Built(SmokeClouds.Cloud cloud, int age, int axis, long stamp, Vec3 eye, SmokeShade shade, float[] corners, int[] colours, float[] shades, int count, int[] cover) {
         // the eye has moved enough to see the slices at another angle: a thirtieth of the way to the cloud
         boolean seenElsewhere(Vec3 cam) {
             double far = Math.max(4, SmokeClient.distance(cloud, cam));
@@ -101,7 +101,7 @@ public final class SmokeSlices {
                 // a tick on: rebuilt only if a density changed or it is seen from elsewhere (a cloud holding still for its
                 // 20 s before a player standing still costs nothing)
                 long stamp = c.grid.contentHash();
-                b = stamp == b.stamp && !b.seenElsewhere(cam) ? new Built(c, age, b.axis, stamp, b.eye, b.shade, b.corners, b.colours, b.shades, b.count) : build(c, axis, cam, b.shade);
+                b = stamp == b.stamp && !b.seenElsewhere(cam) ? new Built(c, age, b.axis, stamp, b.eye, b.shade, b.corners, b.colours, b.shades, b.count, b.cover) : build(c, axis, cam, b.shade);
                 BUILT.put(c.id, b);
             }
             if (b.count > 0) draw.add(b);
@@ -124,18 +124,26 @@ public final class SmokeSlices {
                             vc.addVertex(p, ox + q[i * 3], oy + q[i * 3 + 1], oz + q[i * 3 + 2]).setUv(SmokeRamp.u(col[i] >>> 24), SmokeRamp.v(inPicture[k], b.shades[i]));
                     }
                 });
-            } else e.getSubmitNodeCollector().submitCustomGeometry(e.getPoseStack(), RenderTypes.debugQuads(), (p, vc) -> {
-                for (Built b : draw) {
-                    float ox = (float) (b.cloud.baseX() - cam.x), oy = (float) (b.cloud.baseY() - cam.y), oz = (float) (b.cloud.baseZ() - cam.z);
-                    float[] q = b.corners;
-                    int[] col = b.colours;
-                    for (int i = 0, n = b.count * 4; i < n; i++)
-                        vc.addVertex(p, ox + q[i * 3], oy + q[i * 3 + 1], oz + q[i * 3 + 2]).setColor(col[i]);
-                }
-            });
+            } else {
+                // improved transparency lays the items, the particles, the rain and the sky's clouds by the depths
+                if (SmokeRender.chained() && covers(draw)) e.getSubmitNodeCollector().order(SmokeCoverLayer.ORDER)
+                        .submitCustomGeometry(e.getPoseStack(), SmokeCoverLayer.type(), (p, vc) -> cover(draw, cam, p, vc));
+                e.getSubmitNodeCollector().submitCustomGeometry(e.getPoseStack(), RenderTypes.debugQuads(), (p, vc) -> {
+                    for (Built b : draw) {
+                        float ox = (float) (b.cloud.baseX() - cam.x), oy = (float) (b.cloud.baseY() - cam.y), oz = (float) (b.cloud.baseZ() - cam.z);
+                        float[] q = b.corners;
+                        int[] col = b.colours;
+                        for (int i = 0, n = b.count * 4; i < n; i++)
+                            vc.addVertex(p, ox + q[i * 3], oy + q[i * 3 + 1], oz + q[i * 3 + 2]).setColor(col[i]);
+                    }
+                });
+            }
             //?} else {
             /*var buffers = mc.renderBuffers().bufferSource();
-            var vc = buffers.getBuffer(RenderTypes.debugQuads());
+            // the game's debugQuads writes its depth on 1.21.1: what is drawn after it was cut out along the thinnest edge
+            boolean plain = SmokeRender.irisPack();
+            var type = plain ? RenderTypes.debugQuads() : acup.gunfeel.HoleRender.ribbons();
+            var vc = buffers.getBuffer(type);
             var p = e.getPoseStack().last();
             for (Built b : draw) {
                 float ox = (float) (b.cloud.baseX() - cam.x), oy = (float) (b.cloud.baseY() - cam.y), oz = (float) (b.cloud.baseZ() - cam.z);
@@ -144,7 +152,11 @@ public final class SmokeSlices {
                 for (int i = 0, n = b.count * 4; i < n; i++)
                     vc.addVertex(p, ox + q[i * 3], oy + q[i * 3 + 1], oz + q[i * 3 + 2]).setColor(col[i]);
             }
-            buffers.endBatch(RenderTypes.debugQuads());
+            buffers.endBatch(type);
+            if (!plain && covers(draw)) {
+                cover(draw, cam, p, buffers.getBuffer(acup.gunfeel.HoleRender.smokeCover()));
+                buffers.endBatch(acup.gunfeel.HoleRender.smokeCover());
+            }
             *///?}
         }
         drawnLast = draw.size();
@@ -166,6 +178,22 @@ public final class SmokeSlices {
             shade = new SmokeShade(c.baseX(), c.baseY(), c.baseZ(), (x, y, z) -> SmokeLight.brightness(level, at.set(c.baseX() + x, c.baseY() + y, c.baseZ() + z)));
         }
         SmokeSliceMesh.Mesh m = SmokeSliceMesh.build(g, axis, c.kind().rgb(), shade, eye.x - c.baseX(), eye.y - c.baseY(), eye.z - c.baseZ());
-        return new Built(c, g.age(), axis, g.contentHash(), eye, shade, m.corners(), m.colours(), m.shades(), m.count());
+        return new Built(c, g.age(), axis, g.contentHash(), eye, shade, m.corners(), m.colours(), m.shades(), m.count(),
+                SmokeSliceCover.quads(m, axis, eye.x - c.baseX(), eye.y - c.baseY(), eye.z - c.baseZ()));
+    }
+
+    private static boolean covers(List<Built> draw) {
+        for (Built b : draw) if (b.cover.length > 0) return true;
+        return false;
+    }
+
+    // the quads that cover, for their depth alone
+    private static void cover(List<Built> draw, Vec3 cam, com.mojang.blaze3d.vertex.PoseStack.Pose p, com.mojang.blaze3d.vertex.VertexConsumer vc) {
+        for (Built b : draw) {
+            float ox = (float) (b.cloud.baseX() - cam.x), oy = (float) (b.cloud.baseY() - cam.y), oz = (float) (b.cloud.baseZ() - cam.z);
+            float[] q = b.corners;
+            for (int k : b.cover)
+                for (int i = k * 4; i < k * 4 + 4; i++) vc.addVertex(p, ox + q[i * 3], oy + q[i * 3 + 1], oz + q[i * 3 + 2]).setColor(0xFF000000);
+        }
     }
 }

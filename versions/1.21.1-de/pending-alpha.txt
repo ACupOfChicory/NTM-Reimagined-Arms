@@ -8,4 +8,5 @@ smoke/client/GpuFlashes.java	110	26.2 only: on 1.21.1 Flywheel draws no gun in a
 mixin/MixinGpuFlash.java	70	26.2 only: on 1.21.1 Flywheel draws no gun in a hand (NTM's ItemStackSlot is only in WorldItem), the flashes come by the queue
 mixin/MixinItemVisualFlash.java	36	26.2 only: on 1.21.1 Flywheel draws no gun in a hand (NTM's ItemStackSlot is only in WorldItem), the flashes come by the queue
 smoke/client/SmokePackSlices.java	112	26.2 only: Iris 1.11 has to be told of a layer; the Iris of 1.21.1 draws debug_quads with the pack itself
+smoke/client/SmokeCoverLayer.java	51	26.2 only: 1.21.1 has its layer in versions/1.21.1-de HoleRender
 PackLayers.java	27	26.2 only: Iris 1.11 has to be told of a layer

@@ -451,6 +451,11 @@ public final class SmokeRender {
         return Minecraft.getInstance().levelRenderer.translucentTarget();
     }
 
+    /** Whether the frame's translucent layers go to targets of their own, laid together by their depths at its end. */
+    static boolean chained() {
+        return chainTarget() != null;
+    }
+
     /**
      * The vanilla transparency chain's layers as its post effect takes them (translucent, item entity, particles,
      * weather, clouds), or null: when the chain is not the game's own (a resource pack or a mod's resources gave it

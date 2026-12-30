@@ -46,8 +46,8 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
  * turned round with it (z negated), so the projection finds the same distance from it; the shaders are not changed.</li>
  * <li>The copies of the frame are blits, the alpha is cleared and put back by a masked clear ({@link FrameCover}, which
  * NTM's clouds read too); between them the default blend adds the cover up in it.</li>
- * <li>With Fabulous the smoke goes as the root's with a chain a pack changed (COMPOSITE_CHAIN_*): the fold of the chain's
- * layers is not ported (its shader compares the layers' own depths, which are not turned round).</li>
+ * <li>With Fabulous the vanilla chain's layers are laid first where the smoke may be, as the root's ({@link #fold}); the
+ * shader turns the layers' own depths round as it reads them (DEPTH_FORWARD). A chain a pack changed: COMPOSITE_CHAIN_*.</li>
  * <li>What GL state it changes it puts back: the program (the game skips glUseProgram for the shader it thinks is
  * bound), the framebuffers, the viewport, blend, depth, cull, scissor, the colour mask, the textures and the vertex
  * array.</li>
@@ -214,7 +214,7 @@ public final class SmokeRender {
         }
     }
 
-    /** How glass was told from the rest in the last frame that marched: "none", "alpha" or "chain" (SmokePlan). */
+    /** How glass was told from the rest in the last frame that marched: "none", "alpha", "fold" or "chain" (SmokePlan). */
     public static String glassMode() {
         return PLAN.modeName();
     }
@@ -330,13 +330,20 @@ public final class SmokeRender {
             targetW = w;
             targetH = h;
             RenderTarget chain = alphaCleared || overPack ? null : chainTarget();
-            // the vanilla chain's layers are not folded here (see the class): a chain is the root's changed chain
-            int mode = overPack ? PLAN.layOverPack() : PLAN.lay(alphaCleared, chain != null, false, standOld);
+            RenderTarget[] layers = chain != null ? foldLayers(main) : null;
+            // with the chain the glass and the like have targets of their own, and the main one has got things of its own since
+            // the copy: the flat dropped items (the game lays that batch after the block entities). They stop the smoke as
+            // the world does; no cover of theirs would tell them otherwise
+            if (chain != null) flipDepth(main.getDepthTextureId(), DEPTH.ensure(depthW, depthH, false));
+            int mode = overPack ? PLAN.layOverPack() : PLAN.lay(alphaCleared, chain != null, layers != null, standOld);
             mark(2);
             RenderTarget with = mode == SmokePlan.CHAIN ? chain : main;
             Tex postDepth = null;
             for (int i = 0; i < PLAN.befores; i++) {
                 switch (PLAN.before[i]) {
+                    case SmokePlan.FOLD_LAYERS -> fold(main, layers);
+                    // written by the fold
+                    case SmokePlan.DEPTH_NEAR -> postDepth = POST_DEPTH;
                     // the depth with glass, turned round as every depth the shaders read
                     case SmokePlan.DEPTH_COPY, SmokePlan.DEPTH_TARGET -> {
                         postDepth = POST_DEPTH.ensure(depthW, depthH, false);
@@ -428,6 +435,89 @@ public final class SmokeRender {
             PLAN.drewWell(System.nanoTime());
         } catch (RuntimeException ex) {
             fail("raymarch", ex);
+        }
+    }
+
+    /** The chain's layers, in the order its shader takes them (the main target's before them). */
+    static final String[] LAYERS = {"Translucent", "ItemEntity", "Particles", "Weather", "Clouds"};
+
+    /** The vanilla chain's layers, or null: a pack or a mod changed the chain, or a layer is not as the main target is. */
+    private static RenderTarget[] foldLayers(RenderTarget main) {
+        if (!vanillaChain()) return null;
+        var lr = Minecraft.getInstance().levelRenderer;
+        RenderTarget[] layers = {lr.getTranslucentTarget(), lr.getItemEntityTarget(), lr.getParticlesTarget(), lr.getWeatherTarget(), lr.getCloudsTarget()};
+        for (RenderTarget l : layers) if (l == null || l.width != main.width || l.height != main.height || l.getDepthTextureId() <= 0) return null;
+        return layers;
+    }
+
+    private static long chainChecked;
+    private static boolean chainVanilla;
+
+    // whether the transparency chain and its shader come from the game's own resources (checked once a second)
+    private static boolean vanillaChain() {
+        long now = System.currentTimeMillis();
+        if (now - chainChecked < 1000) return chainVanilla;
+        chainChecked = now;
+        boolean was = chainVanilla;
+        chainVanilla = fromVanilla("shaders/post/transparency.json") && fromVanilla("shaders/program/transparency.fsh");
+        if (was != chainVanilla) GunFeel.LOGGER.debug("Smoke: the transparency chain is {}", chainVanilla ? "the game's own" : "changed by a pack or a mod");
+        return chainVanilla;
+    }
+
+    private static boolean fromVanilla(String path) {
+        var r = Minecraft.getInstance().getResourceManager().getResource(ResourceLocation.withDefaultNamespace(path));
+        return r.isPresent() && "vanilla".equals(r.get().sourcePackId());
+    }
+
+    /**
+     * The root's fold: the vanilla chain's layers laid over the main target where the smoke may be, as the chain would lay
+     * them, the main target's alpha left as their cover, and cleared there in their own targets, so that the chain has
+     * nothing to lay there. The smoke then goes over a frame with everything in it, and the dropped items, the particles, the
+     * rain and the sky's clouds behind it are under it. The frame before is kept in OPAQUE_COLOR, the depth of the nearest
+     * layer, turned round, in POST_DEPTH.
+     */
+    private static void fold(RenderTarget main, RenderTarget[] layers) {
+        blit(main.frameBufferId, OPAQUE_COLOR.ensure(main.width, main.height, false), main.width, main.height);
+        POST_DEPTH.ensure(depthW, depthH, false);
+        GlStateManager._disableBlend();
+        GlStateManager._disableDepthTest();
+        GlStateManager._depthMask(false);
+        GlStateManager._disableCull();
+        GlStateManager._colorMask(true, true, true, true);
+        GlStateManager._glBindVertexArray(vao);
+        // the depth first: it reads the layers before they are cleared; as much of the screen as flipDepth fills
+        int[] c = SmokeMarch.copyCorner(rect, POST_DEPTH.w, POST_DEPTH.h, CORNER);
+        GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, POST_DEPTH.fbo);
+        GlStateManager._viewport(0, 0, POST_DEPTH.w, POST_DEPTH.h);
+        GlStateManager._enableScissorTest();
+        GlStateManager._scissorBox(0, 0, c[0], c[1]);
+        use(FOLD_DEPTH);
+        layers(FOLD_DEPTH, main, layers);
+        GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
+        Program p = into(main, FOLD, false);
+        bind(p, "MainSampler", 0, OPAQUE_COLOR.tex);
+        layers(p, main, layers);
+        GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
+        // the state's restoring leaves the units past 5 as they are
+        for (int unit = 6; unit <= 1 + 2 * layers.length; unit++) {
+            GlStateManager._activeTexture(GL13.GL_TEXTURE0 + unit);
+            GlStateManager._bindTexture(0);
+        }
+        // a layer left would be laid twice, by this and by the chain
+        for (RenderTarget l : layers) {
+            GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, l.frameBufferId);
+            scissor();
+            GlStateManager._clearColor(0F, 0F, 0F, 0F);
+            GlStateManager._clear(GL11.GL_COLOR_BUFFER_BIT, Minecraft.ON_OSX);
+        }
+    }
+
+    // the depths and the layers on the units from 1
+    private static void layers(Program p, RenderTarget main, RenderTarget[] layers) {
+        bind(p, "MainDepthSampler", 1, main.getDepthTextureId());
+        for (int i = 0; i < layers.length; i++) {
+            bind(p, LAYERS[i] + "Sampler", 2 + 2 * i, layers[i].getColorTextureId());
+            bind(p, LAYERS[i] + "DepthSampler", 3 + 2 * i, layers[i].getDepthTextureId());
         }
     }
 
@@ -563,8 +653,10 @@ public final class SmokeRender {
             COMPOSITE_CHAIN_GLASS = new Program("smoke_composite_chain_glass", SCREEN, "core/smoke_composite.fsh", "CHAIN_GLASS"),
             COMPOSITE_PACK = new Program("smoke_composite_pack", SCREEN, "core/smoke_composite.fsh", "PACK"),
             COMPOSITE = new Program("smoke_composite", SCREEN, BLIT, null),
+            FOLD = new Program("smoke_fold", SCREEN, "core/smoke_fold.fsh", "DEPTH_FORWARD"),
+            FOLD_DEPTH = new Program("smoke_fold_depth", SCREEN, "core/smoke_fold.fsh", "FOLD_DEPTH DEPTH_FORWARD"),
             DEPTH_FLIP = new Program("smoke_depth_flip", SCREEN, FLIP_FSH, null);
-    private static final Program[] PROGRAMS = {MARCH, MARCH_FRONT, COMPOSITE_GLASS, COMPOSITE_CHAIN_MAIN, COMPOSITE_CHAIN_GLASS, COMPOSITE_PACK, COMPOSITE, DEPTH_FLIP};
+    private static final Program[] PROGRAMS = {MARCH, MARCH_FRONT, COMPOSITE_GLASS, COMPOSITE_CHAIN_MAIN, COMPOSITE_CHAIN_GLASS, COMPOSITE_PACK, COMPOSITE, FOLD, FOLD_DEPTH, DEPTH_FLIP};
     private static int vao;
 
     // all of them, or none (a failure throws: the slices stand in, see fail)
