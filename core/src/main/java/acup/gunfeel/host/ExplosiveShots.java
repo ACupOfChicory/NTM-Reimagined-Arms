@@ -16,6 +16,10 @@ public interface ExplosiveShots {
     boolean heavy(Object config);
     /** A rocket (26.2: ExplosiveAmmo.rocket). */
     boolean rocket(Object config);
+    /** An explosive cartridge of a shotgun or a rifle (26.2: ExplosiveAmmo.cartridge). */
+    default boolean cartridge(Object config){return false;}
+    /** One hurt as a player is, the players themselves aside (26.2: HurtDoor.person). */
+    default boolean person(Object target){return false;}
     /** Send a block impact hole if eligible (26.2: WaterTick.surfaceHit, ImpactHolePayload, PacketDistributor). */
     boolean hole(Object bullet,Object hit);
     /** A living entity (26.2: instanceof LivingEntity). */

@@ -95,11 +95,19 @@ public class ExplosiveDamageBase {
      * round's hit and blast): NTM's damage whole, nothing split off for the contact
      */
     public static boolean ntms(Blast blast,Object target){return ntms(blast,target,PLAYER);}
-    private static final Predicate<Object> PLAYER=target->BalanceFinalBase.ShotsPort.READS.playerEntity(target);
+    private static final Predicate<Object> PLAYER=target->BalanceFinalBase.ShotsPort.READS.playerEntity(target) || HurtDoorBase.on() && ShotsPort.SHOTS.person(target);
     static boolean ntms(Blast blast,Object target,Predicate<Object> player){
         if(blast==null)return false;
         boolean turret=BalanceFinalBase.ofTurret(blast.context.bullet);
         return HurtDoorBase.on()?turret || player.test(target):turret && !player.test(target);
+    }
+    /**
+     * the blast of an explosive cartridge ({@code explosive}: of the explosive class, not a Shredder's flash) on one its
+     * round has not {@code struck}, no player: NTM's damage by the distance whole, no contact's share kept back
+     */
+    public static boolean near(Blast blast,Object target,boolean struck,boolean explosive){return near(blast,target,struck,explosive,ShotsPort.SHOTS,ShotsPort.BULLETS,PLAYER);}
+    static boolean near(Blast blast,Object target,boolean struck,boolean explosive,ExplosiveShots shots,NtmBullets bullets,Predicate<Object> player){
+        return blast!=null && !struck && explosive && shots.cartridge(bullets.config(blast.context.bullet)) && !player.test(target);
     }
     /** the blast's share of an explosive bullet's damage, out of NTM's {@code original} */
     public static float area(float original){return ExplosiveRule.area(original);}

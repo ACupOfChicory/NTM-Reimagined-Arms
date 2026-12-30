@@ -513,6 +513,35 @@ public final class MobCheck {
 
     // ---------------------------------------------------------------- a mob is hurt
 
+    /** a round at an iron golem and at the floor a block before it: the share of what struck it that its blast alone takes off it */
+    private static void beside(String name, HurtTableCheck.Gun gun, double least, double most) {
+        float[] lost = {0, 0};
+        LivingEntity[] m = {null};
+        for (int i = 0; i < 2; i++) {
+            boolean floor = i == 1;
+            STEPS.add(() -> {
+                clear();
+                HurtTableCheck.begin(HurtTableCheck.kit("bare"));
+                aside(target);
+                m[0] = mob("minecraft:iron_golem", 0.5, 4.5, true);
+                HurtStandGame.move(gunner, O.getX() + 0.5, O.getY(), O.getZ() - 1.5, 0F, 0F);
+            });
+            rest(25);
+            STEPS.add(() -> {
+                m[0].getAttribute(Attributes.MAX_HEALTH).setBaseValue(500);
+                m[0].setHealth(500F);
+                m[0].invulnerableTime = 0;
+                aim(floor ? new Vec3(O.getX() + 0.5, O.getY(), O.getZ() + 2.8) : m[0].getBoundingBox().getCenter());
+                HurtTableCheck.shoot(gun);
+            });
+            rest(8);
+            STEPS.add(() -> lost[floor ? 1 : 0] = 500F - m[0].getHealth());
+        }
+        STEPS.add(() -> check(name + " a block from an iron golem", lost[1] >= least * lost[0] && lost[1] <= most * lost[0] && lost[0] > 0,
+                lost[1] + " of " + lost[0] + " when it is struck"));
+        rest(3);
+    }
+
     private interface Strike {
         void on(LivingEntity mob);
     }
@@ -1031,6 +1060,9 @@ public final class MobCheck {
         boost("ntm", "dns", 1);
         keys("arms");
         hurts("arms");
+        // an explosive cartridge's blast is whole for whoever it did not strike, a launcher's shell keeps its hit's share
+        beside("an explosive shell", gun(ModItems.GUN_MARESLEG::get, () -> XFactory12ga.g12_explosive), 0.45, 0.9);
+        beside("a 40 mm shell", SHELL, 0.1, 0.4);
         boost("arms", "dns", HurtNumbers.get().set("dns", null).apex().hit());
         ufo("laserAttack");
         ufo("rocketAttack");

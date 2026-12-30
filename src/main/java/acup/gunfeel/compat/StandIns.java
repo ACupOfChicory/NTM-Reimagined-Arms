@@ -80,7 +80,7 @@ public final class StandIns {
 
     // the item model it is drawn by: its own, but where that needs the system or NTM's gun renderer
     static Identifier look(OwnItems.Own own) {
-        String model = own.name().equals(OwnItems.GUN) ? "gun_gl54_off" : own.name().equals(OwnItems.MAG) ? OwnItems.MAG_EMPTY
+        String model = own.name().startsWith("gun_") ? "gun_gl54_off" : own.name().equals(OwnItems.MAG) ? OwnItems.MAG_EMPTY
                 : own.name().startsWith(OwnItems.GRENADE) ? "gl54_grenade_off" : null;
         return model == null ? Identifier.parse(own.id()) : Identifier.fromNamespaceAndPath(Compat.MOD_ID, model);
     }

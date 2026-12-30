@@ -26,10 +26,12 @@ public abstract class MixinExplosiveProcessor implements ExplosiveDamage.Process
         boolean rocketDirect=ExplosiveDamage.rocketDirect(gunfeel$blast,target);
         // the scheme's ladder (BalanceFinal.blastAt): the round struck the target, known before damage() pays its contact
         boolean struck=ExplosiveDamage.struck(gunfeel$blast,target);
-        float total=ExplosiveDamage.damage(gunfeel$blast,target,amount);
+        // an explosive cartridge that struck something else: its whole blast
+        boolean near=ExplosiveDamage.near(gunfeel$blast,target,struck,gunfeel$explosive());
+        float total=near?amount:ExplosiveDamage.damage(gunfeel$blast,target,amount);
         // the blast's parts' multiplier (BlastParts, armed by the hurt around this call) on the blast's share alone, not
         // on an explosive bullet's hit on the target (ExplosiveDamage: its contact share); a turret's round's on a mob is whole
-        float area=gunfeel$blast==null || ExplosiveDamage.ntms(gunfeel$blast,target)?total:ExplosiveDamage.area(amount),m=acup.gunfeel.BlastParts.multiplier(target);
+        float area=near || gunfeel$blast==null || ExplosiveDamage.ntms(gunfeel$blast,target)?total:ExplosiveDamage.area(amount),m=acup.gunfeel.BlastParts.multiplier(target);
         // a weapon's blast hits the combat sets stronger (BalanceArmor.blastPower): a launcher's round or a blast of
         // no bullet (hand grenades); not an explosive bullet's
         // (a blast with no bound bullet inside a bullet's impact is that bullet's: a launcher's round's or not)

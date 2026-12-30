@@ -28,6 +28,8 @@ import com.mojang.serialization.JsonOps;
 // a shaped pattern uses only its keys, and every magazine a recipe makes holds the grenades it should.
 class Gl54RecipesTest {
     static final Path RECIPES = Path.of("src/main/resources/data/ntmgunfeel/recipe");
+    // of the loader's own data, in no jar here
+    private static final Set<String> NEOFORGES = Set.of("#c:glass_panes");
     static final Path OWN_ASSETS = Path.of("src/main/resources/assets/ntmgunfeel/items");
     static final Path OWN_TAGS = Path.of("src/main/resources/data/ntmgunfeel/tags/item");
     // the tags this mod adds under NTM's namespace (the new gun mechanisms)
@@ -85,6 +87,7 @@ class Gl54RecipesTest {
                 for (String id : ids) {
                     boolean tag = id.startsWith("#");
                     String[] ns = (tag ? id.substring(1) : id).split(":", 2);
+                    if (tag && NEOFORGES.contains(id)) continue;
                     if (tag) {
                         assertTrue(jar.getEntry("data/" + ns[0] + "/tags/item/" + ns[1] + ".json") != null
                                 || Files.exists((ns[0].equals("hbm") ? OWN_HBM_TAGS : OWN_TAGS).resolve(ns[1] + ".json")), p + ": no tag " + id);

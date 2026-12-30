@@ -37,6 +37,9 @@ public final class OwnItems {
         out.add(new Own(Feature.DUPLEX, ours + "ammo_r762_duplex", 64));
         out.add(new Own(Feature.NUCLEAR_BMG50, ours + "ammo_bmg50_nuclear", 64));
         out.add(new Own(Feature.UNIVERSAL_BAG, ours + "universal_ammo_bag", 1));
+        for (String g : List.of("gun_mandrake", "gun_selfcharger", "gun_nauseator")) out.add(new Own(Feature.MORE_GUNS, ours + g, 1));
+        for (String p : List.of("mandrake_scope", "mandrake_laser", "mandrake_gravity", "mandrake_shocker", "selfcharger_scope", "selfcharger_compressor"))
+            out.add(new Own(Feature.MORE_GUNS, ours + p, 16));
         // NTM makes these under its own name, for our materials' shapes (GunMechanisms)
         for (String m : List.of("steel", "dura_steel", "workers_alloy", "ferrouranium", "tc_alloy"))
             out.add(new Own(Feature.GUN_MECHANISMS, Compat.HBM_ID + ":part_mechanism_" + m, 64));

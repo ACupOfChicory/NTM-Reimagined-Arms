@@ -17,7 +17,7 @@ import acup.gunfeel.host.ExplosiveShots;
 class ExplosiveDamageBaseTest {
     private record Token(String name) {}
     private static final class Config {
-        boolean heavy=true,rocket=true;
+        boolean heavy=true,rocket=true,cartridge;
         float threshold=Float.intBitsToFloat(0x3ec00001),piercing=-0F;
         @Override public String toString(){return "config";}
     }
@@ -126,6 +126,7 @@ class ExplosiveDamageBaseTest {
         @Override public Object struck(Object h){return read("struck",h instanceof Hit hit?hit.target:null);}
         @Override public boolean heavy(Object c){return read("heavy",c!=null && ((Config)c).heavy);}
         @Override public boolean rocket(Object c){return read("rocket",c!=null && ((Config)c).rocket);}
+        @Override public boolean cartridge(Object c){return c!=null && ((Config)c).cartridge;}
         @Override public boolean removed(Object b){return read("removed:"+b,((Bullet)b).removed);}
         @Override public boolean hole(Object b,Object h){
             engine.record("hole:"+b);onHole.run();return h instanceof Hit hit && hit.hole;
@@ -199,6 +200,19 @@ class ExplosiveDamageBaseTest {
                 assertEquals(!ntms,e.trace.subList(n,e.trace.size()).stream().anyMatch(l->l.startsWith("contact:")));
             },s.bullet,s.hit,false,e.shots,e.shots);
         }
+    }
+
+    @Test void aCartridgesBlastIsWholeForWhomItDidNotStrike(){
+        Engine e=new Engine(false);
+        for(int i=0;i<16;i++){
+            boolean cartridge=(i&1)!=0,struck=(i&2)!=0,explosive=(i&4)!=0,player=(i&8)!=0;
+            Scene s=Scene.make();s.bullet.config.cartridge=cartridge;
+            ExplosiveDamageBase.impact((b,h)->{
+                var blast=ExplosiveDamageBase.bind(s.blast,100,e.shots,e.shots);
+                assertEquals(cartridge && !struck && explosive && !player,ExplosiveDamageBase.near(blast,s.target,struck,explosive,e.shots,e.shots,t->player));
+            },s.bullet,s.hit,false,e.shots,e.shots);
+        }
+        assertFalse(ExplosiveDamageBase.near(null,new Target(),false,true,e.shots,e.shots,t->false));
     }
 
     @Test void bindGuardsShortCircuitAndUseIdentity(){compare(e->{
