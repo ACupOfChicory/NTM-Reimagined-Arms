@@ -41,9 +41,9 @@ class ArmPathPartsTest {
             Map.entry("hbm:gun_quadro", "quadro"), Map.entry("hbm:gun_star_f", "star_f"),
             Map.entry("hbm:gun_stg77", "stg77"),
             Map.entry("hbm:gun_stinger", "stinger+panzerschreck"), Map.entry("hbm:gun_uzi", "uzi"), Map.entry("ntmgunfeel:gun_gl54", "gl54"),
-            // 1.21.1's own guns
+            // the mod's own
             Map.entry("ntmgunfeel:gun_mandrake", "mandrake"), Map.entry("ntmgunfeel:gun_nauseator", "nauseator"));
-    private static final Set<String> OF_1211 = Set.of("mandrake", "nauseator");
+    private static final Set<String> OURS = Set.of("gl54", "mandrake", "nauseator");
 
     private static Properties jar() throws Exception {
         var p = new Properties();
@@ -61,9 +61,8 @@ class ArmPathPartsTest {
     private static Set<String> groups(String mesh) throws Exception {
         var out = new HashSet<String>();
         for (String m : mesh.split("\\+")) {
-            String of = m.equals("gl54") ? "ntmgunfeel" : "hbm";
-            try (var s = OF_1211.contains(m) ? java.nio.file.Files.newInputStream(java.nio.file.Path.of("versions/1.21.1-de/src/main/resources/assets/ntmgunfeel/models/weapons/" + m + ".hbm_mesh"))
-                    : ArmPathPartsTest.class.getResourceAsStream("/assets/" + of + "/models/weapons/" + m + ".hbm_mesh")) {
+            String of = OURS.contains(m) ? "ntmgunfeel" : "hbm";
+            try (var s = ArmPathPartsTest.class.getResourceAsStream("/assets/" + of + "/models/weapons/" + m + ".hbm_mesh")) {
                 assertNotNull(s, m);
                 for (GroupObject g : ObjMesh.read(s, m)) out.add(g.name);
             }
