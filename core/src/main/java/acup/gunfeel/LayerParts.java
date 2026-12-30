@@ -30,6 +30,16 @@ public final class LayerParts {
         return wool ? HitFilters.WOOL : shell ? SHELL : armor ? ARMOR : "";
     }
 
+    /**
+     * the rendered way: the texture a part is drawn with, by which its empty cubes are left out. {@code type}: its render
+     * type's, null when the buffer it draws to is not the game's own (Iris's); {@code scope}: what the renderer
+     * names for its main model, or the armor's layer for the piece; {@code drawn}: the custom draw's around it. null: not
+     * known, the cubes are whole
+     */
+    public static <T> T texture(T type, boolean primary, T scope, T drawn) {
+        return type != null ? type : primary || scope != null ? scope : drawn;
+    }
+
     /** Flywheel's way: the wool's suffix, or the shell's for the slime's half-block cube ({@code b}: its bounds) */
     public static String suffix(String path, float[] b) {
         String suffix = path.contains("/sheep_wool") ? HitFilters.WOOL : "";

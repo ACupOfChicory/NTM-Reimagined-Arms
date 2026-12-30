@@ -30,7 +30,8 @@ import net.minecraft.world.phys.Vec3;
 // - a model a part at a time, at ModelPart.compile (MixinModelPartDraws), with the pose it is drawn at. The part is
 //   named by its path from its model's root ("root/head/hat"), as 26.2's traversal names it (port/ModelPartNode). Its
 //   texture is that of the render type its vertex consumer belongs to (BufferSource.getBuffer, MixinBufferTypes); the
-//   renderer's main model has the renderer's own too, for a consumer that wraps another (the glowing outline). The
+//   renderer's main model has the renderer's own too, for a consumer that wraps another (the glowing outline), and a
+//   piece of worn armor the layer's (MixinWornArmourDraws), for the buffers Iris puts in. The
 //   glint drawn over enchanted armor is not geometry (26.2's GPU path leaves Transparency.GLINT out too).
 // - the main model (MixinLivingModelHits, MixinBackportModelHits) and the layers over it as 26.2's prepared() names
 //   them: the primary model drawn again in an opaque layer (the golem's cracks) adds only what its own texture leaves
@@ -65,6 +66,8 @@ public final class NtmMeshHits {
     // what is drawn now inside the frame: the main model or a layer over it
     private record Scope(boolean primary, ResourceLocation texture, String suffix, boolean avatar) {}
     private static final Scope NONE = new Scope(false, null, "", false);
+    // the trim and the glint, drawn over the armor's opaque pixels: a model's parts drawn in it add nothing
+    private static final Scope OVER_ARMOR = new Scope(false, null, LayerParts.ARMOR, false);
     // Models a layer draws over the mob's own: the armor (MixinLivingModelHits' HumanoidArmorLayer). Their parts take a
     // layer's name, ".../armor/draws/0", so WornGear leaves them at their drawn size.
     public static final String ARMOR_SUFFIX = LayerParts.ARMOR;
@@ -142,6 +145,12 @@ public final class NtmMeshHits {
         if (on) SCOPES.push(new Scope(false, null, suffix, false)); else if (!SCOPES.isEmpty()) SCOPES.pop();
     }
 
+    // around one draw of the worn armor's layer (MixinWornArmourDraws): a piece with its texture, or null: what lies over it
+    public static void armor(ResourceLocation texture, boolean on) {
+        if (frame == null || !own()) return;
+        if (on) SCOPES.push(texture == null ? OVER_ARMOR : new Scope(false, texture, ARMOR_SUFFIX, false)); else if (!SCOPES.isEmpty()) SCOPES.pop();
+    }
+
     // around an item drawn inside the frame (held, on the head): not the mob's body
     public static void suspend(boolean on) {
         if (frame != null && own()) suspended = Math.max(0, suspended + (on ? 1 : -1));
@@ -156,8 +165,9 @@ public final class NtmMeshHits {
         if (++f.nodes > 2048) { failed(f, "nodes=" + f.nodes); return; }
         long started = System.nanoTime();
         Scope scope = SCOPES.isEmpty() ? NONE : SCOPES.peek();
-        ResourceLocation texture = type != null ? ModelTextureMask.texture(type) : null;
-        if (texture == null) texture = scope.primary() ? scope.texture() : DRAW_TEXTURE.peek();
+        if (scope == OVER_ARMOR) return;
+        ResourceLocation texture = LayerParts.texture(type != null ? ModelTextureMask.texture(type) : null, scope.primary(), scope.texture(),
+                DRAW_TEXTURE.peek());
         // 26.2: the armor's glint and trims are drawn over the armor, on its opaque pixels; neither adds to it
         if (scope.suffix().equals(ARMOR_SUFFIX) && texture != null && LayerParts.overArmor(texture.getPath())) return;
         boolean blended = type != null && DrawTypes.blending(type);

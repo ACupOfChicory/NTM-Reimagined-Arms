@@ -7,6 +7,9 @@
   Minecraft 26.2 and 1.21.1.
 - Fixed: Minecraft 1.21.1 with a shader pack: spent casings were not seen at all, the end of a gun in hand
   was always in shadow, and the cracks of a block being broken showed through it.
+- Fixed: Minecraft 1.21.1: with Iris installed (shaders on or off), or with an armour trim, the exact hitbox of
+  vanilla armour was bigger than the armour, by up to 4 pixels: the helmet, the sleeves, the leggings and the boots.
+  It is what is drawn again, on players, mobs and armour stands.
 - Bullets fly wherever a block of any mod shows a gap, and hit only what is drawn: Create Deco's iron
   bars, NTM's caged pipes and the like no longer stop them with an invisible box, and holes stay on
   their bars. A window painted on such a block (its texture is named glass or window, or is tinted) is

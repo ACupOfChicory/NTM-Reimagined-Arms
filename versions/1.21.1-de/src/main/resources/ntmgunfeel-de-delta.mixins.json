@@ -94,6 +94,7 @@
     "mc.MixinParticleEngine",
     "mc.MixinParticleStandFlywheel",
     "mc.MixinSpawnLerp",
+    "mc.MixinWornArmourDraws",
     "mc.ModelPartAccess",
     "mc.VanillateEntityAccess"
   ],
