@@ -2,10 +2,13 @@
 
 ## Unreleased
 
-- Minecraft 1.21.1: the G3's scope (the Zebra's too) is one to look through: the gun stays before the eye, the world is
-  seen in the glass, enlarged, with a reticle of its own, in place of a picture over the whole screen. The gun comes up,
-  the view is enlarged and the mouse slows down smoothly, by TaCZ's code. It works with shader packs. The glass bends and darkens at its edge and has a fine reticle that stays where the bullet goes;
-  a shot only pushes the scope back a little.
+- Minecraft 1.21.1: scopes are to be looked through. The gun stays before the eye, the world is seen in the glass,
+  enlarged, in place of a picture over the whole screen. The gun comes up, the view is enlarged and the mouse slows down
+  smoothly, by TaCZ's code. The glass bends and darkens at its edge; a shot only pushes the scope back a little, and what
+  is seen in it with it. It works with shader packs. All scoped guns have it, each with a reticle of its own that stays
+  where the bullet goes: the G3 and the Zebra, the AMAT, Subtlety and Penance (a cold picture, its heat sight as before),
+  the Laser Rifle, the StG 77, the Little Macintosh, the heavy revolver, the carbine, the MAS-36 and the Charge Thrower
+  with a scope on, the Mandrake and the Self-Charger with theirs. They enlarge as much as NTM's did.
 - Three new guns, Minecraft 1.21.1 only so far. They are off: the server setting `moreGuns` (Three more guns) puts them in
   the game, and so does the mod MechHBM by being installed. The Mandrake: a submachine gun with a drum of 28 .44 rounds, wide of the
   mark, less so with a laser; it strikes with its butt. The Self-Charger: plasma that needs no ammunition and wears
