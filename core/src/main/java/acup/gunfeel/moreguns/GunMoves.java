@@ -81,7 +81,7 @@ public final class GunMoves {
 
     // ---------------------------------------------------------------- the Self-Charger
 
-    private static final List<Track> CHARGER_SHOT = List.of(kick(-0.3, -1.0, 220),
+    private static final List<Track> CHARGER_SHOT = List.of(kick(-0.05, -0.15, 220),
             new Track("Reels", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(70, Ease.SIN_DOWN, 0, 0, -0.35, 0, 0, 60), at(230, Ease.SIN_FULL, 0, 0, 0, 0, 0, 120))));
 
     private static final List<Track> CHARGER_STAB = List.of(new Track("Gun", List.of(at(0, Ease.LINEAR, 0, 0, 0), at(170, Ease.SIN_DOWN, -0.2, 1.2, -1.9, 2, 4, 34),

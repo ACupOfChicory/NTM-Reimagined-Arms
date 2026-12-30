@@ -135,7 +135,9 @@ public final class OwnGuns {
                     if (GunParts.on(stack, GunParts.COMPRESSOR)) ItemGunBaseNT.setWear(stack, ctx.configIndex(),
                             Math.min(ItemGunBaseNT.getWear(stack, ctx.configIndex()) + PLASMA.wear, ctx.config().getDurability(stack)));
                 })
-                .recoil(recoil(1.2F, 0.4F)))
+                .recoil((stack, ctx) -> {
+                    // plasma: nothing pushes back
+                }))
                 .ps(GunStrikes::strike);
     }
 

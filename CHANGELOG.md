@@ -15,6 +15,8 @@
   cloud up to 10% a second, 40% at most; FAU and DNS lose 10% at most. The armor mends once no acid has touched it for
   10 seconds; water washes the acid off in two. Before, the grenade's acid did nothing to players under the mod's own
   balance. The corner of the screen shows how much your armor has lost.
+- Laser guns (the laser pistols, the Laser Rifle, the Lacunae, the Laser Gun and the Self-Charger) hardly kick any more: the
+  view stays still and the gun only twitches.
 - Soldiers of the mob AI are hurt as players are: by the same formula, with the same armour, head hits and
   limits. Before, those in full DNS or FAU armour took no damage from bullets, beams and blasts at all.
   Minecraft 26.2 and 1.21.1.
