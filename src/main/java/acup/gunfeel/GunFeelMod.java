@@ -63,6 +63,7 @@ public final class GunFeelMod {
         acup.gunfeel.ai.AiPose.register(modBus);
         BalanceRecipes.register(modBus);
         TurretWear.register(modBus);
+        ShellsAtOnce.register(modBus);
         //? if >=26 {
         if (Feature.BALANCE.on()) BalanceGuns.followData(modBus);
         //?}

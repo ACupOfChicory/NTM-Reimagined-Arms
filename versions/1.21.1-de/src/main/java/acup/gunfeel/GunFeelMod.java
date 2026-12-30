@@ -52,6 +52,7 @@ public final class GunFeelMod {
         if (dist.isClient()) acup.gunfeel.hitmarker.client.HitMarkerClient.init(modBus);
         if (dist.isClient()) NtmRenderFixes.register(modBus);
         TurretWear.register(modBus);
+        ShellsAtOnce.register(modBus);
         // the 12 gauge electroshock shell
         if (Feature.SHOCK.on()) {
             acup.gunfeel.shock.ShockAmmo.register(modBus);

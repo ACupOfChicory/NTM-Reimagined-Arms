@@ -125,6 +125,7 @@ public abstract class MixinItemRenderWeaponBase {
         GunFeel.currentAkimbo = self.isAkimbo(player);
         if (Config.enabled && !Arms.aside()) GunFeel.checkShot(stack);
         Arms.begin(stack);
+        acup.gunfeel.ShellsInHand.begin(stack);
         // the pose before our sway, WalkSprint and NTM's bob: PistolHold places the gun from the hip before them
         // (WalkSprint.moved, taken at setupFirstPerson)
         if (Config.enabled && !Arms.aside()) acup.gunfeel.WalkSprint.base(pose);
@@ -197,7 +198,9 @@ public abstract class MixinItemRenderWeaponBase {
 
     @Inject(method = PART, at = @At("HEAD"))
     private static void gunfeel$part(SubmitNodeCollector collector, PoseStack pose, RenderType type, HFRWavefrontObject model, int part, int light, int color, CallbackInfo ci) {
-        if (GunFeel.current != null) Arms.part(pose, model, part);
+        if (GunFeel.current == null) return;
+        Arms.part(pose, model, part);
+        acup.gunfeel.ShellsInHand.part(collector, pose, type, model, part, light, color);
     }
 
     // Spring kick in the gun's frame, after NTM placed the gun and before it draws the model.
