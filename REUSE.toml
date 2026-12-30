@@ -132,21 +132,21 @@ SPDX-License-Identifier = "CC-BY-4.0"
 # The Mandrake, the Self-Charger and the Nauseator: models and textures by REDEMAX (third-party/redemax-guns.txt).
 [[annotations]]
 path = [
-    "versions/1.21.1-de/src/main/resources/assets/ntmgunfeel/models/weapons/mandrake.hbm_mesh",
-    "versions/1.21.1-de/src/main/resources/assets/ntmgunfeel/models/weapons/mandrake.obj",
-    "versions/1.21.1-de/src/main/resources/assets/ntmgunfeel/models/weapons/nauseator.hbm_mesh",
-    "versions/1.21.1-de/src/main/resources/assets/ntmgunfeel/models/weapons/nauseator.obj",
-    "versions/1.21.1-de/src/main/resources/assets/ntmgunfeel/models/weapons/selfcharger.hbm_mesh",
-    "versions/1.21.1-de/src/main/resources/assets/ntmgunfeel/models/weapons/selfcharger.obj",
-    "versions/1.21.1-de/src/main/resources/assets/ntmgunfeel/textures/item/mandrake_gravity.png",
-    "versions/1.21.1-de/src/main/resources/assets/ntmgunfeel/textures/item/mandrake_laser.png",
-    "versions/1.21.1-de/src/main/resources/assets/ntmgunfeel/textures/item/mandrake_scope.png",
-    "versions/1.21.1-de/src/main/resources/assets/ntmgunfeel/textures/item/mandrake_shocker.png",
-    "versions/1.21.1-de/src/main/resources/assets/ntmgunfeel/textures/item/selfcharger_compressor.png",
-    "versions/1.21.1-de/src/main/resources/assets/ntmgunfeel/textures/item/selfcharger_scope.png",
-    "versions/1.21.1-de/src/main/resources/assets/ntmgunfeel/textures/models/weapons/mandrake.png",
-    "versions/1.21.1-de/src/main/resources/assets/ntmgunfeel/textures/models/weapons/nauseator.png",
-    "versions/1.21.1-de/src/main/resources/assets/ntmgunfeel/textures/models/weapons/selfcharger.png",
+    "src/main/resources/assets/ntmgunfeel/models/weapons/mandrake.hbm_mesh",
+    "src/main/resources/assets/ntmgunfeel/models/weapons/mandrake.obj",
+    "src/main/resources/assets/ntmgunfeel/models/weapons/nauseator.hbm_mesh",
+    "src/main/resources/assets/ntmgunfeel/models/weapons/nauseator.obj",
+    "src/main/resources/assets/ntmgunfeel/models/weapons/selfcharger.hbm_mesh",
+    "src/main/resources/assets/ntmgunfeel/models/weapons/selfcharger.obj",
+    "src/main/resources/assets/ntmgunfeel/textures/item/mandrake_gravity.png",
+    "src/main/resources/assets/ntmgunfeel/textures/item/mandrake_laser.png",
+    "src/main/resources/assets/ntmgunfeel/textures/item/mandrake_scope.png",
+    "src/main/resources/assets/ntmgunfeel/textures/item/mandrake_shocker.png",
+    "src/main/resources/assets/ntmgunfeel/textures/item/selfcharger_compressor.png",
+    "src/main/resources/assets/ntmgunfeel/textures/item/selfcharger_scope.png",
+    "src/main/resources/assets/ntmgunfeel/textures/models/weapons/mandrake.png",
+    "src/main/resources/assets/ntmgunfeel/textures/models/weapons/nauseator.png",
+    "src/main/resources/assets/ntmgunfeel/textures/models/weapons/selfcharger.png",
 ]
 precedence = "override"
 SPDX-FileCopyrightText = [
