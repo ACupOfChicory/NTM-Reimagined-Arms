@@ -7,6 +7,8 @@ import com.hbm.items.weapon.sedna.ItemGunBaseNT;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * The camera as a scope is raised to the eye and lowered, TaCZ's: the gun comes up, the world is enlarged and shrinks back
@@ -23,6 +25,11 @@ public final class ScopeCamera {
 
     public static void init() {
         NtmClient.eased = ScopeCamera::eased;
+        NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeFov.class, e -> {
+            var mc = Minecraft.getInstance();
+            // the world's only, not the hand's
+            if (e.usedConfiguredFov() && mc.player != null && e.getCamera().getEntity() == mc.player) e.setFOV(fov((float) e.getFOV()));
+        });
     }
 
     private static ItemStack held() {
@@ -44,19 +51,19 @@ public final class ScopeCamera {
         return now > 0.999F ? 1F : now < 0.001F ? 0F : now;
     }
 
-    /** the world's field of view: {@code plain} before NTM's aiming, {@code ntm} after it */
-    public static float fov(float plain, float ntm) {
+    /** the world's field of view in this frame, by what it would be */
+    private static float fov(float plain) {
         ItemStack stack = held();
         boolean scope = ScopeGlass.on(stack);
-        float to = scope ? (float) ScopeZoom.zoomed(ScopeGlass.zoom(stack), raw(), plain) : ntm;
+        float to = scope ? (float) ScopeZoom.zoomed(ScopeGlass.zoom(stack), raw(), plain) : plain;
         if (world == null) world = new SecondOrderDynamics(0.5F, 1.2F, 0.5F, to);
         float now = world.update(to);
         if (scope) {
             leaving = true;
             return now;
         }
-        leaving &= Math.abs(now - to) > 0.2F;
-        return leaving ? now : ntm;
+        leaving &= Math.abs(now - plain) > 0.2F;
+        return leaving ? now : plain;
     }
 
     /** what is left of the mouse's turn */
