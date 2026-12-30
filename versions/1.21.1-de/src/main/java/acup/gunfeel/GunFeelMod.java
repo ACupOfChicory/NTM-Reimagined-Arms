@@ -320,6 +320,9 @@ public final class GunFeelMod {
             if (done.add(acup.gunfeel.gl54.Gl54CasePayload.TYPE)) r.playToClient(acup.gunfeel.gl54.Gl54CasePayload.TYPE, acup.gunfeel.gl54.Gl54CasePayload.CODEC, (p, ctx) -> { });
             if (done.add(acup.gunfeel.gl54.PressLayoutsPayload.TYPE)) r.playToClient(acup.gunfeel.gl54.PressLayoutsPayload.TYPE, acup.gunfeel.gl54.PressLayoutsPayload.CODEC, (p, ctx) -> { });
             if (done.add(acup.gunfeel.water.WaterBlastPayload.TYPE)) r.playToClient(acup.gunfeel.water.WaterBlastPayload.TYPE, acup.gunfeel.water.WaterBlastPayload.CODEC, (p, ctx) -> { });
+            if (done.add(RowKeyPayload.TYPE)) r.playToClient(RowKeyPayload.TYPE, RowKeyPayload.CODEC, (p, ctx) -> { });
+            if (done.add(RowSkinPayload.TYPE)) r.playToClient(RowSkinPayload.TYPE, RowSkinPayload.CODEC, (p, ctx) -> { });
+            if (done.add(RowStackPayload.TYPE)) r.playToClient(RowStackPayload.TYPE, RowStackPayload.CODEC, (p, ctx) -> { });
             if (done.add(SuppressionBlastPayload.TYPE)) r.playToClient(SuppressionBlastPayload.TYPE, SuppressionBlastPayload.CODEC, (p, ctx) -> { });
             if (done.add(acup.gunfeel.shock.ShockPayloads.Shock.TYPE)) r.playToClient(acup.gunfeel.shock.ShockPayloads.Shock.TYPE, acup.gunfeel.shock.ShockPayloads.Shock.CODEC, (p, ctx) -> { });
             if (done.add(acup.gunfeel.hitmarker.HitMarkerPayload.TYPE)) r.playToClient(acup.gunfeel.hitmarker.HitMarkerPayload.TYPE, acup.gunfeel.hitmarker.HitMarkerPayload.CODEC, (p, ctx) -> { });
