@@ -121,11 +121,6 @@ public final class GunMoves {
         return reloading;
     }
 
-    /** the guns whose second key strikes: it stays on the right button, the aim on NTM's own */
-    public static boolean strikes(String item) {
-        return item.equals(MANDRAKE) || item.equals(SELF_CHARGER);
-    }
-
     /** the mod's items whose items/*.json is a gun's model */
     public static boolean drawnAsGun(String id) {
         return id.equals("ntmgunfeel:gun_gl54") || id.startsWith("ntmgunfeel:") && NAMES.containsKey(id.substring(11));
