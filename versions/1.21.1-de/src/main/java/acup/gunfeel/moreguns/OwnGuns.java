@@ -82,7 +82,7 @@ public final class OwnGuns {
         gun(GunMoves.MANDRAKE, OwnGuns::mandrake);
         gun(GunMoves.SELF_CHARGER, OwnGuns::selfCharger);
         gun(GunMoves.NAUSEATOR, OwnGuns::nauseator);
-        for (String part : GunParts.NAMES) PARTS.put(part, NeoForgeRegistrar.registerItem(ModRegistrar.NAMESPACE + ":" + part, Item::new, () -> new Item.Properties().stacksTo(16)));
+        for (String part : GunParts.NAMES) PARTS.put(part, NeoForgeRegistrar.registerItem(ModRegistrar.NAMESPACE + ":" + part, props -> new GunParts.PartItem(part, props), () -> new Item.Properties().stacksTo(16)));
         ResourceKey<CreativeModeTab> weapons = ResourceKey.create(Registries.CREATIVE_MODE_TAB, ResourceLocation.fromNamespaceAndPath("hbm", "weapons"));
         modBus.addListener(BuildCreativeModeTabContentsEvent.class, e -> {
             if (!e.getTabKey().equals(weapons)) return;

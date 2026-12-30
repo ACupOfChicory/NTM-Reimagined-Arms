@@ -11,8 +11,11 @@ import com.hbm.items.weapon.sedna.factory.XFactory556mm;
 import com.hbm.items.weapon.sedna.mods.WeaponModBase;
 import com.hbm.items.weapon.sedna.mods.XWeaponModManager;
 
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 
 /** What the weapon table puts on the Mandrake and the Self-Charger: each an item of its own, for its gun alone. */
 public final class GunParts {
@@ -36,6 +39,21 @@ public final class GunParts {
 
     public static boolean on(ItemStack gun, String part) {
         return XWeaponModManager.hasUpgrade(gun, 0, IDS.get(part));
+    }
+
+    /** the item: it says what it changes */
+    static final class PartItem extends Item {
+        private final String name;
+
+        PartItem(String name, Properties props) {
+            super(props);
+            this.name = name;
+        }
+
+        @Override
+        public void appendHoverText(ItemStack stack, TooltipContext context, java.util.List<Component> lines, TooltipFlag flag) {
+            for (String line : Component.translatable("ntmgunfeel.part." + name).getString().split("\n")) lines.add(Component.literal(line).withStyle(ChatFormatting.GRAY));
+        }
     }
 
     private static final class Part extends WeaponModBase {

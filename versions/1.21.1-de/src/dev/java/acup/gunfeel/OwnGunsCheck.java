@@ -57,6 +57,11 @@ final class OwnGunsCheck {
         steps.add(() -> blow(GunMoves.MANDRAKE, "mandrake_shocker", "BLADE:mandrake_butt", GunMoves.BUTT, true));
         steps.add(() -> blow(GunMoves.SELF_CHARGER, null, "BLADE:plasma_bayonet", GunMoves.STAB, false));
         steps.add(OwnGunsCheck::wear);
+        steps.add(OwnGunsCheck::spread);
+        float[] plain = {0}, pressed = {0};
+        shot(steps, null, plain);
+        shot(steps, "selfcharger_compressor", pressed);
+        steps.add(() -> check("the compressor's shot is a quarter stronger", plain[0] > 0 && Math.abs(pressed[0] / plain[0] - 1.25F) < 0.02F, plain[0] + " and " + pressed[0] + " HP"));
         steps.add(OwnGunsCheck::load);
         lump(steps);
     }
@@ -123,6 +128,30 @@ final class OwnGunsCheck {
         float plain = worn(null), pressed = worn("selfcharger_compressor");
         check("the Self-Charger shoots with nothing in the pockets and wears", plain > 0, "10 shots: " + plain + " of its life");
         check("the compressor wears it twice as fast", Math.abs(pressed - 2 * plain) < 1e-4, pressed + " of its life");
+    }
+
+    private static void spread() {
+        ItemStack plain = gun(GunMoves.MANDRAKE, null), laser = gun(GunMoves.MANDRAKE, "mandrake_laser");
+        var gun = (ItemGunBaseNT) plain.getItem();
+        float was = gun.getConfig(plain, 0).getReceivers(plain)[0].getInnateSpread(plain), now = gun.getConfig(laser, 0).getReceivers(laser)[0].getInnateSpread(laser);
+        check("the laser leaves 27% of the spread", was > 0 && Math.abs(now / was - 0.27F) < 1e-3, was + " and " + now);
+    }
+
+    // one shot of the Self-Charger at the target's body, aimed
+    private static void shot(List<Runnable> steps, String part, float[] lost) {
+        steps.add(() -> {
+            ready(3);
+            ItemStack stack = gun(GunMoves.SELF_CHARGER, part);
+            ItemGunBaseNT.setIsAiming(stack, true);
+            HurtTableCheck.gunner.setXRot(12F);
+            var config = ((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0);
+            config.getReceivers(stack)[0].getOnFire(stack).accept(stack, new LambdaContext(config, HurtTableCheck.gunner, HurtTableCheck.gunner.getInventory(), 0));
+        });
+        for (int i = 0; i < 6; i++) steps.add(() -> { });
+        steps.add(() -> {
+            lost[0] = HurtTableCheck.target.getMaxHealth() - HurtTableCheck.target.getHealth();
+            listening = false;
+        });
     }
 
     private static void load() {
