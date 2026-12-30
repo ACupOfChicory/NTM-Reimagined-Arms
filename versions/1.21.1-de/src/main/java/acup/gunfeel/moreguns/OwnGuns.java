@@ -169,7 +169,7 @@ public final class OwnGuns {
         for (LivingEntity near : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(LUMP_REACH), e -> e.isAlive() && !e.isSpectator()
                 && e.getBoundingBox().distanceToSqr(at) <= LUMP_REACH * LUMP_REACH)) {
             near.addEffect(new MobEffectInstance(MobEffects.CONFUSION, SICK_TICKS), bullet.getThrower());
-            boolean spared = near instanceof Player p && (p.getAbilities().invulnerable || bullet.getThrower() instanceof Player by && by != p && !by.canHarmPlayer(p));
+            boolean spared = near instanceof Player p && (p.getAbilities().invulnerable || bullet.getThrower() instanceof Player by && by != p && !p.canHarmPlayer(by));
             // after the blow: a lump does not make its own stronger; from a little before the wall it has struck
             if (!spared && net.minecraft.world.level.Explosion.getSeenPercent(at.subtract(bullet.getDeltaMovement().normalize().scale(0.1)), near) > 0F) GasServer.lump(near);
         }

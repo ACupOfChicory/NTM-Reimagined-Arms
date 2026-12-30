@@ -207,6 +207,16 @@ final class OwnGunsCheck {
         return acup.gunfeel.gas.GasServer.corrosion(HurtTableCheck.target);
     }
 
+    private static void wear(String kit) {
+        HurtTableCheck.Kit worn = HurtTableCheck.kit(kit);
+        SuitCheck.fresh(worn);
+        for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+            ItemStack stack = worn.of(slot);
+            HurtTableCheck.full(stack);
+            HurtTableCheck.target.setItemSlot(slot, stack);
+        }
+    }
+
     private static void clean() {
         HurtTableCheck.target.removeAllEffects();
         HurtTableCheck.target.setHealth(HurtTableCheck.target.getMaxHealth());
@@ -217,7 +227,8 @@ final class OwnGunsCheck {
         float[] lost = new float[6], k = new float[6];
         steps.add(() -> {
             ready(4);
-            SuitCheck.fresh(HurtTableCheck.kit(kit));
+            wear(kit);
+            HurtTableCheck.target.removeData(acup.gunfeel.gas.GasAttach.STATE.get());
         });
         for (int n = 0; n < 6; n++) {
             int i = n;
@@ -265,7 +276,7 @@ final class OwnGunsCheck {
         List<BlockPos> wall = new ArrayList<>();
         steps.add(() -> {
             ready(4);
-            SuitCheck.fresh(HurtTableCheck.kit("t51"));
+            wear("t51");
             clean();
             BlockPos feet = HurtTableCheck.target.blockPosition();
             for (int x = -3; x <= 3; x++) for (int y = 0; y < 5; y++) wall.add(feet.offset(x, y, -1));
@@ -276,7 +287,7 @@ final class OwnGunsCheck {
         steps.add(() -> {
             check("no acid through a wall", corrosion() == 0F, String.valueOf(corrosion()));
             for (BlockPos p : wall) HurtTableCheck.level.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState());
-            SuitCheck.fresh(HurtTableCheck.kit("bare"));
+            wear("bare");
             clean();
             listening = false;
         });
