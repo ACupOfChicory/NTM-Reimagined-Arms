@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Three new guns, Minecraft 1.21.1 only so far. The Mandrake: a submachine gun with a drum of 40 .44 rounds, wide of the
+  mark until a laser is put on it; it strikes with its butt. The Self-Charger: plasma that needs no ammunition and wears
+  the gun out instead, with a plasma bayonet. The Nauseator: throws lumps of compressed biomass in an arc, which burst,
+  hurt and sicken all near and break no blocks. The blow is on the middle mouse button. Attachments: a 2x scope, a laser,
+  a gravity unit and a shocker for the Mandrake, a 4x scope and a compressor for the Self-Charger.
 - Soldiers of the mob AI are hurt as players are: by the same formula, with the same armour, head hits and
   limits. Before, those in full DNS or FAU armour took no damage from bullets, beams and blasts at all.
   Minecraft 26.2 and 1.21.1.
