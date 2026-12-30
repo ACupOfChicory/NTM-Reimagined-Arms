@@ -25,7 +25,7 @@ public final class GunParts {
     /** the part's group in the gun's model */
     public static final Map<String, String> DRAWN = Map.of(SCOPE_2X, "Scope", LASER, "Laser", GRAVITY, "Gravity", SHOCKER, "Shocker", SCOPE_4X, "Scope", COMPRESSOR, "Compressor");
 
-    static final float LASER_SPREAD = 0.27F, GRAVITY_KICK = 0.35F, COMPRESSOR_DAMAGE = 1.25F;
+    static final float LASER_SPREAD = 0.64F, GRAVITY_KICK = 0.55F, COMPRESSOR_DAMAGE = 1.25F;
     // saved with the gun: never change one
     private static final int FIRST_ID = 74500;
     private static final Map<String, Integer> IDS = new HashMap<>();

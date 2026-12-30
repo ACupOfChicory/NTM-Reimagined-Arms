@@ -72,7 +72,7 @@ public final class OwnGuns {
     public static final BulletConfig PLASMA = new BulletConfig().setVel(5F).setSpread(0F).setLife(40).setWear(1F).setKnockback(0F)
             .setupDamageClass(DamageClass.PLASMA).setRicochetAngle(0F);
     /** the lump of biomass */
-    public static final BulletConfig LUMP = new BulletConfig().setItem(() -> ModItems.BIOMASS_COMPRESSED.get()).setReloadCount(10).setVel(1.6F).setGrav(0.045D).setLife(200)
+    public static final BulletConfig LUMP = new BulletConfig().setItem(() -> ModItems.BIOMASS_COMPRESSED.get()).setReloadCount(8).setVel(1.6F).setGrav(0.045D).setLife(200)
             .setSpread(0F).setKnockback(0F).setHeadshot(1F).setOnImpact(OwnGuns::splash);
 
     private OwnGuns() {
@@ -118,7 +118,7 @@ public final class OwnGuns {
         return base(GunMoves.MANDRAKE, 2000F, new Receiver(0).dmg(MANDRAKE_DAMAGE).delay(GunMoves.MANDRAKE_DELAY).auto(true).dryfireAfterAuto(true)
                 .spread(0.045F).spreadHipfire(0.03F).reload(GunMoves.MANDRAKE_RELOAD).jam(GunMoves.MANDRAKE_JAM)
                 .sound(() -> (SoundEvent) ModSounds.GUN_GREASEGUN_FIRE.get(), 1F, 0.85F)
-                .mag(new MagazineFullReload(0, 40).addConfigs(XFactory44.m44_bp, XFactory44.m44_sp, XFactory44.m44_fmj, XFactory44.m44_jhp, XFactory44.m44_ap, XFactory44.m44_express))
+                .mag(new MagazineFullReload(0, 28).addConfigs(XFactory44.m44_bp, XFactory44.m44_sp, XFactory44.m44_fmj, XFactory44.m44_jhp, XFactory44.m44_ap, XFactory44.m44_express))
                 .offset(1.0, -0.0625 * 2.5, -0.25D).setupStandardFire().recoil(recoil(1.4F, 0.9F)))
                 .ps(GunStrikes::strike);
     }
@@ -145,7 +145,7 @@ public final class OwnGuns {
         return base(GunMoves.NAUSEATOR, 1200F, new Receiver(0).dmg(NAUSEATOR_DAMAGE).delay(GunMoves.NAUSEATOR_DELAY).auto(true)
                 .spreadHipfire(0F).reload(GunMoves.NAUSEATOR_RELOAD).jam(GunMoves.NAUSEATOR_JAM)
                 .sound(() -> (SoundEvent) ModSounds.GUN_CONGO_FIRE.get(), 1F, 0.65F)
-                .mag(new MagazineFullReload(0, 20).addConfigs(LUMP))
+                .mag(new MagazineFullReload(0, 16).addConfigs(LUMP))
                 .offset(1.0, -0.0625 * 2, -0.25D).setupStandardFire().recoil(recoil(2.5F, 0.6F)))
                 .hideCrosshair(false);
     }

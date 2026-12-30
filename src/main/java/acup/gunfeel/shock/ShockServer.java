@@ -94,8 +94,12 @@ public final class ShockServer extends ShockServerBase {
      */
     static void hit(BulletBaseMK4Entity bullet, HitResult hit, float before) {
         if (!on() || !(hit instanceof EntityHitResult eh) || !(eh.getEntity() instanceof LivingEntity target)) return;
-        if (!(target.level() instanceof ServerLevel level)) return;
-        if (!(target.getHealth() + target.getAbsorptionAmount() < before)) return;
+        if (target.getHealth() + target.getAbsorptionAmount() < before) struck(target);
+    }
+
+    /** something that shocks has taken health off {@code target}: all that the shell does to whom it hits */
+    public static void struck(LivingEntity target) {
+        if (!on() || !(target.level() instanceof ServerLevel level)) return;
         zap(level, target);
         acup.gunfeel.HurtDoor.shocked(target);
         // the shooter's mark is the hit marker of any shot's (HitMarkers)

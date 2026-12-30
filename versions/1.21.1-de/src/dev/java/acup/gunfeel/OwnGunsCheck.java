@@ -54,7 +54,7 @@ final class OwnGunsCheck {
             recipes();
         });
         steps.add(() -> blow(GunMoves.MANDRAKE, null, "BLADE:mandrake_butt", GunMoves.BUTT, false));
-        steps.add(() -> blow(GunMoves.MANDRAKE, "mandrake_shocker", "BLADE:mandrake_butt", GunMoves.BUTT, true));
+        steps.add(() -> blow(GunMoves.MANDRAKE, "mandrake_shocker", "BLADE:mandrake_shock", GunMoves.BUTT, true));
         steps.add(() -> blow(GunMoves.SELF_CHARGER, null, "BLADE:plasma_bayonet", GunMoves.STAB, false));
         steps.add(OwnGunsCheck::wear);
         steps.add(OwnGunsCheck::spread);
@@ -114,6 +114,8 @@ final class OwnGunsCheck {
         tick(stack, lasts + 1);
         float lost = HurtTableCheck.target.getMaxHealth() - HurtTableCheck.target.getHealth();
         check(who + " lands once, by its own line", HURT.equals(List.of(as)), HURT + ", " + lost + " HP");
+        float says = as.equals("BLADE:mandrake_butt") ? 6F : as.equals("BLADE:mandrake_shock") ? 8F : lost;
+        check(who + " takes " + says + " HP off a bare body", Math.abs(lost - says) < 0.05F, lost + " HP");
         check(who + " is over and the held aim is back", ItemGunBaseNT.getState(stack, 0) == GunState.IDLE && ItemGunBaseNT.getIsAiming(stack),
                 ItemGunBaseNT.getState(stack, 0) + ", aims " + ItemGunBaseNT.getIsAiming(stack));
         check(who + (shocks ? " shocks" : " does not shock"), ShockServer.shocked(HurtTableCheck.target) == shocks, "shocked " + ShockServer.shocked(HurtTableCheck.target));
@@ -140,7 +142,7 @@ final class OwnGunsCheck {
         ItemStack plain = gun(GunMoves.MANDRAKE, null), laser = gun(GunMoves.MANDRAKE, "mandrake_laser");
         var gun = (ItemGunBaseNT) plain.getItem();
         float was = gun.getConfig(plain, 0).getReceivers(plain)[0].getInnateSpread(plain), now = gun.getConfig(laser, 0).getReceivers(laser)[0].getInnateSpread(laser);
-        check("the laser leaves 27% of the spread", was > 0 && Math.abs(now / was - 0.27F) < 1e-3, was + " and " + now);
+        check("the laser leaves 64% of the spread", was > 0 && Math.abs(now / was - 0.64F) < 1e-3, was + " and " + now);
     }
 
     // one shot of the Self-Charger at the target's body, aimed
@@ -170,7 +172,7 @@ final class OwnGunsCheck {
         item.handleKeybind(HurtTableCheck.gunner, stack, EnumKeybind.RELOAD, true);
         item.handleKeybind(HurtTableCheck.gunner, stack, EnumKeybind.RELOAD, false);
         tick(stack, GunMoves.NAUSEATOR_RELOAD + 2);
-        check("the Nauseator takes two lumps for a full tank", mag.getAmount(stack, pockets) == 20 && pockets.getItem(20).getCount() == 1,
+        check("the Nauseator takes two lumps for a full tank", mag.getAmount(stack, pockets) == 16 && pockets.getItem(20).getCount() == 1,
                 mag.getAmount(stack, pockets) + " in it, " + pockets.getItem(20).getCount() + " of 3 lumps left");
         pockets.setItem(20, ItemStack.EMPTY);
     }
