@@ -25,12 +25,15 @@ final class HurtTips {
     private HurtTips() {
     }
 
-    /** One shot with all of it in the body: HP off a bare one and off the reader as they are, both under the caps. */
-    record Press(Shot shot, double bare, double me, @Nullable Pieces pieces) {
+    /**
+     * One shot with all of it in the body: HP off a bare one and off the reader as they are, both under the caps;
+     * {@code mob}: off one without armour that is no person, whom no cap spares; {@code most}: the cap has cut the bare one's.
+     */
+    record Press(Shot shot, double bare, double me, @Nullable Pieces pieces, double mob, boolean most) {
         /** a round that hurts nobody by itself: smoke, gas, NTM's rounds that only call something down */
-        static final Press NONE = new Press(null, 0, 0, null);
+        static final Press NONE = new Press(null, 0, 0, null, 0, false);
         /** no round is in it (an empty GL-54): there is no number to tell, and NTM's would be a wrong one */
-        static final Press EMPTY = new Press(null, -1, -1, null);
+        static final Press EMPTY = new Press(null, -1, -1, null, -1, false);
     }
 
     /**
@@ -49,21 +52,21 @@ final class HurtTips {
         Press whole = press(n, s, strong, reader, reads);
         if (count < 1) return whole;
         Press one = press(n, s, strong * piece, reader, reads);
-        return new Press(s, whole.bare(), whole.me(), new Pieces(count, one.bare(), one.me()));
+        return new Press(s, whole.bare(), whole.me(), new Pieces(count, one.bare(), one.me()), whole.mob(), whole.most());
     }
 
     static Press press(HurtNumbers n, Shot s, double strong, @Nullable Body reader, HurtDoorRule.Reads reads) {
         // each blast of a press hurts on its own and brings its part; the tooltip tells of the whole press
         double hit = s.hit() == null ? 0 : s.hit().ntm() * strong, blast = s.blast() == null ? 0 : s.blast().ntm() * strong / s.blasts();
         double cap = HurtDoorBase.cap(n, s.ammo());
-        double bare = Math.min(cap, (s.hit() == null ? 0 : s.hit().hp() * s.hit().share(hit) * n.part(Part.BODY))
-                + (s.blast() == null ? 0 : s.blast().hp() * s.blastShare(blast) * s.blasts()));
-        if (reader == null) return new Press(s, bare, bare, null);
+        double all = (s.hit() == null ? 0 : s.hit().hp() * s.hit().share(hit) * n.part(Part.BODY)) + (s.blast() == null ? 0 : s.blast().hp() * s.blastShare(blast) * s.blasts());
+        double bare = Math.min(cap, all), mob = hit + blast * s.blasts();
+        if (reader == null) return new Press(s, bare, bare, null, mob, all > cap);
         HurtDoorRule rule = new HurtDoorRule(new Asked(reads, null), n);
         double me = 0;
         if (hit > 0) me += rule.health(reader, s, (float) hit, Part.BODY, strike(s, false));
         if (blast > 0) me += s.blasts() * rule.health(reader, s, (float) blast, Part.BODY, strike(s, true));
-        return new Press(s, bare, cap > n.capHp() ? me : Math.min(cap, capped(n, rule, reader, me)), null);
+        return new Press(s, bare, cap > n.capHp() ? me : Math.min(cap, capped(n, rule, reader, me)), null, mob, all > cap);
     }
 
     /** the set the ammo menu compares by, as NTM's numbers did (AmmoStats.REF_DT) */

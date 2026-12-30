@@ -194,7 +194,8 @@ public final class BalanceTips {
         List<Component> out = new ArrayList<>();
         var pieces = p.pieces();
         if (pieces == null) {
-            out.add(line("bare", HurtTips.shown(p.bare())));
+            out.add(line("mob", HurtTips.shown(p.mob())));
+            out.add(line(!p.most() ? "bare" : p.shot().hit() == null ? "blast_most" : "bare_most", HurtTips.shown(p.bare())));
             if (!bare) out.add(line("me", HurtTips.shown(p.me())));
         } else {
             out.add(line("drops", pieces.count(), HurtTips.shown(pieces.bare())));

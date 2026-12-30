@@ -64,6 +64,17 @@ class HurtTipsTest {
     }
 
     @Test
+    void aGunTellsItsOwnStrengthBesideThePlayersCap() {
+        Shot weak = N.shot("greasegun", "p9_fmj", null), strong = N.shot("spas12", "g12", null);
+        assertEquals(weak.hit().ntm() * 0.5, press("greasegun", "p9_fmj", 0.5, Worn.NOTHING).mob(), 1e-9);
+        assertEquals(false, press("greasegun", "p9_fmj", 1, Worn.NOTHING).most());
+        HurtTips.Press p = press("spas12", "g12", 10, Worn.NOTHING);
+        assertEquals(strong.hit().ntm() * 10, p.mob(), 1e-9);
+        assertEquals(17, p.bare(), 1e-9);
+        assertEquals(true, p.most());
+    }
+
+    @Test
     void aShotTakesWhatTheRuleSays() {
         for (String gun : List.of("g3 r556_ap", "spas12 g12", "amat_subtlety bmg50_sm", "congolake g40_heat", "tesla_cannon capacitor", "laser_pistol capacitor", "flamer flame_diesel", "maresleg_akimbo g12_explosive", "liberator g12_explosive", "gl54 gl54_grenade_airburst", "gl54 gl54_grenade_inc", "fatman nuke_tots", "folly secret_folly_nuke")) {
             String[] g = gun.split(" ");

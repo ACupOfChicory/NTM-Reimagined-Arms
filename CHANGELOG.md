@@ -11,6 +11,8 @@
   the gun out instead, with a plasma bayonet. The Nauseator: throws lumps of compressed biomass in an arc, which burst,
   hurt and sicken all near, break no blocks and eat armor away (see corrosion below). The blow is on the middle mouse button. Attachments: a 2x scope, a laser,
   a gravity unit and a shocker for the Mandrake, a 4x scope and a compressor for the Self-Charger.
+- A gun's description tells its own damage first, then what it does to a player's body: before, every strong gun said
+  17 HP, the most one hit takes off a player.
 - Corrosion: the acid of the Nauseator and of the GL-54's acid grenade takes away the protection of the armor it
   gets on, power armor too, so everyone's hits on its wearer hurt more. A lump of the Nauseator takes 5%, the
   cloud up to 10% a second, 40% at most; FAU and DNS lose 10% at most. The armor mends once no acid has touched it for
