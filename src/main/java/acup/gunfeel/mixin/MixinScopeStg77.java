@@ -1,14 +1,14 @@
 package acup.gunfeel.mixin;
 
 import acup.gunfeel.scope.ScopeGlass;
-import com.hbm.render.item.weapon.sedna.ItemRenderStg77;
+import com.hbm.render.item.weapon.sedna.Stg77ItemRenderer;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 // NTM brings the StG 77's scope to the eye by the narrowest view of the gun, from far off: ScopeGlass brings the gun itself.
-@Mixin(value = ItemRenderStg77.class, remap = false)
+@Mixin(value = Stg77ItemRenderer.class, remap = false)
 public abstract class MixinScopeStg77 {
     @ModifyReturnValue(method = "getBaseFOV", at = @At("RETURN"))
     private float gunfeel$wide(float narrow, ItemStack stack) {

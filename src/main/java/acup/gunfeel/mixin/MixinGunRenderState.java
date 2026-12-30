@@ -40,7 +40,8 @@ public abstract class MixinGunRenderState {
         if (dimension > 2 || !Config.enabled || GunFeel.current == null || !"RECOIL".equals(((GunChannelAccess) (Object) channel).gunfeel$bus())) return;
         var player = Minecraft.getInstance().player;
         boolean aiming = player != null && GunBaseNTItem.getIsAiming(player.getMainHandItem());
-        float strength = Config.ntmRecoilAnim * (aiming ? Config.adsRecoil : 1F) * Prone.recoil(player);
+        float strength = Config.ntmRecoilAnim * (aiming ? Config.adsRecoil : 1F) * Prone.recoil(player)
+                * (1F - acup.gunfeel.NtmClient.eased.looking());
         if (strength != 1F) cir.setReturnValue(cir.getReturnValueD() * strength);
     }
 }

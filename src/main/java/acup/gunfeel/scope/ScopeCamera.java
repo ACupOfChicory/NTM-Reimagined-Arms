@@ -3,12 +3,12 @@ package acup.gunfeel.scope;
 import acup.gunfeel.NtmClient;
 import acup.gunfeel.tacz.ScopeZoom;
 import acup.gunfeel.tacz.SecondOrderDynamics;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
 import net.minecraft.client.Minecraft;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.client.event.ViewportEvent;
+//? if <26 {
+/*import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
+*///?}
 
 /**
  * The camera as a scope is raised to the eye and lowered, TaCZ's: the gun comes up, the world is enlarged and shrinks back
@@ -56,11 +56,13 @@ public final class ScopeCamera {
                 return ScopeGlass.on(held()) ? ScopeGlass.zoom(held()) : 1F;
             }
         };
-        NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeFov.class, e -> {
+        //? if <26 {
+        /*NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeFov.class, e -> {
             var mc = Minecraft.getInstance();
             // the world's only, not the hand's
             if (e.usedConfiguredFov() && mc.player != null && e.getCamera().getEntity() == mc.player) e.setFOV(fov((float) e.getFOV()));
         });
+        *///?}
     }
 
     private static ItemStack held() {
@@ -69,7 +71,12 @@ public final class ScopeCamera {
     }
 
     private static float raw() {
-        return Mth.lerp(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true), ItemGunBaseNT.prevAimingProgress, ItemGunBaseNT.aimingProgress);
+        //? if >=26 {
+        float partial = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        //?} else {
+        /*float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+        *///?}
+        return NtmClient.rawAim(partial);
     }
 
     /** how far the gun is raised, by how far NTM has it */
@@ -83,7 +90,7 @@ public final class ScopeCamera {
     }
 
     /** the world's field of view in this frame, by what it would be */
-    private static float fov(float plain) {
+    public static float fov(float plain) {
         ItemStack stack = held();
         boolean scope = ScopeGlass.on(stack);
         float to = scope ? (float) ScopeZoom.zoomed(ScopeGlass.zoom(stack), raw(), plain) : plain;
