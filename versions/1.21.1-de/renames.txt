@@ -212,6 +212,7 @@ com.hbm.registration.Registrar -> com.hbm.registration.NeoForgeRegistrar
 com.hbm.render.anim.AnimationSequence -> com.hbm.render.anim.BusAnimationSequence
 com.hbm.render.item.weapon.sedna.CoilgunItemRenderer -> com.hbm.render.item.weapon.sedna.ItemRenderCoilgun
 com.hbm.render.item.weapon.sedna.M2ItemRenderer -> com.hbm.render.item.weapon.sedna.ItemRenderM2
+com.hbm.render.item.weapon.sedna.Stg77ItemRenderer -> com.hbm.render.item.weapon.sedna.ItemRenderStg77
 com.hbm.render.item.weapon.sedna.StingerItemRenderer -> com.hbm.render.item.weapon.sedna.ItemRenderStinger
 com.hbm.render.item.weapon.sedna.WeaponItemRenderer -> com.hbm.render.item.weapon.sedna.ItemRenderWeaponBase
 com.hbm.items.tool.BoltgunItem -> com.hbm.items.tool.ItemBoltgun
