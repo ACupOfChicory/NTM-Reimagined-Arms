@@ -171,7 +171,10 @@ final class TipCheck {
                 // a drop in the head counts for one and a half; one that bursts beside the target brings a part of itself
                 boolean whole = Math.abs(2 * drops - Math.round(2 * drops)) <= 0.06 * Math.max(1, drops) && Math.round(2 * drops) >= (floor ? 0 : 2) && Math.round(2 * drops) != 1
                         || round.get() == com.hbm.items.weapon.sedna.factory.XFactory12ga.g12_shredder_explosive && drops > -0.03 && drops <= 1.53;
-                check("shredder " + BalanceFinal.ammoName(round.get()) + (floor ? " at the feet" : " in the body") + " on " + kit.name(), lost > 0 && (whole || Math.abs(lost - cap) <= 0.02 * cap),
+                // the head has no cap: one drop in it is told by its force, uncut
+                var force = told.shot().hit();
+                double head = force == null ? 0 : told.mob() * NtmApi.drops(round.get()).damageMult / force.ntm() * force.hp() * 1.5;
+                check("shredder " + BalanceFinal.ammoName(round.get()) + (floor ? " at the feet" : " in the body") + " on " + kit.name(), lost > 0 && (whole || Math.abs(lost - cap) <= 0.02 * cap || kit.name().equals("bare") && !floor && Math.abs(lost - head) <= 0.02 * head),
                         String.format(Locale.ROOT, "told %d drops of %.4f (bare %.3f), the flash %.4f (bare %.3f); took %.4f: %.3f drops%s, went by before it: %d", one.count(), one.me(), one.bare(), told.me(), told.bare(),
                                 lost, drops, floor ? " above the flash" : "", missed));
             });
