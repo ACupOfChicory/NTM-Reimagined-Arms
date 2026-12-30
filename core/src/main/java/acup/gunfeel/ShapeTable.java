@@ -94,6 +94,52 @@ public final class ShapeTable {
         return r != null ? r : local();
     }
 
+    // this game makes shapes from its block models (ModelShapes); so does the server it has joined, a LAN game's host
+    private static volatile boolean models, remoteModels, clad, remoteClad;
+
+    /** the server's word to its players that it goes by the models too, among its settings (ServerSettingsPack) */
+    public static final String MODELS_KEY = "modelShapes";
+
+    /** this game has block models and makes shapes from them */
+    public static void models(boolean on) {
+        models = on;
+    }
+
+    public static boolean models() {
+        return models;
+    }
+
+    /**
+     * Blocks nobody listed are met by their models: this game's own bullets, or a server's that does the same. Any other
+     * server stops them at the hitbox, and so must what the player sees.
+     */
+    public static boolean byModels() {
+        return models && (remote == null || remoteModels);
+    }
+
+    /** as MODELS_KEY: copycats too, by the model of what they are clad in (a server's file of shapes cannot tell those) */
+    public static final String CLAD_KEY = "cladShapes";
+
+    public static void clad(boolean on) {
+        clad = on;
+    }
+
+    public static boolean clad() {
+        return clad;
+    }
+
+    /** as byModels, for copycats */
+    public static boolean byCladding() {
+        return clad && (remote == null || remoteClad);
+    }
+
+    /** as useRemote; {@code models}, {@code clad}: that server goes by its block models, and by its copycats' */
+    public static synchronized void useRemote(@Nullable Map<String, String> packed, boolean models, boolean clad) {
+        useRemote(packed);
+        remoteModels = models;
+        remoteClad = clad;
+    }
+
     private static Map<String, long[]> local() {
         if (!loaded) load0();
         return local;

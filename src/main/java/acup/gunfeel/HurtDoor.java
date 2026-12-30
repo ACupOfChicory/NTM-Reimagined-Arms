@@ -43,6 +43,7 @@ public final class HurtDoor extends HurtDoorBase {
     /** {@code reads}: the version's; the version that calls it has all of the door's hooks */
     static void register(HurtDoorRule.Reads reads) {
         rule = new HurtDoorRule(reads, HurtNumbers::get);
+        soldiers(b -> acup.gunfeel.ai.AiBots.get((net.minecraft.world.entity.Entity) EntityBody.entity(b)) != null);
         open(BalanceOn.ON);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, LivingIncomingDamageEvent.class, HurtDoor::incoming);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, LivingDamageEvent.Pre.class, HurtDoor::damage);
@@ -55,9 +56,14 @@ public final class HurtDoor extends HurtDoorBase {
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.server.ServerStoppingEvent.class, e -> forgetLedgers());
     }
 
+    /** a player or a soldier of the mob AI: both are hurt by the one rule */
+    public static boolean person(LivingEntity e) {
+        return e instanceof Player || person(EntityBody.of(e));
+    }
+
     /** the hurt goes through the door: asked before it is marked (NTM's early refusal) */
     public static boolean takes(LivingEntity target, DamageSource source) {
-        return target instanceof Player && !target.level().isClientSide() && on() && wayOf(target, source) != Way.PAST;
+        return !target.level().isClientSide() && on() && person(target) && wayOf(target, source) != Way.PAST;
     }
 
     /** everybody's burning is NTM's own, a mob's too: no flamer pair's burning in its place */
@@ -65,9 +71,9 @@ public final class HurtDoor extends HurtDoorBase {
         return on();
     }
 
-    /** each hurt of {@code target}'s burning goes through the door and has its longest time: a player's, not a mob's */
+    /** each hurt of {@code target}'s burning goes through the door and has its longest time: a person's, not a mob's */
     public static boolean burns(LivingEntity target) {
-        return target instanceof Player && on();
+        return on() && person(target);
     }
 
     /** a hit that took something off {@code target} and shocks a set, not told so by its weapon's name (the shock shell's) */
@@ -118,7 +124,7 @@ public final class HurtDoor extends HurtDoorBase {
 
     private static void incoming(LivingIncomingDamageEvent e) {
         LivingEntity target = e.getEntity();
-        if (!(target instanceof Player) || !(target.level() instanceof ServerLevel) || !on()) return;
+        if (!(target.level() instanceof ServerLevel) || !on() || !person(target)) return;
         DamageSource source = e.getSource();
         Way way = wayOf(target, source);
         if (way == Way.PAST) return;
@@ -142,17 +148,19 @@ public final class HurtDoor extends HurtDoorBase {
 
     private static void damage(LivingDamageEvent.Pre e) {
         Mark mark = mark(e.getContainer());
-        if (mark == null || !(e.getEntity() instanceof Player target) || !(target.level() instanceof ServerLevel level)) return;
+        LivingEntity target = e.getEntity();
+        if (mark == null || !(target.level() instanceof ServerLevel level)) return;
         float damage = e.getNewDamage();
         var cut = leave(mark, target.getUUID(), mark.capped ? rule.own(EntityBody.of(target)) : null, level.getGameTime(), damage);
         if (cut.damage() < damage) e.setNewDamage(cut.damage());
-        if (cut.shield() > 0F) CapPort.CAP.withShield(EntityBody.of(target), (props, shield) -> new acup.gunfeel.host.CapNow.ShieldBack<>(null, true, cut.shield()));
+        if (cut.shield() > 0F && target instanceof Player) CapPort.CAP.withShield(EntityBody.of(target), (props, shield) -> new acup.gunfeel.host.CapNow.ShieldBack<>(null, true, cut.shield()));
         // after the cap: the hurt that shocks still meets the whole set
         if (damage > 0F) rule.struck(EntityBody.of(target), mark.shocks, mark.capped);
     }
 
     private static void over(LivingDamageEvent.Post e) {
-        if (!(e.getEntity() instanceof Player target)) return;
+        LivingEntity target = e.getEntity();
+        if (MARKS.isEmpty()) return;
         // the event's own names for the numbers differ by version; the hurt is still on top here
         DamageContainer hurt = hurtNow(target);
         Mark mark = hurt == null ? null : mark(hurt);
@@ -262,7 +270,7 @@ public final class HurtDoor extends HurtDoorBase {
     /** the least pause of a press of {@code gun} with the round it has now, by the table; 0: none known */
     public static int pressPause(net.minecraft.world.item.ItemStack gun, @Nullable LivingEntity owner, Object round) {
         if (!(owner instanceof Player) || owner.level().isClientSide() || !on() || !(round instanceof com.hbm.items.weapon.sedna.BulletConfig ammo)) return 0;
-        String name = BalanceFinal.gunName(gun.getItem()), pair = name == null ? null : BalanceFinal.ammoName(ammo);
+        String name = StackRows.name(gun, BalanceFinal.gunName(gun.getItem())), pair = name == null ? null : BalanceFinal.ammoName(ammo);
         return pair == null ? 0 : HurtNumbers.get().shot(name, pair, null).delay();
     }
 

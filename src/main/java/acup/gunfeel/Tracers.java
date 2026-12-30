@@ -806,7 +806,7 @@ public final class Tracers {
         public boolean air(BlockState state) { return state.isAir(); }
         public boolean hat(BlockState state) { return state.instrument() == net.minecraft.world.level.block.state.properties.NoteBlockInstrument.HAT; }
         public boolean glowstone(BlockState state) { return state.is(net.minecraft.world.level.block.Blocks.GLOWSTONE); }
-        public boolean ricochetRule(ClientLevel level, BlockHitResult hit, BlockState state) { return !PassableClip.moving(hit) && BulletRules.ricochet(Cells.ruleState(level, hit.getBlockPos(), state)); }
+        public boolean ricochetRule(ClientLevel level, BlockHitResult hit, BlockState state) { return !PassableClip.moving(hit) && BulletRules.ricochet(Cells.ruleState(level, hit, state)); }
         public @org.jspecify.annotations.Nullable Slope slope(BlockHitResult hit) { return PassableClip.slope(hit); }
         public float angle(BulletConfig config) { return config.ricochetAngle; }
         public acup.gunfeel.water.LiquidPath.Settings settings() { return acup.gunfeel.water.WaterPath.Settings.current(); }
@@ -974,7 +974,7 @@ public final class Tracers {
             return;
         }
         BlockState state = level.getBlockState(hit.getBlockPos());
-        boolean machine = Cells.ruleState(level, hit.getBlockPos(), state) != state
+        boolean machine = Cells.machineState(level, hit.getBlockPos(), state) != state
                 || state.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL;
         if (holes(config) && machine) {
             QUEUE.add(new Pending(level, hit, config, dir, scratch, TestLog.shot(), explosive ? 2 : 1));
@@ -1066,6 +1066,8 @@ public final class Tracers {
     private static int holesMade;
     // the last hole made went on a machine's window (MachineGlass): its sound and crumbs are glass's
     private static boolean metWindow;
+    // the hit whose hole is being made: which part of a copycat it is on
+    private static @org.jspecify.annotations.Nullable BlockHitResult holeHit;
 
     // the blast stand's bullets (BlastStand): the blocks each shot went through or stopped in, as its holes are made
     static java.util.Map<Integer, java.util.Set<BlockPos>> standHoles;
@@ -1170,9 +1172,18 @@ public final class Tracers {
         public void dbg(String format, Object... args) { Tracers.dbg(format, args); }
         public long nanoTime() { return System.nanoTime(); }
         public long born() { return holeBorn(); }
-        public long[] shape(BlockState st) { return PassableClip.shape(st); }
-        public boolean shell(BlockState st) { return PassableClip.shell(st); }
-        public BlockState ruleState(ClientLevel l, BlockPos p, BlockState st) { return Cells.ruleState(l, p, st); }
+        public long[] shape(BlockState st) {
+            var level = Minecraft.getInstance().level;
+            // a copycat's is its place's
+            return holeHit != null && level != null && level.getBlockState(holeHit.getBlockPos()) == st ? PassableClip.shape(level, holeHit.getBlockPos(), st) : PassableClip.shape(st);
+        }
+        public boolean shell(BlockState st) {
+            long[] v = shape(st);
+            return v != null && ShapeCells.shell(v);
+        }
+        public BlockState ruleState(ClientLevel l, BlockPos p, BlockState st) {
+            return holeHit != null && holeHit.getBlockPos().equals(p) ? Cells.ruleState(l, holeHit, st) : Cells.ruleState(l, p, st);
+        }
         public boolean scorch(Object config) { return ExplosiveAmmo.scorches((BulletConfig) config); }
         public float holeScale(Object config) { return ExplosiveAmmo.holeScale((BulletConfig) config); }
         public int kind(BlockState st, Object config) { return holeKind(st, (BulletConfig) config); }
@@ -1246,6 +1257,7 @@ public final class Tracers {
     }
 
     private static void makeHole(ClientLevel level, BlockHitResult hit, BulletConfig config, Vec3 dir) {
+        holeHit = hit;
         HOLE_MAKER.makeHole(level, hit, config, dir);
     }
 

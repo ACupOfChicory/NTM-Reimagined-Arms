@@ -22,10 +22,13 @@ public final class ShellsInHand {
     /** NTM's way of a shell into the gun is looked along by this many milliseconds, for no longer than that */
     private static final int STEP = 5, LONGEST = 600;
 
+    /** how far aside of where NTM has it a shell appears, in the hand that brings it, and by where on its way that is over */
+    private static final double ASIDE_X = -1.2, ASIDE_Y = -1.3, ASIDE_Z = -0.5, FROM = -3, OVER = -2.1;
+
     private static final GunAnimState ANIM = new NtmAnimState();
 
     private static @Nullable ItemStack gun;
-    private static boolean drawing;
+    private static boolean drawing, brought;
     private static long clip;
     private static int count = 1;
 
@@ -35,6 +38,19 @@ public final class ShellsInHand {
     /** a gun begins to be drawn */
     public static void begin(ItemStack stack) {
         gun = ShellsAtOnce.of(stack) > 1 ? stack : null;
+        brought = stack.getItem() == com.hbm.items.ModItems.GUN_MARESLEG.get();
+    }
+
+    /** NTM is about to draw a part of it. NTM's shell is there all at once: it is moved to where a hand would bring it from, and the arm after it, also where the arm's way is first measured (Arms.start) */
+    public static void bring(PoseStack pose, HFRWavefrontObject model, int part) {
+        if (!brought || drawing || Arms.measuring || model != ResourceManager.maresleg || part != model.partId("Shell")) return;
+        // the second shell NTM draws lies in the gun
+        brought = false;
+        double[] at = NtmClient.bus("SHELL");
+        if (at == null || !(at[2] < OVER)) return;
+        double left = Math.min(1, (OVER - at[2]) / (OVER - FROM));
+        left *= left * (3 - 2 * left);
+        pose.translate(ASIDE_X * left, ASIDE_Y * left, ASIDE_Z * left);
     }
 
     /** NTM draws a part of it */

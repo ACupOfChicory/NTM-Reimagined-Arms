@@ -53,6 +53,16 @@ public final class GunFeelMod {
         if (dist.isClient()) NtmRenderFixes.register(modBus);
         TurretWear.register(modBus);
         ShellsAtOnce.register(modBus);
+        StackRows.register(modBus);
+        if (Feature.ROWS.on()) {
+            RowReader.register();
+            RowKeeper.register();
+            if (dist.isClient()) {
+                RowLayer.register(modBus);
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent.class, RowTip::tooltip);
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class, e -> RowSkins.leave());
+            }
+        }
         // the 12 gauge electroshock shell
         if (Feature.SHOCK.on()) {
             acup.gunfeel.shock.ShockAmmo.register(modBus);
@@ -84,6 +94,7 @@ public final class GunFeelMod {
         // the items of the systems that are off: they stay in the world, doing nothing
         acup.gunfeel.compat.StandIns.register(modBus);
         if (dist.isClient()) acup.gunfeel.compat.StandInLooks.register(modBus);
+        if (!dist.isClient()) ServerModelShapes.start();
         if (dist.isClient()) {
             modBus.addListener(net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent.class,
                     e -> e.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> ResourceReload.loaded()));
@@ -248,6 +259,9 @@ public final class GunFeelMod {
                 });
                 toClient(r, done, acup.gunfeel.water.WaterBlastPayload.TYPE, acup.gunfeel.water.WaterBlastPayload.CODEC,
                         (p, ctx) -> ctx.enqueueWork(() -> p.handle(ctx.player().level())));
+                toClient(r, done, RowKeyPayload.TYPE, RowKeyPayload.CODEC, (p, ctx) -> ctx.enqueueWork(() -> RowSkins.open(p.key())));
+                toClient(r, done, RowSkinPayload.TYPE, RowSkinPayload.CODEC, (p, ctx) -> ctx.enqueueWork(() -> RowSkins.show(p)));
+                toClient(r, done, RowStackPayload.TYPE, RowStackPayload.CODEC, (p, ctx) -> ctx.enqueueWork(() -> RowLayer.receive(p)));
                 toClient(r, done, SuppressionBlastPayload.TYPE, SuppressionBlastPayload.CODEC, (p, ctx) -> {
                     if (Feature.SUPPRESSION.on()) ctx.enqueueWork(() -> Suppression.blast(p));
                 });
@@ -314,6 +328,9 @@ public final class GunFeelMod {
             r.playToServer(acup.gunfeel.smoke.SmokePayloads.Resync.TYPE, acup.gunfeel.smoke.SmokePayloads.Resync.CODEC, (p, ctx) -> {
                 if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp) ctx.enqueueWork(() -> acup.gunfeel.smoke.SmokeNet.resync(sp, p));
             });
+            r.playToServer(RowTurnPayload.TYPE, RowTurnPayload.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
+                if (Feature.ROWS.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer player) RowKeeper.key(player);
+            }));
             r.playToServer(AmmoSelectPayload.TYPE, AmmoSelectPayload.CODEC, (p, ctx) -> {
                 if (Feature.AMMO_CHOICE.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp && !acup.gunfeel.SpectatorGuns.blocks(sp)) AmmoLock.select(sp, p.config());
             });

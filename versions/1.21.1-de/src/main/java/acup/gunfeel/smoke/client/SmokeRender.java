@@ -194,7 +194,7 @@ public final class SmokeRender {
     private static boolean irisHandLooked;
 
     /** Whether Iris is drawing the hand now: with a shader pack it does so amid the level, by a projection of its own. */
-    static boolean irisHand() {
+    public static boolean irisHand() {
         if (!irisHandLooked) {
             irisHandLooked = true;
             try {

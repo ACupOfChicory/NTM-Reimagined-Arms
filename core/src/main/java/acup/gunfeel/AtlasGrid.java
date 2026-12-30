@@ -48,6 +48,15 @@ class AtlasGrid<S> implements MeshTex {
         return Math.clamp((int) (f * G), 0, G - 1);
     }
 
+    /** the sprite whose place on the atlas holds (u, v), or null */
+    S at(float u, float v) {
+        List<S> l = grid[cell(v) * G + cell(u)];
+        if (l != null) for (S sp : l) {
+            if (u >= access.u0(sp) && u <= access.u1(sp) && v >= access.v0(sp) && v <= access.v1(sp)) return sp;
+        }
+        return null;
+    }
+
     public boolean opaque(float u, float v) {
         List<S> l = grid[cell(v) * G + cell(u)];
         if (l != null) for (S sp : l) {

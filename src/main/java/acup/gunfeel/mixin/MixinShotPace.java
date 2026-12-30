@@ -25,6 +25,8 @@ import net.minecraft.world.item.ItemStack;
 @Mixin(value = GunConfig.class, remap = false, priority = 1100)
 public abstract class MixinShotPace {
     private float gunfeel$pace(ItemStack stack) {
+        float row = acup.gunfeel.StackRows.pace(stack);
+        if (row > 0F) return row;
         Receiver[] receivers = stack == null ? null : NtmApi.receivers(((GunConfig) (Object) this), stack);
         return receivers == null || receivers.length == 0 ? 1F : BalanceGunsBase.pace(receivers[0]);
     }

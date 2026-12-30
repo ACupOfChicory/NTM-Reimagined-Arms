@@ -43,7 +43,7 @@ public final class PassableClip extends ClipContext {
                 public int face(BlockHitResult h) { return h.getDirection().ordinal(); }
                 public boolean inside(BlockHitResult h) { return h.isInside(); }
                 public boolean miss(BlockHitResult h) { return h.getType() == HitResult.Type.MISS; }
-                public boolean glass(BlockHitResult h) { return h instanceof ModelSurface.GlassHit; }
+                public boolean glass(BlockHitResult h) { return !paidOnce(h); }
                 public int x(BlockPos p) { return p.getX(); }
                 public int y(BlockPos p) { return p.getY(); }
                 public int z(BlockPos p) { return p.getZ(); }
@@ -73,6 +73,7 @@ public final class PassableClip extends ClipContext {
                 *///?}
                 public BlockState state(BlockGetter level, BlockPos pos) { return level.getBlockState(pos); }
                 public long[] shape(BlockState state) { return PassableClip.shape(state); }
+                public long[] shape(BlockGetter level, BlockPos pos, BlockState state) { return PassableClip.shape(level, pos, state); }
                 public long[] cells(BlockGetter level, BlockPos pos, BlockState state) { return Structures.cells((Level) level, pos, state); }
                 public boolean present(long[] bits) { return ModelSurface.present(bits); }
                 public BlockHitResult model(long[] bits, BlockPos pos, Vec3 from, Vec3 to, boolean exit, boolean cells, int hidden) {
@@ -199,9 +200,9 @@ public final class PassableClip extends ClipContext {
     // NTM's armour: its threshold and resistance over the path's length), against the round's threshold negation
     // and armour piercing. Less than 1 left stops it.
     // a hit that is paid for once per block (a bullet that pierced it is not stopped by it again): not a machine's
-    // window, behind which the rest of the machine still stands in the same block
+    // window or a wire, behind which the rest of the block still stands
     public static boolean paidOnce(BlockHitResult hit) {
-        return !(hit instanceof ModelSurface.GlassHit);
+        return !(hit instanceof ModelSurface.GlassHit || hit instanceof ModelSurface.WireHit);
     }
 
     public static float pierced(Level level, BlockHitResult in, BlockHitResult out, float damage,
@@ -216,8 +217,9 @@ public final class PassableClip extends ClipContext {
         BlockPos pos = in.getBlockPos();
         // through a corner of the sealed brick it would never hit it
         if (NtmApi.opensSeal(round, level.getBlockState(pos))) return -1F;
+        if (in instanceof ModelSurface.WireHit) return WireTextures.left(damage);
         return Pierce.left(Wiring.world(level), pos.getX(), pos.getY(), pos.getZ(), damage, RoundSpecs.fill(round),
-                in instanceof ModelSurface.GlassHit, in.getLocation().distanceTo(out.getLocation()), penetration, new PierceBlock(level, pos));
+                in instanceof ModelSurface.GlassHit, in.getLocation().distanceTo(out.getLocation()), penetration, new PierceBlock(level, in));
     }
 
     // what pierced asks of the block beyond the world: its rules' material (a machine's cell: its machine's), NTM's
@@ -225,15 +227,23 @@ public final class PassableClip extends ClipContext {
     private static final class PierceBlock implements Pierce.Block {
         private final Level level;
         private final BlockPos pos;
+        private final BlockHitResult hit;
         private @Nullable BlockState ruleState;
 
-        PierceBlock(Level level, BlockPos pos) {
+        PierceBlock(Level level, BlockHitResult hit) {
             this.level = level;
-            this.pos = pos;
+            this.pos = hit.getBlockPos();
+            this.hit = hit;
+        }
+
+        @Override
+        public int met(int state) {
+            BlockState block = BlockStates.state(state), clad = Cladding.of(level, pos, block, hit.getLocation(), hit.getDirection());
+            return clad == block ? state : BlockStates.number(clad);
         }
 
         private BlockState ruleState(int state) {
-            if (ruleState == null) ruleState = Cells.ruleState(level, pos, BlockStates.state(state));
+            if (ruleState == null) ruleState = Cells.machineState(level, pos, BlockStates.state(state));
             return ruleState;
         }
 
@@ -323,7 +333,47 @@ public final class PassableClip extends ClipContext {
                 public Map<net.minecraft.world.level.block.Block,long[][]> masks() { return PassableClip.masks(); }
                 public void masksFailed(Exception failure) { LOGGER.warn("Could not read the bullet masks", failure); }
                 public void clearStructures() { Structures.clear(); }
+                public long[] drawn(BlockState state) {
+                    var models = drawn;
+                    return models == null || !ShapeTable.byModels() ? null : models.apply(state);
+                }
             });
+
+    // the client's: a block's shape from its model (ModelShapes); a dedicated server has none
+    private static volatile java.util.function.@Nullable Function<BlockState, long[]> drawn;
+
+    static void drawnBy(java.util.function.Function<BlockState, long[]> models) {
+        drawn = models;
+        ShapeTable.models(models != null);
+        SHAPES.forget();
+    }
+
+    /** a copycat's shape by the model of what it is clad in, or null: its state's (ModelShapes; a dedicated server has none) */
+    interface Clad {
+        long @Nullable [] shape(Level level, BlockPos pos, BlockState state);
+    }
+
+    private static volatile @Nullable Clad clad;
+
+    static void cladBy(Clad models) {
+        clad = models;
+        ShapeTable.clad(true);
+    }
+
+    /** the shape of the block that stands at pos */
+    public static long[] shape(BlockGetter world, BlockPos pos, BlockState state) {
+        Clad by = clad;
+        if (by != null && state.hasBlockEntity() && world instanceof Level level && ShapeTable.byCladding() && BulletRules.path(state) == null) {
+            long[] own = by.shape(level, pos, state);
+            if (own != null) return own;
+        }
+        return shape(state);
+    }
+
+    // the models were loaded anew: the shapes made from them go
+    static void forgetDrawn() {
+        SHAPES.forget();
+    }
 
     public static String key(BlockState state) {
         StringBuilder b = new StringBuilder(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
@@ -408,7 +458,12 @@ public final class PassableClip extends ClipContext {
 
     // the server's shapes beyond the jar's (packed, by key), or null: ShapeTable.useRemote; the cells by block state forgotten
     public static synchronized void useRemoteShapes(@Nullable Map<String, String> packed) {
-        SHAPES.useRemoteShapes(packed);
+        useRemoteShapes(packed, false, false);
+    }
+
+    // models, clad: that server goes by its block models where no shape is listed, and by its copycats' (ShapeTable.byModels)
+    public static synchronized void useRemoteShapes(@Nullable Map<String, String> packed, boolean models, boolean clad) {
+        SHAPES.useRemoteShapes(packed, models, clad);
     }
 
     private static void forget() {

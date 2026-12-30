@@ -677,6 +677,11 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
             return;
         }
         if (place != AFTER_WEATHER) throw new IllegalStateException("queue only into the game's queue or a pass of the mod's own");
+        VertexConsumer over = HolesOverPack.instead(type);
+        if (over != null) {
+            write(part, over);
+            return;
+        }
         // the pass of its own: written now, drawn now
         try (var bytes = new ByteBufferBuilder(Math.max(64, room) * type.format().getVertexSize())) {
             var builder = new BufferBuilder(bytes, type.mode(), type.format());
@@ -717,7 +722,8 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
             for (int i = 0; i < n; i++) {
                 RenderType type = materials.get(material[i]);
                 if (type != ribbons) {
-                    write(part[i], queueBuffers.getBuffer(type));
+                    VertexConsumer over = pack ? HolesOverPack.instead(type) : null;
+                    write(part[i], over != null ? over : queueBuffers.getBuffer(type));
                     continue;
                 }
                 any = true;

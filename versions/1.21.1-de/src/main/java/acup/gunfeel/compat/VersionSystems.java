@@ -16,12 +16,15 @@ public final class VersionSystems {
                             "MixinBotRender1211", "MixinBotHand1211", "MixinBotArmour1211", "MixinBotPosing1211", "MixinBotLayer1211", "MixinBotDrowned"),
                     Feature.GL54, List.of("MixinDeGunItems", "MixinDeGunDraw"),
                     Feature.BALANCE, List.of("ReceiverAccess"),
+                    Feature.ROWS, List.of("MixinRowNumbers", "MixinRowName", "MixinRowSkin", "MixinRowItem", "MixinRowImpact"),
                     Feature.MACHINE_MESH, List.of("MixinHbmVisual"),
                     Feature.MINI_NUKE_CLOUD, List.of("MukePayloadAccess"),
                     // what a big blast costs, as the count of its particles
                     Feature.BLAST_PARTICLES, List.of("MixinNukeRays")),
             Map.of(
                     Feature.CASINGS, List.of("NtmCasings"),
+                    Feature.ROWS, List.of("RowParts", "RowSkins", "RowReader", "RowKeyPayload", "RowTip", "RowStore", "RowKeeper",
+                            "RowStackPayload", "RowTurnPayload", "RowSkinPayload", "RowLayer"),
                     Feature.MOB_AI, List.of("AiGunClock", "BotStateHolder", "BotPosing", "BotRenderData", "BotAnimation"),
                     Feature.BLAST_PARTICLES, List.of("NukeRays")));
 

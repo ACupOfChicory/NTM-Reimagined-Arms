@@ -130,14 +130,14 @@ public final class MagItem extends Item {
         Consumer<Component> out = lines::add;
     *///?}
         if (empty) {
-            out.accept(Component.translatable("item.ntmgunfeel.gl54_mag.empty").withColor(0xAAAAAA));
+            out.accept(Component.translatable("item.ntmgunfeel.gl54_mag.empty"));
             return;
         }
         MagContents c = contents(stack);
         String kind = c.kind();
-        out.accept(Component.translatable("item.ntmgunfeel.gl54_mag.left", c.size(), MagContents.CAPACITY).withColor(0xAAAAAA));
+        out.accept(Component.translatable("item.ntmgunfeel.gl54_mag.left", c.size(), MagContents.CAPACITY));
         if (GrenadeKind.MIXED.equals(kind)) {
-            out.accept(Component.translatable("item.ntmgunfeel.gl54_mag.order").withColor(0xAAAAAA));
+            out.accept(Component.translatable("item.ntmgunfeel.gl54_mag.order"));
             MutableComponent line = Component.empty();
             boolean first = true;
             for (MagLooks.Run run : MagLooks.runs(c.rounds())) {
@@ -147,8 +147,8 @@ public final class MagItem extends Item {
             }
             out.accept(line);
         } else if (GrenadeKind.of(kind) != null) {
-            out.accept(kindName(kind).copy().withColor(GrenadeKind.of(kind).rgb));
-            if (c.size() < MagContents.CAPACITY) out.accept(Component.translatable("item.ntmgunfeel.gl54_mag.pours").withColor(0x777777));
+            out.accept(Component.translatable("item.ntmgunfeel.gl54_mag.type", kindName(kind).copy().withColor(GrenadeKind.of(kind).rgb)));
+            if (c.size() < MagContents.CAPACITY) out.accept(Component.translatable("item.ntmgunfeel.gl54_mag.pours"));
         }
     }
 }

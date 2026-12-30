@@ -7,6 +7,7 @@ import com.hbm.blocks.multiblock.MultiblockSurface;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 
 // NTM's multiblocks are built of shared cell blocks (multiblock_cell_*): a bullet meeting a cell meets its machine,
 // so the bullet rules (material, piercing, marks, hit sound, ricochet) are the machine's
@@ -29,8 +30,17 @@ public final class Cells {
         }
     }
 
-    // the block whose rules apply at pos: a cell's machine, else the block itself (also when no machine is known)
+    // the block whose rules apply at pos: a cell's machine, a copycat's cladding (of the part hit, when that is known), else
+    // the block itself (also when no machine is known)
     public static BlockState ruleState(Level level, BlockPos pos, BlockState state) {
+        return Cladding.of(level, pos, machineState(level, pos, state), null, null);
+    }
+
+    public static BlockState ruleState(Level level, BlockHitResult hit, BlockState state) {
+        return Cladding.of(level, hit.getBlockPos(), machineState(level, hit.getBlockPos(), state), hit.getLocation(), hit.getDirection());
+    }
+
+    public static BlockState machineState(Level level, BlockPos pos, BlockState state) {
         if (!(state.getBlock() instanceof MultiblockCellBlock)) return state;
         try {
             BlockPos core = level.isClientSide() ? MultiblockSurface.clientCoreOf(level, pos) : MultiblockSurface.coreOfAny(level, pos, state);

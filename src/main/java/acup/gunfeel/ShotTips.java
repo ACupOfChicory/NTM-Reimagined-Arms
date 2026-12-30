@@ -31,11 +31,13 @@ final class ShotTips {
     }
 
     /**
-     * {@code own}: the receiver of {@code stack}; {@code plain}, {@code made}: the same gun and receiver as they are made.
+     * {@code own}: the receiver of {@code stack}; {@code bought}, {@code made}: the same gun and receiver as they are made.
      * null: nothing is known of the gun, NTM's own numbers stay.
      */
-    static @Nullable Told told(ItemStack stack, ItemStack plain, GunConfig config, int index, Receiver own, Receiver made, BulletConfig round) {
-        String gun = BalanceFinal.Reads.gunName0(stack.getItem());
+    static @Nullable Told told(ItemStack stack, ItemStack bought, GunConfig config, int index, Receiver own, Receiver made, BulletConfig round) {
+        // a row's line is of the damage it has
+        ItemStack plain = StackRows.alike(stack, bought);
+        String gun = StackRows.name(stack, BalanceFinal.Reads.gunName0(stack.getItem()));
         float base = made.getBaseDamage(plain), split = made.getSplitProjectiles(plain);
         if (gun == null || !(base > 0) || !(split > 0)) return null;
         HurtWhat what = HurtWhat.shot(gun + "." + BalanceFinal.ammoName(round), false, false);

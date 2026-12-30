@@ -478,7 +478,10 @@ public class BulletRuleText {
             #            the posts and rails of that vanilla model, with the block's own sides and facing where it has
             #            them; the gaps are flown through. Without a line: fences, gates and walls of any mod
             #   through  bullets always fly through it, no stop, no hole (as "break ... through")
-            #   Without a line: a mask = pixels, a listed model = model, a fence, gate or wall = its family, the rest hitbox
+            #   Without a line: a mask = pixels, a listed model = model, a fence, gate or wall = its family. Any other block
+            #   that shows gaps or stands inside its box (bars, cages, frames of any mod) is met as its model is drawn, in
+            #   single player and LAN games, and on a dedicated server that has config/ntm-gunfeel-model-shapes.gz (the
+            #   command /gunfeel shapes writes it in the game with the same mods); glass, and the rest: hitbox
             # hole <blocks> [glass | plain] [hitbox | pixels]   how a hole on it is drawn (each player's own game):
             #   glass  seen from both sides and drawn after the glass behind it (a window); plain: on its face only.
             #          Without: glass for the glass materials ($glass, $tough_glass, $reinforced_glass, $laminate)

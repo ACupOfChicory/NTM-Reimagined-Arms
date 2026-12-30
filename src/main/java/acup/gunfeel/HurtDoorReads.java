@@ -154,7 +154,7 @@ final class HurtDoorReads implements HurtDoorRule.Reads {
 
     @Override
     public void struck(Body target, boolean shocks, boolean attack) {
-        if (EntityBody.entity(target) instanceof net.minecraft.server.level.ServerPlayer p) SuitShock.struck(p, shocks, attack);
+        SuitShock.struck((LivingEntity) EntityBody.entity(target), shocks, attack);
     }
 
     private static int level(LivingEntity e, ItemStack stack, ResourceKey<Enchantment> which) {

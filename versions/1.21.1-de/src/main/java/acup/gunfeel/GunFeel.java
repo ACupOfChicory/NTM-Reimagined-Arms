@@ -87,6 +87,18 @@ public final class GunFeel {
             if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES && acup.gunfeel.compat.Feature.GL54.on())
                 acup.gunfeel.gl54.frag.FragFx.submit(e);
         });
+        // the depth of the held gun as it was before the pack's lighting, first of all
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, false, RenderLevelStageEvent.class, e -> {
+            if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) HandNearPack.back();
+        });
+        // the bullet holes over a shader pack's picture that has no place for them, before the smoke of grenades
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH, false, RenderLevelStageEvent.class, e -> {
+            if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) HolesOverPack.lay();
+        });
+        // the muzzle's smoke and flash over a shader pack's picture, after the smoke of grenades there (SmokeClientSetup's listener)
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOW, false, RenderLevelStageEvent.class, e -> {
+            if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) MuzzleOverPack.lay();
+        });
         // echo's and charlie's: the client commands (/grip, the compat one), as the shared init has them
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RegisterClientCommandsEvent.class, e -> {
             if (acup.gunfeel.compat.Feature.ARMS.on()) GripCommand.register(e.getDispatcher());
@@ -95,6 +107,7 @@ public final class GunFeel {
         // echo's: the off hand under a gun held in both hands, the wall's state on joining, as the shared init has them
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderHandEvent.class, GunFeel::onRenderHand);
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn.class, e -> {
+            if (acup.gunfeel.compat.Feature.MACHINE_MESH.on()) ModelShapes.start();
             if (acup.gunfeel.compat.Feature.MACHINE_MESH.on()) MeshShapes.generate();
             if (acup.gunfeel.compat.Feature.ARMS.on()) GunAtWall.reset();
         });

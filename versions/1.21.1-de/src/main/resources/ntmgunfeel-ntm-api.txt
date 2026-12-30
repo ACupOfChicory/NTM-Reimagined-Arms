@@ -88,6 +88,7 @@ ARMS class com/hbm/render/item/weapon/sedna/ItemRenderWeaponBase
 ARMS class com/hbm/render/loader/HFRWavefrontObject
 ARMS field com/hbm/handler/HbmKeybinds$EnumKeybind GUN_PRIMARY Lcom/hbm/handler/HbmKeybinds$EnumKeybind;
 ARMS field com/hbm/handler/HbmKeybinds$EnumKeybind GUN_SECONDARY Lcom/hbm/handler/HbmKeybinds$EnumKeybind;
+ARMS field com/hbm/items/ModItems GUN_MARESLEG Lcom/hbm/registration/RegistryHandle;
 ARMS field com/hbm/items/weapon/sedna/ItemGunBaseNT$SmokeNode alpha D
 ARMS field com/hbm/items/weapon/sedna/factory/XFactory556mm LAMBDA_G3_ANIMS Ljava/util/function/BiFunction;
 ARMS field com/hbm/main/ResourceManager coilgun Lcom/hbm/render/loader/HFRWavefrontObject;
@@ -118,6 +119,7 @@ ARMS method com/hbm/items/weapon/sedna/ItemGunBaseNT getIsAiming (Lnet/minecraft
 ARMS method com/hbm/items/weapon/sedna/ItemGunBaseNT getLastAnim (Lnet/minecraft/world/item/ItemStack;I)Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
 ARMS method com/hbm/items/weapon/sedna/ItemGunBaseNT setAnimTimer (Lnet/minecraft/world/item/ItemStack;II)V
 ARMS method com/hbm/items/weapon/sedna/ItemGunBaseNT$LambdaContext configIndex ()I
+ARMS method com/hbm/registration/RegistryHandle get ()Ljava/lang/Object;
 ARMS method com/hbm/render/anim/AnimationEnums$GunAnimation name ()Ljava/lang/String;
 ARMS method com/hbm/render/anim/AnimationEnums$GunAnimation ordinal ()I
 ARMS method com/hbm/render/anim/AnimationEnums$GunAnimation values ()[Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
@@ -327,6 +329,7 @@ BALANCE method com/hbm/items/weapon/sedna/mags/IMagazine getType (Lnet/minecraft
 BALANCE method com/hbm/items/weapon/sedna/mags/MagazineBelt getMagType (Lnet/minecraft/world/item/ItemStack;)I
 BALANCE method com/hbm/registration/RegistryHandle get ()Ljava/lang/Object;
 BALANCE method com/hbm/util/EntityDamageUtil getDTDR (Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;FFF)[F
+BALANCE method com/hbm/util/TooltipStyle defaultColor (Lnet/minecraft/network/chat/Component;Lnet/minecraft/ChatFormatting;)Lnet/minecraft/network/chat/Component;
 BLAST_PARTICLES class com/hbm/explosion/vanillant/ExplosionVNT
 BLAST_PARTICLES class com/hbm/explosion/vanillant/standard/BlockAllocatorStandard
 BLAST_PARTICLES field com/hbm/explosion/vanillant/ExplosionVNT exploder Lnet/minecraft/world/entity/Entity;
@@ -661,15 +664,20 @@ CORE method com/hbm/backport/client/gui/GuiPoseStack translate (FF)Lcom/hbm/back
 CORE method com/hbm/backport/client/gui/render/TextureSetup noTexture ()Lcom/hbm/backport/client/gui/render/TextureSetup;
 CORE method com/hbm/backport/client/gui/state/GuiRenderState addGuiElement (Lcom/hbm/backport/client/gui/state/GuiElementRenderState;)V
 CORE method com/hbm/backport/client/rendertype/ColorTargetState blendFunction ()Ljava/util/Optional;
+CORE method com/hbm/backport/client/rendertype/HbmShaders entity ()Lnet/minecraft/client/renderer/ShaderInstance;
+CORE method com/hbm/backport/client/rendertype/HbmShaders entityFade ()Lnet/minecraft/client/renderer/ShaderInstance;
 CORE method com/hbm/backport/client/rendertype/PrimitiveTopology of (Lcom/mojang/blaze3d/vertex/VertexFormat$Mode;)Lcom/hbm/backport/client/rendertype/PrimitiveTopology;
 CORE method com/hbm/backport/client/rendertype/RenderPipeline getColorTargetState ()Lcom/hbm/backport/client/rendertype/ColorTargetState;
+CORE method com/hbm/backport/client/rendertype/RenderPipeline getFragmentShader ()Lnet/minecraft/resources/ResourceLocation;
 CORE method com/hbm/backport/client/rendertype/RenderPipeline getLocation ()Lnet/minecraft/resources/ResourceLocation;
 CORE method com/hbm/backport/client/rendertype/RenderPipeline getPrimitiveTopology ()Lcom/hbm/backport/client/rendertype/PrimitiveTopology;
+CORE method com/hbm/backport/client/rendertype/RenderPipeline getShaderDefines ()Lcom/hbm/backport/client/rendertype/ShaderDefines;
 CORE method com/hbm/backport/client/rendertype/RenderPipeline isCull ()Z
 CORE method com/hbm/backport/client/rendertype/RenderTypeFactory create (Ljava/lang/String;Lcom/mojang/blaze3d/vertex/VertexFormat;Lcom/mojang/blaze3d/vertex/VertexFormat$Mode;IZZLnet/minecraft/client/renderer/RenderType$CompositeState;)Lnet/minecraft/client/renderer/RenderType;
 CORE method com/hbm/backport/client/rendertype/RenderTypeInfo pipeline (Lnet/minecraft/client/renderer/RenderType;)Lcom/hbm/backport/client/rendertype/RenderPipeline;
 CORE method com/hbm/backport/client/rendertype/RenderTypeInfo texture (Lnet/minecraft/client/renderer/RenderType;)Lnet/minecraft/resources/ResourceLocation;
 CORE method com/hbm/backport/client/rendertype/RenderTypes debugQuads ()Lnet/minecraft/client/renderer/RenderType;
+CORE method com/hbm/backport/client/rendertype/ShaderDefines has (Ljava/lang/String;)Z
 CORE method com/hbm/blocks/generic/BlockWoodBarrier panel (Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;)Z
 CORE method com/hbm/blocks/generic/BlockWoodStructure$Kind ordinal ()I
 CORE method com/hbm/blocks/generic/BlockWoodStructure$Kind values ()[Lcom/hbm/blocks/generic/BlockWoodStructure$Kind;
@@ -1186,6 +1194,7 @@ MACHINE_MESH class com/hbm/backport/client/rendertype/PrimitiveTopology
 MACHINE_MESH field com/hbm/backport/client/core/CameraRenderState blockPos Lnet/minecraft/core/BlockPos;
 MACHINE_MESH field com/hbm/backport/client/core/CameraRenderState initialized Z
 MACHINE_MESH field com/hbm/backport/client/core/CameraRenderState pos Lnet/minecraft/world/phys/Vec3;
+MACHINE_MESH field com/hbm/backport/client/rendertype/ChunkSectionLayer TRANSLUCENT Lcom/hbm/backport/client/rendertype/ChunkSectionLayer;
 MACHINE_MESH field com/hbm/backport/client/rendertype/PrimitiveTopology QUADS Lcom/hbm/backport/client/rendertype/PrimitiveTopology;
 MACHINE_MESH field com/hbm/backport/client/rendertype/PrimitiveTopology TRIANGLES Lcom/hbm/backport/client/rendertype/PrimitiveTopology;
 MACHINE_MESH field com/hbm/backport/client/rendertype/PrimitiveTopology TRIANGLE_FAN Lcom/hbm/backport/client/rendertype/PrimitiveTopology;
@@ -1194,6 +1203,7 @@ MACHINE_MESH field com/hbm/blocks/multiblock/BlockMultiblockCore FACING Lnet/min
 MACHINE_MESH method com/hbm/backport/client/blockmodel/BakedQuad materialInfo ()Lcom/hbm/backport/client/blockmodel/BakedQuad$MaterialInfo;
 MACHINE_MESH method com/hbm/backport/client/blockmodel/BakedQuad packedUV (I)J
 MACHINE_MESH method com/hbm/backport/client/blockmodel/BakedQuad position (I)Lorg/joml/Vector3fc;
+MACHINE_MESH method com/hbm/backport/client/blockmodel/BakedQuad$MaterialInfo layer ()Lcom/hbm/backport/client/rendertype/ChunkSectionLayer;
 MACHINE_MESH method com/hbm/backport/client/blockmodel/BakedQuad$MaterialInfo sprite ()Lnet/minecraft/client/renderer/texture/TextureAtlasSprite;
 MACHINE_MESH method com/hbm/backport/client/blockmodel/BlockStateModel collectParts (Lnet/minecraft/util/RandomSource;Ljava/util/List;)V
 MACHINE_MESH method com/hbm/backport/client/blockmodel/BlockStateModelPart getQuads (Lnet/minecraft/core/Direction;)Ljava/util/List;
@@ -1593,6 +1603,44 @@ RECOIL field com/hbm/config/GunVisualConfig visualRecoil Z
 RECOIL method com/hbm/items/weapon/sedna/ItemGunBaseNT getIsAiming (Lnet/minecraft/world/item/ItemStack;)Z
 RECOIL method com/hbm/util/GameTime millis (Lnet/minecraft/world/level/Level;)J
 RICOCHET_SOUND class com/hbm/entity/projectile/EntityBulletBaseMK4
+ROWS class com/hbm/client/render/GunItemRenderer$Argument
+ROWS class com/hbm/client/render/GunItemRenderer$UpgradeState
+ROWS class com/hbm/entity/projectile/EntityBulletBaseMK4
+ROWS class com/hbm/inventory/container/MenuWeaponTable
+ROWS class com/hbm/items/weapon/sedna/GunConfig
+ROWS class com/hbm/items/weapon/sedna/ItemGunBaseNT
+ROWS class com/hbm/items/weapon/sedna/Receiver
+ROWS class com/hbm/items/weapon/sedna/mags/MagazineSingleReload
+ROWS class com/hbm/items/weapon/sedna/mods/IWeaponMod
+ROWS class com/hbm/items/weapon/sedna/mods/WeaponModBase
+ROWS class com/hbm/items/weapon/sedna/mods/XWeaponModManager$WeaponModDefinition
+ROWS field com/hbm/items/weapon/sedna/ItemGunBaseNT$GunState DRAWING Lcom/hbm/items/weapon/sedna/ItemGunBaseNT$GunState;
+ROWS field com/hbm/items/weapon/sedna/mags/MagazineSingleReload acceptedBullets Ljava/util/List;
+ROWS field com/hbm/items/weapon/sedna/mags/MagazineSingleReload capacity I
+ROWS field com/hbm/items/weapon/sedna/mags/MagazineSingleReload index I
+ROWS field com/hbm/items/weapon/sedna/mods/XWeaponModManager modToStack Ljava/util/HashMap;
+ROWS field com/hbm/items/weapon/sedna/mods/XWeaponModManager stackToMod Ljava/util/HashMap;
+ROWS field com/hbm/items/weapon/sedna/mods/XWeaponModManager$WeaponModDefinition modByGun Ljava/util/HashMap;
+ROWS method com/hbm/backport/client/rendertype/RenderTypes entityCutout (Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/RenderType;
+ROWS method com/hbm/client/render/GunItemRenderer$Argument upgrades ()Lcom/hbm/client/render/GunItemRenderer$UpgradeState;
+ROWS method com/hbm/client/render/GunItemRenderer$UpgradeState <init> (Ljava/util/List;)V
+ROWS method com/hbm/client/render/GunItemRenderer$UpgradeState configurations ()Ljava/util/List;
+ROWS method com/hbm/entity/projectile/EntityBulletBaseMK4 getOwner ()Lnet/minecraft/world/entity/Entity;
+ROWS method com/hbm/entity/projectile/EntityBulletBaseMK4 level ()Lnet/minecraft/world/level/Level;
+ROWS method com/hbm/items/weapon/sedna/GunConfig getDrawDuration (Lnet/minecraft/world/item/ItemStack;)I
+ROWS method com/hbm/items/weapon/sedna/ItemGunBaseNT getConfig (Lnet/minecraft/world/item/ItemStack;I)Lcom/hbm/items/weapon/sedna/GunConfig;
+ROWS method com/hbm/items/weapon/sedna/ItemGunBaseNT getConfigCount ()I
+ROWS method com/hbm/items/weapon/sedna/ItemGunBaseNT setIsAiming (Lnet/minecraft/world/item/ItemStack;Z)V
+ROWS method com/hbm/items/weapon/sedna/ItemGunBaseNT setIsEquipped (Lnet/minecraft/world/item/ItemStack;Z)V
+ROWS method com/hbm/items/weapon/sedna/ItemGunBaseNT setState (Lnet/minecraft/world/item/ItemStack;ILcom/hbm/items/weapon/sedna/ItemGunBaseNT$GunState;)V
+ROWS method com/hbm/items/weapon/sedna/ItemGunBaseNT setTimer (Lnet/minecraft/world/item/ItemStack;II)V
+ROWS method com/hbm/items/weapon/sedna/Receiver getMagazine (Lnet/minecraft/world/item/ItemStack;)Lcom/hbm/items/weapon/sedna/mags/IMagazine;
+ROWS method com/hbm/items/weapon/sedna/mags/IMagazine setAmount (Lnet/minecraft/world/item/ItemStack;I)V
+ROWS method com/hbm/items/weapon/sedna/mags/MagazineSingleReload <init> (II)V
+ROWS method com/hbm/items/weapon/sedna/mods/WeaponModBase <init> (I[Ljava/lang/String;)V
+ROWS method com/hbm/items/weapon/sedna/mods/XWeaponModManager getUpgradeItems (Lnet/minecraft/world/item/ItemStack;I)[Lnet/minecraft/world/item/ItemStack;
+ROWS method com/hbm/items/weapon/sedna/mods/XWeaponModManager uninstall (Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/item/ItemStack;I)V
+ROWS method com/hbm/items/weapon/sedna/mods/XWeaponModManager$WeaponModDefinition <init> (Ljava/util/function/Supplier;Lnet/minecraft/world/item/Item;)V
 RUBBER_SLUG class com/hbm/entity/projectile/EntityBulletBaseMK4
 RUBBER_SLUG class com/hbm/items/weapon/sedna/BulletConfig
 RUBBER_SLUG class com/hbm/items/weapon/sedna/GunConfig

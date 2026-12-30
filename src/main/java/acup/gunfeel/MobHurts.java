@@ -54,7 +54,7 @@ public final class MobHurts {
     }
 
     private static boolean ours(LivingEntity target) {
-        return !(target instanceof Player) && !target.level().isClientSide() && HurtDoorBase.on();
+        return !target.level().isClientSide() && HurtDoorBase.on() && !HurtDoor.person(target);
     }
 
     static String type(LivingEntity mob) {

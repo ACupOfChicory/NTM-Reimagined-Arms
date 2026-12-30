@@ -21,7 +21,7 @@ class GunFeelInitTest {
     private static final Set<String> NOT_ON_THE_NODE = Set.of(
             // 26.2's render events: the node's are RenderLevelStageEvent's stages
             "RenderLevelStageEvent.AfterLevel", "RenderLevelStageEvent.AfterOpaqueBlocks", "RenderLevelStageEvent.AfterOpaqueFeatures",
-            "RenderLevelStageEvent.AfterWeather", "SubmitCustomGeometryEvent.class", "EventPriority.HIGHEST",
+            "RenderLevelStageEvent.AfterWeather", "SubmitCustomGeometryEvent.class",
             // the node's copies draw at their own stage (ArmorInstances.stage, DE's particle submit) and F3+B's targets
             // are taken at AFTER_SKY (ModelHitDebug.beginLevel)
             "ArmorInstances.draw", "CasingInstances.draw", "ModelHitDebug.captureTerrain",

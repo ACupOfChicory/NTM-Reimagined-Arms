@@ -70,10 +70,8 @@ public final class Gl54Client {
         if (Gl54Items.GUN == null || e.getItemStack().getItem() != Gl54Items.GUN.get()) return;
         boolean swapped = acup.gunfeel.Config.enabled && acup.gunfeel.Config.aimOnRightButton;
         var key = swapped ? com.hbm.client.Keybinds.GUN_TERTIARY : com.hbm.client.Keybinds.GUN_SECONDARY;
-        e.getToolTip().add(net.minecraft.network.chat.Component.translatable("ntmgunfeel.gl54.range_tooltip", key.getTranslatedKeyMessage())
-                .withStyle(net.minecraft.ChatFormatting.GRAY));
-        e.getToolTip().add(net.minecraft.network.chat.Component.translatable("ntmgunfeel.gl54.offset_tooltip", wheelName())
-                .withStyle(net.minecraft.ChatFormatting.GRAY));
+        acup.gunfeel.BalanceTips.addOfGun(e.getToolTip(), net.minecraft.network.chat.Component.translatable("ntmgunfeel.gl54.range_tooltip", key.getTranslatedKeyMessage()));
+        acup.gunfeel.BalanceTips.addOfGun(e.getToolTip(), net.minecraft.network.chat.Component.translatable("ntmgunfeel.gl54.offset_tooltip", wheelName()));
     }
 
     // the wheel's name: the game has no key for it, so the word, as the player's language has it

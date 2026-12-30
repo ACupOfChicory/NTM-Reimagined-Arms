@@ -95,18 +95,17 @@ public final class GunWeight extends GunWeightBase {
     public static void tooltip(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) {
         if (!Config.gunWeightTooltip) return;
         Gun g = gun(e.getItemStack());
-        if (g != null) e.getToolTip().add(text(g));
+        var line = g == null ? null : text(g);
+        if (line != null) BalanceTips.addOfGun(e.getToolTip(), line);
     }
 
-    /** The tooltip's line of a gun: its kind, its weight class and what it costs in speed on this server. */
-    public static net.minecraft.network.chat.MutableComponent text(Gun g) {
-        // a kind with no name in the language file is shown as it is in the data file
-        var kind = net.minecraft.network.chat.Component.translatableWithFallback("ntmgunfeel.gun_kind." + g.kind(), g.kind().replace('_', ' '));
+    /** The tooltip's line of a gun: its weight class and what it costs in speed on this server; null: it has none. */
+    public static net.minecraft.network.chat.@org.jspecify.annotations.Nullable Component text(Gun g) {
         Weight w = g.weight();
-        var line = w == null ? kind.copy() : net.minecraft.network.chat.Component.translatable("ntmgunfeel.gun_weight.line", kind,
-                net.minecraft.network.chat.Component.translatable("ntmgunfeel.gun_weight." + w.key()));
+        if (w == null) return null;
+        var line = net.minecraft.network.chat.Component.translatable("ntmgunfeel.gun_weight.line", net.minecraft.network.chat.Component.translatable("ntmgunfeel.gun_weight." + w.key()));
         float s = enabled() ? speed(w) : 1F;
         if (s < 1F) line.append(net.minecraft.network.chat.Component.translatable("ntmgunfeel.gun_weight.slow", Math.round((1F - s) * 100F)));
-        return line.withStyle(net.minecraft.ChatFormatting.GRAY);
+        return BalanceTips.plain(line);
     }
 }

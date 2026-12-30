@@ -14,7 +14,6 @@ import acup.gunfeel.fire.FlamerHits;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 
 // NTM's burning, each kind's own tick: the damage of fire and balefire is the pair's on a body a flamer pair lit
 // (MixinFlamerBurn), of phosphorus and black fire NTM's
@@ -26,7 +25,7 @@ public abstract class MixinFlamerBurnTick {
             target = "Lnet/minecraft/world/entity/LivingEntity;hurtServer(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)Z"))
     private boolean gunfeel$hurt(LivingEntity e, ServerLevel level, DamageSource source, float hp, Operation<Boolean> hurt) {
         String kind = ((Enum<?>) (Object) this).name();
-        if (!(e instanceof Player)) return gunfeel$dealt(kind, e, level, source, hp, hurt);
+        if (!HurtDoor.person(e)) return gunfeel$dealt(kind, e, level, source, hp, hurt);
         // the source is the game's fire for all four kinds: the door is told which
         boolean[] done = {false};
         HurtDoor.burning(e, kind, damagePeriod, () -> done[0] = gunfeel$dealt(kind, e, level, source, hp, hurt));

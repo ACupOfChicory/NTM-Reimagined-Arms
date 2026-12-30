@@ -178,6 +178,7 @@ public final class RenderedMesh {
         TEXTURES.clear();
         SPRITE_WINDOWS.clear();
         FAILED.clear();
+        blocks = null;
     }
 
     // the triangles of every block entity whose renderer draws into the box (their render bounds meet it)
@@ -441,6 +442,12 @@ public final class RenderedMesh {
         public float v(BakedQuad quad,int corner) { return Uv.unpackV(quad.packedUV(corner)); }
         public MeshTex tex(BakedQuad quad) { return atlasSprite(quad.materialInfo().sprite()); }
         public MeshPixels.Window window(BakedQuad quad,float[] uv) { return windowOf(quad.materialInfo().sprite(),uv); }
+        // a block of glass keeps its holes on its hitbox: the pane named so is one on another block
+        public MeshPixels.Window window(Object state,BakedQuad quad,float[] uv) {
+            var sprite=quad.materialInfo().sprite();
+            var window=windowOf(sprite,uv);
+            return window==null || SPRITE_WINDOWS.machine(sprite) || !BulletRules.material((net.minecraft.world.level.block.state.BlockState)state).material().glass()?window:null;
+        }
         public Tri windowTri(Tri t,MeshPixels.Window window) {
             return new Tri(t.p(),t.uv(),(Window)window,t.oneSided(),t.moving(),t.anchor(),t.block());
         }
@@ -895,6 +902,18 @@ public final class RenderedMesh {
                 }
             };
         });
+    }
+
+    private static @Nullable AtlasTex blocks;
+
+    /** the sprite of the blocks' atlas under (u, v), or null */
+    static @Nullable TextureAtlasSprite blockSprite(float u, float v) {
+        try {
+            if (blocks == null) blocks = new AtlasTex(Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS));
+            return blocks.at(u, v);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     // custom geometry drawn straight onto an atlas: the sprite under (u, v)

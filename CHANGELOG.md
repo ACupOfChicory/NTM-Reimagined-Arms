@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- Soldiers of the mob AI are hurt as players are: by the same formula, with the same armour, head hits and
+  limits. Before, those in full DNS or FAU armour took no damage from bullets, beams and blasts at all.
+  Minecraft 26.2 and 1.21.1.
+- Fixed: Minecraft 1.21.1 with a shader pack: spent casings were not seen at all, the end of a gun in hand
+  was always in shadow, and the cracks of a block being broken showed through it.
+- Bullets fly wherever a block of any mod shows a gap, and hit only what is drawn: Create Deco's iron
+  bars, NTM's caged pipes and the like no longer stop them with an invisible box, and holes stay on
+  their bars. A window painted on such a block (its texture is named glass or window, or is tinted) is
+  pierced as glass. The wire of other mods' mesh fences (Create Deco's) costs a bullet as little as that of
+  NTM's chain-link fence, and so does the mesh round NTM's caged pipes: the bullet goes on to the pipe.
+  Single player and LAN games; a dedicated server has no block models, so write them
+  down once in the game with /gunfeel shapes and put the file into the server's config folder.
+  Minecraft 26.2 and 1.21.1.
+- A copycat (Create, Copycats+) is pierced, marked and heard as the block it is clad in, each part of it
+  as its own. Clad in bars or a grate, it lets bullets through their gaps (not on a dedicated server, where
+  its hitbox stops them). Bullets never break it.
+- Fixed: Minecraft 1.21.1: bullets left no holes on some blocks of Create with a connected texture, its
+  metal girders among them.
 - Guns can be fired while crawling again, by players and by the armed mobs alike. A server that
   wants the ban back sets proneCrawlNoFire = true in ntm-gunfeel-server.properties.
   Minecraft 26.2 and 1.21.1.
@@ -43,10 +61,20 @@
   leg throws a player or an AI soldier down for a second, then not again for 4 seconds. An undead
   mob runs from the shooter for 30 seconds (was 4), then forgets them. Any other mob but a
   boss stands dazed for 1.5 seconds. Minecraft 26.2 and 1.21.1.
-- South Star: the reloading hand holds the clip by its upper corner, so the clip and the cartridges in it
-  are seen, and it lets go before the empty clip flies out. Minecraft 26.2 and 1.21.1.
+- Lever Action Shotgun: the reloading hand holds the shell in its palm and pushes it into the gun; before, it hung in the air
+  behind it, and the shell came out of nowhere. Minecraft 26.2 and 1.21.1.
+- Item descriptions are written the way NTM writes its own: a name and a number to a line. An armour set lists its protection
+  by the kind of damage, the best in green and the worst in red. Minecraft 26.2 and 1.21.1.
+- South Star: the reloading hand lies on the top cartridge, pushes them down out of the clip and knocks the
+  empty clip away; the clip and the cartridges in it are seen. Minecraft 26.2 and 1.21.1.
 - Fixed: Minecraft 1.21.1: bullets left no holes on the blocks of Create: Copycats+, and on
   Create's own copycats a hole could be missing or cut by the bare frame's see-through pixels.
+- Fixed: with an Iris shader pack on, pistols and revolvers were drawn out of place, huge or off the
+  screen. Minecraft 26.2 and 1.21.1.
+- Fixed: Minecraft 1.21.1: with an Iris shader pack on, the smoke from the held gun's muzzle was solid
+  and vanished in front of water, and the muzzle flash was drawn in black boxes. Both look as they do
+  without a pack now.
+- Fixed: Minecraft 1.21.1: no bullet holes were seen with the Photon shader pack.
 - Smoke and gas under an Iris shader pack look as they do without one and hide just as much:
   some packs threw away their pale parts, others made them a blinding white. Tracers, beams and
   the gun's own flash in front of a cloud are seen over it. Glass in front of a cloud is seen

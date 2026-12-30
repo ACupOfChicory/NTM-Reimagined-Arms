@@ -151,7 +151,9 @@ public final class EuphImmunity extends EuphImmunityBase {
      * player's goes by NTM's own check, MixinEuphImmunity)
      */
     public static Kit kitOf(LivingEntity player) {
-        return kitOfWorn(EntityBody.of(player), BalanceOn.ON);
+        Kit kit = kitOfWorn(EntityBody.of(player), BalanceOn.ON);
+        // the one balance has no pools for DNS and FAU: their hits go through the door
+        return kit != null && kit != Kit.EUPHEMIUM && !(player instanceof Player) && HurtDoorBase.on() ? null : kit;
     }
 
     /** NTM's reads for core's ArmorSuits (ArmorSuitsPort): the suits' full sets, a powered piece */
@@ -240,6 +242,7 @@ public final class EuphImmunity extends EuphImmunityBase {
 
     public static void forget(LivingEntity player) {
         forgetOf(EntityBody.of(player));
+        SuitStates.forget(player.getUUID());
     }
 
     public static void clear() {

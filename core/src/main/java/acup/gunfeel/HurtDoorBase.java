@@ -45,10 +45,22 @@ class HurtDoorBase {
 
     /** a blast takes {@code target} whole: a line of the table times NTM's own share by distance and cover, no part of the body's */
     static boolean wholeBlast(Body target) {
-        return target.player() && on();
+        return on() && person(target);
     }
 
-    /** where a hurt of a player goes */
+    // who besides the players is hurt as one: told by the version
+    private static volatile java.util.function.Predicate<Body> soldiers = b -> false;
+
+    static void soldiers(java.util.function.Predicate<Body> are) {
+        soldiers = are;
+    }
+
+    /** hurt by the door's rule and not as a mob: a player, and with the door open a soldier of the mob AI */
+    static boolean person(Body b) {
+        return b.player() || on() && soldiers.test(b);
+    }
+
+    /** where a hurt of a person goes */
     enum Way {
         /** not through the door: as without it */
         PAST,

@@ -35,6 +35,15 @@ public final class MeshShapes extends CaptureSteps {
     private MeshShapes() {
     }
 
+    // for ModelShapes
+    static List<ShapeFill.Quad> bare(List<BakedQuad> quads) {
+        return coreQuads(quads);
+    }
+
+    static List<double[]> hitbox(BlockState state) {
+        return boxes(state);
+    }
+
     public static List<Block> listed() {
         List<Block> out = new ArrayList<>();
         try (var in = MeshShapes.class.getResourceAsStream("/ntmgunfeel-bullet-shapes.properties")) {

@@ -10,6 +10,10 @@ public interface FinalShots {
     Object gunOf(Body b);
     /** Scheme gun name (26.2: Reads.gunName0). */
     String gunName(Object gun);
+    /** the same of the gun in the shooter's hands, which may be a make of its own */
+    default String gunName(Body shooter, Object gun) {
+        return gunName(gun);
+    }
     /** Scheme ammo name (26.2: Reads.ammoName0). */
     String ammoName(Object ammo);
     /** Ammo ratio (26.2: BalanceGuns.as). */

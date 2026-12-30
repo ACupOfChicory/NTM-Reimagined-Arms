@@ -77,6 +77,7 @@ ARMS class com/hbm/render/loader/HFRWavefrontObject
 ARMS field com/hbm/client/weapon/GunClientState$SmokeNode alpha D
 ARMS field com/hbm/handler/KeybindType GUN_PRIMARY Lcom/hbm/handler/KeybindType;
 ARMS field com/hbm/handler/KeybindType GUN_SECONDARY Lcom/hbm/handler/KeybindType;
+ARMS field com/hbm/items/ModItems GUN_MARESLEG Lcom/hbm/registration/RegistryHandle;
 ARMS field com/hbm/items/weapon/sedna/factory/XFactory556mm LAMBDA_G3_ANIMS Ljava/util/function/BiFunction;
 ARMS field com/hbm/main/ResourceManager coilgun Lcom/hbm/render/loader/HFRWavefrontObject;
 ARMS field com/hbm/main/ResourceManager m2 Lcom/hbm/render/loader/HFRWavefrontObject;
@@ -103,6 +104,7 @@ ARMS method com/hbm/items/weapon/sedna/GunBaseNTItem setAnimTimer (Lnet/minecraf
 ARMS method com/hbm/items/weapon/sedna/GunBaseNTItem$LambdaContext configIndex ()I
 ARMS method com/hbm/items/weapon/sedna/GunConfig getAnims (Lnet/minecraft/world/item/ItemStack;)Ljava/util/function/BiFunction;
 ARMS method com/hbm/items/weapon/sedna/GunConfig getScopeTexture (Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/resources/Identifier;
+ARMS method com/hbm/registration/RegistryHandle get ()Ljava/lang/Object;
 ARMS method com/hbm/render/anim/AnimationEnums$GunAnimation name ()Ljava/lang/String;
 ARMS method com/hbm/render/anim/AnimationEnums$GunAnimation ordinal ()I
 ARMS method com/hbm/render/anim/AnimationEnums$GunAnimation values ()[Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
@@ -305,6 +307,7 @@ BALANCE method com/hbm/items/weapon/sedna/mags/Magazine getType (Lnet/minecraft/
 BALANCE method com/hbm/items/weapon/sedna/mags/MagazineBelt getMagType (Lnet/minecraft/world/item/ItemStack;)I
 BALANCE method com/hbm/lib/ModifiedDamageSource of (Lnet/minecraft/world/damagesource/DamageSource;ZDFF)Lcom/hbm/lib/ModifiedDamageSource;
 BALANCE method com/hbm/registration/RegistryHandle get ()Ljava/lang/Object;
+BALANCE method com/hbm/util/TooltipStyle defaultColor (Lnet/minecraft/network/chat/Component;Lnet/minecraft/ChatFormatting;)Lnet/minecraft/network/chat/Component;
 BULLETS class com/hbm/blockentity/door/BlastDoorBlockEntity
 BULLETS class com/hbm/blockentity/door/DoorBlockEntity
 BULLETS class com/hbm/blockentity/machine/CargoElevatorBlockEntity

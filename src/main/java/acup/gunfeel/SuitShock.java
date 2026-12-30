@@ -59,9 +59,8 @@ public final class SuitShock {
 
     /** a shock holds {@code e}'s set now; on a client only its own player is known of */
     public static boolean on(LivingEntity e) {
-        if (!(e instanceof Player p)) return false;
-        if (p.level().isClientSide()) return shockUntil != 0 && p.isLocalPlayer() && lasts(shockUntil, p);
-        return SuitStates.shocked(p.getUUID(), p.level().getGameTime());
+        if (e.level().isClientSide()) return shockUntil != 0 && e instanceof Player p && p.isLocalPlayer() && lasts(shockUntil, p);
+        return SuitStates.shocked(e.getUUID(), e.level().getGameTime());
     }
 
     // a time too far ahead is another world's
@@ -95,20 +94,21 @@ public final class SuitShock {
 
     // ---------------------------------------------------------------- the server
 
-    /** {@code p} has lost something to a hurt of the door's; {@code attack}: by one who strikes */
-    static void struck(ServerPlayer p, boolean shocks, boolean attack) {
-        ModArmorItem.Suit suit = worn(p);
+    /** {@code e}, a player or a soldier of the mob AI, has lost something to a hurt of the door's; {@code attack}: by one who strikes */
+    static void struck(LivingEntity e, boolean shocks, boolean attack) {
+        ModArmorItem.Suit suit = worn(e);
         if (suit == null || suit == ModArmorItem.Suit.EUPHEMIUM) return;
-        long now = p.level().getGameTime();
+        long now = e.level().getGameTime();
         HurtNumbers n = HurtNumbers.get();
-        boolean shock = shocks && SuitStates.shock(p.getUUID(), n, now);
+        boolean shock = shocks && SuitStates.shock(e.getUUID(), n, now);
+        if (shock) fade(e, suit);
+        if (!(e instanceof ServerPlayer p)) return;
         boolean hold = attack && suit == ModArmorItem.Suit.DNS && SuitStates.hold(p.getUUID(), now);
-        if (shock) fade(p, suit);
         if (shock || hold) PacketDistributor.sendToPlayer(p, new SuitHitPayload(shock ? n.shockTicks() : 0, hold ? SuitStates.HOLD_TICKS : 0));
     }
 
     // NTM gives the set's effects anew every tick for a second more: that second is not the shock's
-    private static void fade(ServerPlayer p, ModArmorItem.Suit suit) {
+    private static void fade(LivingEntity p, ModArmorItem.Suit suit) {
         ArmorFullSetBonus bonus = ArmorFullSetBonus.get(suit);
         if (bonus == null) return;
         for (ArmorFullSetBonus.EffectBonus given : bonus.effects()) {

@@ -97,8 +97,8 @@ public final class PistolHold {
     }
 
     /**
-     * The camera's view at the start of the hands' drawing (GameRenderer.renderItemInHand): the eye's space looks
-     * along -z with the screen's right +x, half a turn about y from the frame hip works in.
+     * The view the hands are drawn through: the eye's space looks along -z with the screen's right +x, half a turn
+     * about y from the frame hip works in.
      */
     public static void view(org.joml.Matrix4fc view) {
         PLACES.view(view);
@@ -122,8 +122,13 @@ public final class PistolHold {
         return PistolPlace.blend(w, aX, aY, aZ, measured);
     }
 
-    /** NTM is about to call setupFirstPerson for the gun drawn. */
+    /**
+     * NTM is about to call setupFirstPerson for the gun drawn. Its pose starts from the inverse of the model-view, so the
+     * view is that model-view: vanilla's holds the camera's turn, that of Iris' own pass for the hands (a shader pack is
+     * on, GameRenderer.renderItemInHand is not run) does not.
+     */
     public static void setup() {
+        view(com.mojang.blaze3d.systems.RenderSystem.getModelViewStack());
         PLACES.setup();
     }
 

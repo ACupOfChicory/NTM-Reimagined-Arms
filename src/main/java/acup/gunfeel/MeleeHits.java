@@ -73,9 +73,9 @@ public final class MeleeHits {
         STUNNED.clear();
     }
 
-    /** a player on the server with the door open: struck by the table */
+    /** a player or a soldier of the mob AI on the server with the door open: struck by the table */
     public static boolean holds(@Nullable Entity victim) {
-        return victim instanceof Player && !victim.level().isClientSide() && HurtDoorBase.on();
+        return victim instanceof LivingEntity e && !e.level().isClientSide() && HurtDoorBase.on() && HurtDoor.person(e);
     }
 
     private static long now(Entity e) {

@@ -51,7 +51,7 @@ public final class HeadDamage {
     // the target of the last shot on a limb, when it was a leg; asked for the one door alone
     private static final ThreadLocal<LivingEntity> LEG=new ThreadLocal<>();
     private static void leg(LivingEntity target,ModelHeads.Hit hit,HitResult impact) {
-        if(target instanceof net.minecraft.world.entity.player.Player && hit.source().equals("limbs") && HurtDoorBase.on()
+        if(hit.source().equals("limbs") && HurtDoorBase.on() && HurtDoor.person(target)
                 && ModelHits.leg(target,impact.getLocation())) LEG.set(target);
         else LEG.remove();
     }

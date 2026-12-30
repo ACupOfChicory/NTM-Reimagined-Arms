@@ -34,7 +34,11 @@ class BotImmunityTest {
             assertTrue(imm.contains(sig), sig);
         // euphemium by the pool's hook for a soldier only: a player's goes by NTM's own check (MixinEuphImmunity); the
         // kit is core's (EuphImmunityBase.kitOfWorn), NTM's suit EuphImmunity.Reads'
-        assertTrue(imm.contains("return kitOfWorn(EntityBody.of(player), BalanceOn.ON);"), "kitOf: core's on the body");
+        assertTrue(imm.contains("Kit kit = kitOfWorn(EntityBody.of(player), BalanceOn.ON);"), "kitOf: core's on the body");
+        // with the one door open a soldier's DNS and FAU have no pool: its hits go through the door as a player's do
+        assertTrue(imm.contains("return kit != null && kit != Kit.EUPHEMIUM && !(player instanceof Player) && HurtDoorBase.on() ? null : kit;"),
+                "kitOf: no pool of a soldier's DNS and FAU with the door open");
+        assertTrue(src("HurtDoor.java").contains("soldiers(b -> acup.gunfeel.ai.AiBots.get("), "the door takes the AI's soldiers");
         assertTrue(Files.readString(Path.of("core/src/main/java/acup/gunfeel/EuphImmunityBase.java"), StandardCharsets.UTF_8)
                 .contains("if (!b.player() && a.fullSet(b, acup.gunfeel.host.ArmorSuits.EUPHEMIUM))"), "euphemium: a soldier's only");
         assertTrue(imm.contains("case acup.gunfeel.host.ArmorSuits.EUPHEMIUM -> com.hbm.items.armor.ModArmorItem.Suit.EUPHEMIUM;"));

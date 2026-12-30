@@ -23,6 +23,8 @@ public abstract class MixinBackportGeometryHits {
             require = 1)
     private void gunfeel$geometry(SubmitNodeCollector.CustomGeometryRenderer renderer, PoseStack.Pose pose, VertexConsumer buffer,
             Operation<Void> original, @Local(argsOnly = true) RenderType type) {
+        // the smoke and flash of the gun in the hands wait for a shader pack's picture
+        if (acup.gunfeel.MuzzleOverPack.keep(pose, type, renderer)) return;
         original.call(SmokeLights.wrap(NtmMeshHits.wrap(renderer, type), renderer, type), pose, buffer);
     }
 }

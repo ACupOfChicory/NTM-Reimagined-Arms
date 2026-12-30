@@ -239,6 +239,7 @@ public final class BalanceFinal extends BalanceFinalBase {
         @Override public boolean gunsOn() { return BalanceGunsBase.pairsKept(); }
         @Override public Object gunOf(acup.gunfeel.host.Body b) { return BalanceGuns.gunOf(living(b)); }
         @Override public String gunName(Object gun) { return gunName0((net.minecraft.world.item.Item) gun); }
+        @Override public String gunName(acup.gunfeel.host.Body b, Object gun) { return StackRows.name(living(b), (net.minecraft.world.item.Item) gun, gunName(gun)); }
         @Override public String ammoName(Object ammo) { return ammoName0((com.hbm.items.weapon.sedna.BulletConfig) ammo); }
         @Override public float as(Object gun, Object from, Object as) { return BalanceGuns.as((net.minecraft.world.item.Item) gun, (com.hbm.items.weapon.sedna.BulletConfig) from, (com.hbm.items.weapon.sedna.BulletConfig) as); }
         @Override public String loadedAmmo(acup.gunfeel.host.Body b, Object gun) { return loadedAmmo0(living(b), (net.minecraft.world.item.Item) gun); }
@@ -319,6 +320,7 @@ public final class BalanceFinal extends BalanceFinalBase {
         try {
             for (int c = 0; c < gun.getConfigCount(); c++)
                 for (var rec : NtmApi.receivers(gun.getConfig(stack, c), stack)) {
+                    if (rec.getMagazine(stack) == null) continue;
                     // a belt asked without an inventory says the first round it takes, whatever it has just fed
                     if (HurtDoorBase.on() && rec.getMagazine(stack) instanceof com.hbm.items.weapon.sedna.mags.MagazineBelt belt) {
                         var fed = com.hbm.items.weapon.sedna.BulletConfig.configs.get(com.hbm.items.weapon.sedna.mags.MagazineBelt.getMagType(stack));

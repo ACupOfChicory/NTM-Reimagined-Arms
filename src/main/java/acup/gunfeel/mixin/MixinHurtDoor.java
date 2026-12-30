@@ -25,7 +25,13 @@ public abstract class MixinHurtDoor {
 
     @Inject(method = "modifyAcceptedDamage", at = @At("HEAD"), cancellable = true, require = 1)
     private static void gunfeel$accepted(LivingEntity entity, DamageSource source, float amount, CallbackInfoReturnable<Float> cir) {
-        if (!(entity instanceof Player player) || !HurtDoor.marked(entity)) return;
+        if (!HurtDoor.marked(entity)) return;
+        if (!(entity instanceof Player player)) {
+            // a soldier has no shield of NTM's; its euphemium is its pool's
+            var kit = acup.gunfeel.EuphImmunity.kitOf(entity);
+            cir.setReturnValue(amount > 0F && kit != null && acup.gunfeel.EuphImmunity.accepted(kit, entity, source, amount) ? 0F : amount);
+            return;
+        }
         //? if <26 {
         /*if (amount > 0F && acup.gunfeel.EuphImmunity.refused(entity, source, amount)) {
             cir.setReturnValue(0F);

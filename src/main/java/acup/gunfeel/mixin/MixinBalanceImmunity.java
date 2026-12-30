@@ -25,7 +25,7 @@ import net.minecraft.world.entity.LivingEntity;
 public abstract class MixinBalanceImmunity {
     @Inject(method = "allowsAttack", at = @At("HEAD"), cancellable = true, require = 1)
     private static void gunfeel$early(LivingEntity entity, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
-        if (entity.level().isClientSide() || !(amount > 0F) || !EuphImmunity.pooled(entity) || HurtDoor.takes(entity, source)) return;
+        if (entity.level().isClientSide() || !(amount > 0F) || !EuphImmunity.pooled(entity) || HurtDoor.takes(entity, source) && !HurtDoor.refuses(entity)) return;
         EuphImmunity.Kit kit = EuphImmunity.kitOf(entity);
         if (kit != null && EuphImmunity.early(kit, entity, source, amount)) cir.setReturnValue(false);
     }

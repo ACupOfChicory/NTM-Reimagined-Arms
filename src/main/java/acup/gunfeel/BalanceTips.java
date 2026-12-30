@@ -40,7 +40,8 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
 /**
  * What guns, blades, armour and medicines tell of themselves while the one door is open (HurtDoor): health, not NTM's damage, its
- * thresholds and the game's armour points, which mean nothing to a player's hurt then. The numbers are HurtTips'. NTM's own
+ * thresholds and the game's armour points, which mean nothing to a player's hurt then. The numbers are HurtTips'. Written as
+ * NTM writes its own lines, "name: number" in their colour. NTM's own
  * block of thresholds is left out in MixinHurtDoorTooltip. With the door shut every tooltip is as it was.
  */
 public final class BalanceTips {
@@ -59,6 +60,8 @@ public final class BalanceTips {
         // after NTM and the others: their lines are looked through
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, ItemTooltipEvent.class, e -> {
             if (HurtDoorBase.on() && e.getEntity() != null) change(e.getItemStack(), e.getEntity(), e.getToolTip());
+            // NTM greys the plain lines of its own items only: the mod's are to look the same
+            if (BuiltInRegistries.ITEM.getKey(e.getItemStack().getItem()).getNamespace().equals("ntmgunfeel")) grey(e.getToolTip());
         });
     }
 
@@ -69,19 +72,62 @@ public final class BalanceTips {
 
     static void change(ItemStack stack, Player reader, List<Component> lines) {
         if (stack.getItem() instanceof GunBaseNTItem) gun(lines, presses(stack, reader), bare(reader));
-        List<Component> armor = armor(stack);
+        List<Component> bonus = new ArrayList<>(), armor = armor(stack, bonus);
         if (!armor.isEmpty()) {
             dropArmorPoints(lines);
+            // what a set brings goes under NTM's heading of it, if there is one
+            int at = find(lines, SET);
+            if (at >= 0) lines.addAll(at + 1, bonus);
+            else if (!bonus.isEmpty()) {
+                lines.add(line("bonus").withStyle(ChatFormatting.GOLD));
+                lines.addAll(bonus);
+            }
             lines.addAll(armor);
         }
         HurtTips.Blow blow = blow(stack, reader);
         if (blow != null) blade(lines, blow, bare(reader));
-        Component medicine = medicine(stack);
-        if (medicine != null) lines.add(medicine);
+        lines.addAll(medicine(stack));
     }
 
     private static MutableComponent line(String key, Object... with) {
-        return Component.translatable(KEY + key, with).withStyle(ChatFormatting.GRAY);
+        return plain(Component.translatable(KEY + key, with));
+    }
+
+    /** a line in the colour of NTM's plain ones */
+    static MutableComponent plain(MutableComponent line) {
+        return line.withStyle(ChatFormatting.GRAY);
+    }
+
+    private static void grey(List<Component> lines) {
+        for (int i = 1; i < lines.size(); i++) lines.set(i, com.hbm.util.TooltipStyle.defaultColor(lines.get(i), ChatFormatting.GRAY));
+    }
+
+    // a line under a heading, a step in as the game's own lines are
+    private static MutableComponent step(Component line) {
+        return Component.literal(" ").withStyle(line.getStyle()).append(line);
+    }
+
+    private static final String CONDITION = "gui.weapon.condition", SET = "armor.fullSetBonus", QUALITY = "gui.weapon.quality.";
+
+    /** a line of what a gun is by itself, among NTM's: over its condition */
+    public static void addOfGun(List<Component> lines, Component line) {
+        int at = find(lines, CONDITION);
+        if (at < 0) at = find(lines, QUALITY);
+        lines.add(at < 0 ? lines.size() : at, line);
+    }
+
+    /** a line that belongs under all NTM says of a gun */
+    static void addUnderGun(List<Component> lines, List<Component> under) {
+        int at = find(lines, QUALITY);
+        lines.addAll(at < 0 ? lines.size() : at + 1, under);
+    }
+
+    private static int find(List<Component> lines, String start) {
+        for (int i = 0; i < lines.size(); i++) {
+            String key = key(lines.get(i));
+            if (key != null && key.startsWith(start)) return i;
+        }
+        return -1;
     }
 
     // ---------------------------------------------------------------- guns
@@ -100,7 +146,10 @@ public final class BalanceTips {
     }
 
     private static HurtTips.@Nullable Press press(ItemStack stack, ItemStack plain, GunConfig config, int index, Receiver own, Receiver made, Player reader) {
-        Object loaded = own.getMagazine(stack).getType(stack, reader.getInventory());
+        // a powered armour's fists are a gun with no magazine at all: NTM's lines stay
+        var magazine = own.getMagazine(stack);
+        if (magazine == null) return null;
+        Object loaded = magazine.getType(stack, reader.getInventory());
         if (loaded == null) return HurtTips.Press.EMPTY;
         if (!(loaded instanceof BulletConfig round)) return null;
         ShotTips.Told t = ShotTips.told(stack, plain, config, index, own, made, round);
@@ -145,9 +194,7 @@ public final class BalanceTips {
             if (!bare) out.add(line("drops_me", HurtTips.shown(pieces.me())));
             out.add(bare ? line("flash", HurtTips.shown(p.bare())) : line("flash_me", HurtTips.shown(p.bare()), HurtTips.shown(p.me())));
         }
-        // a role with no name in the language file is shown as the table has it
-        Component role = Component.translatableWithFallback(KEY + "role." + p.shot().role(), p.shot().role());
-        out.add(p.shot().left() < 1 ? line("reach", role, HurtTips.shown(p.shot().full())) : line("reach_any", role));
+        out.add(p.shot().left() < 1 ? line("reach", HurtTips.shown(p.shot().full())) : line("reach_any"));
         return out;
     }
 
@@ -177,9 +224,8 @@ public final class BalanceTips {
         ours.add(line("blow", HurtTips.shown(blow.bare())));
         if (!bare) ours.add(line("me", HurtTips.shown(blow.me())));
         if (blow.rest() > 0) ours.add(line("slow", HurtTips.shown(blow.rest())));
-        if (blow.stun() > 0 && blow.drink() > 0) ours.add(line("stun_drink", HurtTips.shown(blow.stun()), HurtTips.number(blow.drink())));
-        else if (blow.stun() > 0) ours.add(line("stun", HurtTips.shown(blow.stun())));
-        else if (blow.drink() > 0) ours.add(line("drink", HurtTips.number(blow.drink())));
+        if (blow.stun() > 0) ours.add(line("stun", HurtTips.shown(blow.stun())));
+        if (blow.drink() > 0) ours.add(line("drink", HurtTips.number(blow.drink())));
         int at = -1;
         for (int i = 0; i < lines.size(); i++) if (tells(lines.get(i), DAMAGE)) {
             lines.remove(i);
@@ -188,15 +234,16 @@ public final class BalanceTips {
         }
         if (blow.rest() > 0) lines.removeIf(l -> tells(l, SPEED));
         if (at < 0) lines.addAll(ours);
-        // under the game's heading, a step in as its own lines are
-        else for (Component l : ours) lines.add(at++, Component.literal(" ").append(l));
+        // under the game's heading
+        else for (Component l : ours) lines.add(at++, step(l.copy().withStyle(ChatFormatting.DARK_GREEN)));
     }
 
     private static final Set<String> DAMAGE = Set.of(Attributes.ATTACK_DAMAGE.value().getDescriptionId()), SPEED = Set.of(Attributes.ATTACK_SPEED.value().getDescriptionId());
 
     // ---------------------------------------------------------------- armour
 
-    static List<Component> armor(ItemStack stack) {
+    /** {@code bonus} gets what the full set brings besides its protection */
+    static List<Component> armor(ItemStack stack, List<Component> bonus) {
         //? if >=26 {
         var worn = stack.get(DataComponents.EQUIPPABLE);
         if (worn == null) return List.of();
@@ -216,36 +263,33 @@ public final class BalanceTips {
         if (set == null) return List.of();
         double[] times = HurtTips.times(n, set, !(stack.getItem() instanceof ModArmorItem armor) || armor.isEnabled(stack));
         List<Component> out = new ArrayList<>();
-        out.add(line("weaker", times(times, 0), times(times, 1), times(times, 2)));
-        out.add(line("weaker_more", times(times, 3), times(times, 4), times(times, 5)));
-        Component strong = side(HurtTips.side(times, true), ChatFormatting.GREEN), weak = side(HurtTips.side(times, false), ChatFormatting.RED);
-        if (strong != null && weak != null) out.add(line("sides", strong, weak));
-        else if (strong != null) out.add(line("side_strong", strong));
-        else if (weak != null) out.add(line("side_weak", weak));
+        out.add(line("protection").withStyle(ChatFormatting.GOLD));
+        List<HurtKind> strong = HurtTips.side(times, true), weak = HurtTips.side(times, false);
+        for (int i = 0; i < times.length; i++) {
+            HurtKind kind = HurtTips.KINDS.get(i);
+            MutableComponent of = plain(times(times, i));
+            if (strong.contains(kind)) of.withStyle(ChatFormatting.GREEN);
+            else if (weak.contains(kind)) of.withStyle(ChatFormatting.RED);
+            out.add(step(of));
+        }
         var apex = set.apex();
         if (apex != null) {
-            out.add(line("apex", HurtTips.shown(apex.hit()), HurtTips.shown(apex.capHp()), HurtTips.shown(apex.capTicks() / 20.0)));
-            if (apex.blade() != 1) out.add(line("apex_blade", HurtTips.shown(apex.blade())));
-            out.add(line("apex_shock", HurtTips.shown(n.shockTicks() / 20.0), Math.round((1 - apex.shockHold()) * 100)));
+            bonus.add(step(line("bonus_gun", HurtTips.shown(apex.hit()))));
+            if (apex.blade() != 1) bonus.add(step(line("bonus_blade", HurtTips.shown(apex.blade()))));
+            bonus.add(step(line("bonus_cap", HurtTips.shown(apex.capHp()), HurtTips.shown(apex.capTicks() / 20.0))));
+            bonus.add(step(line("bonus_shock", HurtTips.shown(n.shockTicks() / 20.0), Math.round((1 - apex.shockHold()) * 100))));
         }
         lasts(out, n, set, stack, wears);
         return out;
     }
 
-    private static Component times(double[] times, int kind) {
+    private static MutableComponent times(double[] times, int kind) {
         Component name = kind(HurtTips.KINDS.get(kind));
         return Double.isInfinite(times[kind]) ? Component.translatable(KEY + "times_all", name) : Component.translatable(KEY + "times", name, HurtTips.shown(times[kind]));
     }
 
     private static Component kind(HurtKind kind) {
         return Component.translatable(KEY + "kind." + kind.name().toLowerCase(java.util.Locale.ROOT));
-    }
-
-    private static @Nullable Component side(List<HurtKind> kinds, ChatFormatting color) {
-        if (kinds.isEmpty()) return null;
-        MutableComponent out = Component.empty().append(kind(kinds.getFirst()));
-        for (HurtKind k : kinds.subList(1, kinds.size())) out.append(", ").append(kind(k));
-        return out.withStyle(color);
     }
 
     // of the same whole the wear is counted by: a battery put into a suit makes it last longer
@@ -306,8 +350,8 @@ public final class BalanceTips {
 
     // ---------------------------------------------------------------- medicines
 
-    /** what a medicine gives one in a fight with people, and the pause it starts for them all; null: it is none */
-    static @Nullable Component medicine(ItemStack stack) {
+    /** what a medicine gives one in a fight with people, and the pause it starts for them all; none: it is no medicine */
+    static List<Component> medicine(ItemStack stack) {
         double part = 1;
         String id = null;
         if (stack.is(Items.GOLDEN_APPLE)) id = "golden_apple";
@@ -324,6 +368,6 @@ public final class BalanceTips {
             if (name.getNamespace().equals("hbm")) id = name.getPath();
         }
         double[] v = id == null ? null : HurtNumbers.get().row("med", id);
-        return v == null || v.length < 3 ? null : line("medicine", HurtTips.shown(v[0] * part), HurtTips.shown(v[1]), HurtTips.shown(v[2]));
+        return v == null || v.length < 3 ? List.of() : List.of(line("medicine", HurtTips.shown(v[0] * part), HurtTips.shown(v[1])), line("medicine_pause", HurtTips.shown(v[2])));
     }
 }

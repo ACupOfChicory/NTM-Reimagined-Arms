@@ -43,6 +43,7 @@ public final class ForeignMixinPlugin implements IMixinConfigPlugin {
             Map.entry("MixinPunchyMovesEngine", "the pose of the arms on NTM's guns while Punchy Moves moves the player"),
             Map.entry("MixinFireSodiumLight", "the light of fires in Sodium's smooth lighting"),
             Map.entry("MixinFireGpuLightSodium", "the light of fires on the world's blocks with Sodium (1.21.1)"),
+            Map.entry("MixinIrisHand", "a gun in hand that hides a block's cracks with a shader pack (1.21.1)"),
             Map.entry("MixinNtmCloudsIndirect", "the fire and the tracers seen behind NTM's explosion clouds (1.21.1)"),
             Map.entry("MixinNtmCloudsInstancing", "the fire and the tracers seen behind NTM's explosion clouds (1.21.1)"),
             Map.entry("MixinNtmCloudsComposite", "the glass and water seen behind NTM's explosion clouds (1.21.1)"),

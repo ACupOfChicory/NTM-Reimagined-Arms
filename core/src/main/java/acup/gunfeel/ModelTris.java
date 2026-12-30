@@ -42,6 +42,8 @@ final class ModelTris {
         float v(Q quad, int corner);
         MeshTex tex(Q quad);
         MeshPixels.Window window(Q quad, float[] uv);
+        // as above, of a face of this block: a pane painted on a block that is no glass itself
+        default MeshPixels.Window window(Object state, Q quad, float[] uv) { return window(quad, uv); }
         TR windowTri(TR tri, MeshPixels.Window window);
     }
     interface World<P,Q,R,D,TR extends MeshTri> extends Source<P,Q,R,D,TR> {
@@ -159,7 +161,7 @@ final class ModelTris {
                         quad(made, p, uv, world.tex(q), true, false, block, world);
                         for (int k = 0, n = made.size(); k < n; k++) {
                             TR t = made.get(k);
-                            MeshPixels.Window win = world.window(q, t.uv());
+                            MeshPixels.Window win = world.window(st, q, t.uv());
                             if (win != null) made.add(world.windowTri(t, win));
                         }
                         for (TR t : made) {

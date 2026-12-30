@@ -13,17 +13,26 @@ class ModelSurfaceBase {
     }
 
     // glass: its shown pixels are a machine's window (MachineGlass), not its casing
-    record Face(double[] p, double[] uv, int width, int height, long[] alpha, boolean glass) {
+    // wire: a wire mesh's (WireTextures), not the block's own material
+    record Face(double[] p, double[] uv, int width, int height, long[] alpha, boolean glass, boolean wire) {
+        Face(double[] p, double[] uv, int width, int height, long[] alpha, boolean glass) {
+            this(p, uv, width, height, alpha, glass, false);
+        }
+
         Face(double[] p, double[] uv, int width, int height, long[] alpha) {
             this(p, uv, width, height, alpha, false);
         }
+
+        Face asWire() {
+            return new Face(p, uv, width, height, alpha, glass, true);
+        }
     }
 
-    // the face's size word: width, height and, in the top bit, glass
-    static final long GLASS = 1L << 63;
+    // the face's size word: width, height and, in the two top bits, glass and wire
+    static final long GLASS = 1L << 63, WIRE = 1L << 62;
 
     static int width(long word) {
-        return (int) (word >>> 32 & 0x7fffffffL);
+        return (int) (word >>> 32 & 0x3fffffffL);
     }
 
     static long[] attach(long[] cells, List<Face> faces) {
@@ -35,7 +44,7 @@ class ModelSurfaceBase {
         for (Face f : faces) {
             for (double v : f.p()) out[at++] = Double.doubleToLongBits(v);
             for (double v : f.uv()) out[at++] = Double.doubleToLongBits(v);
-            out[at++] = (long) f.width() << 32 | f.height() | (f.glass() ? GLASS : 0L);
+            out[at++] = (long) f.width() << 32 | f.height() | (f.glass() ? GLASS : 0L) | (f.wire() ? WIRE : 0L);
             for (long v : f.alpha()) out[at++] = v;
         }
         return out;
@@ -49,10 +58,10 @@ class ModelSurfaceBase {
             double[] p = new double[9], uv = new double[6];
             for (int j = 0; j < 9; j++) p[j] = number(shape, at++);
             for (int j = 0; j < 6; j++) uv[j] = number(shape, at++);
-            boolean glass = (shape[at] & GLASS) != 0;
+            boolean glass = (shape[at] & GLASS) != 0, wire = (shape[at] & WIRE) != 0;
             int w = width(shape[at]), h = (int) shape[at++];
             int n = (w * h + 63) / 64;
-            out.add(new Face(p, uv, w, h, java.util.Arrays.copyOfRange(shape, at, at + n), glass));
+            out.add(new Face(p, uv, w, h, java.util.Arrays.copyOfRange(shape, at, at + n), glass, wire));
             at += n;
         }
         return out;
@@ -92,14 +101,14 @@ class ModelSurfaceBase {
             shown++;
         }
         if (shown == 0) return null;
-        if (shown == cw * ch) return new Face(p, new double[6], 1, 1, new long[] {1}, face.glass());
+        if (shown == cw * ch) return new Face(p, new double[6], 1, 1, new long[] {1}, face.glass(), face.wire());
         if (cw == w && ch == h) return face;
         double[] moved = uv.clone();
         for (int i = 0; i < 3; i++) {
             moved[i * 2] -= x0;
             moved[i * 2 + 1] -= y0;
         }
-        return new Face(p, moved, cw, ch, alpha, face.glass());
+        return new Face(p, moved, cw, ch, alpha, face.glass(), face.wire());
     }
 
     // the polygon (x, y, z, u, v) cut at axis = at, keeping the side above it (or below)
@@ -163,7 +172,7 @@ class ModelSurfaceBase {
                 default -> z;
             };
         }
-        return new Face(p, face.uv(), face.width(), face.height(), face.alpha(), face.glass());
+        return new Face(p, face.uv(), face.width(), face.height(), face.alpha(), face.glass(), face.wire());
     }
 
     static long[] rotate(long[] shape, int rotation) {
@@ -200,7 +209,7 @@ class ModelSurfaceBase {
         };
     }
 
-    record Hit(double best, double nx, double ny, double nz, boolean metGlass) {
+    record Hit(double best, double nx, double ny, double nz, boolean metGlass, boolean metWire) {
     }
 
     // hidden: the block's sides (bit Direction.ordinal) its neighbours hide, as the game leaves them undrawn
@@ -211,7 +220,7 @@ class ModelSurfaceBase {
         double best = Double.POSITIVE_INFINITY;
         boolean found = false;
         double bestNx = 0, bestNy = 0, bestNz = 0;
-        boolean metGlass = false;
+        boolean metGlass = false, metWire = false;
         int windows = -1; // asked of the server's settings only when a window is there
         int at = 66;
         for (int i = 0; i < shape[65]; i++) {
@@ -247,13 +256,14 @@ class ModelSurfaceBase {
                         bestNy = ny;
                         bestNz = nz;
                         metGlass = glass;
+                        metWire = (shape[at + 15] & WIRE) != 0;
                     }
                 }
             }
             at += 16 + (w * h + 63) / 64;
         }
         if (!found) return null;
-        return new Hit(best, bestNx, bestNy, bestNz, metGlass);
+        return new Hit(best, bestNx, bestNy, bestNz, metGlass, metWire);
     }
 
     // the face at `at` lies in one of the block's sides in `sides` (bit Direction.ordinal)

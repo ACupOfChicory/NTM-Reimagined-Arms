@@ -199,6 +199,7 @@ public abstract class MixinItemRenderWeaponBase {
     @Inject(method = PART, at = @At("HEAD"))
     private static void gunfeel$part(SubmitNodeCollector collector, PoseStack pose, RenderType type, HFRWavefrontObject model, int part, int light, int color, CallbackInfo ci) {
         if (GunFeel.current == null) return;
+        acup.gunfeel.ShellsInHand.bring(pose, model, part);
         Arms.part(pose, model, part);
         acup.gunfeel.ShellsInHand.part(collector, pose, type, model, part, light, color);
     }

@@ -416,7 +416,7 @@ public class BalanceFinalBase {
         Object gunItem = reads.gunOf(shooter);
         if (gunItem == null) return 1F;
         try {
-            String gun = reads.gunName(gunItem);
+            String gun = reads.gunName(shooter, gunItem);
             String id = gun + "." + reads.ammoName(as);
             if (enabled.getAsBoolean() && gun != null && (HurtDoorBase.on() || state().pairs().containsKey(id))) {
                 PAIR.put(projectile, id);
@@ -436,7 +436,7 @@ public class BalanceFinalBase {
         if (gunItem == null) return weighed(projectile, share);
         // hitAs's own, but a table failing leaves the share (hitAs would give the whole damage: two bullets of a full SP)
         try {
-            String gun = reads.gunName(gunItem);
+            String gun = reads.gunName(shooter, gunItem);
             // the one balance's table has a line for the round itself, its strength and its bite
             String id = gun + "." + reads.ammoName(HurtDoorBase.on() ? from : as);
             if (enabled.getAsBoolean() && gun != null && (HurtDoorBase.on() || state().pairs().containsKey(id))) {
@@ -467,7 +467,7 @@ public class BalanceFinalBase {
     static final String CHARGED = "tau_uranium_charge";
 
     static void fired0(Object projectile, Body shooter, Object gunItem, Object ammo, FinalShots reads) {
-        String gun = reads.gunName(gunItem);
+        String gun = reads.gunName(shooter, gunItem);
         if (gun == null || ammo == null) return;
         String id = gun + "." + reads.ammoName(ammo);
         // the one balance has a line for each round, or takes the nearest: the round loaded may be the other barrel's
@@ -640,12 +640,12 @@ public class BalanceFinalBase {
     }
 
     /**
-     * A turret's hit on anything but a player is NTM's from end to end: its threshold and resistance, then vanilla's
+     * A turret's hit on a mob, not on a person (HurtDoorBase.person), is NTM's from end to end: its threshold and resistance, then vanilla's
      * armour, no pool of a set's. Known by who fired it, not by the damage's type: a bullet's or a beam's hit by its source,
      * a blast by the round whose impact is under way and a burning by who lit it (their sources name nobody).
      */
     static boolean turretOnMob(Body target, Object source) {
-        return target != null && (SHELL_NOW.get() || ofTurret(source) || ofTurret(ExplosiveDamageBase.bulletNow())) && !target.player();
+        return target != null && (SHELL_NOW.get() || ofTurret(source) || ofTurret(ExplosiveDamageBase.bulletNow())) && !HurtDoorBase.person(target);
     }
 
     /**

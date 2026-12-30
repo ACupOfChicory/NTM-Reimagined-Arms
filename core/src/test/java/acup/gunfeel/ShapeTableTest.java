@@ -2,6 +2,7 @@ package acup.gunfeel;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -97,6 +98,17 @@ class ShapeTableTest {
         ShapeTable.useRemote(null);
         assertArrayEquals(b, ShapeTable.byKey("mod:a"));
         assertSame(ShapeTable.shapes(), ShapeTable.shapes());
+        // by the block models: a game that has them, on its own or where the server goes by them too
+        assertFalse(ShapeTable.byModels());
+        ShapeTable.models(true);
+        assertTrue(ShapeTable.byModels());
+        ShapeTable.useRemote(Map.of(), false, false);
+        assertFalse(ShapeTable.byModels());
+        ShapeTable.useRemote(Map.of(), true, false);
+        assertTrue(ShapeTable.byModels());
+        ShapeTable.useRemote(null, false, false);
+        assertTrue(ShapeTable.byModels());
+        ShapeTable.models(false);
         // the table changes while a block's shape is looked for: what was found before that is not kept
         new Looker(Map.of("mod:late", c)).check();
     }

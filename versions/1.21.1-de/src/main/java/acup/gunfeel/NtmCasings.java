@@ -25,8 +25,11 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
  * the smoke copies the depth; the casings' smoke, translucent, stays where DE has it. Both come from one state of the
  * frame (MixinCasingState): DE moves the smoke each time it takes one.
  *
- * As DE has it: under Fabulous, whose particles have a target of their own that the game sorts by depth, under a shader
- * pack, and with a DE whose particle bridge is another (a line in the log).
+ * With a shader pack this is what makes them seen at all: a pack lights the solid things before the water, and a casing
+ * drawn as one of them after that is in no picture.
+ *
+ * As DE has it: under Fabulous, whose particles have a target of their own that the game sorts by depth, and with a DE
+ * whose particle bridge is another (a line in the log).
  */
 @EventBusSubscriber(modid = "ntmgunfeel", value = Dist.CLIENT)
 public final class NtmCasings {
@@ -46,7 +49,7 @@ public final class NtmCasings {
     public static void stage(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) return;
         forget();
-        if (!hooked || broken || !Config.ntmRenderFixes || Minecraft.useShaderTransparency() || RenderPort1211.irisPack()) return;
+        if (!hooked || broken || !Config.ntmRenderFixes || Minecraft.useShaderTransparency()) return;
         try {
             draw(event);
         } catch (RuntimeException | LinkageError e) {

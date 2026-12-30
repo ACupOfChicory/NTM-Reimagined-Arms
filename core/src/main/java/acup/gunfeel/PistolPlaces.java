@@ -46,7 +46,7 @@ public final class PistolPlaces<I> {
     }
 
     /**
-     * The camera's view at the start of the hands' drawing (GameRenderer.renderItemInHand): the eye's space looks
+     * The view the hands are drawn through (the model-view): the eye's space looks
      * along -z with the screen's right +x, half a turn about y from the frame hip works in.
      */
     public void view(org.joml.Matrix4fc view) {

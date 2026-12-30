@@ -47,7 +47,7 @@ public abstract class MixinFlamerBurn {
     // the source is the game's fire for all four kinds: the door is told which, and in how many ticks NTM hurts by it
     @org.spongepowered.asm.mixin.Unique
     private static boolean gunfeel$told(String kind, int period, LivingEntity e, java.util.function.BooleanSupplier hurt) {
-        if (!(e instanceof net.minecraft.world.entity.player.Player)) return hurt.getAsBoolean();
+        if (!acup.gunfeel.HurtDoor.person(e)) return hurt.getAsBoolean();
         boolean[] done = {false};
         acup.gunfeel.HurtDoor.burning(e, kind, period, () -> done[0] = hurt.getAsBoolean());
         return done[0];

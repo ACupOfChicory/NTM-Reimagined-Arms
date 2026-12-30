@@ -103,6 +103,11 @@ public abstract class RenderedMeshContract {
         return old?new WindowResult(oldWindows.windowOf(s,uv),oldWindows.clearUnder(s,uv)):
                 new WindowResult(windows.windowOf(s,uv),windows.clearUnder(s,uv));
     }
+    // a sprite's name is asked of any block's now (WindowTextures), and is no pixel
+    private static final Set<String> NAMES=Set.of("name","namespace","path","contents");
+    private static List<String> besideNames(List<String> reads) {
+        return reads.stream().filter(s->!NAMES.contains(s.startsWith("sprite ")?s.substring(7):s)).toList();
+    }
     @Test public void spriteWindowsKeepAllReadsIncludingCacheHits() {
         Random r=new Random(SPRITES_SEED);
         try {
@@ -111,7 +116,7 @@ public abstract class RenderedMeshContract {
                 MachineGlass.use(switch(scene%4){case 1->List.of(s.texture());case 2->List.of(s.texture()+" 0,0,0,0");case 3->List.of(s.texture()+" 0,0,999,999");default->List.of();});
                 for(int cached=0;cached<2;cached++){
                     s.reads.clear();var a=window(true,s,uv);List<String> reads=new ArrayList<>(s.reads);s.reads.clear();
-                    var b=window(false,s,uv);assertEquals(reads,s.reads,"sprite seed="+SPRITES_SEED+" scene="+scene);
+                    var b=window(false,s,uv);assertEquals(besideNames(reads),besideNames(s.reads),"sprite seed="+SPRITES_SEED+" scene="+scene);
                     assertEquals(a.clear,b.clear);s.reads.clear();tex(a.window,b.window,uv);
                 }
             }
@@ -264,7 +269,7 @@ public abstract class RenderedMeshContract {
             World a=new World(base,y,states),b=new World(base,y,states);a.box=b.box=box;a.cell=b.cell=cell;
             boolean[] ra={scene%2==0},rb=ra.clone();Set<ModelTriangle> pa=new LinkedHashSet<>(),pb=new LinkedHashSet<>();
             var ta=models(true,a,box,cell,ra,pa);var tb=models(false,b,box,cell,rb,pb);
-            assertEquals(a.calls,b.calls,"models seed="+MODELS_SEED+" scene="+scene);assertArrayEquals(ra,rb);
+            assertEquals(besideNames(a.calls),besideNames(b.calls),"models seed="+MODELS_SEED+" scene="+scene);assertArrayEquals(ra,rb);
             sawPlain|=!pa.isEmpty();sawReach|=scene%2!=0&&ra[0];
             triangles(ta,tb);triangles(new ArrayList<>(pa),new ArrayList<>(pb));
             assertEquals(ta.stream().map(ModelTriangle::block).toList(),tb.stream().map(ModelTriangle::block).toList());

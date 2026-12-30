@@ -176,7 +176,7 @@ public final class TurretHits {
         if (wear == null || !HurtDoorBase.on()) return;
         Identifier id = BuiltInRegistries.ITEM.getKey(e.getItemStack().getItem());
         double whole = TurretHealth.whole(HurtNumbers.get(), id.getPath());
-        if (whole > 0) e.getToolTip().add(line(TurretHealth.standing(whole, wear.lost(), wear.hitAt())).withStyle(net.minecraft.ChatFormatting.GRAY));
+        if (whole > 0) e.getToolTip().add(BalanceTips.plain(line(TurretHealth.standing(whole, wear.lost(), wear.hitAt()))));
     }
 
     /** "Strength: 180 / 249" */

@@ -42,7 +42,7 @@ public final class ServerSettingsPack {
         public String stamp() {
             Path dir = GameDirs.get().config();
             return modified(dir.resolve(BulletRuleText.FILE)) + "|" + modified(dir.resolve(ReaimTimes.FILE)) + "|" + settings() + "|" + modified(dir.resolve(BalanceGunsBase.FILE)) + "|"
-                    + ShapeTable.localVersion() + "|" + ShapePack.ready() + "|" + HurtNumbers.tuned().hashCode();
+                    + ShapeTable.localVersion() + "|" + ShapeTable.models() + "|" + ShapeTable.clad() + "|" + ShapePack.ready() + "|" + HurtNumbers.tuned().hashCode();
         }
 
         @Override
@@ -52,7 +52,10 @@ public final class ServerSettingsPack {
 
         @Override
         public Map<String, String> server() {
-            return ReaimTimes.values();
+            Map<String, String> values = ReaimTimes.values();
+            if (ShapeTable.models()) values.put(ShapeTable.MODELS_KEY, "true");
+            if (ShapeTable.clad()) values.put(ShapeTable.CLAD_KEY, "true");
+            return values;
         }
 
         @Override

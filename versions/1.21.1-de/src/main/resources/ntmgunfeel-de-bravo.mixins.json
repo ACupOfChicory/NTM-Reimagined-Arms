@@ -8,6 +8,9 @@
     "MixinAmmoBagOurs",
     "MixinAmmoLock",
     "MixinShellsAtOnce",
+    "MixinRowNumbers",
+    "MixinRowName",
+    "MixinRowImpact",
     "MixinAmmoLockBelt",
     "MixinBalanceFinalBeamSub",
     "MixinBalanceGunBeam",
@@ -36,6 +39,8 @@
     "mc.MixinRubberDaze"
   ],
   "client": [
+    "MixinRowSkin",
+    "MixinRowItem",
     "CasingInstanceAccess",
     "MixinBotSuitFit",
     "MixinCasingDraw",

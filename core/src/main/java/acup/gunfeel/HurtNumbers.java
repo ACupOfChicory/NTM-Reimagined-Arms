@@ -241,25 +241,36 @@ public final class HurtNumbers {
 
     private static final class Jar {
         static final List<String> LINES = read();
-        static final HurtNumbers NUMBERS = new HurtNumbers(LINES, "the jar");
     }
+
+    /** the numbers with the rows of RowFile, which may come later than the table */
+    private record With(RowFile.Read rows, HurtNumbers numbers) {
+    }
+
+    // the jar's table with nothing in the place of its own
+    private static volatile @Nullable With plain;
 
     /** the jar's table with lines of a server's in the place of its own; none: the jar's. Read at the first need. */
     private static final class Tuned {
         final String lines;
-        private volatile @Nullable HurtNumbers numbers;
+        private volatile @Nullable With made;
 
         Tuned(String lines) {
             this.lines = lines;
         }
 
         HurtNumbers numbers() {
-            if (lines.isEmpty()) return Jar.NUMBERS;
-            HurtNumbers n = numbers;
-            if (n != null) return n;
+            RowFile.Read rows = RowFile.now();
+            boolean jar = lines.isEmpty();
+            With m = jar ? plain : made;
+            if (m != null && m.rows() == rows) return m.numbers();
             List<String> all = new ArrayList<>(Jar.LINES);
-            all.addAll(Arrays.asList(lines.split("\n")));
-            return numbers = new HurtNumbers(all, "the server");
+            all.addAll(rows.shots());
+            if (!jar) all.addAll(Arrays.asList(lines.split("\n")));
+            m = new With(rows, new HurtNumbers(all, jar ? "the jar" : "the server"));
+            if (jar) plain = m;
+            else made = m;
+            return m.numbers();
         }
     }
 
