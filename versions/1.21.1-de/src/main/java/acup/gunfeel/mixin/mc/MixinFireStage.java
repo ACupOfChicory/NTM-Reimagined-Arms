@@ -11,6 +11,7 @@ import acup.gunfeel.FrameCover;
 import acup.gunfeel.NtmClouds;
 import acup.gunfeel.RenderPort1211;
 import acup.gunfeel.fire.VoxelFire;
+import acup.gunfeel.smoke.client.SmokeSlices;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.renderer.GameRenderer;
@@ -44,6 +45,7 @@ public abstract class MixinFireStage {
         RenderPort1211.beforeFire();
         VoxelFire.afterFeatures(camera.getPosition(), view);
         NtmClouds.beforeWater(VoxelFire.cubesLast > 0);
+        SmokeSlices.beforeWater(camera.getPosition());
     }
 
     // again both ways; under the transparency chain nothing waits. Not later: many of NTM's particles write no depth, and

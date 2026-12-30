@@ -133,6 +133,7 @@ public final class GunFeel {
             acup.gunfeel.gl54.frag.FragFx.clear();
             CasingInstances.leave();
             RibbonPasses.leave();
+            SlicePasses.leave();
             HoleDepths.clear();
             CoverDepths.leave();
             NtmClouds.leave();

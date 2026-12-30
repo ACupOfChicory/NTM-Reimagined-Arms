@@ -64,49 +64,22 @@ public final class SmokeSlices {
     }
 
     @Hook(HookPoint.SMOKE_DRAW)
-    // 1.21.1: at AFTER_TRANSLUCENT_BLOCKS (SmokeClientSetup), drawn there and then
+    // 1.21.1: at AFTER_TRANSLUCENT_BLOCKS (SmokeClientSetup), drawn there and then; before it beforeWater
     //? if >=26 {
     public static void submit(SubmitCustomGeometryEvent e) {
     //?} else {
     /*public static void submit(RenderLevelStageEvent e) {
     *///?}
-        drawnLast = 0;
-        SmokeClouds all = SmokeClient.current();
-        boolean every = SmokeRender.slicesWanted();
-        if (all == null || all.isEmpty() || !every && SmokeAtlas.slices().isEmpty()) {
-            if (!BUILT.isEmpty()) BUILT.clear();
-            return;
-        }
         long t0 = System.nanoTime();
         //? if >=26 {
         Vec3 cam = e.getLevelRenderState().cameraRenderState.pos;
+        List<Built> draw = gather(cam);
         //?} else {
         /*Vec3 cam = e.getCamera().getPosition();
+        boolean again = under != null;
+        List<Built> draw = again ? under : gather(cam);
+        under = null;
         *///?}
-        var mc = Minecraft.getInstance();
-        long time = mc.level == null ? 0 : mc.level.getGameTime();
-        List<SmokeClouds.Cloud> near = every ? SmokeClient.drawn(all, cam, time, 0, 0).slices() : SmokeAtlas.slices();
-        java.util.Set<Integer> keep = new java.util.HashSet<>();
-        List<Built> draw = new ArrayList<>();
-        Vec3 look = mc.player == null ? new Vec3(0, 0, 1) : mc.player.getViewVector(1F);
-        for (SmokeClouds.Cloud c : near) {
-            keep.add(c.id);
-            Built b = BUILT.get(c.id);
-            int axis = axis(c, cam, look, b == null ? -1 : b.axis);
-            int age = c.grid.age();
-            if (b == null || b.cloud != c || b.axis != axis || b.age / RELIGHT != age / RELIGHT) {
-                b = build(c, axis, cam, b != null && b.cloud == c && b.age / RELIGHT == age / RELIGHT ? b.shade : null);
-                BUILT.put(c.id, b);
-            } else if (b.age != age) {
-                // a tick on: rebuilt only if a density changed or it is seen from elsewhere (a cloud holding still for its
-                // 20 s before a player standing still costs nothing)
-                long stamp = c.grid.contentHash();
-                b = stamp == b.stamp && !b.seenElsewhere(cam) ? new Built(c, age, b.axis, stamp, b.eye, b.shade, b.corners, b.colours, b.shades, b.count, b.cover) : build(c, axis, cam, b.shade);
-                BUILT.put(c.id, b);
-            }
-            if (b.count > 0) draw.add(b);
-        }
-        BUILT.keySet().retainAll(keep);
         if (!draw.isEmpty()) {
             // 1.21.1: the game's buffer drawn at once: the stage's pose is the identity, the positions from the camera
             //? if >=26 {
@@ -139,19 +112,12 @@ public final class SmokeSlices {
                 });
             }
             //?} else {
-            /*var buffers = mc.renderBuffers().bufferSource();
+            /*var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
             // the game's debugQuads writes its depth on 1.21.1: what is drawn after it was cut out along the thinnest edge
             boolean plain = SmokeRender.irisPack();
-            var type = plain ? RenderTypes.debugQuads() : acup.gunfeel.HoleRender.ribbons();
-            var vc = buffers.getBuffer(type);
+            var type = plain ? RenderTypes.debugQuads() : again ? acup.gunfeel.SlicePasses.over() : acup.gunfeel.HoleRender.ribbons();
             var p = e.getPoseStack().last();
-            for (Built b : draw) {
-                float ox = (float) (b.cloud.baseX() - cam.x), oy = (float) (b.cloud.baseY() - cam.y), oz = (float) (b.cloud.baseZ() - cam.z);
-                float[] q = b.corners;
-                int[] col = b.colours;
-                for (int i = 0, n = b.count * 4; i < n; i++)
-                    vc.addVertex(p, ox + q[i * 3], oy + q[i * 3 + 1], oz + q[i * 3 + 2]).setColor(col[i]);
-            }
+            write(draw, cam, p, buffers.getBuffer(type));
             buffers.endBatch(type);
             if (!plain && covers(draw)) {
                 cover(draw, cam, p, buffers.getBuffer(acup.gunfeel.HoleRender.smokeCover()));
@@ -161,6 +127,74 @@ public final class SmokeSlices {
         }
         drawnLast = draw.size();
         SmokeStats.add(SmokeStats.SLICES, System.nanoTime() - t0);
+    }
+
+    //? if <26 {
+    /*// what beforeWater drew in this frame; null: nothing
+    private static List<Built> under;
+
+    // 1.21.1, right before the water and the glass (MixinFireStage). These write their depth, and the smoke behind them,
+    // drawn after them only, was not seen at all: it is drawn here first, and at AFTER_TRANSLUCENT_BLOCKS once more where
+    // it is nearer than what was drawn since (SlicePasses)
+    public static void beforeWater(Vec3 cam) {
+        under = null;
+        if (!acup.gunfeel.SlicePasses.on()) return;
+        long t0 = System.nanoTime();
+        List<Built> draw = gather(cam);
+        if (!draw.isEmpty() && acup.gunfeel.SlicePasses.before()) {
+            var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+            var type = acup.gunfeel.HoleRender.ribbons();
+            write(draw, cam, new com.mojang.blaze3d.vertex.PoseStack().last(), buffers.getBuffer(type));
+            buffers.endBatch(type);
+            under = draw;
+        }
+        SmokeStats.add(SmokeStats.SLICES, System.nanoTime() - t0);
+    }
+
+    private static void write(List<Built> draw, Vec3 cam, com.mojang.blaze3d.vertex.PoseStack.Pose p, com.mojang.blaze3d.vertex.VertexConsumer vc) {
+        for (Built b : draw) {
+            float ox = (float) (b.cloud.baseX() - cam.x), oy = (float) (b.cloud.baseY() - cam.y), oz = (float) (b.cloud.baseZ() - cam.z);
+            float[] q = b.corners;
+            int[] col = b.colours;
+            for (int i = 0, n = b.count * 4; i < n; i++)
+                vc.addVertex(p, ox + q[i * 3], oy + q[i * 3 + 1], oz + q[i * 3 + 2]).setColor(col[i]);
+        }
+    }
+    *///?}
+
+    // the clouds to be drawn as slices in this frame, built anew where they have to be
+    private static List<Built> gather(Vec3 cam) {
+        SmokeClouds all = SmokeClient.current();
+        boolean every = SmokeRender.slicesWanted();
+        if (all == null || all.isEmpty() || !every && SmokeAtlas.slices().isEmpty()) {
+            if (!BUILT.isEmpty()) BUILT.clear();
+            return List.of();
+        }
+        var mc = Minecraft.getInstance();
+        long time = mc.level == null ? 0 : mc.level.getGameTime();
+        List<SmokeClouds.Cloud> near = every ? SmokeClient.drawn(all, cam, time, 0, 0).slices() : SmokeAtlas.slices();
+        java.util.Set<Integer> keep = new java.util.HashSet<>();
+        List<Built> draw = new ArrayList<>();
+        Vec3 look = mc.player == null ? new Vec3(0, 0, 1) : mc.player.getViewVector(1F);
+        for (SmokeClouds.Cloud c : near) {
+            keep.add(c.id);
+            Built b = BUILT.get(c.id);
+            int axis = axis(c, cam, look, b == null ? -1 : b.axis);
+            int age = c.grid.age();
+            if (b == null || b.cloud != c || b.axis != axis || b.age / RELIGHT != age / RELIGHT) {
+                b = build(c, axis, cam, b != null && b.cloud == c && b.age / RELIGHT == age / RELIGHT ? b.shade : null);
+                BUILT.put(c.id, b);
+            } else if (b.age != age) {
+                // a tick on: rebuilt only if a density changed or it is seen from elsewhere (a cloud holding still for its
+                // 20 s before a player standing still costs nothing)
+                long stamp = c.grid.contentHash();
+                b = stamp == b.stamp && !b.seenElsewhere(cam) ? new Built(c, age, b.axis, stamp, b.eye, b.shade, b.corners, b.colours, b.shades, b.count, b.cover) : build(c, axis, cam, b.shade);
+                BUILT.put(c.id, b);
+            }
+            if (b.count > 0) draw.add(b);
+        }
+        BUILT.keySet().retainAll(keep);
+        return draw;
     }
 
     // the axis (0 x, 1 y, 2 z) nearest to the view of the cloud ({@link SmokeSliceMesh#axis})

@@ -25,7 +25,7 @@ public final class HoleRender {
     // the late ones, each with the type that draws its depth alone (HoleDepths)
     private static final Map<RenderType, RenderType> LATE_TYPES = new java.util.IdentityHashMap<>();
     private static final java.util.Set<RenderType> HOLES = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-    private static RenderType waterRing, ribbons, ribbonsOver, ribbonsDepth, smokeCover;
+    private static RenderType waterRing, ribbons, ribbonsOver, ribbonsDepth, smokeCover, slicesOver;
 
     private HoleRender() {
     }
@@ -99,7 +99,7 @@ public final class HoleRender {
 
     // their second pass (RibbonPasses): the program goes by the frame's depth, so none is bound
     static RenderType ribbonsOver() {
-        if (ribbonsOver == null) ribbonsOver = Shards.ribbonOver();
+        if (ribbonsOver == null) ribbonsOver = Shards.over("ntmgunfeel_ribbons_over", false, RibbonPasses::bindColour, RibbonPasses::bindMain);
         return ribbonsOver;
     }
 
@@ -107,6 +107,12 @@ public final class HoleRender {
     static RenderType ribbonsDepth() {
         if (ribbonsDepth == null) ribbonsDepth = Shards.ribbonDepth();
         return ribbonsDepth;
+    }
+
+    // the smoke's slices once more, by the same program (SlicePasses)
+    static RenderType slicesOver() {
+        if (slicesOver == null) slicesOver = Shards.over("ntmgunfeel_smoke_slices_over", true, SlicePasses::bind, SlicePasses::unbind);
+        return slicesOver;
     }
 
     // the depth alone of the smoke's slices that cover (SmokeSliceCover)
@@ -169,16 +175,16 @@ public final class HoleRender {
             return RenderType.create("ntmgunfeel_ribbons_depth", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, false, state);
         }
 
-        static RenderType ribbonOver() {
+        static RenderType over(String name, boolean sorted, Runnable bind, Runnable unbind) {
             CompositeState state = CompositeState.builder()
                     .setShaderState(new ShaderStateShard(RibbonPasses::shader))
                     .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                     .setDepthTestState(NO_DEPTH_TEST)
                     .setCullState(NO_CULL)
                     .setWriteMaskState(COLOR_WRITE)
-                    .setOutputState(new OutputStateShard("ntmgunfeel_colour_only", RibbonPasses::bindColour, RibbonPasses::bindMain))
+                    .setOutputState(new OutputStateShard("ntmgunfeel_colour_only", bind, unbind))
                     .createCompositeState(false);
-            return RenderType.create("ntmgunfeel_ribbons_over", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, false, state);
+            return RenderType.create(name, DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, sorted, state);
         }
 
         // hole's, the depth written and no colour

@@ -69,7 +69,7 @@ class RibbonsTest {
             assertTrue(text.contains(CoverOrder.GLSL), "CoverOrder.GLSL word for word");
             assertTrue(text.contains("drawnAgain(gl_FragCoord.z, texelFetch(Before, at, 0).r, texelFetch(Now, at, 0).r, texelFetch(Cloud, at, 0).r)"));
         }
-        List<String> state = uses("acup/gunfeel/HoleRender$Shards", "ribbonOver");
+        List<String> state = uses("acup/gunfeel/HoleRender$Shards", "over");
         assertTrue(state.containsAll(List.of("NO_DEPTH_TEST", "COLOR_WRITE", "TRANSLUCENT_TRANSPARENCY", "NO_CULL")), state.toString());
         List<String> over = uses("acup/gunfeel/RibbonPasses", "over");
         assertEquals(3, over.stream().filter("setSampler"::equals).count());

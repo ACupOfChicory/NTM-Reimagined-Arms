@@ -19,7 +19,7 @@ import net.minecraft.client.Minecraft;
 public final class CoverDepths {
     private static final int FRAMEBUFFER = GL30.GL_FRAMEBUFFER, TEXTURE = GL11.GL_TEXTURE_2D;
 
-    private static final Depth BEFORE = new Depth(), CLOUD = new Depth(), AFTER = new Depth();
+    private static final Depth BEFORE = new Depth(), CLOUD = new Depth(), AFTER = new Depth(), WATER = new Depth();
     // this frame: the depth is copied; NTM's clouds have left their near edge
     private static boolean copied, clouds;
     // the main target's depth and no colour
@@ -84,6 +84,12 @@ public final class CoverDepths {
      */
     static void after() {
         copy(AFTER);
+    }
+
+    /** right before the water and the glass: the depth as it is then, for the smoke's slices (SlicePasses) */
+    static int beforeWater() {
+        copy(WATER);
+        return WATER.texture;
     }
 
     private static void copy(Depth to) {
@@ -183,6 +189,7 @@ public final class CoverDepths {
         BEFORE.close();
         CLOUD.close();
         AFTER.close();
+        WATER.close();
         if (depthAlone != 0) GlStateManager._glDeleteFramebuffers(depthAlone);
         depthAlone = 0;
     }
