@@ -61,8 +61,7 @@ final class TipCheck {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, true, (net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
             if (e.getEntity() != HurtTableCheck.target) return;
             arm |= HeadDamage.part(HurtTableCheck.target) == HurtNumbers.Part.ARMS;
-            var by = e.getSource().getDirectEntity();
-            if (by != null) side = by.getX() - HurtTableCheck.target.getX();
+            if (ExplosiveDamageBase.impactNow() instanceof net.minecraft.world.phys.HitResult at) side = at.getLocation().x - HurtTableCheck.target.getX();
         });
         steps.add(() -> HurtTableCheck.keys(Map.of("balance", "arms", "balance.door", "true")));
         for (String kit : List.of("bare", "iron", "t51", "rpa", "dns")) {
@@ -155,7 +154,7 @@ final class TipCheck {
     }
 
     private static String where() {
-        return String.format(Locale.ROOT, "; %s, %.2f to the side", arm ? "an arm" : "the body", side);
+        return String.format(Locale.ROOT, "; %s, %.2f to the side of one turned to %.0f", arm ? "an arm" : "the body", side, HurtTableCheck.target.yBodyRot);
     }
 
     /** of the drops that fly at random: so many shots till one has struck */

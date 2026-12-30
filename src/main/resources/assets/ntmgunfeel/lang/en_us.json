@@ -222,7 +222,7 @@
   "ntmgunfeel.setting.gunRecipes": "Gun recipes",
   "ntmgunfeel.setting.gunRecipes.about": "arms: a gun takes the mechanism of its tier. ntm: NTM's recipes. Counts after /reload or a restart.",
   "ntmgunfeel.setting.moreGuns": "Three more guns",
-  "ntmgunfeel.setting.moreGuns.about": "The Mandrake, the Self-Charger and the Nauseator: their recipes and their place in the creative list. With the MechHBM mod they are there all the same. Minecraft 1.21.1 only so far. Counts when the world or the server starts again.",
+  "ntmgunfeel.setting.moreGuns.about": "The Mandrake, the Self-Charger and the Nauseator: their recipes and their place in the creative list. With the MechHBM mod they are there all the same. Counts when the world or the server starts again.",
   "ntmgunfeel.setting.modelHitboxes": "Exact hitboxes",
   "ntmgunfeel.setting.modelHitboxes.about": "Shots hit the model as it is drawn, the head and the limbs apart. Off: the game's plain box.",
   "ntmgunfeel.setting.damageCap": "Damage cap",

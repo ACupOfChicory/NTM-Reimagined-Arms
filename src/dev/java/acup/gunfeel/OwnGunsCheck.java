@@ -3,11 +3,11 @@ package acup.gunfeel;
 import acup.gunfeel.moreguns.GunMoves;
 import acup.gunfeel.moreguns.OwnGuns;
 import acup.gunfeel.shock.ShockServer;
-import com.hbm.handler.HbmKeybinds.EnumKeybind;
+import com.hbm.handler.KeybindType;
 import com.hbm.items.ModItems;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT.GunState;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT.LambdaContext;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
+import com.hbm.items.weapon.sedna.GunBaseNTItem.GunState;
+import com.hbm.items.weapon.sedna.GunBaseNTItem.LambdaContext;
 import com.hbm.items.weapon.sedna.mods.XWeaponModManager;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
@@ -28,6 +28,11 @@ import net.minecraft.world.phys.Vec3;
 // what is put on them, the wear, the lumps loaded and burst, and the recipes.
 final class OwnGunsCheck {
     private static final List<String> OUT = new ArrayList<>(), HURT = new ArrayList<>();
+    //? if >=26 {
+    private static final net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> SICK = MobEffects.NAUSEA;
+    //?} else {
+    /*private static final net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> SICK = MobEffects.CONFUSION;
+    *///?}
     private static boolean listening;
     private static int fails;
 
@@ -83,16 +88,16 @@ final class OwnGunsCheck {
     private static ItemStack gun(String name, String part) {
         ItemStack stack = new ItemStack(OwnGuns.GUNS.get(name).get());
         if (part != null) XWeaponModManager.install(HurtTableCheck.level, stack, 0, new ItemStack(OwnGuns.PARTS.get(part).get()));
-        ItemGunBaseNT.setIsDrawn(stack, true);
-        ItemGunBaseNT.setIsEquipped(stack, true);
-        ItemGunBaseNT.setState(stack, 0, GunState.IDLE);
-        ItemGunBaseNT.setTimer(stack, 0, 0);
+        GunBaseNTItem.setIsDrawn(stack, true);
+        GunBaseNTItem.setIsEquipped(stack, true);
+        GunBaseNTItem.setState(stack, 0, GunState.IDLE);
+        GunBaseNTItem.setTimer(stack, 0, 0);
         HurtTableCheck.gunner.setItemSlot(EquipmentSlot.MAINHAND, stack);
         return stack;
     }
 
     private static void tick(ItemStack stack, int ticks) {
-        for (int i = 0; i < ticks; i++) ((ItemGunBaseNT) stack.getItem()).inventoryTick(stack, HurtTableCheck.level, HurtTableCheck.gunner, EquipmentSlot.MAINHAND);
+        for (int i = 0; i < ticks; i++) ((GunBaseNTItem) stack.getItem()).inventoryTick(stack, HurtTableCheck.level, HurtTableCheck.gunner, EquipmentSlot.MAINHAND);
     }
 
     // the one who strikes stands before the target
@@ -109,31 +114,31 @@ final class OwnGunsCheck {
         ItemStack stack = gun(name, part);
         String who = name + (part == null ? "" : " with " + part) + ": the blow";
         // the aim's key is held all along
-        ItemGunBaseNT.setTertiary(stack, 0, true);
-        ItemGunBaseNT.setIsAiming(stack, true);
-        var item = (ItemGunBaseNT) stack.getItem();
-        item.handleKeybind(HurtTableCheck.gunner, stack, EnumKeybind.GUN_SECONDARY, true);
-        item.handleKeybind(HurtTableCheck.gunner, stack, EnumKeybind.GUN_SECONDARY, false);
-        check(who + " lowers the aim", !ItemGunBaseNT.getIsAiming(stack), "aims " + ItemGunBaseNT.getIsAiming(stack));
+        GunBaseNTItem.setTertiary(stack, 0, true);
+        GunBaseNTItem.setIsAiming(stack, true);
+        var item = (GunBaseNTItem) stack.getItem();
+        StandNtm.key(HurtTableCheck.gunner, stack, KeybindType.GUN_SECONDARY, true);
+        StandNtm.key(HurtTableCheck.gunner, stack, KeybindType.GUN_SECONDARY, false);
+        check(who + " lowers the aim", !GunBaseNTItem.getIsAiming(stack), "aims " + GunBaseNTItem.getIsAiming(stack));
         tick(stack, 3);
         // pressed again in the middle of it
-        item.handleKeybind(HurtTableCheck.gunner, stack, EnumKeybind.GUN_SECONDARY, true);
-        item.handleKeybind(HurtTableCheck.gunner, stack, EnumKeybind.GUN_SECONDARY, false);
+        StandNtm.key(HurtTableCheck.gunner, stack, KeybindType.GUN_SECONDARY, true);
+        StandNtm.key(HurtTableCheck.gunner, stack, KeybindType.GUN_SECONDARY, false);
         tick(stack, lasts + 1);
         float lost = HurtTableCheck.target.getMaxHealth() - HurtTableCheck.target.getHealth();
         check(who + " lands once, by its own line", HURT.equals(List.of(as)), HURT + ", " + lost + " HP");
-        check(who + " is over and the held aim is back", ItemGunBaseNT.getState(stack, 0) == GunState.IDLE && ItemGunBaseNT.getIsAiming(stack),
-                ItemGunBaseNT.getState(stack, 0) + ", aims " + ItemGunBaseNT.getIsAiming(stack));
+        check(who + " is over and the held aim is back", GunBaseNTItem.getState(stack, 0) == GunState.IDLE && GunBaseNTItem.getIsAiming(stack),
+                GunBaseNTItem.getState(stack, 0) + ", aims " + GunBaseNTItem.getIsAiming(stack));
         check(who + (shocks ? " shocks" : " does not shock"), ShockServer.shocked(HurtTableCheck.target) == shocks, "shocked " + ShockServer.shocked(HurtTableCheck.target));
         listening = false;
     }
 
     private static float worn(String part) {
         ItemStack stack = gun(GunMoves.SELF_CHARGER, part);
-        var item = (ItemGunBaseNT) stack.getItem();
+        var item = (GunBaseNTItem) stack.getItem();
         var config = item.getConfig(stack, 0);
-        for (int i = 0; i < 10; i++) config.getReceivers(stack)[0].getOnFire(stack).accept(stack, new LambdaContext(config, HurtTableCheck.gunner, HurtTableCheck.gunner.getInventory(), 0));
-        return ItemGunBaseNT.getWear(stack, 0) / config.getDurability(stack);
+        for (int i = 0; i < 10; i++) NtmApi.receivers(config, stack)[0].getOnFire(stack).accept(stack, new LambdaContext(config, HurtTableCheck.gunner, HurtTableCheck.gunner.getInventory(), 0));
+        return GunBaseNTItem.getWear(stack, 0) / config.getDurability(stack);
     }
 
     private static void wear() {
@@ -146,8 +151,8 @@ final class OwnGunsCheck {
 
     private static void spread() {
         ItemStack plain = gun(GunMoves.MANDRAKE, null), laser = gun(GunMoves.MANDRAKE, "mandrake_laser");
-        var gun = (ItemGunBaseNT) plain.getItem();
-        float was = gun.getConfig(plain, 0).getReceivers(plain)[0].getInnateSpread(plain), now = gun.getConfig(laser, 0).getReceivers(laser)[0].getInnateSpread(laser);
+        var gun = (GunBaseNTItem) plain.getItem();
+        float was = NtmApi.receivers(gun.getConfig(plain, 0), plain)[0].getInnateSpread(plain), now = NtmApi.receivers(gun.getConfig(laser, 0), laser)[0].getInnateSpread(laser);
         check("the laser leaves 64% of the spread", was > 0 && Math.abs(now / was - 0.64F) < 1e-3, was + " and " + now);
     }
 
@@ -156,10 +161,10 @@ final class OwnGunsCheck {
         steps.add(() -> {
             ready(3);
             ItemStack stack = gun(GunMoves.SELF_CHARGER, part);
-            ItemGunBaseNT.setIsAiming(stack, true);
+            GunBaseNTItem.setIsAiming(stack, true);
             HurtTableCheck.gunner.setXRot(12F);
-            var config = ((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0);
-            config.getReceivers(stack)[0].getOnFire(stack).accept(stack, new LambdaContext(config, HurtTableCheck.gunner, HurtTableCheck.gunner.getInventory(), 0));
+            var config = ((GunBaseNTItem) stack.getItem()).getConfig(stack, 0);
+            NtmApi.receivers(config, stack)[0].getOnFire(stack).accept(stack, new LambdaContext(config, HurtTableCheck.gunner, HurtTableCheck.gunner.getInventory(), 0));
         });
         for (int i = 0; i < 6; i++) steps.add(() -> { });
         steps.add(() -> {
@@ -172,11 +177,11 @@ final class OwnGunsCheck {
         ItemStack stack = gun(GunMoves.NAUSEATOR, null);
         var pockets = HurtTableCheck.gunner.getInventory();
         pockets.setItem(20, new ItemStack(ModItems.BIOMASS_COMPRESSED.get(), 3));
-        var item = (ItemGunBaseNT) stack.getItem();
-        var mag = item.getConfig(stack, 0).getReceivers(stack)[0].getMagazine(stack);
+        var item = (GunBaseNTItem) stack.getItem();
+        var mag = NtmApi.receivers(item.getConfig(stack, 0), stack)[0].getMagazine(stack);
         mag.setAmount(stack, 0);
-        item.handleKeybind(HurtTableCheck.gunner, stack, EnumKeybind.RELOAD, true);
-        item.handleKeybind(HurtTableCheck.gunner, stack, EnumKeybind.RELOAD, false);
+        StandNtm.key(HurtTableCheck.gunner, stack, KeybindType.RELOAD, true);
+        StandNtm.key(HurtTableCheck.gunner, stack, KeybindType.RELOAD, false);
         tick(stack, GunMoves.NAUSEATOR_RELOAD + 2);
         check("the Nauseator takes two lumps for a full tank", mag.getAmount(stack, pockets) == 16 && pockets.getItem(20).getCount() == 1,
                 mag.getAmount(stack, pockets) + " in it, " + pockets.getItem(20).getCount() + " of 3 lumps left");
@@ -196,7 +201,7 @@ final class OwnGunsCheck {
         steps.add(() -> {
             float lost = HurtTableCheck.target.getMaxHealth() - HurtTableCheck.target.getHealth();
             check("the lump hurts by its line", HURT.size() == 1 && HURT.getFirst().endsWith(":nauseator"), HURT + ", " + lost + " HP");
-            check("the lump makes sick", HurtTableCheck.target.hasEffect(MobEffects.CONFUSION), String.valueOf(HurtTableCheck.target.getActiveEffects()));
+            check("the lump makes sick", HurtTableCheck.target.hasEffect(SICK), String.valueOf(HurtTableCheck.target.getActiveEffects()));
             check("the lump breaks no block", HurtTableCheck.level.getBlockState(glass[0]).is(Blocks.GLASS), "glass beside the target: " + HurtTableCheck.level.getBlockState(glass[0]));
             HurtTableCheck.level.setBlockAndUpdate(glass[0], Blocks.AIR.defaultBlockState());
             HurtTableCheck.target.removeAllEffects();
@@ -206,10 +211,10 @@ final class OwnGunsCheck {
 
     private static void throwLump() {
         ItemStack stack = gun(GunMoves.NAUSEATOR, null);
-        var config = ((ItemGunBaseNT) stack.getItem()).getConfig(stack, 0);
-        var receiver = config.getReceivers(stack)[0];
+        var config = ((GunBaseNTItem) stack.getItem()).getConfig(stack, 0);
+        var receiver = NtmApi.receivers(config, stack)[0];
         receiver.getMagazine(stack).setAmount(stack, 1);
-        ItemGunBaseNT.setIsAiming(stack, true);
+        GunBaseNTItem.setIsAiming(stack, true);
         receiver.getOnFire(stack).accept(stack, new LambdaContext(config, HurtTableCheck.gunner, HurtTableCheck.gunner.getInventory(), 0));
     }
 
@@ -337,12 +342,20 @@ final class OwnGunsCheck {
         all.addAll(OwnGuns.PARTS.keySet());
         var manager = HurtTableCheck.level.getServer().getRecipeManager();
         for (String name : all) {
-            var item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("ntmgunfeel", name));
-            var made = manager.getRecipes().stream().filter(r -> r.id().getNamespace().equals("ntmgunfeel")
+            var item = McApi.value(BuiltInRegistries.ITEM, Identifier.fromNamespaceAndPath("ntmgunfeel", name));
+            //? if >=26 {
+            var made = manager.getRecipes().stream().filter(r -> r.id().identifier().getNamespace().equals("ntmgunfeel") && r.value().display().stream().anyMatch(d -> d.result()
+                    .resolveForStacks(net.minecraft.world.item.crafting.display.SlotDisplayContext.fromLevel(HurtTableCheck.level)).stream().anyMatch(st -> st.is(item)))).toList();
+            boolean whole = made.stream().allMatch(r -> r.value().placementInfo().ingredients().stream().allMatch(ing -> ing.items().findAny().isPresent()));
+            String found = made.stream().map(r -> r.id().identifier().getPath()).toList().toString();
+            //?} else {
+            /*var made = manager.getRecipes().stream().filter(r -> r.id().getNamespace().equals("ntmgunfeel")
                     && r.value().getResultItem(HurtTableCheck.level.registryAccess()).is(item)).toList();
             boolean whole = made.stream().allMatch(r -> !(r.value() instanceof CraftingRecipe c) || c.getIngredients().stream().noneMatch(i -> !i.isEmpty() && i.getItems().length == 0
                     || java.util.Arrays.stream(i.getItems()).anyMatch(s -> s.is(net.minecraft.world.item.Items.BARRIER))));
-            check(name + (on ? " has one recipe, of things that are" : " has no recipe with the setting off"), made.size() == (on ? 1 : 0) && whole, made.stream().map(r -> r.id().getPath()).toList().toString());
+            String found = made.stream().map(r -> r.id().getPath()).toList().toString();
+            *///?}
+            check(name + (on ? " has one recipe, of things that are" : " has no recipe with the setting off"), made.size() == (on ? 1 : 0) && whole, found);
         }
     }
 }

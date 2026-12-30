@@ -88,9 +88,7 @@ public final class HurtTableCheck {
                 BlastCheck.plan(STEPS);
                 HurtPartsCheck.plan(STEPS);
                 NameCheck.plan(STEPS);
-                //? if <26 {
-                /*OwnGunsCheck.plan(STEPS);
-                *///?}
+                OwnGunsCheck.plan(STEPS);
             } catch (Throwable t) {
                 crashed(file, t);
             }
@@ -104,9 +102,7 @@ public final class HurtTableCheck {
                     keys(Map.of());
                     int fails = leaks + SuitCheck.write(file) + BlastCheck.write(file) + HurtPartsCheck.write(file);
                     fails += TipCheck.write(file) + NameCheck.write(file);
-                    //? if <26 {
-                    /*fails += OwnGunsCheck.write(file);
-                    *///?}
+                    fails += OwnGunsCheck.write(file);
                     BulletCheck.finish(file, LINES, fails == 0 ? 0 : 1);
                 } catch (Throwable t) {
                     crashed(file, t);

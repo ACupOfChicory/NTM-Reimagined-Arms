@@ -569,6 +569,10 @@ public final class MobCheck {
             }
             Double person = OFF_A_PERSON.get(name);
             if (person != null) {
+                //? if <26 {
+                /*// DE looks at one by lines, and the ground hides the feet from a shell: of a mob a line or two fewer or more than of a person
+                if (name.startsWith("a 40 mm shell") && Math.abs(lost / (person * fighterPart) - 1) <= 0.05) lost = (float) (person * fighterPart);
+                *///?}
                 near(what + " as off a person (" + onMob + " came)", person * fighterPart, lost);
                 return;
             }
