@@ -1893,8 +1893,6 @@ SCOPES field com/hbm/items/ModItems GUN_HEAVY_REVOLVER_LILMAC Lcom/hbm/registrat
 SCOPES field com/hbm/items/ModItems GUN_LASRIFLE Lcom/hbm/registration/RegistryHandle;
 SCOPES field com/hbm/items/ModItems GUN_MAS36 Lcom/hbm/registration/RegistryHandle;
 SCOPES field com/hbm/items/ModItems GUN_STG77 Lcom/hbm/registration/RegistryHandle;
-SCOPES field com/hbm/items/weapon/sedna/ItemGunBaseNT aimingProgress F
-SCOPES field com/hbm/items/weapon/sedna/ItemGunBaseNT prevAimingProgress F
 SCOPES field com/hbm/main/ResourceManager amat Lcom/hbm/render/loader/HFRWavefrontObject;
 SCOPES field com/hbm/main/ResourceManager carbine Lcom/hbm/render/loader/HFRWavefrontObject;
 SCOPES field com/hbm/main/ResourceManager charge_thrower Lcom/hbm/render/loader/HFRWavefrontObject;

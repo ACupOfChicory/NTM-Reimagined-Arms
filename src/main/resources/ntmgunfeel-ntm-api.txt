@@ -1507,6 +1507,34 @@ RUBBER_SLUG method com/hbm/items/weapon/sedna/GunConfig getDrawDuration (Lnet/mi
 RUBBER_SLUG method com/hbm/items/weapon/sedna/Receiver getMagazine (Lnet/minecraft/world/item/ItemStack;)Lcom/hbm/items/weapon/sedna/mags/Magazine;
 RUBBER_SLUG method com/hbm/registration/Registrar registerItem (Ljava/lang/String;Ljava/util/function/Function;Ljava/util/function/Supplier;)Lcom/hbm/registration/RegistryHandle;
 RUBBER_SLUG method com/hbm/registration/RegistryHandle get ()Ljava/lang/Object;
+SCOPES class com/hbm/client/render/OtherHandCollector
+SCOPES class com/hbm/render/item/weapon/sedna/GunRenderDefinition$Reading
+SCOPES class com/hbm/render/item/weapon/sedna/GunRenderState
+SCOPES class com/hbm/render/loader/HFRWavefrontObject
+SCOPES field com/hbm/items/ModItems GUN_AMAT Lcom/hbm/registration/RegistryHandle;
+SCOPES field com/hbm/items/ModItems GUN_AMAT_PENANCE Lcom/hbm/registration/RegistryHandle;
+SCOPES field com/hbm/items/ModItems GUN_AMAT_SUBTLETY Lcom/hbm/registration/RegistryHandle;
+SCOPES field com/hbm/items/ModItems GUN_CARBINE Lcom/hbm/registration/RegistryHandle;
+SCOPES field com/hbm/items/ModItems GUN_CHARGE_THROWER Lcom/hbm/registration/RegistryHandle;
+SCOPES field com/hbm/items/ModItems GUN_G3 Lcom/hbm/registration/RegistryHandle;
+SCOPES field com/hbm/items/ModItems GUN_G3_ZEBRA Lcom/hbm/registration/RegistryHandle;
+SCOPES field com/hbm/items/ModItems GUN_HEAVY_REVOLVER Lcom/hbm/registration/RegistryHandle;
+SCOPES field com/hbm/items/ModItems GUN_HEAVY_REVOLVER_LILMAC Lcom/hbm/registration/RegistryHandle;
+SCOPES field com/hbm/items/ModItems GUN_LASRIFLE Lcom/hbm/registration/RegistryHandle;
+SCOPES field com/hbm/items/ModItems GUN_MAS36 Lcom/hbm/registration/RegistryHandle;
+SCOPES field com/hbm/items/ModItems GUN_STG77 Lcom/hbm/registration/RegistryHandle;
+SCOPES field com/hbm/main/ResourceManager amat Lcom/hbm/render/loader/HFRWavefrontObject;
+SCOPES field com/hbm/main/ResourceManager carbine Lcom/hbm/render/loader/HFRWavefrontObject;
+SCOPES field com/hbm/main/ResourceManager charge_thrower Lcom/hbm/render/loader/HFRWavefrontObject;
+SCOPES field com/hbm/main/ResourceManager g3 Lcom/hbm/render/loader/HFRWavefrontObject;
+SCOPES field com/hbm/main/ResourceManager lasrifle Lcom/hbm/render/loader/HFRWavefrontObject;
+SCOPES field com/hbm/main/ResourceManager lilmac Lcom/hbm/render/loader/HFRWavefrontObject;
+SCOPES field com/hbm/main/ResourceManager mas36 Lcom/hbm/render/loader/HFRWavefrontObject;
+SCOPES field com/hbm/main/ResourceManager stg77 Lcom/hbm/render/loader/HFRWavefrontObject;
+SCOPES method com/hbm/registration/RegistryHandle get ()Ljava/lang/Object;
+SCOPES method com/hbm/render/item/weapon/sedna/GunRenderDefinition$Reading stack ()Lnet/minecraft/world/item/ItemStack;
+SCOPES method com/hbm/render/item/weapon/sedna/GunRenderState getItemStack ()Lnet/minecraft/world/item/ItemStack;
+SCOPES method com/hbm/render/loader/HFRWavefrontObject partId (Ljava/lang/String;)I
 SHOCK class com/hbm/entity/projectile/BulletBaseMK4Entity
 SHOCK class com/hbm/items/weapon/sedna/BulletConfig
 SHOCK class com/hbm/items/weapon/sedna/GunBaseNTItem

@@ -24,7 +24,6 @@ public final class VersionSystems {
                     Feature.BLAST_PARTICLES, List.of("MixinNukeRays")),
             Map.of(
                     Feature.CASINGS, List.of("NtmCasings"),
-                    Feature.MORE_GUNS, List.of("OwnGuns", "GunStrikes", "GunParts", "ItemRenderOwnGun", "OwnGunsClient"),
                     Feature.ROWS, List.of("RowParts", "RowSkins", "RowReader", "RowKeyPayload", "RowTip", "RowStore", "RowKeeper",
                             "RowStackPayload", "RowTurnPayload", "RowSkinPayload", "RowLayer"),
                     Feature.MOB_AI, List.of("AiGunClock", "BotStateHolder", "BotPosing", "BotRenderData", "BotAnimation"),

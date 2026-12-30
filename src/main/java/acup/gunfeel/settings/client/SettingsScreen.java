@@ -111,10 +111,6 @@ public final class SettingsScreen extends OptionsSubScreen {
         List<AbstractWidget> row = new ArrayList<>();
         String group = null;
         for (Setting s : SettingsTable.onScreen(store().table())) {
-            //? if >=26 {
-            // the guns are not in this version yet
-            if (s.id.equals("moreGuns")) continue;
-            //?}
             if (!s.group.equals(group)) {
                 list.addSmall(row);
                 row.clear();

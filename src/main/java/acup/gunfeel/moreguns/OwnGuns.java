@@ -6,37 +6,40 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.BiConsumer;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
-import com.hbm.explosion.vanillant.ExplosionVNT;
-import com.hbm.explosion.vanillant.standard.EntityProcessorCrossSmooth;
-import com.hbm.explosion.vanillant.standard.PlayerProcessorStandard;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.explosion.vanillant.ComposableExplosion;
+import com.hbm.explosion.vanillant.standard.WeaponExplosionEntityProcessor;
 import com.hbm.items.ModItems;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.Crosshair;
 import com.hbm.items.weapon.sedna.GunConfig;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT.GunState;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT.LambdaContext;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT.WeaponQuality;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
+import com.hbm.items.weapon.sedna.GunBaseNTItem.GunState;
+import com.hbm.items.weapon.sedna.GunBaseNTItem.LambdaContext;
+import com.hbm.items.weapon.sedna.GunBaseNTItem.WeaponQuality;
 import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.items.weapon.sedna.factory.Lego;
 import com.hbm.items.weapon.sedna.factory.XFactory44;
 import com.hbm.items.weapon.sedna.mags.MagazineFullReload;
 import com.hbm.items.weapon.sedna.mags.MagazineInfinite;
-import com.hbm.registration.NeoForgeRegistrar;
+import com.hbm.registration.Registrar;
 import com.hbm.registration.RegistryHandle;
-import com.hbm.render.anim.AnimationEnums.GunAnimation;
 import com.hbm.sound.ModSounds;
-import com.hbm.util.DamageClass;
+//? if >=26 {
+import com.hbm.lib.ModDamageTypes;
+//?} else {
+/*import com.hbm.util.DamageClass;
+*///?}
 
 import acup.gunfeel.BalanceGunsBase;
 import acup.gunfeel.ModRegistrar;
+import acup.gunfeel.NtmBlast;
 import acup.gunfeel.gl54.Gl54Anim;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -51,7 +54,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+//? if <26
+/*import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;*/
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 
 /**
@@ -60,17 +64,27 @@ import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
  * strike with their second key (GunStrikes). What they do to anyone is the balance's (its names: GunMoves.NAMES).
  */
 public final class OwnGuns {
-    public static final Map<String, RegistryHandle<ItemGunBaseNT>> GUNS = new LinkedHashMap<>();
+    public static final Map<String, RegistryHandle<GunBaseNTItem>> GUNS = new LinkedHashMap<>();
     /** what is put on them, by the item's name */
     public static final Map<String, RegistryHandle<Item>> PARTS = new LinkedHashMap<>();
 
     public static final float MANDRAKE_DAMAGE = 6F, SELF_CHARGER_DAMAGE = 17F, NAUSEATOR_DAMAGE = 10.5F;
     private static final float LUMP_REACH = 2.5F;
     private static final int SICK_TICKS = 120;
+    //? if >=26 {
+    private static final net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> SICK = MobEffects.NAUSEA;
+    //?} else {
+    /*private static final net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> SICK = MobEffects.CONFUSION;
+    *///?}
 
     /** the plasma: no item stands for it */
     public static final BulletConfig PLASMA = new BulletConfig().setVel(5F).setSpread(0F).setLife(40).setWear(1F).setKnockback(0F)
-            .setupDamageClass(DamageClass.PLASMA).setRicochetAngle(0F);
+            //? if >=26 {
+            .setupDamageClass(ModDamageTypes.PLASMA)
+            //?} else {
+            /*.setupDamageClass(DamageClass.PLASMA)
+            *///?}
+            .setRicochetAngle(0F);
     /** the lump of biomass */
     public static final BulletConfig LUMP = new BulletConfig().setItem(() -> ModItems.BIOMASS_COMPRESSED.get()).setReloadCount(8).setVel(1.6F).setGrav(0.045D).setLife(200)
             .setSpread(0F).setKnockback(0F).setHeadshot(1F).setOnImpact(OwnGuns::splash);
@@ -84,18 +98,26 @@ public final class OwnGuns {
         gun(GunMoves.MANDRAKE, OwnGuns::mandrake);
         gun(GunMoves.SELF_CHARGER, OwnGuns::selfCharger);
         gun(GunMoves.NAUSEATOR, OwnGuns::nauseator);
-        for (String part : GunParts.NAMES) PARTS.put(part, NeoForgeRegistrar.registerItem(ModRegistrar.NAMESPACE + ":" + part, props -> new GunParts.PartItem(part, props), () -> new Item.Properties().stacksTo(16)));
-        ResourceKey<CreativeModeTab> weapons = ResourceKey.create(Registries.CREATIVE_MODE_TAB, ResourceLocation.fromNamespaceAndPath("hbm", "weapons"));
+        for (String part : GunParts.NAMES) PARTS.put(part, Registrar.registerItem(ModRegistrar.NAMESPACE + ":" + part, props -> new GunParts.PartItem(part, props), () -> new Item.Properties().stacksTo(16)));
+        ResourceKey<CreativeModeTab> weapons = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.fromNamespaceAndPath("hbm", "weapons"));
         modBus.addListener(BuildCreativeModeTabContentsEvent.class, e -> {
             if (!e.getTabKey().equals(weapons) || !MoreGuns.on()) return;
             for (var g : GUNS.values()) e.accept(new ItemStack(g.get()));
             for (var p : PARTS.values()) e.accept(new ItemStack(p.get()));
         });
-        modBus.addListener(FMLCommonSetupEvent.class, e -> e.enqueueWork(GunParts::register));
+        //? if >=26 {
+        GunParts.register();
+        //?} else {
+        /*modBus.addListener(FMLCommonSetupEvent.class, e -> e.enqueueWork(GunParts::register));
+        *///?}
     }
 
-    private static void gun(String name, java.util.function.Supplier<GunConfig> config) {
-        GUNS.put(name, NeoForgeRegistrar.registerItem(ModRegistrar.NAMESPACE + ":" + name, props -> new ItemGunBaseNT(WeaponQuality.A_SIDE, props, config.get()), Item.Properties::new));
+    //? if >=26 {
+    private static void gun(String name, java.util.function.Supplier<GunConfig.Builder> config) {
+    //?} else {
+    /*private static void gun(String name, java.util.function.Supplier<GunConfig> config) {
+    *///?}
+        GUNS.put(name, Registrar.registerItem(ModRegistrar.NAMESPACE + ":" + name, props -> new GunBaseNTItem(WeaponQuality.A_SIDE, props, config.get()), Item.Properties::new));
     }
 
     /** the gun's name if it is one of these, else null */
@@ -104,8 +126,22 @@ public final class OwnGuns {
         return null;
     }
 
+    //? if >=26 {
+    private static Receiver.Builder receiver() {
+        return Receiver.builder();
+    }
+
+    private static GunConfig.Builder base(String gun, float lasts, Receiver.Builder receiver) {
+        var config = GunConfig.builder()
+    //?} else {
+    /*private static Receiver receiver() {
+        return new Receiver(0);
+    }
+
     private static GunConfig base(String gun, float lasts, Receiver receiver) {
-        GunConfig config = new GunConfig().dura(lasts).draw(GunMoves.DRAW).inspect(GunMoves.INSPECT).crosshair(Crosshair.CIRCLE).smoke(Lego.LAMBDA_STANDARD_SMOKE).rec(receiver)
+        var config = new GunConfig()
+    *///?}
+                .dura(lasts).draw(GunMoves.DRAW).inspect(GunMoves.INSPECT).crosshair(Crosshair.CIRCLE).smoke(Lego.LAMBDA_STANDARD_SMOKE).rec(receiver)
                 .setupStandardConfiguration()
                 .anim((stack, type) -> {
                     var clip = GunMoves.clip(gun, type.name());
@@ -114,8 +150,12 @@ public final class OwnGuns {
         return config.orchestra((stack, ctx) -> GunStrikes.orchestra(gun, stack, ctx));
     }
 
-    private static GunConfig mandrake() {
-        return base(GunMoves.MANDRAKE, 2000F, new Receiver(0).dmg(MANDRAKE_DAMAGE).delay(GunMoves.MANDRAKE_DELAY).auto(true).dryfireAfterAuto(true)
+    //? if >=26 {
+    private static GunConfig.Builder mandrake() {
+    //?} else {
+    /*private static GunConfig mandrake() {
+    *///?}
+        return base(GunMoves.MANDRAKE, 2000F, receiver().dmg(MANDRAKE_DAMAGE).delay(GunMoves.MANDRAKE_DELAY).auto(true).dryfireAfterAuto(true)
                 .spread(0.045F).spreadHipfire(0.03F).reload(GunMoves.MANDRAKE_RELOAD).jam(GunMoves.MANDRAKE_JAM)
                 .sound(() -> (SoundEvent) ModSounds.GUN_GREASEGUN_FIRE.get(), 1F, 0.85F)
                 .mag(new MagazineFullReload(0, 28).addConfigs(XFactory44.m44_bp, XFactory44.m44_sp, XFactory44.m44_fmj, XFactory44.m44_jhp, XFactory44.m44_ap, XFactory44.m44_express))
@@ -123,8 +163,12 @@ public final class OwnGuns {
                 .ps(GunStrikes::strike);
     }
 
-    private static GunConfig selfCharger() {
-        return base(GunMoves.SELF_CHARGER, 430F, new Receiver(0).dmg(SELF_CHARGER_DAMAGE).delay(GunMoves.SELF_CHARGER_DELAY).auto(true)
+    //? if >=26 {
+    private static GunConfig.Builder selfCharger() {
+    //?} else {
+    /*private static GunConfig selfCharger() {
+    *///?}
+        return base(GunMoves.SELF_CHARGER, 430F, receiver().dmg(SELF_CHARGER_DAMAGE).delay(GunMoves.SELF_CHARGER_DELAY).auto(true)
                 .spread(0.008F).spreadHipfire(0.015F).jam(GunMoves.SELF_CHARGER_JAM)
                 .sound(() -> (SoundEvent) ModSounds.GUN_LASER_GATLING_FIRE.get(), 1F, 0.8F)
                 .mag(new MagazineInfinite(PLASMA))
@@ -132,8 +176,8 @@ public final class OwnGuns {
                 .fire((stack, ctx) -> {
                     Lego.LAMBDA_STANDARD_FIRE.accept(stack, ctx);
                     // the compressor's stronger shot costs the gun as much again
-                    if (GunParts.on(stack, GunParts.COMPRESSOR)) ItemGunBaseNT.setWear(stack, ctx.configIndex(),
-                            Math.min(ItemGunBaseNT.getWear(stack, ctx.configIndex()) + PLASMA.wear, ctx.config().getDurability(stack)));
+                    if (GunParts.on(stack, GunParts.COMPRESSOR)) GunBaseNTItem.setWear(stack, ctx.configIndex(),
+                            Math.min(GunBaseNTItem.getWear(stack, ctx.configIndex()) + PLASMA.wear, ctx.config().getDurability(stack)));
                 })
                 .recoil((stack, ctx) -> {
                     // plasma: nothing pushes back
@@ -141,8 +185,12 @@ public final class OwnGuns {
                 .ps(GunStrikes::strike);
     }
 
-    private static GunConfig nauseator() {
-        return base(GunMoves.NAUSEATOR, 1200F, new Receiver(0).dmg(NAUSEATOR_DAMAGE).delay(GunMoves.NAUSEATOR_DELAY).auto(true)
+    //? if >=26 {
+    private static GunConfig.Builder nauseator() {
+    //?} else {
+    /*private static GunConfig nauseator() {
+    *///?}
+        return base(GunMoves.NAUSEATOR, 1200F, receiver().dmg(NAUSEATOR_DAMAGE).delay(GunMoves.NAUSEATOR_DELAY).auto(true)
                 .spreadHipfire(0F).reload(GunMoves.NAUSEATOR_RELOAD).jam(GunMoves.NAUSEATOR_JAM)
                 .sound(() -> (SoundEvent) ModSounds.GUN_CONGO_FIRE.get(), 1F, 0.65F)
                 .mag(new MagazineFullReload(0, 16).addConfigs(LUMP))
@@ -155,28 +203,46 @@ public final class OwnGuns {
         return (stack, ctx) -> {
             float share = GunParts.on(stack, GunParts.GRAVITY) ? GunParts.GRAVITY_KICK : 1F;
             var random = ctx.getPlayer().getRandom();
-            ItemGunBaseNT.setupRecoil(share * up, share * side * (float) random.nextGaussian());
+            GunBaseNTItem.setupRecoil(share * up, share * side * (float) random.nextGaussian());
         };
     }
 
     // the lump bursts: a blow to all near, that breaks no block, sickness, and acid on the armour of all it can reach
-    private static void splash(EntityBulletBaseMK4 bullet, HitResult hit) {
+    private static void splash(BulletBaseMK4Entity bullet, HitResult hit) {
         if (!(bullet.level() instanceof ServerLevel level)) return;
         if (hit instanceof net.minecraft.world.phys.EntityHitResult e && e.getEntity() == bullet.getThrower() && bullet.tickCount < 3) return;
         Vec3 at = hit.getLocation();
-        ExplosionVNT burst = new ExplosionVNT(level, at.x, at.y, at.z, LUMP_REACH, bullet.getThrower());
-        burst.setEntityProcessor(new EntityProcessorCrossSmooth(0.5, bullet.damage).setupPiercing(bullet.config.armorThresholdNegation, bullet.config.armorPiercingPercent).setKnockback(0.25D));
-        burst.setPlayerProcessor(new PlayerProcessorStandard());
+        ComposableExplosion burst = new ComposableExplosion(level, at.x, at.y, at.z, LUMP_REACH, bullet.getThrower());
+        var blow = new WeaponExplosionEntityProcessor(0.5, bullet.damage);
+        //? if >=26 {
+        blow.piercing(bullet.config.armorThresholdNegation, bullet.config.armorPiercingPercent).knockback(0.25D);
+        //?} else {
+        /*blow.setupPiercing(bullet.config.armorThresholdNegation, bullet.config.armorPiercingPercent).setKnockback(0.25D);
+        *///?}
+        NtmBlast.hurt(burst, blow);
         burst.explode();
         for (LivingEntity near : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(LUMP_REACH), e -> e.isAlive() && !e.isSpectator()
                 && e.getBoundingBox().distanceToSqr(at) <= LUMP_REACH * LUMP_REACH)) {
-            near.addEffect(new MobEffectInstance(MobEffects.CONFUSION, SICK_TICKS), bullet.getThrower());
+            near.addEffect(new MobEffectInstance(SICK, SICK_TICKS), bullet.getThrower());
             boolean spared = near instanceof Player p && (p.getAbilities().invulnerable || bullet.getThrower() instanceof Player by && by != p && !p.canHarmPlayer(by));
             // after the blow: a lump does not make its own stronger; from a little before the wall it has struck
-            if (!spared && net.minecraft.world.level.Explosion.getSeenPercent(at.subtract(bullet.getDeltaMovement().normalize().scale(0.1)), near) > 0F) GasServer.lump(near);
+            if (!spared && seen(at.subtract(bullet.getDeltaMovement().normalize().scale(0.1)), near) > 0F) GasServer.lump(near);
         }
-        level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(ModItems.BIOMASS_COMPRESSED.get())), at.x, at.y, at.z, 40, 0.4, 0.4, 0.4, 0.18);
+        //? if >=26 {
+        var crumbs = new ItemParticleOption(ParticleTypes.ITEM, ModItems.BIOMASS_COMPRESSED.get());
+        //?} else {
+        /*var crumbs = new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(ModItems.BIOMASS_COMPRESSED.get()));
+        *///?}
+        level.sendParticles(crumbs, at.x, at.y, at.z, 40, 0.4, 0.4, 0.4, 0.18);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.SLIME_BLOCK_BREAK, SoundSource.PLAYERS, 2F, 0.6F + level.random.nextFloat() * 0.2F);
         bullet.discard();
+    }
+
+    private static float seen(Vec3 from, net.minecraft.world.entity.Entity by) {
+        //? if >=26 {
+        return net.minecraft.world.level.ServerExplosion.getSeenPercent(from, by);
+        //?} else {
+        /*return net.minecraft.world.level.Explosion.getSeenPercent(from, by);
+        *///?}
     }
 }

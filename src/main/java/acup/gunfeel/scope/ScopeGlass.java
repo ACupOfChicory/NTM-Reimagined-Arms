@@ -4,11 +4,9 @@ import acup.gunfeel.Config;
 import acup.gunfeel.GunScope;
 import acup.gunfeel.NtmClient;
 import acup.gunfeel.compat.Feature;
-//? if <26 {
-/*import acup.gunfeel.moreguns.GunMoves;
+import acup.gunfeel.moreguns.GunMoves;
 import acup.gunfeel.moreguns.ItemRenderOwnGun;
 import acup.gunfeel.moreguns.OwnGuns;
-*///?}
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import com.hbm.items.ModItems;
 import com.hbm.main.ResourceManager;
@@ -92,12 +90,10 @@ public final class ScopeGlass {
     }
 
     // apart: the three guns' classes are there only with their system on
-    //? if <26 {
-    /*private static final class OwnLenses {
+    private static final class OwnLenses {
         static final Lens MANDRAKE = Lens.of(ItemRenderOwnGun.mesh(GunMoves.MANDRAKE), "Scope", 0F, 2.167F, -0.52F, 0.365F, 0.5F, 2.2F, "mandrake"),
                 SELF_CHARGER = Lens.of(ItemRenderOwnGun.mesh(GunMoves.SELF_CHARGER), "Scope", 0.168F, 2.562F, -1.03F, 0.158F, 0.5F, 4.55F, "selfcharger");
     }
-    *///?}
 
     private static Lens of(ItemStack stack) {
         if (!Feature.SCOPES.on() || !Config.enabled || !GunScope.scoped(stack)) return null;
@@ -110,13 +106,11 @@ public final class ScopeGlass {
         if (stack.is(ModItems.GUN_MAS36.get())) return Lenses.MAS36;
         if (stack.is(ModItems.GUN_CHARGE_THROWER.get())) return Lenses.THROWER;
         if (stack.is(ModItems.GUN_HEAVY_REVOLVER.get()) || stack.is(ModItems.GUN_HEAVY_REVOLVER_LILMAC.get())) return Lenses.REVOLVER;
-        //? if <26 {
-        /*if (Feature.MORE_GUNS.on()) {
+        if (Feature.MORE_GUNS.on()) {
             String own = OwnGuns.name(stack);
             if (GunMoves.MANDRAKE.equals(own)) return OwnLenses.MANDRAKE;
             if (GunMoves.SELF_CHARGER.equals(own)) return OwnLenses.SELF_CHARGER;
         }
-        *///?}
         return null;
     }
 

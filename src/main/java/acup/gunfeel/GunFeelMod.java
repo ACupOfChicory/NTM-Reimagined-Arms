@@ -33,6 +33,10 @@ public final class GunFeelMod {
             acup.gunfeel.gl54.Gl54Items.register(modBus);
             if (dist.isClient()) acup.gunfeel.gl54.Gl54Client.init(modBus);
         }
+        if (Feature.MORE_GUNS.on()) {
+            acup.gunfeel.moreguns.OwnGuns.register(modBus);
+            if (dist.isClient()) acup.gunfeel.moreguns.OwnGunsClient.init(modBus);
+        }
         acup.gunfeel.gas.GasSetup.init(modBus, dist);
         // the hit marker and the damage indicator round the crosshair
         if (dist.isClient()) acup.gunfeel.hitmarker.client.HitMarkerClient.init(modBus);
@@ -70,6 +74,7 @@ public final class GunFeelMod {
         if (Feature.BALANCE.on()) BalanceGuns.followData(modBus);
         //?}
         GunMechanismRecipes.register(modBus);
+        acup.gunfeel.moreguns.MoreGuns.register(modBus);
         acup.gunfeel.compat.SystemCondition.register(modBus);
         // the items of the systems that are off: they stay in the world, doing nothing
         acup.gunfeel.compat.StandIns.register(modBus);

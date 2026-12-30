@@ -32,7 +32,7 @@ public enum Feature {
     SPECTATOR("spectator", List.of("MixinSpectatorGun", "MixinSpectatorKeys", "MixinSpectatorHud"), List.of("SpectatorGuns", "SpectatorStand")),
     GL54("gl54", List.of("MixinAmmoPress", "MixinAmmoPressScreen", "MixinGasCorrosion", "MixinArmorSets", "MixinGasAim"), List.of("PressLoading", "PressSync", "PressScreenExtras", "PressLayoutsPayload", "Gl54Items", "Gl54Gun", "Gl54Ammo", "Gl54Grenade", "FragBurst", "FragFx", "GrenadeType", "GrenadeMagazine", "MagItem", "MagTint", "MagMenu", "MagScreen", "Gl54SelectPayload", "Gl54Hud", "Gl54Anim", "Gl54Orchestra", "Gl54Casing", "Gl54Held", "Gl54CasePayload", "Gl54CaseClient", "Gl54Server", "Gl54Client", "ItemRenderGl54", "Gl54Range", "Gl54Fuse", "Gl54Reflex", "ReflexDraw", "ReflexMarks", "ReflexMath", "Gl54Laser", "Gl54LaserWorld", "Gl54Ballistics", "Gl54OffsetPayload")),
     // the Mandrake, the Self-Charger and the Nauseator
-    MORE_GUNS("more_guns", List.of(), List.of()),
+    MORE_GUNS("more_guns", List.of(), List.of("OwnGuns", "GunStrikes", "GunParts", "ItemRenderOwnGun", "OwnGunsClient")),
     // scopes one looks through, in place of a picture over the screen
     SCOPES("scopes", List.of("MixinScopeGlass", "MixinScopePicture", "MixinScopeFov", "MixinScopeStg77", "MixinScopeSteady"), List.of("LensCut", "ScopeGlass", "LensCapture", "ScopeLens", "ScopeCamera")),
     PRONE("prone", List.of(), List.of("Prone", "ProneClient", "ProneCrawlPayload", "ProneStandPayload", "CrawlKey", "CrawlPitch", "LocalPlayerCrawl", "LivingEntityCrawl", "ProneStand")),
