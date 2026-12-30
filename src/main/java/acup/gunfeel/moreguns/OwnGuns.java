@@ -234,7 +234,7 @@ public final class OwnGuns {
         /*var crumbs = new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(ModItems.BIOMASS_COMPRESSED.get()));
         *///?}
         level.sendParticles(crumbs, at.x, at.y, at.z, 40, 0.4, 0.4, 0.4, 0.18);
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.SLIME_BLOCK_BREAK, SoundSource.PLAYERS, 2F, 0.6F + level.random.nextFloat() * 0.2F);
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.SLIME_BLOCK_BREAK, SoundSource.PLAYERS, 2F, 0.6F + level.getRandom().nextFloat() * 0.2F);
         bullet.discard();
     }
 
