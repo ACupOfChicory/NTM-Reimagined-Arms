@@ -39,6 +39,8 @@ public interface ExplosiveShots {
         @Override public Object struck(Object impact){throw new UnsupportedOperationException("no ExplosiveShots here");}
         @Override public boolean heavy(Object config){throw new UnsupportedOperationException("no ExplosiveShots here");}
         @Override public boolean rocket(Object config){throw new UnsupportedOperationException("no ExplosiveShots here");}
+        @Override public boolean cartridge(Object config){throw new UnsupportedOperationException("no ExplosiveShots here");}
+        @Override public boolean person(Object target){throw new UnsupportedOperationException("no ExplosiveShots here");}
         @Override public boolean hole(Object bullet,Object hit){throw new UnsupportedOperationException("no ExplosiveShots here");}
         @Override public boolean living(Object target){throw new UnsupportedOperationException("no ExplosiveShots here");}
         @Override public boolean alive(Object target){throw new UnsupportedOperationException("no ExplosiveShots here");}
