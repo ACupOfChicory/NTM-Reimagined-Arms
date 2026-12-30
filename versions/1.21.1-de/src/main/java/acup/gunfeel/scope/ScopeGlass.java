@@ -41,6 +41,11 @@ public final class ScopeGlass {
         static Lens of(HFRWavefrontObject model, String part, float x, float y, float z, float radius, float size, float zoom, String reticle) {
             return new Lens(model, model.partId(part), 0F, x, y, z, radius, size, 0.875F, radius * size / WIDE, zoom, texture(reticle), 0F);
         }
+
+        /** a share of the way from the glass to the eye, in the model's units */
+        float near(float share) {
+            return far * share / size;
+        }
     }
 
     /** the glass's radius by its distance: all scopes are as large before the eye; the reticle's half by the screen's half height */
@@ -80,7 +85,7 @@ public final class ScopeGlass {
                 CARBINE = Lens.of(ResourceManager.carbine, "Scope", 0F, 2F, -1.885F, 0.34F, 0.5F, 3.3F, "carbine"),
                 MAS36 = Lens.of(ResourceManager.mas36, "Scope", 0.5625F, 1.969F, -4.948F, 0.4535F, 0.375F, 3.3F, "mas36"),
                 THROWER = Lens.of(ResourceManager.charge_thrower, "Scope", 0.3125F, 1.625F, -5.01F, 0.17F, 0.5F, 3.3F, "thrower"),
-                REVOLVER = new Lens(ResourceManager.lilmac, ResourceManager.lilmac.partId("Scope"), 90F, 0F, 4.875F, -5.385F, 0.85F, 0.125F, 1F, 0.85F * 0.125F / WIDE, 3.3F,
+                REVOLVER = new Lens(ResourceManager.lilmac, ResourceManager.lilmac.partId("Scope"), -90F, 0F, 4.875F, -5.135F, 0.68F, 0.125F, 1F, 0.68F * 0.125F / WIDE, 3.3F,
                         texture("revolver"), 0F);
     }
 
@@ -179,7 +184,7 @@ public final class ScopeGlass {
         pose.last().pose().set(place.pose());
         pose.last().normal().set(place.normal());
         float r = glass.radius * open;
-        collector.submitCustomGeometry(pose, RenderType.entityCutoutNoCull(BLACK), (p, buffer) -> ring(p, buffer, glass, r * 0.98F, r + glass.radius * 0.02F, 0.02F, light));
+        collector.submitCustomGeometry(pose, RenderType.entityCutoutNoCull(BLACK), (p, buffer) -> ring(p, buffer, glass, r * 0.98F, r + glass.radius * 0.02F, glass.near(0.017F), light));
         collector.submitCustomGeometry(pose, RenderType.entityCutoutNoCull(METAL), (p, buffer) -> rim(p, buffer, glass, light));
         Matrix4f screen = new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix()).mul(place.pose());
         Vector4f middle = screen.transform(new Vector4f(glass.x, glass.y, glass.z, 1F)), side = screen.transform(new Vector4f(glass.x - r, glass.y, glass.z, 1F)),
@@ -187,7 +192,13 @@ public final class ScopeGlass {
         if (middle.w <= 0F || side.w <= 0F || top.w <= 0F) return;
         float x = middle.x / middle.w, y = middle.y / middle.w;
         ScopeLens.seen(new ScopeLens.Glass(x, y, (float) Math.hypot(side.x / side.w - x, side.y / side.w - y), (float) Math.hypot(top.x / top.w - x, top.y / top.w - y),
-                open, glass.reticle, SIGHT, Math.max(1F, (middle.w + nearer) / middle.w), glass.cold));
+                open, glass.reticle, SIGHT, swell(glass, middle.w, open), glass.cold));
+    }
+
+    // whatever brings the scope nearer, a shot or the hand at the bolt, brings its picture nearer too
+    private static float swell(Lens glass, float distance, float open) {
+        float shot = (distance + nearer) / distance;
+        return Math.max(1F, Mth.lerp(open, shot, glass.far / distance));
     }
 
     private static LensCut cut(Lens glass, PoseStack.Pose place, float open) {
@@ -233,7 +244,7 @@ public final class ScopeGlass {
 
     private static void metal(PoseStack.Pose pose, VertexConsumer buffer, Lens glass, float angle, float r, int shade, int light) {
         float x = Mth.cos(angle) * r, y = Mth.sin(angle) * r;
-        buffer.addVertex(pose, glass.x + x, glass.y + y, glass.z - 0.015F).setColor(shade, shade, shade + 3, 255).setUv(0.5F - x * 1.2F, 0.5F - y * 1.2F)
+        buffer.addVertex(pose, glass.x + x, glass.y + y, glass.z - glass.near(0.013F)).setColor(shade, shade, shade + 3, 255).setUv(0.5F - x * 1.2F, 0.5F - y * 1.2F)
                 .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, 0F, 0F, -1F);
     }
 

@@ -107,6 +107,11 @@ public final class ItemRenderOwnGun extends ItemRenderWeaponBase {
         boolean loading = NtmClient.playing() && NtmClient.lastAnimation(0) == GunAnimation.RELOAD;
         pose.pushPose();
         double[] whole = HbmAnimations.getRelevantTransformation("Gun");
+        // at the eye a shot only pushes the scope back (ModelRecoil)
+        if (NtmClient.playing() && NtmClient.lastAnimation(0) == GunAnimation.CYCLE) {
+            whole = whole.clone();
+            for (int i = 0; i < 6; i++) whole[i] *= 1F - NtmClient.eased.looking();
+        }
         pose.translate(whole[0], whole[1], whole[2]);
         pose.mulPose(Axis.XP.rotationDegrees((float) whole[3]));
         pose.mulPose(Axis.YP.rotationDegrees((float) whole[4]));
