@@ -48,14 +48,23 @@ public final class NtmClient {
     public interface Eased {
         float at(float raw);
 
-        /** how much further from the eye than NTM's place this gun is held once aimed, in blocks */
-        default float away(net.minecraft.world.item.ItemStack stack) {
-            return 0F;
+        /** this gun is held elsewhere than NTM's place once aimed: {@code aimed}, that place in blocks, is changed to it */
+        default boolean place(net.minecraft.world.item.ItemStack stack, org.joml.Vector3f aimed) {
+            return false;
         }
 
         /** how much a scope is being looked through now, 0 to 1: the gun's kick is a push back alone then */
         default float looking() {
             return 0F;
+        }
+
+        /** the most a shot brings the scope looked through nearer to the eye, in blocks */
+        default float push() {
+            return 0F;
+        }
+
+        /** the gun is drawn {@code back} blocks nearer to the eye than it is held */
+        default void pushed(float back) {
         }
 
         /** how many times nearer all is in the scope looked through */

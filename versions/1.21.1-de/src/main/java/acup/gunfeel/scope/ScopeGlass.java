@@ -4,6 +4,9 @@ import acup.gunfeel.Config;
 import acup.gunfeel.GunScope;
 import acup.gunfeel.NtmClient;
 import acup.gunfeel.compat.Feature;
+import acup.gunfeel.moreguns.GunMoves;
+import acup.gunfeel.moreguns.ItemRenderOwnGun;
+import acup.gunfeel.moreguns.OwnGuns;
 import com.hbm.backport.client.core.SubmitNodeCollector;
 import com.hbm.items.ModItems;
 import com.hbm.main.ResourceManager;
@@ -11,6 +14,7 @@ import com.hbm.render.loader.HFRWavefrontObject;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -27,12 +31,22 @@ import org.joml.Vector4f;
  */
 public final class ScopeGlass {
     /**
-     * The glass at the eye's end of a scope, in the units of the gun's model: the part it is of, its middle, its radius;
-     * {@code away}: how much further from the eye than NTM's the gun is held, in blocks; {@code zoom}: how many times
-     * nearer all is; {@code reticle}: textures/scope/, {@code sight}: its half's share of the screen's half height
+     * The glass at the eye's end of a scope, in the units of the gun's model, whose barrel is its z but for {@code turn}
+     * degrees about y: the part it is of, its middle, its radius; {@code size}: a unit of the model in blocks, {@code ahead}:
+     * where NTM begins to place the gun; {@code far}: from the eye to the glass once aimed, in blocks; {@code zoom}: how many
+     * times nearer all is; {@code reticle}: textures/scope/; {@code cold}: how grey the picture is
      */
-    private record Lens(HFRWavefrontObject model, int part, float x, float y, float z, float radius, float away, float zoom, ResourceLocation reticle, float sight) {}
+    private record Lens(HFRWavefrontObject model, int part, float turn, float x, float y, float z, float radius, float size, float ahead, float far, float zoom,
+            ResourceLocation reticle, float cold) {
+        static Lens of(HFRWavefrontObject model, String part, float x, float y, float z, float radius, float size, float zoom, String reticle) {
+            return new Lens(model, model.partId(part), 0F, x, y, z, radius, size, 0.875F, radius * size / WIDE, zoom, texture(reticle), 0F);
+        }
+    }
 
+    /** the glass's radius by its distance: all scopes are as large before the eye; the reticle's half by the screen's half height */
+    private static final float WIDE = 0.294F, SIGHT = 0.4F;
+    /** the most a shot brings a scope nearer, by its distance: TaCZ's scopes grow by a sixth */
+    private static final float PUSH = 0.115F;
     private static final int POINTS = 40;
     /** from what part of the aiming on the glass opens */
     private static final float OPENS = 0.55F;
@@ -45,6 +59,8 @@ public final class ScopeGlass {
     private static LensCapture capture;
     private static Lens lens;
     private static PoseStack.Pose at;
+    /** how much nearer than at rest the gun is drawn, in blocks */
+    private static float nearer;
 
     private ScopeGlass() {
     }
@@ -55,12 +71,41 @@ public final class ScopeGlass {
 
     // the models are there only once the game's resources are
     private static final class Lenses {
-        static final Lens G3 = new Lens(ResourceManager.g3, ResourceManager.g3.partId("Scope"), 0F, 1.84F, -5.76F, 0.34F, 0.25F, 3.3F, texture("g3"), 0.4F);
+        // NTM's shares of the field of view as TaCZ counts nearness: 0.66 of 70 degrees is 3.3 times, 0.75 4.55, 0.8 5.7
+        static final Lens G3 = Lens.of(ResourceManager.g3, "Scope", 0F, 1.84F, -5.76F, 0.34F, 0.375F, 3.3F, "g3"),
+                AMAT = Lens.of(ResourceManager.amat, "Scope", 0F, 1.625F, -7.01F, 0.328F, 0.375F, 5.7F, "amat"),
+                PENANCE = new Lens(AMAT.model, AMAT.part, 0F, AMAT.x, AMAT.y, AMAT.z, AMAT.radius, AMAT.size, AMAT.ahead, AMAT.far, AMAT.zoom, texture("penance"), 0.8F),
+                LASRIFLE = Lens.of(ResourceManager.lasrifle, "Scope", 0F, 2.9375F, -4.76F, 0.45F, 0.3125F, 4.55F, "lasrifle"),
+                STG77 = Lens.of(ResourceManager.stg77, "Gun", 0F, 1.4375F, -2.76F, 0.283F, 0.5F, 3.3F, "stg77"),
+                CARBINE = Lens.of(ResourceManager.carbine, "Scope", 0F, 2F, -1.885F, 0.34F, 0.5F, 3.3F, "carbine"),
+                MAS36 = Lens.of(ResourceManager.mas36, "Scope", 0.5625F, 1.969F, -4.948F, 0.4535F, 0.375F, 3.3F, "mas36"),
+                THROWER = Lens.of(ResourceManager.charge_thrower, "Scope", 0.3125F, 1.625F, -5.01F, 0.17F, 0.5F, 3.3F, "thrower"),
+                REVOLVER = new Lens(ResourceManager.lilmac, ResourceManager.lilmac.partId("Scope"), 90F, 0F, 4.875F, -5.385F, 0.85F, 0.125F, 1F, 0.85F * 0.125F / WIDE, 3.3F,
+                        texture("revolver"), 0F);
+    }
+
+    // apart: the three guns' classes are there only with their system on
+    private static final class OwnLenses {
+        static final Lens MANDRAKE = Lens.of(ItemRenderOwnGun.mesh(GunMoves.MANDRAKE), "Scope", 0F, 2.167F, -0.52F, 0.365F, 0.5F, 2.2F, "mandrake"),
+                SELF_CHARGER = Lens.of(ItemRenderOwnGun.mesh(GunMoves.SELF_CHARGER), "Scope", 0.168F, 2.562F, -1.03F, 0.158F, 0.5F, 4.55F, "selfcharger");
     }
 
     private static Lens of(ItemStack stack) {
         if (!Feature.SCOPES.on() || !Config.enabled || !GunScope.scoped(stack)) return null;
         if (stack.is(ModItems.GUN_G3_ZEBRA.get()) || stack.is(ModItems.GUN_G3.get())) return Lenses.G3;
+        if (stack.is(ModItems.GUN_AMAT.get()) || stack.is(ModItems.GUN_AMAT_SUBTLETY.get())) return Lenses.AMAT;
+        if (stack.is(ModItems.GUN_AMAT_PENANCE.get())) return Lenses.PENANCE;
+        if (stack.is(ModItems.GUN_LASRIFLE.get())) return Lenses.LASRIFLE;
+        if (stack.is(ModItems.GUN_STG77.get())) return Lenses.STG77;
+        if (stack.is(ModItems.GUN_CARBINE.get())) return Lenses.CARBINE;
+        if (stack.is(ModItems.GUN_MAS36.get())) return Lenses.MAS36;
+        if (stack.is(ModItems.GUN_CHARGE_THROWER.get())) return Lenses.THROWER;
+        if (stack.is(ModItems.GUN_HEAVY_REVOLVER.get()) || stack.is(ModItems.GUN_HEAVY_REVOLVER_LILMAC.get())) return Lenses.REVOLVER;
+        if (Feature.MORE_GUNS.on()) {
+            String own = OwnGuns.name(stack);
+            if (GunMoves.MANDRAKE.equals(own)) return OwnLenses.MANDRAKE;
+            if (GunMoves.SELF_CHARGER.equals(own)) return OwnLenses.SELF_CHARGER;
+        }
         return null;
     }
 
@@ -73,8 +118,21 @@ public final class ScopeGlass {
         return of(stack).zoom;
     }
 
-    static float away(ItemStack stack) {
-        return of(stack).away;
+    /** the glass's middle straight before the eye, {@code far} from it */
+    static boolean place(ItemStack stack, Vector3f aimed) {
+        Lens l = of(stack);
+        if (l == null) return false;
+        aimed.set(-l.x * l.size, -l.y * l.size, l.far - l.ahead - l.z * l.size);
+        return true;
+    }
+
+    static float push(ItemStack stack) {
+        Lens l = of(stack);
+        return l == null ? 0F : l.far * PUSH;
+    }
+
+    static void pushed(float back) {
+        nearer = back;
     }
 
     static float open() {
@@ -87,6 +145,7 @@ public final class ScopeGlass {
     public static SubmitNodeCollector begin(ItemStack stack) {
         lens = of(stack);
         at = null;
+        nearer = 0F;
         if (lens == null || open() <= 0.01F) {
             lens = null;
             return null;
@@ -97,7 +156,11 @@ public final class ScopeGlass {
 
     /** a part of a gun is drawn: the scope's tells where its glass is */
     public static void part(PoseStack pose, HFRWavefrontObject model, int part) {
-        if (lens != null && lens.model == model && lens.part == part) at = pose.last().copy();
+        if (lens == null || lens.model != model || lens.part != part) return;
+        pose.pushPose();
+        if (lens.turn != 0F) pose.mulPose(Axis.YP.rotationDegrees(lens.turn));
+        at = pose.last().copy();
+        pose.popPose();
     }
 
     /** the gun and the arms are all there: they are drawn, and the glass */
@@ -124,7 +187,7 @@ public final class ScopeGlass {
         if (middle.w <= 0F || side.w <= 0F || top.w <= 0F) return;
         float x = middle.x / middle.w, y = middle.y / middle.w;
         ScopeLens.seen(new ScopeLens.Glass(x, y, (float) Math.hypot(side.x / side.w - x, side.y / side.w - y), (float) Math.hypot(top.x / top.w - x, top.y / top.w - y),
-                open, glass.reticle, glass.sight));
+                open, glass.reticle, SIGHT, Math.max(1F, (middle.w + nearer) / middle.w), glass.cold));
     }
 
     private static LensCut cut(Lens glass, PoseStack.Pose place, float open) {

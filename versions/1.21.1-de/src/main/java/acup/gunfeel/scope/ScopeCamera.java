@@ -32,8 +32,18 @@ public final class ScopeCamera {
             }
 
             @Override
-            public float away(ItemStack stack) {
-                return ScopeGlass.on(stack) ? ScopeGlass.away(stack) : 0F;
+            public boolean place(ItemStack stack, org.joml.Vector3f aimed) {
+                return ScopeGlass.place(stack, aimed);
+            }
+
+            @Override
+            public float push() {
+                return ScopeGlass.push(held());
+            }
+
+            @Override
+            public void pushed(float back) {
+                ScopeGlass.pushed(back);
             }
 
             @Override

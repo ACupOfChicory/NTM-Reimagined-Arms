@@ -36,11 +36,16 @@ public final class HipPlace {
             aY = a.y;
             aZ = a.z;
         }
-        float away = NtmClient.eased.away(stack);
-        aZ += away;
+        Vector3f looked = new Vector3f((float) aX, (float) aY, (float) aZ);
+        boolean scope = placing && NtmClient.eased.place(stack, looked);
+        if (scope) {
+            aX = looked.x;
+            aY = looked.y;
+            aZ = looked.z;
+        }
         float[] hip = HipAnim.hip();
         float p = NtmClient.aim(NtmClient.partial());
-        if (away == 0F && !hold && !aimHold && hip[0] == 1F && hip[1] == 1F && hip[2] == 1F && tilt == null && p == NtmClient.rawAim(NtmClient.partial())) return false;
+        if (!scope && !hold && !aimHold && hip[0] == 1F && hip[1] == 1F && hip[2] == 1F && tilt == null && p == NtmClient.rawAim(NtmClient.partial())) return false;
         double hx = sX * hip[0], hy = sY * hip[1];
         double hz = sZ > 0 ? sZ * hip[2] : sZ;
         if (pistol) {

@@ -23,7 +23,7 @@ import net.minecraft.world.item.ItemStack;
  * One of the mod's own guns in the hand and in the world (OwnGuns): each part of its model on the bus of its name
  * (GunMoves), what is put on it when it is, the lump of biomass only as it is loaded.
  */
-final class ItemRenderOwnGun extends ItemRenderWeaponBase {
+public final class ItemRenderOwnGun extends ItemRenderWeaponBase {
     /**
      * Where a gun is held at the hip (before NTM's 0.8) and aimed, with a scope {@code scopeY} of it; {@code zoom}, {@code scoped}:
      * how much of the view the aim takes off; the muzzle in the model and how big its flash is (0: none).
@@ -37,6 +37,8 @@ final class ItemRenderOwnGun extends ItemRenderWeaponBase {
     private static final float HIP = 0.8F, AHEAD = 0.875F;
     private static final String LUMP = "Ball";
 
+    private static final java.util.Map<String, HFRWavefrontObject> MESHES = new java.util.HashMap<>();
+
     private final Held held;
     private final HFRWavefrontObject mesh;
     private final ResourceLocation texture;
@@ -48,6 +50,7 @@ final class ItemRenderOwnGun extends ItemRenderWeaponBase {
         this.held = held;
         String file = GunMoves.NAMES.get(gun);
         mesh = Meshes.load(ResourceLocation.fromNamespaceAndPath("ntmgunfeel", "models/weapons/" + file + ".obj"));
+        MESHES.put(gun, mesh);
         texture = ResourceLocation.fromNamespaceAndPath("ntmgunfeel", "textures/models/weapons/" + file + ".png");
         body = RenderTypes.entityCutout(texture);
         attachment = new String[mesh.groups.length];
@@ -55,6 +58,11 @@ final class ItemRenderOwnGun extends ItemRenderWeaponBase {
             if (!part.startsWith(file)) continue;
             for (int i = 0; i < attachment.length; i++) if (mesh.groups[i].name.equals(GunParts.DRAWN.get(part))) attachment[i] = part;
         }
+    }
+
+    /** the model a gun is drawn with */
+    public static HFRWavefrontObject mesh(String gun) {
+        return MESHES.get(gun);
     }
 
     private static boolean scoped(ItemStack stack) {
@@ -93,7 +101,7 @@ final class ItemRenderOwnGun extends ItemRenderWeaponBase {
     @Override
     public void renderFirstPerson(ItemStack stack, PoseStack pose, SubmitNodeCollector collector, int light) {
         // NTM's picture of a scope is over the whole screen then
-        if (scoped(stack) && ItemGunBaseNT.prevAimingProgress == 1F && ItemGunBaseNT.aimingProgress == 1F) return;
+        if (scoped(stack) && !acup.gunfeel.scope.ScopeGlass.on(stack) && ItemGunBaseNT.prevAimingProgress == 1F && ItemGunBaseNT.aimingProgress == 1F) return;
         ItemGunBaseNT gun = (ItemGunBaseNT) stack.getItem();
         pose.scale(held.size, held.size, held.size);
         boolean loading = NtmClient.playing() && NtmClient.lastAnimation(0) == GunAnimation.RELOAD;

@@ -9,12 +9,15 @@ uniform vec2 GlassAt;
 uniform vec2 GlassSize;
 uniform float Sight;
 uniform float Open;
+// a shot brings the scope nearer: the picture and the reticle grow with it, about the point the bullet goes to
+uniform float Swell;
+uniform float Cold;
 
 out vec4 fragColor;
 
 vec2 bent(vec2 p, float by) {
     float r2 = dot(p, p);
-    return GlassAt + p * GlassSize * (1.0 - by * r2 * r2);
+    return 0.5 + (GlassAt + p * GlassSize * (1.0 - by * r2 * r2) - 0.5) / Swell;
 }
 
 vec4 reticle(vec2 pixel) {
@@ -22,7 +25,7 @@ vec4 reticle(vec2 pixel) {
     vec4 sum = vec4(0.0);
     for (int i = 0; i < 16; i++) {
         vec2 at = pixel + (vec2(float(i % 4), float(i / 4)) - 1.5) * 0.25;
-        vec2 q = (at - ScreenSize * 0.5) / (Sight * ScreenSize.y);
+        vec2 q = (at - ScreenSize * 0.5) / (Sight * Swell * ScreenSize.y);
         if (max(abs(q.x), abs(q.y)) < 0.998) {
             vec4 c = texture(Sampler1, vec2(0.5 + q.x * 0.5, 0.5 - q.y * 0.5));
             sum += vec4(c.rgb * c.a, c.a);
@@ -38,6 +41,7 @@ void main() {
     if (r >= 1.0) discard;
 
     vec3 color = vec3(texture(Sampler0, bent(p, 0.085)).r, texture(Sampler0, bent(p, 0.075)).g, texture(Sampler0, bent(p, 0.063)).b);
+    color = mix(color, vec3(0.86, 0.95, 1.08) * dot(color, vec3(0.30, 0.59, 0.11)), Cold);
     // the coating: a little green, and a violet gleam along the upper edge
     color *= vec3(0.95, 1.0, 0.97);
     float gleam = smoothstep(0.60, 0.88, r) * smoothstep(0.98, 0.88, r) * smoothstep(0.45, 1.0, dot(p, normalize(vec2(-0.55, 0.83))) / max(r, 0.001));

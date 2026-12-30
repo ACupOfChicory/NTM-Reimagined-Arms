@@ -27,8 +27,9 @@ import org.lwjgl.opengl.GL30;
  * finished frame, under the HUD, so a shader pack has no say in it and lines and shadows are smooth.
  */
 public final class ScopeLens {
-    /** the glass on the screen: its middle and radii from -1 to 1 as OpenGL has them; how far it is open; its reticle */
-    record Glass(float x, float y, float width, float height, float open, ResourceLocation reticle, float sight) {}
+    /** the glass on the screen: its middle and radii from -1 to 1 as OpenGL has them; how far it is open; its reticle;
+     * {@code swell}: how much larger than at rest a shot makes all in it; {@code cold}: how much of the colour is left out */
+    record Glass(float x, float y, float width, float height, float open, ResourceLocation reticle, float sight, float swell, float cold) {}
 
     private static ShaderInstance shader;
     private static RenderTarget copy;
@@ -94,6 +95,8 @@ public final class ScopeLens {
             shader.safeGetUniform("GlassSize").set(g.width / 2F, g.height / 2F);
             shader.safeGetUniform("Sight").set(g.sight / 2F);
             shader.safeGetUniform("Open").set(g.open);
+            shader.safeGetUniform("Swell").set(g.swell);
+            shader.safeGetUniform("Cold").set(g.cold);
             BufferBuilder quad = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
             quad.addVertex(left, low, 0F);
             quad.addVertex(right, low, 0F);

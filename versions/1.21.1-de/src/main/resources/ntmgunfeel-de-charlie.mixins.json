@@ -12,7 +12,7 @@
     "MixinBotState1211", "MixinBotRender1211", "MixinBotHand1211", "MixinBotArmour1211",
     "MixinBotPosing1211", "MixinBotLayer1211", "mc.MixinBotDrowned", "MixinDeGunItems", "MixinDeGunDraw", "MixinAmmoPressScreen",
     "mc.LocalPlayerAccess", "mc.MixinIrisHand", "MixinClickAim", "MixinHbmAnimationPayload", "MixinScopeGlass", "MixinScopedGuns", "MixinScopePicture",
-    "MixinScopeFov", "mc.MixinScopeMouse"],
+    "MixinScopeFov", "MixinScopeStg77", "mc.MixinScopeMouse"],
   "injectors": {
     "defaultRequire": 1
   }
