@@ -90,12 +90,18 @@ public final class MobCheck {
     private static final Map<String, List<MobHurt>> HURTS_AT_NTM = new java.util.HashMap<>();
     /** the multiplier of the part of the mob it hit, taken after the armour (HeadDamage) */
     private static float part = 1F;
+    /** the same of a person and of the mob AI's fighter, who is hurt as a person is: by the balance's own numbers */
+    private static double personPart = 1, fighterPart = 1;
+    private static final Map<String, Double> OFF_A_PERSON = new java.util.HashMap<>();
 
     public static void registerIfAsked() {
         String file = System.getProperty(PROPERTY);
         if (file == null || file.isBlank()) return;
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, false, LivingIncomingDamageEvent.class, e -> {
-            if (e.getEntity() == target) onPlayer = e.getAmount();
+            if (e.getEntity() == target) {
+                onPlayer = e.getAmount();
+                personPart = HurtNumbers.get().part(HeadDamage.part(target));
+            }
             else {
                 onMob = e.getAmount();
                 if (e.getEntity() == chopper) {
@@ -108,6 +114,7 @@ public final class MobCheck {
                     *///?}
                 }
                 part = HeadDamage.part(e.getEntity()) == HurtNumbers.Part.HEAD ? ModelHeads.multiplier(true, false) : 1F;
+                fighterPart = HurtNumbers.get().part(HeadDamage.part(e.getEntity()));
             }
         });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post.class, e -> {
@@ -540,6 +547,7 @@ public final class MobCheck {
             m[0].invulnerableTime = 0;
             before[0] = m[0].getHealth();
             onMob = 0;
+            fighterPart = 1;
             MOB_HURTS.clear();
             strike.on(m[0]);
         });
@@ -559,8 +567,36 @@ public final class MobCheck {
                 fire(what);
                 return;
             }
+            Double person = OFF_A_PERSON.get(name);
+            if (person != null) {
+                near(what + " as off a person (" + onMob + " came)", person * fighterPart, lost);
+                return;
+            }
             double want = Math.max(AT_NTM.get(what), floor ? HurtNumbers.get().row("rule", "MOB_MIN")[0] * onMob * part : 0);
             near(what + " (" + onMob + " came, at ntm " + AT_NTM.get(what) + ")", want, lost);
+        });
+        rest(3);
+    }
+
+    /** what the same takes off a person in the same, for {@link #hurt} of the same name */
+    private static void person(String name, HurtTableCheck.Kit kit, int wait, Strike strike) {
+        STEPS.add(() -> {
+            clear();
+            wear(target, kit);
+            HurtTableCheck.begin(kit);
+        });
+        rest(25);
+        STEPS.add(() -> {
+            HurtTableCheck.begin(kit);
+            personPart = 1;
+            strike.on(target);
+        });
+        rest(wait);
+        STEPS.add(() -> {
+            double lost = (100F - target.getHealth()) / personPart;
+            check(name + " on a person", lost > 0, lost + " lost of the body");
+            OFF_A_PERSON.put(name, lost);
+            wear(target, HurtTableCheck.kit("bare"));
         });
         rest(3);
     }
@@ -589,6 +625,12 @@ public final class MobCheck {
                 if (in) wear(m, HurtTableCheck.kit("t51"));
             };
             String who = in ? ", a fighter in T-51b" : ", a fighter";
+            if (mode.equals("arms") && id.equals("minecraft:zombie")) {
+                var kit = HurtTableCheck.kit(in ? "t51" : "bare");
+                person("a pistol" + who, kit, 5, m -> HurtTableCheck.shoot(PISTOL));
+                person("a player's 2" + who, kit, 1, m -> HurtStandGame.hurt(m, level, source(ModDamageTypes.PHYSICAL, gunner, gunner), 2F));
+                person("a 40 mm shell" + who, kit, 6, m -> HurtTableCheck.shoot(SHELL));
+            }
             hurt(mode, "a pistol" + who, id, taken, 5, true, m -> HurtTableCheck.shoot(PISTOL));
             hurt(mode, "a player's 2" + who, id, taken, 1, true, m -> HurtStandGame.hurt(m, level, source(ModDamageTypes.PHYSICAL, gunner, gunner), 2F));
             hurt(mode, "a 40 mm shell" + who, id, taken, 6, true, m -> HurtTableCheck.shoot(SHELL));

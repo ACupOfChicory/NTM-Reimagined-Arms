@@ -94,6 +94,7 @@ final class BlastCheck {
     private static void goes(HurtTableCheck.Kit kit, String name, String what, By by, double want, int after, Runnable act) {
         steps.add(() -> {
             begin(kit);
+            TipCheck.struck();
             act.run();
         });
         rest(after);
@@ -103,7 +104,7 @@ final class BlastCheck {
             // the middle of a nuclear blast goes past it
             if (Double.isNaN(want) && LOSSES.stream().anyMatch(l -> !l.capped())) check(name + ": the middle has no cap", lost() > 17.05, "lost " + lost());
             else if (Double.isNaN(want)) check(name + ": the cap holds it", lost() <= 17.05 * (1 + after / 20), "lost " + lost());
-            else near(name + ": HP", want, lost());
+            else near(name + (TipCheck.arm ? ", in an arm" : "") + ": HP", TipCheck.limb(want), lost());
             tidy();
         });
         rest(25);

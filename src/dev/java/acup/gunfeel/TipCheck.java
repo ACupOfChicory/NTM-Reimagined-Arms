@@ -43,7 +43,27 @@ final class TipCheck {
         OUT.add((ok ? "PASS\t" : "FAIL\t") + what + "\t" + got);
     }
 
+    /** a hit of the shot under way was on an arm, and how far to the side of the target's middle the last one came */
+    static boolean arm;
+    private static double side;
+
+    static void struck() {
+        arm = false;
+        side = Double.NaN;
+    }
+
+    /** the number told for the body as an arm takes it */
+    static double limb(double told) {
+        return arm ? told * HurtNumbers.get().part(HurtNumbers.Part.ARMS) : told;
+    }
+
     static void plan(List<Runnable> steps) {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, true, (net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
+            if (e.getEntity() != HurtTableCheck.target) return;
+            arm |= HeadDamage.part(HurtTableCheck.target) == HurtNumbers.Part.ARMS;
+            var by = e.getSource().getDirectEntity();
+            if (by != null) side = by.getX() - HurtTableCheck.target.getX();
+        });
         steps.add(() -> HurtTableCheck.keys(Map.of("balance", "arms", "balance.door", "true")));
         for (String kit : List.of("bare", "iron", "t51", "rpa", "dns")) {
             for (String gun : List.of("greasegun.p9_fmj", "g3.r556_ap", "spas12.g12", "laser_pistol.capacitor", "congolake.g40_he"))
@@ -81,6 +101,7 @@ final class TipCheck {
     private static boolean air, moved;
 
     private static void asked() {
+        struck();
         air = SuitShock.flying(HurtTableCheck.target);
         moved = false;
     }
@@ -124,11 +145,17 @@ final class TipCheck {
                 /*// NTM: DE looks at a target by 70 lines, and the ground hides the feet from a shell that hits the body: 3 of them
                 if (name.startsWith("congolake") && told != null && lost < told.me() && lost >= 0.95 * told.me()) lost = (float) told.me();
                 *///?}
-                check(name + state + " on " + kit.name() + (head ? ", in the head" : ""), told != null && told.me() > 0 && !moved && (head || Math.abs(told.me() - lost) <= 0.02 * told.me() + 0.001),
-                        told == null ? "nothing told" : String.format(Locale.ROOT, "told %.4f (bare %.3f), took %.4f, went by before it: %d", told.me(), told.bare(), lost, missed));
+                check(name + state + " on " + kit.name() + (head ? ", in the head" : ""), told != null && told.me() > 0 && !moved && (head || Math.abs(told.me() - lost) <= 0.02 * told.me() + 0.001
+                                // of a load of shot some may be in the arm and some in the body
+                                || arm && lost >= 0.98 * limb(told.me()) - 0.001 && lost <= 1.02 * told.me()),
+                        told == null ? "nothing told" : String.format(Locale.ROOT, "told %.4f (bare %.3f), took %.4f, went by before it: %d%s", told.me(), told.bare(), lost, missed, where()));
             });
             rest(steps, 20);
         }
+    }
+
+    private static String where() {
+        return String.format(Locale.ROOT, "; %s, %.2f to the side", arm ? "an arm" : "the body", side);
     }
 
     /** of the drops that fly at random: so many shots till one has struck */
@@ -174,9 +201,9 @@ final class TipCheck {
                 // the head has no cap: one drop in it is told by its force, uncut
                 var force = told.shot().hit();
                 double head = force == null ? 0 : told.mob() * NtmApi.drops(round.get()).damageMult / force.ntm() * force.hp() * 1.5;
-                check("shredder " + BalanceFinal.ammoName(round.get()) + (floor ? " at the feet" : " in the body") + " on " + kit.name(), lost > 0 && (whole || Math.abs(lost - cap) <= 0.02 * cap || kit.name().equals("bare") && !floor && Math.abs(lost - head) <= 0.02 * head),
-                        String.format(Locale.ROOT, "told %d drops of %.4f (bare %.3f), the flash %.4f (bare %.3f); took %.4f: %.3f drops%s, went by before it: %d", one.count(), one.me(), one.bare(), told.me(), told.bare(),
-                                lost, drops, floor ? " above the flash" : "", missed));
+                check("shredder " + BalanceFinal.ammoName(round.get()) + (floor ? " at the feet" : " in the body") + " on " + kit.name(), lost > 0 && (whole || arm && drops >= 0.83 || Math.abs(lost - cap) <= 0.02 * cap || kit.name().equals("bare") && !floor && Math.abs(lost - head) <= 0.02 * head),
+                        String.format(Locale.ROOT, "told %d drops of %.4f (bare %.3f), the flash %.4f (bare %.3f); took %.4f: %.3f drops%s, went by before it: %d%s", one.count(), one.me(), one.bare(), told.me(), told.bare(),
+                                lost, drops, floor ? " above the flash" : "", missed, where()));
             });
             rest(steps, 20);
         }
@@ -188,6 +215,7 @@ final class TipCheck {
         rest(steps, 3);
         steps.add(() -> {
             SuitCheck.fresh(kit);
+            struck();
             HurtTableCheck.shoot(new HurtTableCheck.Gun(name, gun, acup.gunfeel.ammo.Duplex::r762), stack -> {
                     });
             told = BalanceTips.presses(HurtTableCheck.gunner.getMainHandItem(), HurtTableCheck.target).getFirst();
@@ -196,8 +224,8 @@ final class TipCheck {
         steps.add(() -> {
             float lost = 100F - HurtTableCheck.target.getHealth();
             double both = lost / told.me();
-            check(name + ", duplex on " + kit.name(), Math.abs(both - 1) <= 0.02 || Math.abs(both - 0.5) <= 0.01,
-                    String.format(Locale.ROOT, "told %.4f (bare %.3f), took %.4f: %.3f of it", told.me(), told.bare(), lost, both));
+            check(name + ", duplex on " + kit.name(), Math.abs(both - 1) <= 0.02 || Math.abs(both - 0.5) <= 0.01 || arm && (Math.abs(both - 0.925) <= 0.02 || Math.abs(both - 0.85) <= 0.02 || Math.abs(both - 0.425) <= 0.01),
+                    String.format(Locale.ROOT, "told %.4f (bare %.3f), took %.4f: %.3f of it%s", told.me(), told.bare(), lost, both, where()));
         });
         rest(steps, 20);
     }
