@@ -19,6 +19,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 
+import acup.ntmarms.OldName;
+
 /**
  * An author's files before they are read as records: by kind and id, the text of each. They come from the data packs (the
  * version puts them in: a mod's jar, a data pack, KubeJS's) and from the folder {@link #FOLDER} of the game, which has
@@ -60,7 +62,7 @@ public final class PackFiles {
 
     /** file: what the author knows it by, for the problems */
     public void put(Kind kind, String id, String file, String text) {
-        files.get(kind).put(id, new Source(file, text));
+        files.get(kind).put(OldName.text(id), new Source(file, OldName.text(text)));
     }
 
     /** whether a file's own conditions ("neoforge:conditions": a mod loaded) let it in; what it throws is told as the file's mistake */
@@ -103,7 +105,7 @@ public final class PackFiles {
             for (Path in : children(ns)) {
                 String name = in.getFileName().toString();
                 if (Kind.folders().contains(name)) misplaced(gameDir, in, "not read: it belongs in data/" + ns.getFileName() + "/" + MOD + "/" + name);
-                if (!name.equals(MOD) || !Files.isDirectory(in)) continue;
+                if (!name.equals(MOD) && !name.equals(OldName.MOD) || !Files.isDirectory(in)) continue;
                 for (Path kind : children(in)) kind(gameDir, ns.getFileName().toString(), kind);
             }
         }

@@ -6,6 +6,10 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "FireLingerAccess",
+    "mc.MixinOldNameRegion",
+    "mc.MixinOldNamePlayer",
+    "mc.MixinOldNameData",
+    "mc.MixinOldNameLevel",
     "mc.MixinPoisonTick",
     "mc.MixinGasFoodHeal",
     "mc.MixinGasHeal",

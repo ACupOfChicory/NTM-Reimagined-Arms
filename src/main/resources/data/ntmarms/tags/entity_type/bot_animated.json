@@ -1,6 +1,7 @@
 {
   "values": [
     { "id": "hbm:entity_fbi", "required": false },
-    { "id": "hbm:entity_test_dummy", "required": false }
+    { "id": "hbm:entity_test_dummy", "required": false },
+    { "id": "#ntmgunfeel:bot_animated", "required": false }
   ]
 }

@@ -4,6 +4,7 @@
     {"id": "ntmarms:ammo_g12_shock", "required": false},
     {"id": "ntmarms:ammo_r556_duplex", "required": false},
     {"id": "ntmarms:ammo_r762_duplex", "required": false},
-    {"id": "ntmarms:ammo_bmg50_nuclear", "required": false}
+    {"id": "ntmarms:ammo_bmg50_nuclear", "required": false},
+    {"id": "#ntmgunfeel:ammo_bag", "required": false}
   ]
 }

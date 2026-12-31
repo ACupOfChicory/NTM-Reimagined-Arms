@@ -29,7 +29,7 @@ final class RaidSave extends SavedData {
     //? if >=26 {
     private static final net.minecraft.world.level.saveddata.SavedDataType<RaidSave> TYPE = new net.minecraft.world.level.saveddata.SavedDataType<>(
             net.minecraft.resources.Identifier.fromNamespaceAndPath("ntmarms", "raids"), () -> new RaidSave(new RaidBook()),
-            com.mojang.serialization.Codec.STRING.listOf().fieldOf(TEXT).codec().xmap(t -> new RaidSave(RaidBook.read(String.join("", t))), RaidSave::pieces));
+            com.mojang.serialization.Codec.STRING.listOf().fieldOf(TEXT).codec().xmap(t -> new RaidSave(RaidBook.read(acup.ntmarms.OldName.text(String.join("", t)))), RaidSave::pieces));
 
     static RaidSave of(MinecraftServer server) {
         return server.getDataStorage().computeIfAbsent(TYPE);
@@ -39,7 +39,7 @@ final class RaidSave extends SavedData {
             (tag, registries) -> {
                 StringBuilder all = new StringBuilder();
                 for (net.minecraft.nbt.Tag piece : tag.getList(TEXT, net.minecraft.nbt.Tag.TAG_STRING)) all.append(piece.getAsString());
-                return new RaidSave(RaidBook.read(all.toString()));
+                return new RaidSave(RaidBook.read(acup.ntmarms.OldName.text(all.toString())));
             });
 
     static RaidSave of(MinecraftServer server) {

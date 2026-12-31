@@ -19,6 +19,10 @@ public final class NtmArmsMod {
     public NtmArmsMod(IEventBus modBus, Dist dist, ModContainer container) {
         Compat.setModVersion(container.getModInfo().getVersion().toString());
         DebugLog.setup(!net.neoforged.fml.loading.FMLEnvironment.isProduction());
+        // what the players have under the mod's old name, before anything reads it
+        OldName.files(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
+        OldName.files(net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().resolve("cache"));
+        if (dist.isClient()) OldName.keys(net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().resolve("options.txt"));
         // the settings, before anything reads one; a developer's game goes by the older files too (GameSettings)
         acup.ntmarms.settings.SettingsServer.start(!net.neoforged.fml.loading.FMLEnvironment.isProduction(), dist.isClient());
         if (dist.isClient()) acup.ntmarms.settings.client.SettingsClient.init(container);
@@ -87,6 +91,7 @@ public final class NtmArmsMod {
         acup.ntmarms.compat.SystemCondition.register(modBus);
         // the items of the systems that are off: they stay in the world, doing nothing
         acup.ntmarms.compat.StandIns.register(modBus);
+        OldNameWorld.register(modBus);
         if (!dist.isClient()) ServerModelShapes.start();
         if (dist.isClient()) {
             modBus.addListener(net.neoforged.neoforge.client.event.AddClientReloadListenersEvent.class,

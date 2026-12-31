@@ -1,3 +1,5 @@
 {
-  "values": []
+  "values": [
+    { "id": "#ntmgunfeel:bullet_passable", "required": false }
+  ]
 }

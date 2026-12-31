@@ -111,8 +111,9 @@ public final class AiPack {
         @Override
         protected PackFiles prepare(ResourceManager resources, ProfilerFiller profiler) {
             PackFiles out = new PackFiles();
-            for (PackFiles.Kind kind : PackFiles.Kind.values()) {
-                FileToIdConverter in = FileToIdConverter.json(PackFiles.MOD + "/" + kind.folder);
+            // the mod's older folder first: a file of the new one takes the place of its namesake there
+            for (String mod : List.of(acup.ntmarms.OldName.MOD, PackFiles.MOD)) for (PackFiles.Kind kind : PackFiles.Kind.values()) {
+                FileToIdConverter in = FileToIdConverter.json(mod + "/" + kind.folder);
                 for (Map.Entry<Identifier, Resource> e : in.listMatchingResources(resources).entrySet()) {
                     Identifier at = e.getKey();
                     String file = e.getValue().sourcePackId() + ": data/" + at.getNamespace() + "/" + at.getPath();
