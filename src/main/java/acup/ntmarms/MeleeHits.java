@@ -1,8 +1,5 @@
 package acup.ntmarms;
 
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.Map;
 import java.util.function.BooleanSupplier;
 
 import org.jspecify.annotations.Nullable;
@@ -10,9 +7,9 @@ import org.jspecify.annotations.Nullable;
 import com.hbm.items.tool.SwordAbilityItem;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 
+import acup.ntmarms.host.Body;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
@@ -35,42 +32,53 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * Blows between players with the one door open (HurtDoor), in the game. The door counts a blade's health by the item in the
  * hand; here is what else a blow is: the rest of the heavy hammers, a stun, the health a blade gives back, and the names of
  * blows the item in the hand does not tell: a suit's fist, the Hangman's grip, the Ullapool Caber's blast, the shell of a
- * Ballistic Gauntlet. NTM's own stun, drain and second hurts are left out for a player: the table's blow has all of it.
+ * Ballistic Gauntlet. What of it is counted is MeleeHitsBase's. NTM's own stun, drain and second hurts are left out for a
+ * player: the table's blow has all of it.
  *
  * <p>Mobs are struck as NTM has it, and so is everyone with the door shut.
  */
-public final class MeleeHits {
+public final class MeleeHits extends MeleeHitsBase {
     private MeleeHits() {
-    }
-
-    // a class of its own: with the door shut nobody needs the numbers' file
-    private static final class Rule {
-        static final MeleeRule RULE = new MeleeRule(HurtNumbers::get);
     }
 
     static final Identifier STUN_ID = Identifier.fromNamespaceAndPath("ntmarms", "melee_stun");
 
-    // who is slowed and until when, by the time of their level
-    private static final Map<LivingEntity, Long> STUNNED = new HashMap<>();
-    // the gauntlet's shell whose pellet or blast hurts now
-    private static MeleeRule.@Nullable Shell shellNow;
+    private static final Slowed GAME = new Slowed() {
+        @Override public boolean slow(Body who, double times) {
+            AttributeInstance speed = speed(who);
+            if (speed == null) return false;
+            speed.addOrUpdateTransientModifier(new AttributeModifier(STUN_ID, times - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+            return true;
+        }
+
+        @Override public void free(Body who) {
+            AttributeInstance speed = speed(who);
+            if (speed != null) speed.removeModifier(STUN_ID);
+        }
+
+        @Override public long now(Body who) {
+            return MeleeHits.now(EntityBody.entity(who));
+        }
+
+        private static @Nullable AttributeInstance speed(Body who) {
+            return ((LivingEntity) EntityBody.entity(who)).getAttribute(Attributes.MOVEMENT_SPEED);
+        }
+    };
 
     static void register() {
         HurtDoorBase.onLoss(MeleeHits::lost);
         // before the door weighs the blow (LOWEST)
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, false, LivingIncomingDamageEvent.class, MeleeHits::incoming);
-        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> tick(e.getServer()));
+        NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> tick(GAME, e.getServer().overworld().getGameTime(), e.getServer().getTickCount() % 200 == 0));
         NeoForge.EVENT_BUS.addListener(PlayerEvent.Clone.class, e -> {
-            if (e.isWasDeath() && HurtDoorBase.on()) Rule.RULE.forget(e.getEntity().getUUID());
+            if (e.isWasDeath()) back(e.getEntity().getUUID());
         });
         // another world in the same game starts its ticks anew
         NeoForge.EVENT_BUS.addListener(ServerStoppingEvent.class, e -> clear());
     }
 
     static void clear() {
-        if (HurtDoorBase.on()) Rule.RULE.clear();
-        for (LivingEntity e : STUNNED.keySet()) free(e);
-        STUNNED.clear();
+        clear(GAME);
     }
 
     /** a player or a soldier of the mob AI on the server with the door open: struck by the table */
@@ -86,16 +94,7 @@ public final class MeleeHits {
 
     /** NTM's {@code hurt} of {@code victim} is a blow of the table's {@code blade}, whatever is in the hand */
     public static boolean blow(String blade, Entity victim, BooleanSupplier hurt) {
-        if (!holds(victim)) return hurt.getAsBoolean();
-        boolean[] done = {false};
-        HurtDoorBase.during(new HurtDoorBase.Strike(HurtWhat.blade(blade), true), () -> done[0] = hurt.getAsBoolean());
-        return done[0];
-    }
-
-    /** whoever is hurt by {@code blast} is struck by {@code blade} */
-    public static void blast(String blade, Runnable blast) {
-        if (HurtDoorBase.on()) HurtDoorBase.during(new HurtDoorBase.Strike(HurtWhat.blade(blade), true), blast);
-        else blast.run();
+        return holds(victim) ? struck(blade, hurt) : hurt.getAsBoolean();
     }
 
     // ---------------------------------------------------------------- the gauntlet
@@ -107,26 +106,16 @@ public final class MeleeHits {
 
     /** {@code puncher}'s gauntlet lets {@code bullet} out */
     public static void fired(Player puncher, Entity bullet) {
-        if (HurtDoorBase.on() && bullet instanceof Pellet pellet) pellet.ntmarms$shell(Rule.RULE.shell(puncher.getUUID(), now(puncher)));
-    }
-
-    /** a pellet of {@code shell} has come somewhere: what it hurts, by its blast too, is struck by the gauntlet */
-    public static void lands(Object shell, Runnable impact) {
-        MeleeRule.Shell was = shellNow;
-        shellNow = (MeleeRule.Shell) shell;
-        try {
-            blast(MeleeRule.GAUNTLET, impact);
-        } finally {
-            shellNow = was;
-        }
+        if (HurtDoorBase.on() && bullet instanceof Pellet pellet) pellet.ntmarms$shell(rule().shell(puncher.getUUID(), now(puncher)));
     }
 
     // ---------------------------------------------------------------- the rest between two blows
 
     private static void incoming(LivingIncomingDamageEvent e) {
         if (!holds(e.getEntity())) return;
-        if (shellNow != null) {
-            e.setAmount(shellNow.takes(e.getAmount()));
+        float shell = ofShell(e.getAmount());
+        if (!Float.isNaN(shell)) {
+            e.setAmount(shell);
             return;
         }
         DamageSource source = e.getSource();
@@ -135,15 +124,13 @@ public final class MeleeHits {
         // a gun strikes by its own clock
         if (held.getItem() instanceof GunBaseNTItem) return;
         String item = BuiltInRegistries.ITEM.getKey(held.getItem()).getPath();
-        double swing = by.getAttackStrengthScale(0.5F), own = delay(by, held);
-        double pace = Rule.RULE.pace(by.getUUID(), item, now(by), swing, own, by.getCurrentItemAttackStrengthDelay() / own);
-        if (pace < 1) e.setAmount(Rule.RULE.paced(item, e.getAmount(), swing, pace));
+        Blow blow = blow(by.getUUID(), item, now(by), e.getAmount(), by.getAttackStrengthScale(0.5F), delay(by, held), by.getCurrentItemAttackStrengthDelay());
+        if (blow.damage() != e.getAmount()) e.setAmount(blow.damage());
         // the hand is ready sooner than the hammer: the item shows it
-        double rest = Rule.RULE.rest(item, own);
         //? if >=26 {
-        if (rest > 0) by.getCooldowns().addCooldown(held, (int) Math.round(rest));
+        if (blow.rest() > 0) by.getCooldowns().addCooldown(held, blow.rest());
         //?} else {
-        /*if (rest > 0) by.getCooldowns().addCooldown(held.getItem(), (int) Math.round(rest));
+        /*if (blow.rest() > 0) by.getCooldowns().addCooldown(held.getItem(), blow.rest());
         *///?}
     }
 
@@ -153,51 +140,21 @@ public final class MeleeHits {
         held.forEachModifier(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
             if (attribute.is(Attributes.ATTACK_SPEED) && modifier.operation() == AttributeModifier.Operation.ADD_VALUE) speed[0] += modifier.amount();
         });
-        return 20 / Math.max(0.1, speed[0]);
+        return delay(speed[0]);
     }
 
     // ---------------------------------------------------------------- the stun and the drink
 
     private static void lost(HurtDoorBase.Loss loss) {
-        if (loss.by() != HurtDoorBase.By.PLAYER || loss.what() == null || loss.what().of() != HurtWhat.Of.BLADE) return;
-        if (!(EntityBody.entity(loss.striker()) instanceof Player by) || !(EntityBody.entity(loss.target()) instanceof LivingEntity target)) return;
-        MeleeRule rule = Rule.RULE;
-        String item = loss.what().name();
-        boolean stuns = rule.stuns(item);
-        float drinks = rule.drinks(item, loss.health() + loss.yellow() + loss.shield());
-        if (!stuns && drinks <= 0F || !rule.first(by.getUUID(), now(by)) || !runs(by.getMainHandItem())) return;
-        if (drinks > 0F) BalanceKit.drink(by, drinks);
-        if (stuns && target.isAlive() && rule.stun(target.getUUID(), now(target))) stun(target, now(target) + rule.stunTicks(), rule.stunSpeed());
+        After blow = after(loss, GAME, by -> runs(((Player) EntityBody.entity(by)).getMainHandItem()));
+        if (blow == null) return;
+        if (blow.drinks() > 0F) BalanceKit.drink((Player) EntityBody.entity(blow.by()), blow.drinks());
+        if (blow.stuns()) stun(blow.target(), GAME);
     }
 
     // NTM asks its powered blades for their charge before any ability
     private static boolean runs(ItemStack held) {
         return !(held.getItem() instanceof SwordAbilityItem sword) || sword.canOperate(held);
-    }
-
-    private static void stun(LivingEntity target, long until, double times) {
-        AttributeInstance speed = target.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed == null) return;
-        speed.addOrUpdateTransientModifier(new AttributeModifier(STUN_ID, times - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-        STUNNED.put(target, until);
-    }
-
-    private static void free(LivingEntity target) {
-        AttributeInstance speed = target.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed != null) speed.removeModifier(STUN_ID);
-    }
-
-    private static void tick(MinecraftServer server) {
-        if (!STUNNED.isEmpty()) {
-            boolean on = HurtDoorBase.on();
-            for (Iterator<Map.Entry<LivingEntity, Long>> it = STUNNED.entrySet().iterator(); it.hasNext();) {
-                var one = it.next();
-                if (on && !one.getKey().isRemoved() && now(one.getKey()) < one.getValue()) continue;
-                free(one.getKey());
-                it.remove();
-            }
-        }
-        if (server.getTickCount() % 200 == 0 && HurtDoorBase.on()) Rule.RULE.sweep(server.overworld().getGameTime());
     }
 
     // ---------------------------------------------------------------- the throw
@@ -209,6 +166,6 @@ public final class MeleeHits {
     public static Vec3 thrown(LivingEntity victim, Vec3 motion) {
         if (!holds(victim)) return motion;
         victim.hurtMarked = true;
-        return new Vec3(motion.x, Math.min(motion.y, MeleeRule.UP), motion.z);
+        return new Vec3(motion.x, thrown(motion.y), motion.z);
     }
 }
