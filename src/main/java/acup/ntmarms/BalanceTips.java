@@ -1,7 +1,6 @@
 package acup.ntmarms;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -45,7 +44,7 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
  * block of thresholds is left out in MixinHurtDoorTooltip. With the door shut every tooltip is as it was.
  */
 public final class BalanceTips {
-    private static final String KEY = "ntmarms.tip.", BASE = "gui.weapon.baseDamage", LOADED = "gui.weapon.damageWithAmmo";
+    private static final String BASE = "gui.weapon.baseDamage", LOADED = "gui.weapon.damageWithAmmo";
     private static final HurtDoorRule.Reads READS = new HurtDoorReads();
     //? if >=26 {
     private static final Holder<MobEffect> RESISTANCE = MobEffects.RESISTANCE, HEALTH = MobEffects.INSTANT_HEALTH;
@@ -71,7 +70,7 @@ public final class BalanceTips {
     }
 
     static void change(ItemStack stack, Player reader, List<Component> lines) {
-        if (stack.getItem() instanceof GunBaseNTItem) gun(lines, presses(stack, reader), bare(reader));
+        if (stack.getItem() instanceof GunBaseNTItem) TipLines.gun(lines, presses(stack, reader), bare(reader), l -> BASE.equals(key(l)) ? TipLines.BASE : LOADED.equals(key(l)) ? TipLines.LOADED : 0, BalanceTips::worded);
         List<Component> bonus = new ArrayList<>(), armor = armor(stack, bonus);
         if (!armor.isEmpty()) {
             dropArmorPoints(lines);
@@ -79,7 +78,7 @@ public final class BalanceTips {
             int at = find(lines, SET);
             if (at >= 0) lines.addAll(at + 1, bonus);
             else if (!bonus.isEmpty()) {
-                lines.add(line("bonus").withStyle(ChatFormatting.GOLD));
+                lines.add(worded(TipLines.bonusHead()));
                 lines.addAll(bonus);
             }
             lines.addAll(armor);
@@ -89,8 +88,21 @@ public final class BalanceTips {
         lines.addAll(medicine(stack));
     }
 
-    private static MutableComponent line(String key, Object... with) {
-        return plain(Component.translatable(KEY + key, with));
+    private static MutableComponent worded(TipLines.Line line) {
+        MutableComponent out = plain(Component.translatable(line.key(), line.with().stream().map(o -> o instanceof TipLines.Word word ? Component.translatable(word.key()) : o).toArray()));
+        switch (line.ink()) {
+            case PLAIN -> { }
+            case HEAD -> out.withStyle(ChatFormatting.GOLD);
+            case STRONG -> out.withStyle(ChatFormatting.GREEN);
+            case WEAK -> out.withStyle(ChatFormatting.RED);
+        }
+        return line.step() ? step(out) : out;
+    }
+
+    private static List<Component> worded(List<TipLines.Line> lines) {
+        List<Component> out = new ArrayList<>();
+        for (TipLines.Line l : lines) out.add(worded(l));
+        return out;
     }
 
     /** a line in the colour of NTM's plain ones */
@@ -118,9 +130,7 @@ public final class BalanceTips {
 
     /** what acid does to armour: {@code hit}, what one hit of it takes off a set, 0 for a cloud */
     public static MutableComponent corrosion(float hit) {
-        double most = HurtDoorBase.on() ? HurtNumbers.get().corrosion : acup.ntmarms.gas.GasRules.ACID_K_MAX;
-        long top = Math.round(most * 100), one = Math.round(most * hit / acup.ntmarms.gas.GasRules.ACID_K_MAX * 100);
-        return hit > 0F ? line("corrosion_hit", one, top) : line("corrosion", top);
+        return worded(TipLines.corrosion(TipLines.corrosionMost(), hit));
     }
 
     /** a line that belongs under all NTM says of a gun */
@@ -169,43 +179,6 @@ public final class BalanceTips {
         return !reader.hasEffect(RESISTANCE);
     }
 
-    // NTM's two lines of each receiver give way to ours; two guns of a pair are told of once
-    private static void gun(List<Component> lines, List<HurtTips.@Nullable Press> presses, boolean bare) {
-        Set<String> told = new HashSet<>();
-        int at = -1;
-        for (int i = 0; i < lines.size(); i++) {
-            String key = key(lines.get(i));
-            if (BASE.equals(key)) at++;
-            else if (!LOADED.equals(key)) continue;
-            HurtTips.Press p = at >= 0 && at < presses.size() ? presses.get(at) : null;
-            if (p == null) continue;
-            lines.remove(i--);
-            if (!BASE.equals(key)) continue;
-            List<Component> ours = shot(p, bare);
-            if (!told.add(String.join("\n", ours.stream().map(Component::getString).toList()))) continue;
-            lines.addAll(i + 1, ours);
-            i += ours.size();
-        }
-    }
-
-    private static List<Component> shot(HurtTips.Press p, boolean bare) {
-        if (p == HurtTips.Press.EMPTY) return List.of();
-        if (p.shot() == null) return List.of(line("harmless"));
-        List<Component> out = new ArrayList<>();
-        var pieces = p.pieces();
-        if (pieces == null) {
-            out.add(line("mob", HurtTips.shown(p.mob())));
-            out.add(line(!p.most() ? "bare" : p.shot().hit() == null ? "blast_most" : "bare_most", HurtTips.shown(p.bare())));
-            if (!bare) out.add(line("me", HurtTips.shown(p.me())));
-        } else {
-            out.add(line("drops", pieces.count(), HurtTips.shown(pieces.bare())));
-            if (!bare) out.add(line("drops_me", HurtTips.shown(pieces.me())));
-            out.add(bare ? line("flash", HurtTips.shown(p.bare())) : line("flash_me", HurtTips.shown(p.bare()), HurtTips.shown(p.me())));
-        }
-        out.add(p.shot().left() < 1 ? line("reach", HurtTips.shown(p.shot().full())) : line("reach_any"));
-        return out;
-    }
-
     // ---------------------------------------------------------------- blades
 
     /** a whole blow with what strikes harder than the bare hand; null: it does not, or it is a gun */
@@ -228,12 +201,7 @@ public final class BalanceTips {
 
     // in the place of the game's line of the damage; its line of the speed goes where the arm is slower than it says
     private static void blade(List<Component> lines, HurtTips.Blow blow, boolean bare) {
-        List<Component> ours = new ArrayList<>();
-        ours.add(line("blow", HurtTips.shown(blow.bare())));
-        if (!bare) ours.add(line("me", HurtTips.shown(blow.me())));
-        if (blow.rest() > 0) ours.add(line("slow", HurtTips.shown(blow.rest())));
-        if (blow.stun() > 0) ours.add(line("stun", HurtTips.shown(blow.stun())));
-        if (blow.drink() > 0) ours.add(line("drink", HurtTips.number(blow.drink())));
+        List<Component> ours = worded(TipLines.blow(blow, bare));
         int at = -1;
         for (int i = 0; i < lines.size(); i++) if (tells(lines.get(i), DAMAGE)) {
             lines.remove(i);
@@ -269,54 +237,17 @@ public final class BalanceTips {
         HurtNumbers n = HurtNumbers.get();
         ArmorSet set = HurtTips.setOf(n, BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath(), HurtDoorReads.guard(stack, slot));
         if (set == null) return List.of();
-        double[] times = HurtTips.times(n, set, !(stack.getItem() instanceof ModArmorItem armor) || armor.isEnabled(stack));
-        List<Component> out = new ArrayList<>();
-        out.add(line("protection").withStyle(ChatFormatting.GOLD));
-        List<HurtKind> strong = HurtTips.side(times, true), weak = HurtTips.side(times, false);
-        for (int i = 0; i < times.length; i++) {
-            HurtKind kind = HurtTips.KINDS.get(i);
-            MutableComponent of = plain(times(times, i));
-            if (strong.contains(kind)) of.withStyle(ChatFormatting.GREEN);
-            else if (weak.contains(kind)) of.withStyle(ChatFormatting.RED);
-            out.add(step(of));
-        }
-        var apex = set.apex();
-        if (apex != null) {
-            bonus.add(step(line("bonus_gun", HurtTips.shown(apex.hit()))));
-            if (apex.blade() != 1) bonus.add(step(line("bonus_blade", HurtTips.shown(apex.blade()))));
-            bonus.add(step(line("bonus_cap", HurtTips.shown(apex.capHp()), HurtTips.shown(apex.capTicks() / 20.0))));
-            bonus.add(step(line("bonus_shock", HurtTips.shown(n.shockTicks() / 20.0), Math.round((1 - apex.shockHold()) * 100))));
-        }
-        lasts(out, n, set, stack, wears);
-        return out;
-    }
-
-    private static MutableComponent times(double[] times, int kind) {
-        Component name = kind(HurtTips.KINDS.get(kind));
-        return Double.isInfinite(times[kind]) ? Component.translatable(KEY + "times_all", name) : Component.translatable(KEY + "times", name, HurtTips.shown(times[kind]));
-    }
-
-    private static Component kind(HurtKind kind) {
-        return Component.translatable(KEY + "kind." + kind.name().toLowerCase(java.util.Locale.ROOT));
+        bonus.addAll(worded(TipLines.bonus(n, set)));
+        return worded(TipLines.armor(n, set, !(stack.getItem() instanceof ModArmorItem armor) || armor.isEnabled(stack), left(stack, wears)));
     }
 
     // of the same whole the wear is counted by: a battery put into a suit makes it last longer
-    private static void lasts(List<Component> out, HurtNumbers n, ArmorSet set, ItemStack stack, boolean wears) {
-        String key;
-        double left;
-        if (stack.getItem() instanceof FueledModArmorItem armor) {
-            key = "lasts_fuel";
-            left = (double) armor.getFill(stack) / armor.maxFuel();
-        } else if (stack.getItem() instanceof ModArmorItem armor && armor.isPowered()) {
-            key = "lasts_charge";
-            left = (double) armor.getCharge(stack) / armor.maxPower();
-        } else if (wears && stack.isDamageableItem()) {
-            key = "lasts";
-            left = 1 - (double) stack.getDamageValue() / stack.getMaxDamage();
-        } else return;
+    private static TipLines.@Nullable Left left(ItemStack stack, boolean wears) {
         int unbreaking = 0;
         for (var e : stack.getEnchantments().entrySet()) if (e.getKey().is(Enchantments.UNBREAKING)) unbreaking = e.getIntValue();
-        out.add(line(key, Math.round(HurtTips.lasts(n, set, left, unbreaking))));
+        if (stack.getItem() instanceof FueledModArmorItem armor) return new TipLines.Left(TipLines.Of.FUEL, (double) armor.getFill(stack) / armor.maxFuel(), unbreaking);
+        if (stack.getItem() instanceof ModArmorItem armor && armor.isPowered()) return new TipLines.Left(TipLines.Of.CHARGE, (double) armor.getCharge(stack) / armor.maxPower(), unbreaking);
+        return wears && stack.isDamageableItem() ? new TipLines.Left(TipLines.Of.DURABILITY, 1 - (double) stack.getDamageValue() / stack.getMaxDamage(), unbreaking) : null;
     }
 
     // The game's lines of armour and toughness, and the heading ("When on Body:") left with nothing under it. What else the
@@ -375,7 +306,6 @@ public final class BalanceTips {
             var name = BuiltInRegistries.ITEM.getKey(stack.getItem());
             if (name.getNamespace().equals("hbm")) id = name.getPath();
         }
-        double[] v = id == null ? null : HurtNumbers.get().row("med", id);
-        return v == null || v.length < 3 ? List.of() : List.of(line("medicine", HurtTips.shown(v[0] * part), HurtTips.shown(v[1])), line("medicine_pause", HurtTips.shown(v[2])));
+        return worded(TipLines.medicine(HurtNumbers.get(), id, part));
     }
 }
