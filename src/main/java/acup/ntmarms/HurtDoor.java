@@ -8,7 +8,6 @@ import org.jspecify.annotations.Nullable;
 
 import acup.ntmarms.host.Body;
 import acup.ntmarms.host.Hurts;
-import acup.ntmarms.host.NtmBullets;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -29,20 +28,19 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * <p>The mark is kept by the hurt's DamageContainer, a new one for every hurt: thorns or a second blast inside the first
  * have their own. What lessens a hurt after the event asks for the mark: NTM's accepted damage and its early refusal
  * (MixinHurtDoor), a helmet under an anvil (MixinHurtDoorHelmet), the part's multiplier (HeadDamage) and the older cap
- * (DamageCap); the game's armour, enchantments and effects are the container's own reductions.
+ * (DamageCap); the game's armour, enchantments and effects are the container's own reductions. Whose a hurt is where its
+ * source does not say: HurtDoorWhose.
  */
-public final class HurtDoor extends HurtDoorBase {
+public final class HurtDoor extends HurtDoorWhose {
     private HurtDoor() {
     }
 
     // DamageContainer compares by identity; a hurt called off after the event leaves its mark to the collector
     private static final Map<DamageContainer, Mark> MARKS = Collections.synchronizedMap(new WeakHashMap<>());
 
-    private static volatile Rule rule = ARRIVED;
-
     /** {@code reads}: the version's; the version that calls it has all of the door's hooks */
     static void register(HurtDoorRule.Reads reads) {
-        rule = new HurtDoorRule(reads, HurtNumbers::get);
+        ruled(new HurtDoorRule(reads, HurtNumbers::get));
         soldiers(b -> acup.ntmarms.ai.AiBots.get((net.minecraft.world.entity.Entity) EntityBody.entity(b)) != null);
         open(BalanceOn.ON);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, LivingIncomingDamageEvent.class, HurtDoor::incoming);
@@ -66,11 +64,6 @@ public final class HurtDoor extends HurtDoorBase {
         return !target.level().isClientSide() && on() && person(target) && wayOf(target, source) != Way.PAST;
     }
 
-    /** everybody's burning is NTM's own, a mob's too: no flamer pair's burning in its place */
-    public static boolean ntmBurns() {
-        return on();
-    }
-
     /** each hurt of {@code target}'s burning goes through the door and has its longest time: a person's, not a mob's */
     public static boolean burns(LivingEntity target) {
         return on() && person(target);
@@ -78,13 +71,7 @@ public final class HurtDoor extends HurtDoorBase {
 
     /** a hit that took something off {@code target} and shocks a set, not told so by its weapon's name (the shock shell's) */
     public static void shocked(LivingEntity target) {
-        if (burns(target)) rule.struck(EntityBody.of(target), true, true);
-    }
-
-    /** the longest NTM's burning lasts on a player, ticks */
-    public static int burnTicks() {
-        double[] v = HurtNumbers.get().row("rule", "BURN_TICKS");
-        return v == null ? 120 : (int) v[0];
+        if (burns(target)) rule().struck(EntityBody.of(target), true, true);
     }
 
     /** NTM's euphemium lets nothing in, with the door too */
@@ -128,7 +115,7 @@ public final class HurtDoor extends HurtDoorBase {
         DamageSource source = e.getSource();
         Way way = wayOf(target, source);
         if (way == Way.PAST) return;
-        var in = enter(way, rule, EntityBody.of(target), source, e.getAmount(), HeadDamage.part(target), strikeBy(source.getDirectEntity()));
+        var in = enter(way, rule(), EntityBody.of(target), source, e.getAmount(), HeadDamage.part(target), strikeBy(source.getDirectEntity()));
         if (in == null) return;
         MARKS.put(e.getContainer(), in.mark());
         // a burning is no new touch: whoever has lit it, once
@@ -140,22 +127,13 @@ public final class HurtDoor extends HurtDoorBase {
         e.addReductionModifier(DamageContainer.Reduction.MOB_EFFECTS, (hurt, taken) -> 0F);
     }
 
-    private static HurtFires.Behind behind(Mark mark, Source hurt) {
-        if (hurt.turret()) return HurtFires.Behind.TURRET;
-        Body striker = hurt.strikerBody();
-        return striker != null ? HurtFires.Behind.of(striker) : mark.behind != null ? mark.behind : HurtFires.Behind.THING;
-    }
-
     private static void damage(LivingDamageEvent.Pre e) {
         Mark mark = mark(e.getContainer());
         LivingEntity target = e.getEntity();
         if (mark == null || !(target.level() instanceof ServerLevel level)) return;
         float damage = e.getNewDamage();
-        var cut = leave(mark, target.getUUID(), mark.capped ? rule.own(EntityBody.of(target)) : null, level.getGameTime(), damage);
+        var cut = taken(mark, EntityBody.of(target), target.getUUID(), level.getGameTime(), damage);
         if (cut.damage() < damage) e.setNewDamage(cut.damage());
-        if (cut.shield() > 0F && target instanceof Player) CapPort.CAP.withShield(EntityBody.of(target), (props, shield) -> new acup.ntmarms.host.CapNow.ShieldBack<>(null, true, cut.shield()));
-        // after the cap: the hurt that shocks still meets the whole set
-        if (damage > 0F) rule.struck(EntityBody.of(target), mark.shocks, mark.capped);
     }
 
     private static void over(LivingDamageEvent.Post e) {
@@ -167,17 +145,10 @@ public final class HurtDoor extends HurtDoorBase {
         if (mark != null) lost(mark, new Source(e.getSource(), 0F), EntityBody.of(target), hurt.getNewDamage(), hurt.getReduction(DamageContainer.Reduction.ABSORPTION));
     }
 
-    /**
-     * NTM's burning of one kind (its Burn: FIRE, PHOSPHORUS, BALEFIRE, BLACK_FIRE) hurts within {@code hurt}, once in
-     * {@code period} ticks: its source is the game's own fire, all four the same. What lit it is a weapon's.
-     */
+    /** NTM's burning of one kind (its Burn's name) hurts {@code target} within {@code hurt}, once in {@code period} ticks */
     public static void burning(LivingEntity target, String kind, int period, Runnable hurt) {
-        String fire = kind.toLowerCase(java.util.Locale.ROOT);
-        var lit = HurtFires.lit(target.getUUID(), BURNS.indexOf(kind));
-        during(new Strike(HurtWhat.burn(fire.equals("black_fire") ? "black" : fire), lit != null, period / 20.0, null, lit), hurt);
+        burning(target.getUUID(), kind, period, hurt);
     }
-
-    private static final java.util.List<String> BURNS = java.util.List.of("FIRE", "PHOSPHORUS", "BALEFIRE", "BLACK_FIRE");
 
     private static int[] left(com.hbm.extprop.LivingHazards props) {
         return new int[] {props.fire, props.phosphorus, props.balefire, props.blackFire};
@@ -217,45 +188,21 @@ public final class HurtDoor extends HurtDoorBase {
     }
 
     private static HurtFires.Behind behind(net.minecraft.world.level.Level level, int shooter) {
-        var who = shooter < 0 ? null : level.getEntity(shooter);
-        return shooter < 0 ? HurtFires.Behind.TURRET : who instanceof LivingEntity ? HurtFires.Behind.of(EntityBody.of(who)) : HurtFires.Behind.THING;
+        return behind(shooter, shooter < 0 ? null : living(level.getEntity(shooter)));
     }
 
-    private static HurtFires.Behind behind(Object bullet) {
-        if (BalanceFinalBase.turretsNow(bullet)) return HurtFires.Behind.TURRET;
-        Strike strike = strikeOf(bullet);
-        if (strike != null && strike.behind() != null) return strike.behind();
-        Body striker = CapPort.BULLETS.shooter(bullet);
-        return striker == null ? HurtFires.Behind.THING : HurtFires.Behind.of(striker);
-    }
-
-    /** whoever's shot or blast is under way, or null */
-    private static HurtFires.@Nullable Behind behindNow() {
-        Strike strike = strikeNow();
-        if (strike != null) return strike.behind() != null ? strike.behind() : strike.attack() ? HurtFires.Behind.THING : null;
-        Object bullet = ExplosiveDamageBase.bulletNow();
-        if (bullet != null) return behind(bullet);
-        return BalanceFinalBase.turretsNow(null) ? HurtFires.Behind.TURRET : null;
-    }
-
-    /** {@code item} goes off: all its blast hurts and all it lets out is its own, and the cap holds it whoever has set it */
-    public static void goesOff(String item, Runnable blast) {
-        goesOff(HurtWhat.once(item), null, blast);
-    }
-
-    private static void goesOff(HurtWhat what, net.minecraft.world.entity.@Nullable Entity by, Runnable blast) {
-        if (on()) during(new Strike(what, true, 1, null, by instanceof LivingEntity ? HurtFires.Behind.of(EntityBody.of(by)) : null), blast);
-        else blast.run();
+    private static @Nullable Body living(net.minecraft.world.entity.@Nullable Entity e) {
+        return e instanceof LivingEntity ? EntityBody.of(e) : null;
     }
 
     /** {@code mob} goes off or throws what hurts later, and NTM's source of it names nobody */
     public static void ofMob(LivingEntity mob, Runnable act) {
-        goesOff(HurtWhat.mobBlast(type(mob)), mob, act);
+        strikes(HurtWhat.mobBlast(type(mob)), EntityBody.of(mob), act);
     }
 
     /** {@code mob} hurts by itself, no blast, and NTM's source of it names nobody */
     public static void ofMobsHit(LivingEntity mob, Runnable hurts) {
-        goesOff(HurtWhat.mob(type(mob)), mob, hurts);
+        strikes(HurtWhat.mob(type(mob)), EntityBody.of(mob), hurts);
     }
 
     private static String type(LivingEntity mob) {
@@ -270,8 +217,8 @@ public final class HurtDoor extends HurtDoorBase {
     /** the least pause of a press of {@code gun} with the round it has now, by the table; 0: none known */
     public static int pressPause(net.minecraft.world.item.ItemStack gun, @Nullable LivingEntity owner, Object round) {
         if (!(owner instanceof Player) || owner.level().isClientSide() || !on() || !(round instanceof com.hbm.items.weapon.sedna.BulletConfig ammo)) return 0;
-        String name = StackRows.name(gun, BalanceFinal.gunName(gun.getItem())), pair = name == null ? null : BalanceFinal.ammoName(ammo);
-        return pair == null ? 0 : HurtNumbers.get().shot(name, pair, null).delay();
+        String name = StackRows.name(gun, BalanceFinal.gunName(gun.getItem()));
+        return pause(name, name == null ? null : BalanceFinal.ammoName(ammo));
     }
 
     /** the press has to wait for the one-press gun fired before it */
@@ -284,18 +231,17 @@ public final class HurtDoor extends HurtDoorBase {
     }
 
     public static void shoulderRocket(@Nullable LivingEntity owner, Runnable shot) {
-        if (owner != null && on() && HurtPause.shoulderHeld(owner.getUUID(), owner.level().getGameTime())) return;
-        goesOff(HurtWhat.once(HurtWhat.SHOULDER_ROCKET), owner, shot);
+        shoulderRocket(living(owner), owner == null ? 0L : owner.level().getGameTime(), shot);
     }
 
     /** a grenade of {@code by}'s goes off: its bomblets and its fire name nobody by themselves */
     public static void grenade(String filling, boolean sleeve, net.minecraft.world.entity.@Nullable Entity by, Runnable blast) {
-        goesOff(HurtWhat.grenade(filling, sleeve), by, blast);
+        strikes(HurtWhat.grenade(filling, sleeve), living(by), blast);
     }
 
     /** {@code item} of {@code by}'s goes off by itself, no gun and no grenade; {@code by} may be the one it hurts */
     public static void goesOff(String item, net.minecraft.world.entity.@Nullable Entity by, Runnable blast) {
-        goesOff(HurtWhat.once(item), by, blast);
+        strikes(HurtWhat.once(item), living(by), blast);
     }
 
     private static final HurtDoorRule WORN = new HurtDoorRule(new HurtDoorReads(), HurtNumbers::get);
@@ -307,64 +253,21 @@ public final class HurtDoor extends HurtDoorBase {
 
     /** a grenade's sleeve lets its fragments out */
     public static void sleeve(net.minecraft.world.entity.@Nullable Entity by, Runnable fragments) {
-        goesOff(HurtWhat.once(HurtWhat.SLEEVE), by, fragments);
+        strikes(HurtWhat.once(HurtWhat.SLEEVE), living(by), fragments);
     }
 
-    /** {@code thing}, let out by a strike, hurts from its own code: the source it makes names nobody */
-    public static void ofLetOut(net.minecraft.world.entity.Entity thing, Runnable hurts) {
-        Strike strike = strikeOf(thing);
-        if (strike == null) hurts.run();
-        else during(strike, hurts);
-    }
-
-    /** what a strike under way puts into the world: fragments and bomblets fly, a wave stays and hurts every tick */
     private static void joined(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) {
-        if (e.getLevel().isClientSide() || !on()) return;
+        if (e.getLevel().isClientSide()) return;
         var thing = e.getEntity();
-        Object beam = BEAM.get();
-        if (beam != null && thing instanceof com.hbm.entity.projectile.BulletBaseMK4Entity) HurtBurst.sheds(beam, thing);
-        if (thing instanceof com.hbm.entity.effect.FireLingeringEntity) HurtFires.puddle(thing, behindNow());
-        boolean wave = thing instanceof com.hbm.entity.logic.NukeExplosionMK3Entity || thing instanceof com.hbm.entity.logic.NukeExplosionMK5Entity;
-        if (strikeNow() == null) {
-            // the shell of a Fat Man or a Folly has no hurt of its own, only the wave it leaves
-            Strike round = wave ? roundNow() : null;
-            if (round != null) during(round, () -> letOut(thing, true));
-            return;
-        }
-        if (wave || thing instanceof com.hbm.entity.projectile.BulletBaseMK4Entity || thing instanceof net.minecraft.world.entity.projectile.Projectile) letOut(thing, wave);
+        cameIn(thing, thing instanceof com.hbm.entity.projectile.BulletBaseMK4Entity, thing instanceof net.minecraft.world.entity.projectile.Projectile,
+                thing instanceof com.hbm.entity.logic.NukeExplosionMK3Entity || thing instanceof com.hbm.entity.logic.NukeExplosionMK5Entity,
+                thing instanceof com.hbm.entity.effect.FireLingeringEntity);
     }
 
-    /** the blast of the gun's round whose impact is being dealt, or null: none is, a turret's, or of no gun known */
-    private static @Nullable Strike roundNow() {
-        Object bullet = ExplosiveDamageBase.bulletNow();
-        if (bullet == null || BalanceFinalBase.turretsNow(bullet)) return null;
-        String pair = BalanceFinalBase.pairOf(bullet);
-        if (pair == null) return null;
-        Body shooter = CapPort.BULLETS.shooter(bullet);
-        return new Strike(HurtWhat.shot(pair, true, shooter != null && !shooter.player()), true, 1, null, behind(bullet));
-    }
-
-    // the beam whose impact is being dealt: a bullet's is ExplosiveDamageBase's
-    private static final ThreadLocal<Object> BEAM = new ThreadLocal<>();
-
-    /** {@code beam} strikes something, all it sets off there is its own: the blast NTM makes of it names the shooter alone */
-    public static void beamStrikes(Object beam, Runnable impact) {
-        Object was = BEAM.get();
-        BEAM.set(beam);
-        try {
-            impact.run();
-        } finally {
-            if (was == null) BEAM.remove();
-            else BEAM.set(was);
-        }
-    }
-
-    /** the bullet or the beam behind the hurt, or whose impact it is of: a blast names the shooter alone; null for none */
+    /** the bullet or the beam behind the hurt, or whose impact it is of; null for none */
     static @Nullable Object roundOf(DamageSource source) {
         var direct = source.getDirectEntity();
-        if (direct instanceof com.hbm.entity.projectile.BulletBaseMK4Entity || direct instanceof com.hbm.entity.projectile.BulletBeamBaseEntity) return direct;
-        Object bullet = ExplosiveDamageBase.bulletNow();
-        return bullet != null ? bullet : BEAM.get();
+        return roundBehind(direct instanceof com.hbm.entity.projectile.BulletBaseMK4Entity || direct instanceof com.hbm.entity.projectile.BulletBeamBaseEntity ? direct : null);
     }
 
     /** a DamageSource as the way and the finder ask it */
@@ -391,8 +294,7 @@ public final class HurtDoor extends HurtDoorBase {
         }
 
         @Override public @Nullable String shot() {
-            String pair = BalanceFinalBase.firedAs(source, BalanceFinalBase.ShotsPort.READS);
-            return pair == null && BalanceFinalBase.ShotsPort.READS.vnt() ? BalanceFinalBase.pairOf(BEAM.get()) : pair;
+            return shotOf(source);
         }
 
         @Override public @Nullable String grenade() {
@@ -426,21 +328,7 @@ public final class HurtDoor extends HurtDoorBase {
         }
 
         @Override public @Nullable Body strikerBody() {
-            Body by = CapPort.BULLETS.shooter(source.getEntity());
-            if (by == null) by = CapPort.BULLETS.shooter(source.getDirectEntity());
-            if (by == null && source.getEntity() == null && source.getDirectEntity() == null) {
-                // a round's wave hurts long after its impact
-                Strike strike = strikeNow();
-                if (strike != null && strike.behind() != null && strike.what() != null && strike.what().of() == HurtWhat.Of.SHOT) return strike.behind().body();
-            }
-            // the nuclear .50's blast, as a mine's, names nobody, but it is of the bullet going off
-            Object bullet = by == null && source.getEntity() == null && source.getDirectEntity() == null ? ExplosiveDamageBase.bulletNow() : null;
-            return bullet != null && blast() ? CapPort.BULLETS.shooter(bullet) : by;
+            return HurtDoorWhose.striker(source.getEntity(), source.getDirectEntity(), this::blast);
         }
-    }
-
-    private static final class CapPort {
-        static final acup.ntmarms.host.CapNow CAP = CoreServices.load(acup.ntmarms.host.CapNow.class, acup.ntmarms.host.CapNow.MISSING);
-        static final NtmBullets BULLETS = CoreServices.load(NtmBullets.class, NtmBullets.MISSING);
     }
 }
