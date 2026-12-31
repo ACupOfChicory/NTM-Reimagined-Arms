@@ -15,11 +15,14 @@ import java.util.Map;
 import org.joml.Matrix3fc;
 import org.joml.Matrix4fc;
 import org.jspecify.annotations.Nullable;
+import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL31;
+import org.lwjgl.opengl.GL42;
+import org.lwjgl.opengl.GL43;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -30,6 +33,8 @@ import net.minecraft.resources.Identifier;
 /**
  * Parts of models on the graphics card and the program that writes them moved into a buffer of vertices, as the game's
  * or Iris' entity format has them. What takes the parts and where they are written is each version's own (KeptParts).
+ * A compute program with a barrier after it: what transform feedback wrote was drawn on an AMD card before all of it was
+ * there (items flickered in the inventory). A card without them (OpenGL 4.3) has the processor write as ever.
  */
 public final class KeptCard {
     // ints a part: three rows of its matrix, three of its normals', its texture's scale and shift, paint, ids
@@ -39,11 +44,13 @@ public final class KeptCard {
     // vertices a store of parts holds, and the bytes of all stores after which they are let go and begun anew
     private static final int STORE = 1 << 16;
     private static final long MOST = 160L << 20;
-    private static final int COPY_WRITE = 36663, UNIFORM = 35345, WRITTEN = 35982, STREAM = 35040;
+    private static final int COPY_WRITE = 36663, UNIFORM = 35345, STREAM = 35040;
     // the last binding every card has: the game counts its own from the first
     private static final int BINDING = 35;
+    // vertices one call of the program writes
+    private static final int GROUP = 64;
 
-    /** a part on the card: the vertex array of its store, its first vertex there */
+    /** a part on the card: its store, its first vertex there */
     record Part(int store, int first, int count) {
     }
 
@@ -55,7 +62,7 @@ public final class KeptCard {
     static final class Writer {
         final boolean pack;
         final int stride;
-        private int program, at;
+        private int program, at, first, count, to;
 
         Writer(boolean pack) {
             this.pack = pack;
@@ -64,9 +71,9 @@ public final class KeptCard {
         }
 
         private void make() {
-            int shader = GL20.glCreateShader(GL20.GL_VERTEX_SHADER);
+            int shader = GL20.glCreateShader(GL43.GL_COMPUTE_SHADER);
             try (var in = Minecraft.getInstance().getResourceManager()
-                    .open(Identifier.fromNamespaceAndPath("ntmarms", "shaders/program/kept_parts.vsh"))) {
+                    .open(Identifier.fromNamespaceAndPath("ntmarms", "shaders/program/kept_parts.csh"))) {
                 String text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
                 GL20.glShaderSource(shader, pack ? text.replaceFirst("\n", "\n#define PACK\n") : text);
             } catch (java.io.IOException e) {
@@ -76,23 +83,29 @@ public final class KeptCard {
             if (GL20.glGetShaderi(shader, GL20.GL_COMPILE_STATUS) == 0) throw new IllegalStateException("kept_parts: " + GL20.glGetShaderInfoLog(shader));
             program = GL20.glCreateProgram();
             GL20.glAttachShader(program, shader);
-            List<String> out = new ArrayList<>(List.of("outPosition", "outColor", "outTexture", "outOverlay", "outLight", "outNormal"));
-            if (pack) out.addAll(List.of("outIds", "outMiddle", "outTangent"));
-            GL30.glTransformFeedbackVaryings(program, out.toArray(String[]::new), GL30.GL_INTERLEAVED_ATTRIBS);
             GL20.glLinkProgram(program);
             if (GL20.glGetProgrami(program, GL20.GL_LINK_STATUS) == 0) throw new IllegalStateException("kept_parts: " + GL20.glGetProgramInfoLog(program));
             GL20.glDeleteShader(shader);
             at = GL20.glGetUniformLocation(program, "at");
+            first = GL20.glGetUniformLocation(program, "first");
+            count = GL20.glGetUniformLocation(program, "count");
+            to = GL20.glGetUniformLocation(program, "to");
+            if (storage == 0) storage = GL11.glGetInteger(GL43.GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS) - 2;
+            GL43.glShaderStorageBlockBinding(program, GL43.glGetProgramResourceIndex(program, GL43.GL_SHADER_STORAGE_BLOCK, "Kept"), storage);
+            GL43.glShaderStorageBlockBinding(program, GL43.glGetProgramResourceIndex(program, GL43.GL_SHADER_STORAGE_BLOCK, "Moved"), storage + 1);
             GL31.glUniformBlockBinding(program, GL31.glGetUniformBlockIndex(program, "Parts"), BINDING);
         }
     }
 
     private static final Map<float[], Part> PARTS = new IdentityHashMap<>();
-    // vertex arrays and their buffers, in twos
-    private static final List<int[]> STORES = new ArrayList<>();
+    // the first of the card's last two storage bindings (shader packs count theirs from the first), known with a program
+    private static int storage;
+    // the buffers of parts
+    private static final List<Integer> STORES = new ArrayList<>();
     private static int storeUsed = STORE;
     private static long bytes;
     private static int params;
+    private static @Nullable Boolean can;
     private static @Nullable ByteBuffer staging;
     private static final float[] FACING = new float[9];
     private static @Nullable MethodHandle entity, blockEntity, item;
@@ -169,29 +182,20 @@ public final class KeptCard {
     // a part's vertices to the card, in the store begun last when they fit
     private static Part store(float[] src, int count) {
         if (storeUsed + count > STORE) {
-            int room = Math.max(STORE, count), vao = GlStateManager._glGenVertexArrays(), buffer = GlStateManager._glGenBuffers();
-            int wasArray = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING), wasBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
-            GlStateManager._glBindVertexArray(vao);
-            GlStateManager._glBindBuffer(GL15.GL_ARRAY_BUFFER, buffer);
-            GlStateManager._glBufferData(GL15.GL_ARRAY_BUFFER, (long) room * PartMesh.FLOATS * 4, GL15.GL_STATIC_DRAW);
-            int[] sizes = { 3, 2, 3, 3, 4, 2 };
-            for (int i = 0, at = 0; i < sizes.length; at += sizes[i++] * 4) {
-                GlStateManager._enableVertexAttribArray(i);
-                GlStateManager._vertexAttribPointer(i, sizes[i], GL11.GL_FLOAT, false, PartMesh.FLOATS * 4, at);
-            }
-            GlStateManager._glBindVertexArray(wasArray);
-            GlStateManager._glBindBuffer(GL15.GL_ARRAY_BUFFER, wasBuffer);
-            STORES.add(new int[] { vao, buffer });
+            int room = Math.max(STORE, count), buffer = GlStateManager._glGenBuffers();
+            GL15.glBindBuffer(COPY_WRITE, buffer);
+            GL15.glBufferData(COPY_WRITE, (long) room * PartMesh.FLOATS * 4, GL15.GL_STATIC_DRAW);
+            STORES.add(buffer);
             bytes += (long) room * PartMesh.FLOATS * 4;
             storeUsed = 0;
         }
-        int[] store = STORES.getLast();
+        int store = STORES.getLast();
         FloatBuffer data = staging(count * PartMesh.FLOATS * 4).asFloatBuffer();
         data.put(PartMesh.of(src, count)).flip();
-        GL15.glBindBuffer(COPY_WRITE, store[1]);
+        GL15.glBindBuffer(COPY_WRITE, store);
         GL15.glBufferSubData(COPY_WRITE, (long) storeUsed * PartMesh.FLOATS * 4, data);
         GL15.glBindBuffer(COPY_WRITE, 0);
-        Part part = new Part(store[0], storeUsed, count);
+        Part part = new Part(store, storeUsed, count);
         storeUsed += count;
         return part;
     }
@@ -201,10 +205,13 @@ public final class KeptCard {
         return staging.clear();
     }
 
-    /**
-     * The card writes these runs, those one after another in a buffer in one go. No vertex array and no program is left
-     * bound: the caller sets what the game had.
-     */
+    /** whether the card can: a compute program, buffers it writes, a barrier (asked on the render thread) */
+    static boolean can() {
+        if (can == null) can = GL.getCapabilities().OpenGL43;
+        return can;
+    }
+
+    /** The card writes these runs; whatever is drawn after sees them whole. No program is left bound. */
     static void write(Writer w, List<Run> runs) {
         int records = 0;
         for (Run r : runs) records += r.count;
@@ -219,32 +226,32 @@ public final class KeptCard {
         GL15.glBindBuffer(UNIFORM, params);
         GL15.glBufferData(UNIFORM, data, STREAM);
         GlStateManager._glUseProgram(w.program);
-        GL11.glEnable(GL30.GL_RASTERIZER_DISCARD);
-        int store = 0, block = -1, i = 0;
-        for (int at = 0, to; at < runs.size(); at = to) {
-            Run first = runs.get(at);
-            long end = first.at;
-            for (to = at; to < runs.size() && runs.get(to).buffer == first.buffer && runs.get(to).at == end; to++) end += (long) runs.get(to).vertices * w.stride;
-            GL30.glBindBufferRange(WRITTEN, 0, first.buffer, first.at, end - first.at);
-            GL30.glBeginTransformFeedback(GL11.GL_POINTS);
-            for (Run r : runs.subList(at, to)) for (int k = 0; k < r.count; k++, i++) {
+        int store = 0, written = 0, block = -1, i = 0;
+        for (Run r : runs) {
+            if (r.buffer != written) GL30.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, storage + 1, written = r.buffer);
+            int to = Math.toIntExact(r.at / 4);
+            for (int k = 0; k < r.count; k++, i++) {
                 Part part = r.parts[r.from + k];
-                if (part.store != store) GlStateManager._glBindVertexArray(store = part.store);
+                if (part.store != store) GL30.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, storage, store = part.store);
                 if (i / BLOCK != block) {
                     block = i / BLOCK;
                     GL30.glBindBufferRange(UNIFORM, BINDING, params, (long) block * BLOCK_BYTES, BLOCK_BYTES);
                 }
                 GL20.glUniform1i(w.at, i % BLOCK);
-                GL11.glDrawArrays(GL11.GL_POINTS, part.first, part.count);
+                GL20.glUniform1i(w.first, part.first);
+                GL20.glUniform1i(w.count, part.count);
+                GL20.glUniform1i(w.to, to);
+                GL43.glDispatchCompute((part.count + GROUP - 1) / GROUP, 1, 1);
+                to += part.count * w.stride / 4;
             }
-            GL30.glEndTransformFeedback();
         }
-        GL30.glBindBufferBase(WRITTEN, 0, 0);
+        GL42.glMemoryBarrier(GL42.GL_VERTEX_ATTRIB_ARRAY_BARRIER_BIT | GL42.GL_BUFFER_UPDATE_BARRIER_BIT);
+        GL30.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, storage, 0);
+        GL30.glBindBufferBase(GL43.GL_SHADER_STORAGE_BUFFER, storage + 1, 0);
+        GL15.glBindBuffer(GL43.GL_SHADER_STORAGE_BUFFER, 0);
         GL30.glBindBufferBase(UNIFORM, BINDING, 0);
         GL15.glBindBuffer(UNIFORM, 0);
-        GL11.glDisable(GL30.GL_RASTERIZER_DISCARD);
         GlStateManager._glUseProgram(0);
-        GlStateManager._glBindVertexArray(0);
     }
 
     /** something failed: from now on the vertices are written as ever */
@@ -258,14 +265,7 @@ public final class KeptCard {
 
     /** the stores let go: no part got before is to be written any more */
     static void clear() {
-        for (int[] store : STORES) {
-            GlStateManager._glDeleteBuffers(store[1]);
-            //? if >=26 {
-            GL30.glDeleteVertexArrays(store[0]);
-            //?} else {
-            /*GlStateManager._glDeleteVertexArrays(store[0]);
-            *///?}
-        }
+        for (int store : STORES) GlStateManager._glDeleteBuffers(store);
         STORES.clear();
         PARTS.clear();
         storeUsed = STORE;

@@ -112,7 +112,7 @@ public final class KeptParts {
     /** whether a type's buffers take parts */
     public static boolean takes(RenderType type) {
         return on && !failed && acup.ntmarms.compat.Feature.KEPT_PARTS.on() && !type.sortOnUpload() && type.mode() == VertexFormat.Mode.QUADS
-                && type.format() == DefaultVertexFormat.NEW_ENTITY && RenderSystem.isOnRenderThread();
+                && type.format() == DefaultVertexFormat.NEW_ENTITY && RenderSystem.isOnRenderThread() && KeptCard.can();
     }
 
     /** a part NTM writes to this buffer in one go: false when it is to be written */

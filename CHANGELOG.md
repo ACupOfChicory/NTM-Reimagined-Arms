@@ -22,6 +22,7 @@
   Minecraft 1.21.1, 81 in place of 43 on 26.2. On 1.21.1 it covers NTM's items in windows, on the ground and in hands
   too (an inventory of 36 machines without a pack: 182 in place of 58), and with shader packs its machines and mobs. On
   26.2 it is for shader packs alone: without one NTM does it itself. The picture is the same.
+  It needs OpenGL 4.3; on an older card, and on a Mac, the models are drawn as before.
 - The damage cap of the mod's balance grows with the hit. A single shot, blast or blow of up to 17 HP takes all of it, one of
   17 to 40 at most 17 to 20, and one of 40 or more has no cap: it kills. All the pellets and rockets of one press count as
   one hit, armour counts before the cap, and many weak hits within a second still take 17 at most. It was 17 for whatever

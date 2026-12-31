@@ -7,7 +7,6 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
-import org.lwjgl.opengl.GL30;
 
 import com.hbm.interfaces.injected.BufferBuilderExtension;
 import com.mojang.blaze3d.buffers.GpuBuffer;
@@ -96,7 +95,7 @@ public final class KeptParts {
 
     /** whether a builder of this format takes parts: Iris' entity vertices, laid out as the card writes them */
     public static boolean takes(VertexFormat format) {
-        if (!on || failed || !Feature.KEPT_PARTS.on() || !RenderSystem.isOnRenderThread()) return false;
+        if (!on || failed || !Feature.KEPT_PARTS.on() || !RenderSystem.isOnRenderThread() || !KeptCard.can()) return false;
         if (format != known) {
             known = format;
             knownPack = format.getVertexSize() == 56 && format.getElements().size() == NAMES.length;
@@ -155,10 +154,9 @@ public final class KeptParts {
                 }
             }
             // the game remembers what it set last: it is to find it so
-            int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM), array = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+            int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
             KeptCard.write(writer, runs);
             GlStateManager._glUseProgram(program);
-            GlStateManager._glBindVertexArray(array);
         } catch (RuntimeException | LinkageError e) {
             off(e);
         } finally {
