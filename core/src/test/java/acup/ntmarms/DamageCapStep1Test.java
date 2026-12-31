@@ -1,6 +1,8 @@
 package acup.ntmarms;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
@@ -157,6 +159,18 @@ class DamageCapStep1Test {
         for (int hand : new int[] {Body.MAIN_HAND, Body.OFF_HAND}) {
             assertEquals(0, NtmGuns.NONE.maxDelay(unread, hand));
             assertEquals(0, NtmGuns.NONE.maxDelay(null, hand));
+        }
+    }
+
+    @Test
+    void leftToNtmThereIsNone() {
+        try {
+            ServerSettings.useRemote(new ServerSettings.Snapshot("", Map.of("balance", "ntm", "damageCap", "true"), Map.of(), ""));
+            assertFalse(DamageCapBase.onOf());
+            ServerSettings.useRemote(new ServerSettings.Snapshot("", Map.of("balance", "arms", "damageCap", "true"), Map.of(), ""));
+            assertTrue(DamageCapBase.onOf());
+        } finally {
+            ServerSettings.useRemote(null);
         }
     }
 }

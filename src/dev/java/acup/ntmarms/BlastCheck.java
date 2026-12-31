@@ -103,8 +103,10 @@ final class BlastCheck {
                     && LOSSES.stream().allMatch(l -> l.what() != null && l.what().name().equals(what) && l.by() == by && (l.capped() || NUKES.matcher(name).find())), told());
             // the middle of a nuclear blast goes past it
             if (Double.isNaN(want) && LOSSES.stream().anyMatch(l -> !l.capped())) check(name + ": the middle has no cap", lost() > 17.05, "lost " + lost());
-            else if (Double.isNaN(want)) check(name + ": the cap holds it", lost() <= 17.05 * (1 + after / 20), "lost " + lost());
-            else near(name + (TipCheck.arm ? ", in an arm" : "") + ": HP", TipCheck.limb(want), lost());
+            else if (Double.isNaN(want)) check(name + ": the cap holds it", lost() <= 20.05 * (1 + after / 20) || lost() >= 40, "lost " + lost());
+            // a charge's middle is inside its block: with no cap the way from there shows
+            else if (want >= 40) check(name + ": HP", lost() >= Math.min(want, 100) * 0.9 && lost() <= want * 1.02, String.format(Locale.ROOT, "want %.3f, got %.3f", want, lost()));
+            else near(name + (TipCheck.arm ? ", in an arm" : "") + ": HP", Math.min(TipCheck.limb(want), HurtTableCheck.target.getMaxHealth()), lost());
             tidy();
         });
         rest(25);
@@ -188,7 +190,7 @@ final class BlastCheck {
 
     /** its HP by the table, one hurt of it off a bare body */
     private static double once(String item) {
-        return Math.min(17, HurtNumbers.get().once(item, null).force().hp());
+        return HurtDoorBase.capped(HurtNumbers.get(), null, HurtNumbers.get().once(item, null).force().hp());
     }
 
     /** a mine or a charge where the target stands */
@@ -275,7 +277,7 @@ final class BlastCheck {
             BalanceFinal.fired(grenade, gunner, acup.ntmarms.gl54.Gl54Items.GUN.get(), type);
             acup.ntmarms.gl54.frag.FragBurst.burst(spec, level, gunner, grenade, target.position().add(0, 1.2, 0), new net.minecraft.world.phys.Vec3(0, 0, 1), 54L);
             var n = HurtNumbers.get();
-            double line = Math.min(17, HurtRule.hurt(n, n.shot("gl54", "gl54_grenade_" + spec.kind().key, null).blast(), 1, n.set(worn.equals("bare") ? null : worn, null), on, false, false, 0));
+            double line = HurtDoorBase.capped(n, null, HurtRule.hurt(n, n.shot("gl54", "gl54_grenade_" + spec.kind().key, null).blast(), 1, n.set(worn.equals("bare") ? null : worn, null), on, false, false, 0));
             double sum = LOSSES.stream().filter(l -> l.what() != null && l.what().name().equals("gl54") && l.by() == By.PLAYER).mapToDouble(HurtDoorBase.Loss::health).sum();
             check(name + ": its line and no more", sum <= line + 0.01 && sum > line * 0.9, "lost " + sum + " of " + line + ", " + told().substring(0, Math.min(200, told().length())));
             tidy();
@@ -345,7 +347,9 @@ final class BlastCheck {
             if (worn.equals("bare")) steps.add(() -> {
                 var line = HurtNumbers.get().shot(gun, round, null);
                 double one = line.blast().hp() / line.blasts();
-                check(g.name() + ": one of its " + line.blasts() + " blasts takes no more than its part, " + one, LOSSES.stream().filter(l -> l.what() != null && l.what().blast()).allMatch(l -> l.health() <= one + 0.01), told());
+                check(g.name() + ": one of its " + line.blasts() + " blasts takes no more than its part, " + one, LOSSES.stream().filter(l -> l.what() != null && l.what().blast()).allMatch(l -> l.health() <= one + 0.01)
+                        // the one that makes the press an overkill brings what the cap held of those before it
+                        || lost() >= 40 && LOSSES.stream().filter(l -> l.health() > one + 0.01).count() == 1, told());
             });
         }
     }
@@ -549,7 +553,7 @@ final class BlastCheck {
         });
 
         // the nuclear .50 is four fifths of a Fat Mine
-        goes(t51, "a Fat Mine at T-51b", "mine_fat", By.THING, 17, 4, () -> block(com.hbm.blocks.ModBlocks.MINE_FAT.get()));
+        goes(t51, "a Fat Mine at T-51b", "mine_fat", By.THING, HurtDoorBase.capped(HurtNumbers.get(), null, HurtRule.hurt(HurtNumbers.get(), HurtNumbers.get().once("mine_fat", null).force(), 1, HurtNumbers.get().set("t51", null), true, false, false, 1)), 4, () -> block(com.hbm.blocks.ModBlocks.MINE_FAT.get()));
         goes(t51, "a nuclear .50 at T-51b", "amat", By.PLAYER, 15.4 * SHORT, 6, () -> HurtTableCheck.shoot(NUCLEAR));
         goes(dns, "a Fat Mine at DNS", "mine_fat", By.THING, 1.3 / 0.8, 4, () -> block(com.hbm.blocks.ModBlocks.MINE_FAT.get()));
         goes(dns, "a nuclear .50 at DNS", "amat", By.PLAYER, 1.3 * SHORT, 6, () -> HurtTableCheck.shoot(NUCLEAR));
@@ -559,7 +563,7 @@ final class BlastCheck {
         goes(dns, "a Tau's short charge at DNS", "tau", By.PLAYER, tauAtDns("tau_uranium_charge", 4 / 13D), 6, () -> charged(30));
         goes(dns, "a Tau's quick shot at DNS", "tau", By.PLAYER, tauAtDns("tau_uranium", 1), 6, () -> HurtTableCheck.shoot(TAU));
 
-        double stone = Math.min(17, HurtNumbers.get().mob("entity_glyphid_digger").force(15, HurtKind.MELEE).hp());
+        double stone = HurtDoorBase.capped(HurtNumbers.get(), null, HurtNumbers.get().mob("entity_glyphid_digger").force(15, HurtKind.MELEE).hp());
         goes(bare, "a Digger's stone", "entity_glyphid_digger", By.MOB, stone, 6, BlastCheck::digger);
         goes(bare, "a Tesla Crab's discharge", "entity_tesla_crab", By.MOB, Double.NaN, 1, () -> mob(com.hbm.entity.ModEntities.TESLA_CRAB::get, 2).tick());
         goes(bare, "a Taint Crab's discharge", "entity_taint_crab", By.MOB, Double.NaN, 1, () -> mob(com.hbm.entity.ModEntities.TAINT_CRAB::get, 4).tick());

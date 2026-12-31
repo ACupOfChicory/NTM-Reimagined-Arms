@@ -270,14 +270,13 @@ public final class MeleeCheck {
             shimmer_axe 68.293 11.6306 5.9257 2.0416 1.5755
             """;
     private static final String[] KITS = {"bare", "t51", "rpa", "fau", "dns"};
-    private static final double CAP = 17;
 
     private static void table() {
         for (String row : TABLE.strip().split("\n")) {
             String[] c = row.strip().split(" ");
             for (int i = 0; i < KITS.length; i++) {
                 String kit = KITS[i];
-                double want = Math.min(CAP, Double.parseDouble(c[i + 1]));
+                double want = HurtDoorBase.capped(HurtNumbers.get(), null, Double.parseDouble(c[i + 1]));
                 take(item(c[0]));
                 step(() -> {
                     fresh(kit);
@@ -471,7 +470,7 @@ public final class MeleeCheck {
             step(() -> {
                 fresh(kit);
                 BY[0].attack(target);
-                double want = Math.min(CAP, kit.equals("bare") ? 22.585 : kit.equals("t51") ? 0.7907 : 0.1348);
+                double want = HurtDoorBase.capped(HurtNumbers.get(), null, kit.equals("bare") ? 22.585 : kit.equals("t51") ? 0.7907 : 0.1348);
                 check("ullapool_caber at " + kit, lost() >= want * 0.92 && lost() <= want * 1.02 + 1e-3, String.format(Locale.ROOT, "want %.4f, got %.4f: ", want, lost()) + told());
                 check("ullapool_caber at " + kit + ": the blast has its name", !LOSSES.isEmpty() && LOSSES.stream().allMatch(l -> l.what() != null && l.what().name().equals("ullapool_caber") && l.capped()), told());
             });

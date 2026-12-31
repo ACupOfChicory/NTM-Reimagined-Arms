@@ -306,15 +306,24 @@ class HurtDoorBase {
         return ammo != null && ammo.startsWith("rocket") && ammo.endsWith("_heat");
     }
 
-    /** the most a shot of {@code ammo} in the body may take at once */
-    static double cap(HurtNumbers n, @Nullable String ammo) {
-        return SILVER.equals(ammo) || shaped(ammo) || ammo != null && NUKES.contains(ammo) ? Double.POSITIVE_INFINITY : RubberRule.cap(n.capHp(), ammo);
+    /** a round no cap is told of, not the set's own either ({@link #uncapped}): the silver bullet, a shaped charge, a nuclear one */
+    static boolean free(@Nullable String ammo) {
+        return SILVER.equals(ammo) || shaped(ammo) || ammo != null && NUKES.contains(ammo);
     }
 
-    /** from everyone together; asked at a hit only: a version without the door may not have the numbers' file */
-    private static HurtCapRule.Cap all(@Nullable HurtWhat what) {
-        HurtNumbers n = HurtNumbers.get();
-        return new HurtCapRule.Cap(cap(n, what == null ? null : what.ammo()), n.capTicks());
+    /** the setting: off, the common cap holds nothing; the one a set has of its own is the set's and stays */
+    static final String CAP = "damageCap";
+
+    /** the common cap on what a shot of {@code ammo} takes off the body, null: any other strike */
+    static HurtCapRule.Grows cap(HurtNumbers n, @Nullable String ammo) {
+        if (!ReaimTimes.flag(CAP, true) || free(ammo)) return HurtCapRule.Grows.NONE;
+        // rubber is there not to kill: no overkill of it
+        return RubberRule.ROUND.equals(ammo) ? HurtCapRule.Grows.flat(RubberRule.cap(n.cap().from(), ammo)) : n.cap();
+    }
+
+    /** what the common cap leaves of a strike of {@code hp} on one who has lost nothing lately */
+    static double capped(HurtNumbers n, @Nullable String ammo, double hp) {
+        return Math.min(hp, cap(n, ammo).of(hp));
     }
 
     /** the longest window asked of a ledger */
@@ -325,16 +334,18 @@ class HurtDoorBase {
 
     /**
      * The marked hurt about to be taken off absorption and health: what is left of it, and the shield to give back.
-     * {@code own}: the stricter cap of the target's set, or null.
+     * {@code own}: the stricter cap of the target's set, or null; {@code press}: whose pellet or rocket it is of, or null
+     * for a strike of its own. The numbers are asked at a hit only: a version without the door may not have their file.
      */
-    static HurtCapRule.Cut leave(Mark mark, UUID target, HurtCapRule.@Nullable Cap own, long now, float damage) {
+    static HurtCapRule.Cut leave(Mark mark, UUID target, HurtCapRule.@Nullable Cap own, HurtCapRule.@Nullable Press press, long now, float damage) {
         var ledger = LEDGERS.computeIfAbsent(target, k -> new HurtCapRule.Ledger(KEEP));
         if (mark.capped) {
-            var cut = HurtCapRule.take(ledger, all(mark.what), own, now, mark.shield(), damage);
+            HurtNumbers n = HurtNumbers.get();
+            var cut = HurtCapRule.take(ledger, cap(n, mark.what == null ? null : mark.what.ammo()), n.capTicks(), own, press, now, mark.shield(), damage);
             mark.spared = cut.shield();
             return cut;
         }
-        HurtCapRule.pass(ledger, now, mark.shield(), damage);
+        HurtCapRule.pass(ledger, press, now, mark.shield(), damage);
         return new HurtCapRule.Cut(damage, 0F);
     }
 

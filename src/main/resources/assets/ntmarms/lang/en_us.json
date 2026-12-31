@@ -228,7 +228,7 @@
   "ntmarms.setting.modelHitboxes": "Exact hitboxes",
   "ntmarms.setting.modelHitboxes.about": "Shots hit the model as it is drawn, the head and the limbs apart. Off: the game's plain box.",
   "ntmarms.setting.damageCap": "Damage cap",
-  "ntmarms.setting.damageCap.about": "No single shot or blast takes a player's whole health, but for a slow rifle's headshot.",
+  "ntmarms.setting.damageCap.about": "A shot or a blast of up to 17 HP takes all of that off a player. One of 17 to 40 takes at most 17 to 20, little by little more, so whoever is at full health lives and can answer; 40 and up kills. All that hits within a second counts together. A shot in the head has no limit. Off: nothing has one, only FAU and DNS keep their own. It is of the mod's balance: with balance = ntm it does nothing.",
   "ntmarms.settings.group.bullets": "Bullets",
   "ntmarms.setting.bulletSpeed": "Bullet speed",
   "ntmarms.setting.bulletSpeed.about": "Times NTM's bullet speed.",

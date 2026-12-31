@@ -34,17 +34,29 @@ class HurtDoorWhose extends HurtDoorBase {
 
     // ---------------------------------------------------------------- the hurt itself
 
-    /** The marked hurt of {@code target} is about to be taken: what is left of it after the caps; what the shield is spared is given back. */
-    static HurtCapRule.Cut taken(Mark mark, Body target, UUID id, long now, float damage) {
-        return taken(mark, target, id, now, damage, Port.CAP);
+    /**
+     * The marked hurt of {@code target} is about to be taken: what it takes after the caps, which may be more than has come
+     * (HurtCapRule.Cut); what the shield is spared is given back. {@code round}: the bullet or the beam behind it, or null.
+     */
+    static HurtCapRule.Cut taken(Mark mark, Body target, UUID id, long now, float damage, @Nullable Object round) {
+        return taken(mark, target, id, now, damage, round, Port.CAP, Port.BULLETS);
     }
 
-    static HurtCapRule.Cut taken(Mark mark, Body target, UUID id, long now, float damage, CapNow cap) {
-        var cut = leave(mark, id, mark.capped ? rule.own(target) : null, now, damage);
+    static HurtCapRule.Cut taken(Mark mark, Body target, UUID id, long now, float damage, @Nullable Object round, CapNow cap, NtmBullets bullets) {
+        var cut = leave(mark, id, mark.capped ? rule.own(target) : null, press(round, now, bullets), now, damage);
         if (cut.shield() > 0F && target.player()) cap.withShield(target, (props, shield) -> new CapNow.ShieldBack<>(null, true, cut.shield()));
         // after the cap: the hurt that shocks still meets the whole set
         if (damage > 0F) rule.struck(target, mark.shocks, mark.capped);
         return cut;
+    }
+
+    /** the press {@code round} is of; null: no round, or nobody known has fired it (a turret's shell is a strike of its own) */
+    private static HurtCapRule.@Nullable Press press(@Nullable Object round, long now, NtmBullets bullets) {
+        Body shooter = round == null ? null : bullets.shooter(round);
+        if (shooter == null) return null;
+        DamageCapBase.Shot shot = DamageCapBase.shotOf(round);
+        // a beam strikes in the tick it is fired, before it has come into the world
+        return new HurtCapRule.Press(shooter.uuid(), shot == null ? now : shot.tick());
     }
 
     /** the living one behind a hurt NTM's source names {@code by} and {@code direct} of; {@code blast}: it is one */

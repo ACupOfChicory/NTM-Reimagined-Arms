@@ -256,7 +256,7 @@ public final class MobCheck {
     /** what the table makes of a blow of {@code came} on somebody in {@code kit}: the numbers are the file's, whatever they are now */
     private static double table(String type, double came, HurtKind kind, String kit) {
         HurtNumbers n = HurtNumbers.get();
-        return Math.min(n.capHp(), HurtRule.hurt(n, n.mob(type).force(came, kind), 1, kit.equals("bare") ? HurtNumbers.BARE : n.set(kit, null), true, false, false, 1));
+        return HurtDoorBase.capped(n, null, HurtRule.hurt(n, n.mob(type).force(came, kind), 1, kit.equals("bare") ? HurtNumbers.BARE : n.set(kit, null), true, false, false, 1));
     }
 
     private static void blow(String id, String kit) {
@@ -342,7 +342,7 @@ public final class MobCheck {
             NeoForge.EVENT_BUS.unregister(ear);
             double lost = 100 - target.getHealth(), want = 0;
             for (float c : came) want += table("entity_mob_nuclear_creeper", c, HurtKind.BLAST, kit);
-            want = Math.min(HurtNumbers.get().capHp(), want);
+            want = HurtDoorBase.capped(HurtNumbers.get(), null, want);
             String got = came + " came as " + names + ", " + lost + " lost, the table's " + want;
             check("a nuclear creeper's wave reaches the player in " + kit, !came.isEmpty(), got);
             check("the door names a nuclear creeper's wave in " + kit, names.stream().allMatch("MOB entity_mob_nuclear_creeper"::equals), got);

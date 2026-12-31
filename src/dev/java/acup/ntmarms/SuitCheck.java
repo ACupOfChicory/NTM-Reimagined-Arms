@@ -128,7 +128,9 @@ final class SuitCheck {
                 target().invulnerableTime = 0;
                 HurtTableCheck.mobHit(20000F);
             }
-            near(name, want, lost());
+            // the common one grows with the hit up to full health; 0 asks for that one
+            if (want > 0) near(name, want, lost());
+            else check(name, lost() >= 16.95 && lost() <= 20.05, "lost " + lost());
         });
         rest(25);
     }
@@ -244,7 +246,7 @@ final class SuitCheck {
         shot(dns, "Folly at DNS", () -> { }, 2.39);
         shot(dns, "Folly at DNS shocked", () -> shock(target()), 5.34);
         four(dns, "DNS loses by its own cap", () -> { }, 8);
-        four(dns, "DNS shocked loses by the common one", () -> shock(target()), 17);
+        four(dns, "DNS shocked loses by the common one", () -> shock(target()), 0);
 
         // the owner's set
         double[] plain = {0};

@@ -174,6 +174,28 @@ final class HurtPartsCheck {
         rest(65);
     }
 
+    /** one press at the body: the table's own HP under the cap as it is set now */
+    private static void strong(String kitName, HurtTableCheck.Gun gun, Spot at) {
+        steps.add(() -> {
+            begin(HurtTableCheck.kit(kitName), true);
+            aim(at);
+            HurtTableCheck.rounds = gun.name().startsWith("double_barrel") ? 2 : 1;
+            HurtTableCheck.shoot(gun);
+            HurtTableCheck.rounds = 1;
+            line = line();
+        });
+        rest(4);
+        steps.add(() -> {
+            HurtNumbers n = HurtNumbers.get();
+            String[] of = gun.name().split("\\.");
+            double whole = HurtRule.hurt(n, n.shot(of[0], of[1], null).hit(), 1, kitName.equals("bare") ? HurtNumbers.BARE : n.set(kitName, null), true, false, false, 1);
+            double want = HurtDoorBase.capped(n, of[1], whole), got = lost();
+            boolean ok = got >= want * 0.97 && got <= want * 1.03;
+            check(String.format(Locale.ROOT, "%s at %s, %.1f of its own: %.2f by the cap", gun.name(), kitName, whole, want), ok, String.format(Locale.ROOT, "%.3f", got) + (ok ? "" : line));
+        });
+        rest(65);
+    }
+
     // The same blast at the same place on a body with a pose and without: the balance's numbers are of the whole body's
     // distance, and no part counts for more in it
     private static void blast(String kitName, EnumGrenadeShell shell, EnumGrenadeFilling filling, double ahead, double up) {
@@ -222,7 +244,16 @@ final class HurtPartsCheck {
         // the body has a cap, the head none; the silver bullet kills through any armour, by a leg too
         var silver = new HurtTableCheck.Gun("folly.secret_folly_sm", ModItems.GUN_FOLLY::get, () -> com.hbm.items.weapon.sedna.factory.XFactoryFolly.folly_sm);
         Spot body = SPOTS.get(0), head = SPOTS.get(1), leg = SPOTS.get(5);
-        takes("bare", rifle, body, 16.95, 17.05);
+        // the cap grows with the hit: some life left of a strong one, none of an overkill; two barrels are one press
+        var classic = new HurtTableCheck.Gun("double_barrel.g10_slug", ModItems.GUN_DOUBLE_BARREL::get, () -> com.hbm.items.weapon.sedna.factory.XFactory10ga.g10_slug);
+        var dragon = new HurtTableCheck.Gun("double_barrel_sacred_dragon.g10_slug", ModItems.GUN_DOUBLE_BARREL_SACRED_DRAGON::get, () -> com.hbm.items.weapon.sedna.factory.XFactory10ga.g10_slug);
+        strong("bare", rifle, body);
+        strong("t51", rifle, body);
+        strong("t51", classic, body);
+        strong("t51", dragon, body);
+        steps.add(() -> HurtTableCheck.keys(java.util.Map.of("balance", "arms", "damageCap", "false")));
+        strong("t51", classic, body);
+        steps.add(() -> HurtTableCheck.keys(java.util.Map.of("balance", "arms")));
         takes("bare", rifle, head, 18, 100);
         for (String kit : new String[] {"bare", "t51", "dns"}) for (Spot at : new Spot[] {body, leg}) takes(kit, silver, at, 20, 100);
         var shaped = new HurtTableCheck.Gun("panzerschreck.rocket_heat", ModItems.GUN_PANZERSCHRECK::get,

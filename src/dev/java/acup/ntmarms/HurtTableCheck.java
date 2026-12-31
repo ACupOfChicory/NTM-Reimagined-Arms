@@ -469,6 +469,9 @@ public final class HurtTableCheck {
 
     /** one round of it in the gunner's hand, ready; {@code made}: what is done to the gun first */
     @SuppressWarnings({"unchecked", "rawtypes"})
+    /** the rounds in the magazine: one, or a press's */
+    static int rounds = 1;
+
     static ItemStack loaded(Gun g, java.util.function.Consumer<ItemStack> made) {
         BulletConfig round = g.round().get();
         ItemStack stack = StandNtm.bound(new ItemStack(g.gun().get()));
@@ -478,7 +481,7 @@ public final class HurtTableCheck {
             for (var receiver : NtmApi.receivers(gun.getConfig(stack, i), stack)) {
                 com.hbm.items.weapon.sedna.mags.Magazine magazine = receiver.getMagazine(stack);
                 magazine.setType(stack, round);
-                magazine.setAmount(stack, 1);
+                magazine.setAmount(stack, rounds);
             }
             GunBaseNTItem.setState(stack, i, GunBaseNTItem.GunState.IDLE);
             GunBaseNTItem.setTimer(stack, i, 0);

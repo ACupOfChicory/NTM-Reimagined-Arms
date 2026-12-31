@@ -70,8 +70,19 @@ class HurtTipsTest {
         assertEquals(false, press("greasegun", "p9_fmj", 1, Worn.NOTHING).most());
         HurtTips.Press p = press("spas12", "g12", 10, Worn.NOTHING);
         assertEquals(strong.hit().ntm() * 10, p.mob(), 1e-9);
-        assertEquals(17, p.bare(), 1e-9);
+        // far beyond full health: no cap, the number is its own
+        assertEquals(strong.hit().hp() * strong.hit().share(strong.hit().ntm() * 10), p.bare(), 1e-9);
+        assertEquals(false, p.most());
+        p = press("spas12", "g12", 0.7, Worn.NOTHING);
+        double whole = strong.hit().hp() * strong.hit().share(strong.hit().ntm() * 0.7);
+        assertTrue(whole > 17 && whole < 40, "" + whole);
+        assertEquals(17 + 3 * (whole - 17) / 23, p.bare(), 1e-9);
         assertEquals(true, p.most());
+    }
+
+    // the cap as it was decided: all up to 17, 17 to 20 for one up to 40, all again from there
+    private static double capped(double hp) {
+        return hp <= 17 || hp >= 40 ? hp : 17 + 3 * (hp - 17) / 23;
     }
 
     @Test
@@ -79,12 +90,12 @@ class HurtTipsTest {
         for (String gun : List.of("g3 r556_ap", "spas12 g12", "amat_subtlety bmg50_sm", "congolake g40_heat", "tesla_cannon capacitor", "laser_pistol capacitor", "flamer flame_diesel", "maresleg_akimbo g12_explosive", "liberator g12_explosive", "gl54 gl54_grenade_airburst", "gl54 gl54_grenade_inc", "fatman nuke_tots", "folly secret_folly_nuke")) {
             String[] g = gun.split(" ");
             Shot s = N.shot(g[0], g[1], null);
-            double cap = g[1].contains("nuke") ? Double.POSITIVE_INFINITY : 17;
-            assertEquals(Math.min(cap, s.hp()), press(g[0], g[1], 1, Worn.NOTHING).bare(), 1e-9, gun);
-            assertEquals(Math.min(cap, s.hp()), press(g[0], g[1], 1, Worn.NOTHING).me(), 1e-4, gun);
+            boolean free = g[1].contains("nuke");
+            assertEquals((free ? s.hp() : capped(s.hp())), press(g[0], g[1], 1, Worn.NOTHING).bare(), 1e-9, gun);
+            assertEquals((free ? s.hp() : capped(s.hp())), press(g[0], g[1], 1, Worn.NOTHING).me(), 1e-4, gun);
             for (String set : List.of("steel", "t51", "rpa", "dns")) for (boolean on : new boolean[] {true, false}) {
                 double want = off(s.hit(), 1, set, on, false, 1) + off(s.blast(), 1, set, on, false, 1);
-                assertEquals(Math.min(cap > 17 ? cap : set.equals("dns") && on ? 8 : 17, want), press(g[0], g[1], 1, worn(set, on, 0)).me(), 1e-4, gun + " on " + set + ", charged " + on);
+                assertEquals(free ? want : set.equals("dns") && on ? Math.min(8, want) : capped(want), press(g[0], g[1], 1, worn(set, on, 0)).me(), 1e-4, gun + " on " + set + ", charged " + on);
             }
         }
         assertEquals(List.of(), N.missing());
@@ -100,7 +111,8 @@ class HurtTipsTest {
         // the strongest sets' own cap, and the shock that takes it away
         assertEquals(8, press("greasegun", "p9_fmj", 1e6, worn("dns", true, 0)).me(), 1e-9);
         shocked = true;
-        assertEquals(17, press("greasegun", "p9_fmj", 1e6, worn("dns", true, 0)).me(), 1e-9);
+        // the common one is left, and it holds no overkill
+        assertEquals(off(f, 1e6, "dns", true, true, 1), press("greasegun", "p9_fmj", 1e6, worn("dns", true, 0)).me(), 1e-2);
         assertEquals(off(f, 1, "dns", true, true, 1), press("greasegun", "p9_fmj", 1, worn("dns", true, 0)).me(), 1e-4);
     }
 
@@ -121,8 +133,8 @@ class HurtTipsTest {
             assertTrue(p.pieces().me() < p.me());
         }
         assertEquals(s.hp() / 8, HurtTips.press(N, s, 1, 8, 0.125, READER, reads(Worn.NOTHING)).pieces().bare(), 1e-9);
-        // an explosive drop is stronger than the beam it is of: under the cap all the same
-        assertEquals(17, HurtTips.press(N, N.shot("autoshotgun_shredder", "g12_explosive", null), 1, 1, 2.5, READER, reads(Worn.NOTHING)).pieces().bare(), 1e-9);
+        // an explosive drop is stronger than the beam it is of: the line's own HP at most, under the cap all the same
+        assertEquals(HurtDoorBase.capped(N, "g12_explosive", N.shot("autoshotgun_shredder", "g12_explosive", null).hp()), HurtTips.press(N, N.shot("autoshotgun_shredder", "g12_explosive", null), 1, 1, 2.5, READER, reads(Worn.NOTHING)).pieces().bare(), 1e-9);
         assertNull(press("g3", "r556_ap", 1, Worn.NOTHING).pieces());
     }
 
@@ -178,10 +190,10 @@ class HurtTipsTest {
             HurtNumbers.Blade blade = N.blade(item, null);
             // the caber says 7 of itself, its row is of its blast
             double damage = item.equals("ullapool_caber") ? 7 : blade.force().ntm();
-            assertEquals(Math.min(17, blade.force().hp()), blow(item, damage, 12, Worn.NOTHING).bare(), 1e-4, item);
-            assertEquals(Math.min(17, blade.force().hp()), blow(item, damage, 12, Worn.NOTHING).me(), 1e-4, item);
+            assertEquals(capped(blade.force().hp()), blow(item, damage, 12, Worn.NOTHING).bare(), 1e-4, item);
+            assertEquals(capped(blade.force().hp()), blow(item, damage, 12, Worn.NOTHING).me(), 1e-4, item);
             for (String set : List.of("steel", "t51", "rpa", "dns"))
-                assertEquals(Math.min(set.equals("dns") ? 8 : 17, off(blade.force(), 1, set, true, false, 1)), blow(item, damage, 12, worn(set, true, 0)).me(), 1e-4, item + " on " + set);
+                assertEquals(Math.min(set.equals("dns") ? 8 : 1e9, capped(off(blade.force(), 1, set, true, false, 1))), blow(item, damage, 12, worn(set, true, 0)).me(), 1e-4, item + " on " + set);
         }
         assertEquals(List.of(), N.missing());
         // Sharpness gives a fifth at most

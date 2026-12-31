@@ -302,7 +302,8 @@ public final class HurtNumbers {
 
     // the rule's constants, for HurtRule
     final double k, h0, q, margin, off, extra, charm, buff, strong, mobMin, corrosion, corrosionApex;
-    private final double mixed, capHp, gunMob;
+    private final double mixed, gunMob;
+    private final HurtCapRule.Grows cap;
     private final int capTicks, shockTicks, shockFree;
     private final double[] pieces;
     private final Map<Part, Double> parts = new EnumMap<>(Part.class);
@@ -357,7 +358,7 @@ public final class HurtNumbers {
         strong = rule("STRONG", 1.2);
         mobMin = rule("MOB_MIN", 0.2);
         mixed = rule("MIXED", 0.8);
-        capHp = rule("CAP", 17);
+        cap = new HurtCapRule.Grows(rule("CAP", 17), rule("CAP_TOP", 20), rule("CAP_OVER", 40));
         capTicks = (int) rule("CAP_TICKS", 20);
         shockTicks = (int) rule("SHOCK_TICKS", 60);
         shockFree = (int) rule("SHOCK_FREE", 160);
@@ -591,9 +592,9 @@ public final class HurtNumbers {
         return parts.get(part);
     }
 
-    /** no more HP than this off a player in {@link #capTicks} ticks, whoever hits them */
-    public double capHp() {
-        return capHp;
+    /** the most off a player in {@link #capTicks} ticks, whoever hits them, by how strong the strike is */
+    public HurtCapRule.Grows cap() {
+        return cap;
     }
 
     public int capTicks() {

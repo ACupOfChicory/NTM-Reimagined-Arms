@@ -69,7 +69,7 @@ public final class SettingsTable {
             new Row(FIGHT, "modelHitboxes", "Exact hitboxes").on().when("off", "modelHitboxes", "false")
                     .about("Shots hit the model as it is drawn, the head and the limbs apart. Off: the game's plain box."),
             new Row(FIGHT, "damageCap", "Damage cap").on().when("off", "damageCap", "false")
-                    .about("No single shot or blast takes a player's whole health, but for a slow rifle's headshot."),
+                    .about("A shot or a blast of up to 17 HP takes all of that off a player. One of 17 to 40 takes at most 17 to 20, little by little more, so whoever is at full health lives and can answer; 40 and up kills. All that hits within a second counts together. A shot in the head has no limit. Off: nothing has one, only FAU and DNS keep their own. It is of the mod's balance: with balance = ntm it does nothing."),
 
             new Row(BULLETS, "bulletSpeed", "Bullet speed").number(1.6F, 0.5F, 3F, 0.1F).times().as("bulletSpeed")
                     .about("Times NTM's bullet speed."),

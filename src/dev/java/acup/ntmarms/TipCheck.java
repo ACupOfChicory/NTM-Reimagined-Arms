@@ -217,7 +217,7 @@ final class TipCheck {
                 // the head has no cap: one drop in it is told by its force, uncut
                 var force = told.shot().hit();
                 double head = force == null ? 0 : told.mob() * NtmApi.drops(round.get()).damageMult / force.ntm() * force.hp() * 1.5;
-                check("shredder " + BalanceFinal.ammoName(round.get()) + (floor ? " at the feet" : " in the body") + " on " + kit.name(), lost > 0 && (whole || arm && drops >= 0.83 || Math.abs(lost - cap) <= 0.02 * cap || kit.name().equals("bare") && !floor && Math.abs(lost - head) <= 0.02 * head),
+                check("shredder " + BalanceFinal.ammoName(round.get()) + (floor ? " at the feet" : " in the body") + " on " + kit.name(), lost > 0 && (whole || arm && drops >= 0.83 || (cap < 17 ? Math.abs(lost - cap) <= 0.02 * cap : lost >= 16.66 && lost <= 20.05 || lost >= 40) || kit.name().equals("bare") && !floor && Math.abs(lost - head) <= 0.02 * head),
                         String.format(Locale.ROOT, "told %d drops of %.4f (bare %.3f), the flash %.4f (bare %.3f); took %.4f: %.3f drops%s, went by before it: %d%s", one.count(), one.me(), one.bare(), told.me(), told.bare(),
                                 lost, drops, floor ? " above the flash" : "", missed, where()));
             });

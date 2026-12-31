@@ -111,7 +111,7 @@ marked below say the value itself.
 | `inserts` | `protection`: the share an insert takes off |
 | `medicines` | the values themselves: `hp`, over how many `seconds`, the `pause` before the next one |
 | `mobs` | `damage`, `health`; any mob of any mod may be named |
-| `rules` | the values themselves: `most_hp_per_second` (17: nobody loses more in a second, however many shoot; a player's shot in the head, Folly's Silver Bullet, a rocket with a shaped charge and the middle of a nuclear blast are free of it), `corrosion` (0.4) and `corrosion_apex` (0.1): the most of its protection a set loses to acid, and the most FAU and DNS do; and what a hit in the `head` (1.5), `body` (1), `arms` (0.85) and `legs` (0.7) counts for |
+| `rules` | the values themselves: `most_hp_per_second` (17: nobody loses more in a second, however many shoot), `most_hp_of_a_strong_hit` (20) and `overkill_hp` (40): a hit of more than the first takes more, evenly up to the second for one of the third, and that one and any stronger takes all it has, `corrosion` (0.4) and `corrosion_apex` (0.1): the most of its protection a set loses to acid, and the most FAU and DNS do; and what a hit in the `head` (1.5), `body` (1), `arms` (0.85) and `legs` (0.7) counts for |
 
 What a gun's change on all rounds and a round's own say are multiplied together.
 
@@ -138,9 +138,11 @@ what your files have changed is marked with `*`. Item ids work as names (`hbm:gu
 
 ## Good to know
 
-- The most a player can lose in a second is 17 health, whoever shoots. A player's shot in the head, Folly's
-  Silver Bullet, a rocket with a shaped charge and the middle of a nuclear blast are free of this limit. A round that already does
-  that much gets no stronger until you raise `most_hp_per_second`.
+- The most a player can lose in a second is 17 health, whoever shoots. A single hit stronger than that lifts the limit
+  evenly, up to 20 for one of 40, and one of 40 or more has none: it kills. All the pellets and rockets of one press are one
+  hit. What counts is the damage after armour. A player's shot in the head, Folly's Silver Bullet, a rocket with a shaped
+  charge and the middle of a nuclear blast are free of the limit. Rubber never goes over its own, 12.75.
+  The server setting `damageCap` switches the limit off.
 - A blast cannot be made wider than NTM's own; the mod says so and takes the most there is.
 - `enabled`: `false` switches a whole file off. A name that starts with `_` is a note of your own.
 - `neoforge:conditions` work as in any other data file.

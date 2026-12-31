@@ -102,7 +102,7 @@ class BalancePackTest {
                 + "\"thrown\": {\"mine_he\": {\"damage\": 0.5}}, \"effects\": {\"syringe_poison\": {\"hp\": 3}}, \"fires\": {\"balefire\": {\"damage\": 2}},"
                 + "\"armor\": {\"hbm:t51_plate\": {\"protection\": 2, \"protection_from\": {\"fire\": 3}, \"durability\": 4, \"regen\": 0.2}},"
                 + "\"inserts\": {\"hbm:insert_kevlar\": {\"protection\": 100}}, \"medicines\": {\"med_bag\": {\"hp\": 1, \"seconds\": 2, \"pause\": 3}},"
-                + "\"mobs\": {\"zombie\": {\"health\": 2}, \"mymod:ogre\": {\"damage\": 3}}, \"rules\": {\"head\": 2, \"most_hp_per_second\": 20}}");
+                + "\"mobs\": {\"zombie\": {\"health\": 2}, \"mymod:ogre\": {\"damage\": 3}}, \"rules\": {\"head\": 2, \"most_hp_per_second\": 20, \"most_hp_of_a_strong_hit\": 25, \"overkill_hp\": 60}}");
         fine();
         assertEquals(OWN.turret("chekhov", "bmg50_ap", null).hp() * 2, n.turret("chekhov", "bmg50_ap", null).hp(), 1e-9);
         assertEquals(OWN.row("turrethp", "chekhov")[0] * 3, n.row("turrethp", "chekhov")[0], 1e-9);
@@ -121,7 +121,9 @@ class BalancePackTest {
         assertEquals(OWN.mob("zombie").health() * 2, n.mob("zombie").health(), 1e-9);
         assertEquals(OWN.mob("ogre").damage() * 3, n.mob("ogre").damage(), 1e-9);
         assertEquals(2, n.part(Part.HEAD), 0);
-        assertEquals(20, n.capHp(), 0);
+        assertEquals(20, n.cap().from(), 0);
+        assertEquals(25, n.cap().top(), 0);
+        assertEquals(60, n.cap().over(), 0);
         assertEquals(List.of(), n.missing());
     }
 

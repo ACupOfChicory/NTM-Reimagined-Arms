@@ -28,7 +28,11 @@ class DamageCapBase {
     }
 
     private static final Settings LIVE = new Settings() {
-        public boolean flag(String key, boolean def) { return ReaimTimes.flag(key, def); }
+        // the cap is of our balance: with the damage left to NTM, the one door shut, there is none
+        public boolean flag(String key, boolean def) {
+            return ReaimTimes.flag(key, def) && (!key.equals(HurtDoorBase.CAP) || ReaimTimes.flag(HurtDoorBase.KEY, true));
+        }
+
         public float number(String key, float def) { return ReaimTimes.number(key, def); }
     };
 

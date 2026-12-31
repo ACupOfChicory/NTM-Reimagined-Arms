@@ -230,7 +230,7 @@ class HurtRuleTest {
         HurtNumbers n = HurtNumbers.parse(List.of("# a table", "", "blade\ta_sword\t5\t6\t3\t1\t12\t0\t0\t1", "blade\tbroken\tfive", "shot\tx", "set\ty\t1",
                 "once\tz\tNO_KIND\t1\t1\t1\t1\t1\t1"), "the test");
         assertEquals(5, n.blade("broken", null).force().hp());
-        assertEquals(17, n.capHp());
+        assertEquals(new HurtCapRule.Grows(17, 20, 40), n.cap());
         assertEquals(20, n.capTicks());
     }
 

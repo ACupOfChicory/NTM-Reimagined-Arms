@@ -132,8 +132,8 @@ public final class HurtDoor extends HurtDoorWhose {
         LivingEntity target = e.getEntity();
         if (mark == null || !(target.level() instanceof ServerLevel level)) return;
         float damage = e.getNewDamage();
-        var cut = taken(mark, EntityBody.of(target), target.getUUID(), level.getGameTime(), damage);
-        if (cut.damage() < damage) e.setNewDamage(cut.damage());
+        var cut = taken(mark, EntityBody.of(target), target.getUUID(), level.getGameTime(), damage, roundOf(e.getSource()));
+        if (cut.damage() != damage) e.setNewDamage(cut.damage());
     }
 
     private static void over(LivingDamageEvent.Post e) {

@@ -13,6 +13,8 @@ rule	EXTRA	1.2
 rule	CHARM	0.0075
 rule	BUFF	0.05
 rule	CAP	17
+rule	CAP_TOP	20
+rule	CAP_OVER	40
 rule	CAP_TICKS	20
 rule	HP_BONUS	30
 rule	WEAR	0.005

@@ -54,7 +54,7 @@ public final class BalancePack {
     private static final int MOB_DAMAGE = 3, MOB_HEALTH = 4;
     private static final int SET_ADDS = 4, SET_WEAR = 12, SET_REGEN = 15;
     private static final List<String> KINDS = List.of("bullet", "beam", "blast", "fire", "shock", "melee");
-    private static final Map<String, String> RULES = Map.of("most_hp_per_second", "CAP", "corrosion", "CORROSION", "corrosion_apex", "CORROSION_APEX", "head", "PART_HEAD", "body", "PART_BODY", "arms", "PART_ARMS", "legs", "PART_LEGS");
+    private static final Map<String, String> RULES = Map.of("most_hp_per_second", "CAP", "most_hp_of_a_strong_hit", "CAP_TOP", "overkill_hp", "CAP_OVER", "corrosion", "CORROSION", "corrosion_apex", "CORROSION_APEX", "head", "PART_HEAD", "body", "PART_BODY", "arms", "PART_ARMS", "legs", "PART_LEGS");
 
     /**
      * The files read over {@code table}; what is wrong with them is put to {@code files}' own problems, to be told with the
@@ -171,7 +171,7 @@ public final class BalancePack {
             PackReader rules = r.object("rules", "{ \"head\": 1.5, … }");
             if (rules != null) {
                 for (String key : new TreeSet<>(RULES.keySet())) {
-                    Double v = rules.number(key, key.equals("most_hp_per_second") ? 0.5 : 0, key.equals("most_hp_per_second") ? HP : key.startsWith("corrosion") ? 0.9 : TIMES);
+                    Double v = rules.number(key, key.contains("hp") ? 0.5 : 0, key.contains("hp") ? HP : key.startsWith("corrosion") ? 0.9 : TIMES);
                     if (v != null) rows.get("rule " + RULES.get(key)).set(2, v);
                 }
                 rules.done(false);

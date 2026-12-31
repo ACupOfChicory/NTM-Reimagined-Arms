@@ -186,7 +186,7 @@ class HurtDoorTest {
         var in = HurtDoorBase.enter(way, HurtDoorBase.ARRIVED, body(), "hurt", shield + damage, HurtNumbers.Part.BODY, null);
         assertNotNull(in);
         in.mark().shielded(shield + damage, damage);
-        return HurtDoorBase.leave(in.mark(), target, null, now, damage);
+        return HurtDoorBase.leave(in.mark(), target, null, null, now, damage);
     }
 
     @Test
@@ -204,9 +204,10 @@ class HurtDoorTest {
     @Test
     void theShieldIsInTheCapAndGetsItsRestBack() {
         UUID target = new UUID(0, 3);
-        var cut = leave(Way.CAPPED, target, 100, 20F, 30F);
-        assertEquals(0F, cut.damage());
-        assertEquals(3F, cut.shield());
+        // thirty in all: the cap has grown to 18.7
+        var cut = leave(Way.CAPPED, target, 100, 20F, 10F);
+        assertEquals(0F, cut.damage(), 1e-5F);
+        assertEquals(20F - 18.6957F, cut.shield(), 1e-3F);
     }
 
     @Test
@@ -280,7 +281,7 @@ class HurtDoorTest {
         for (HurtNumbers.Part part : HurtNumbers.Part.values()) assertTrue(HurtDoorBase.uncapped(silver, part, 45F), part.name());
         // no cap at all: neither everyone's nor the set's own
         UUID target = new UUID(0, 12);
-        assertEquals(41F, HurtDoorBase.leave(mark(false, silver), target, new HurtCapRule.Cap(8, 60), 100, 41F).damage(), 1e-4F);
+        assertEquals(41F, HurtDoorBase.leave(mark(false, silver), target, new HurtCapRule.Cap(8, 60), null, 100, 41F).damage(), 1e-4F);
     }
 
     @Test
@@ -306,11 +307,11 @@ class HurtDoorTest {
     void rubberIsHeldToLess() {
         UUID target = new UUID(0, 11);
         var rubber = mark(true, HurtWhat.shot("spas12.g12_rubber_slug", false, false));
-        assertEquals(12.75F, HurtDoorBase.leave(rubber, target, null, 100, 21.6F).damage(), 1e-4F);
+        assertEquals(12.75F, HurtDoorBase.leave(rubber, target, null, null, 100, 21.6F).damage(), 1e-4F);
         // a second in the same second finds nothing left, buckshot still finds the rest of its own
-        assertEquals(0F, HurtDoorBase.leave(rubber, target, null, 105, 21.6F).damage(), 1e-4F);
+        assertEquals(0F, HurtDoorBase.leave(rubber, target, null, null, 105, 21.6F).damage(), 1e-4F);
         var powder = mark(true, HurtWhat.shot("spas12.g12_bp", false, false));
-        assertEquals(4.25F, HurtDoorBase.leave(powder, target, null, 110, 28.8F).damage(), 1e-4F);
+        assertEquals(18.5391F - 12.75F, HurtDoorBase.leave(powder, target, null, null, 110, 28.8F).damage(), 1e-4F);
     }
 
     @Test
@@ -324,7 +325,7 @@ class HurtDoorTest {
         HurtWhat what = HurtWhat.once("mine_ap");
 
         var first = mark(true, what);
-        var cut = HurtDoorBase.leave(first, target, null, 100, 15F);
+        var cut = HurtDoorBase.leave(first, target, null, null, 100, 15F);
         HurtDoorBase.lost(first, shot, player, cut.damage() - 4F, 4F);
         assertEquals(List.of(new HurtDoorBase.Loss(player, By.PLAYER, shot.strikerBody(), what, true, 11F, 4F, 0F)), told);
 
@@ -332,7 +333,7 @@ class HurtDoorTest {
         told.clear();
         var second = mark(true, what);
         second.shielded(16F, 6F);
-        cut = HurtDoorBase.leave(second, target, null, 100, 6F);
+        cut = HurtDoorBase.leave(second, target, null, null, 100, 6F);
         HurtDoorBase.lost(second, shot, player, cut.damage(), 0F);
         assertEquals(1, told.size());
         assertEquals(2F, told.get(0).shield() + told.get(0).health(), 1e-4F);
@@ -340,8 +341,45 @@ class HurtDoorTest {
         // nothing is left at all: nothing was lost
         told.clear();
         var third = mark(true, what);
-        cut = HurtDoorBase.leave(third, target, null, 100, 9F);
+        cut = HurtDoorBase.leave(third, target, null, null, 100, 9F);
         HurtDoorBase.lost(third, shot, player, cut.damage(), 0F);
         assertEquals(List.of(), told);
+    }
+
+    private static float struck(@Nullable HurtWhat what, UUID target, Object shooter, float damage) {
+        return HurtDoorBase.leave(mark(true, what), target, null, new HurtCapRule.Press(shooter, 100), 100, damage).damage();
+    }
+
+    @Test
+    void aStrongHitTakesMoreAndAnOverkillAll() {
+        assertEquals(18.0435F, struck(null, new UUID(0, 20), "a", 25F), 1e-3F);
+        assertEquals(45F, struck(HurtWhat.shot("sacred_dragon.g10", false, false), new UUID(0, 21), "a", 45F));
+        // eight pellets of six: one press of 48
+        UUID target = new UUID(0, 22);
+        float all = 0;
+        for (int i = 0; i < 8; i++) all += struck(null, target, "a", 6F);
+        assertEquals(48F, all, 1e-3F);
+        // the same of eight people is a crowd
+        target = new UUID(0, 23);
+        all = 0;
+        for (int i = 0; i < 8; i++) all += struck(null, target, "man " + i, 6F);
+        assertEquals(17F, all, 1e-3F);
+        // rubber never kills by its strength
+        assertEquals(12.75F, struck(HurtWhat.shot("spas12.g12_rubber_slug", false, false), new UUID(0, 24), "a", 60F), 1e-3F);
+    }
+
+    @Test
+    void theSettingSwitchesTheCapOff() {
+        HurtNumbers n = HurtNumbers.get();
+        assertEquals(17, HurtDoorBase.capped(n, null, 17), 0);
+        try {
+            ServerSettings.useRemote(new ServerSettings.Snapshot("", java.util.Map.of(HurtDoorBase.CAP, "false"), java.util.Map.of(), ""));
+            assertEquals(30, HurtDoorBase.capped(n, null, 30), 0);
+            assertEquals(30F, struck(null, new UUID(0, 25), "a", 30F));
+            // a set's own is the set's
+            assertEquals(8F, HurtDoorBase.leave(mark(true, null), new UUID(0, 26), new HurtCapRule.Cap(8, 60), null, 100, 30F).damage());
+        } finally {
+            ServerSettings.useRemote(null);
+        }
     }
 }

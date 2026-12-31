@@ -49,7 +49,7 @@ class HurtDoorWhoseSameTest {
         }
 
         HurtCapRule.Cut damage(Mark mark, Body target, UUID id, long now, float damage) {
-            var cut = leave(mark, id, mark.capped ? rule.own(target) : null, now, damage);
+            var cut = leave(mark, id, mark.capped ? rule.own(target) : null, null, now, damage);
             if (cut.shield() > 0F && target.player()) cap.withShield(target, (props, shield) -> new CapNow.ShieldBack<>(null, true, cut.shield()));
             if (damage > 0F) rule.struck(target, mark.shocks, mark.capped);
             return cut;
@@ -367,7 +367,7 @@ class HurtDoorWhoseSameTest {
                 var before = old.damage(mark, target, was, now, damage);
                 var told = List.copyOf(given);
                 given.clear();
-                assertEquals(before, HurtDoorWhose.taken(same, target, is, now, damage, cap));
+                assertEquals(before, HurtDoorWhose.taken(same, target, is, now, damage, null, cap, bullets));
                 assertEquals(told, given);
             }
     }

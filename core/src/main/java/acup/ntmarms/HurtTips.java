@@ -59,15 +59,14 @@ final class HurtTips {
     static Press press(HurtNumbers n, Shot s, double strong, @Nullable Body reader, HurtDoorRule.Reads reads) {
         // each blast of a press hurts on its own and brings its part; the tooltip tells of the whole press
         double hit = s.hit() == null ? 0 : s.hit().ntm() * strong, blast = s.blast() == null ? 0 : s.blast().ntm() * strong / s.blasts();
-        double cap = HurtDoorBase.cap(n, s.ammo());
         double all = (s.hit() == null ? 0 : s.hit().hp() * s.hit().share(hit) * n.part(Part.BODY)) + (s.blast() == null ? 0 : s.blast().hp() * s.blastShare(blast) * s.blasts());
-        double bare = Math.min(cap, all), mob = hit + blast * s.blasts();
-        if (reader == null) return new Press(s, bare, bare, null, mob, all > cap);
+        double bare = HurtDoorBase.capped(n, s.ammo(), all), mob = hit + blast * s.blasts();
+        if (reader == null) return new Press(s, bare, bare, null, mob, all > bare);
         HurtDoorRule rule = new HurtDoorRule(new Asked(reads, null), n);
         double me = 0;
         if (hit > 0) me += rule.health(reader, s, (float) hit, Part.BODY, strike(s, false));
         if (blast > 0) me += s.blasts() * rule.health(reader, s, (float) blast, Part.BODY, strike(s, true));
-        return new Press(s, bare, cap > n.capHp() ? me : Math.min(cap, capped(n, rule, reader, me)), null, mob, all > cap);
+        return new Press(s, bare, capped(n, rule, s.ammo(), reader, me), null, mob, all > bare);
     }
 
     /** the set the ammo menu compares by, as NTM's numbers did (AmmoStats.REF_DT) */
@@ -80,12 +79,12 @@ final class HurtTips {
         ArmorSet set = n.set(REFERENCE, null);
         double hit = s.hit() == null ? 0 : HurtRule.hurt(n, s.hit(), s.hit().share(s.hit().ntm() * each) * n.part(Part.BODY), set, true, false, false, 1);
         double blast = s.blast() == null ? 0 : HurtRule.hurt(n, s.blast(), s.blasts() * s.blastShare(s.blast().ntm() * each / s.blasts()), set, true, false, false, 1);
-        return Math.min(HurtDoorBase.cap(n, s.ammo()), hit + blast);
+        return HurtDoorBase.capped(n, s.ammo(), hit + blast);
     }
 
-    private static double capped(HurtNumbers n, HurtDoorRule rule, Body reader, double hp) {
-        HurtCapRule.Cap own = rule.own(reader);
-        return Math.min(own == null ? n.capHp() : Math.min(own.hp(), n.capHp()), hp);
+    private static double capped(HurtNumbers n, HurtDoorRule rule, @Nullable String ammo, Body reader, double hp) {
+        HurtCapRule.Cap own = HurtDoorBase.free(ammo) ? null : rule.own(reader);
+        return Math.min(own == null ? hp : own.hp(), HurtDoorBase.capped(n, ammo, hp));
     }
 
     private static Strike strike(Shot s, boolean blast) {
@@ -111,10 +110,10 @@ final class HurtTips {
         Blade line = n.bladeLine(item);
         double arrived = CABER.equals(item) && line != null ? line.force().ntm() : damage;
         Blade blade = n.blade(item, new HurtNumbers.Facts(null, arrived, 0));
-        double bare = Math.min(n.capHp(), blade.force().hp() * HurtDoorRule.blow(n, blade, BLOW, (float) arrived, 1)), me = bare;
+        double bare = HurtDoorBase.capped(n, null, blade.force().hp() * HurtDoorRule.blow(n, blade, BLOW, (float) arrived, 1)), me = bare;
         if (reader != null) {
             HurtDoorRule rule = new HurtDoorRule(new Asked(reads, new Swing(item, (float) arrived)), n);
-            me = capped(n, rule, reader, rule.health(reader, item, (float) arrived, Part.BODY, null));
+            me = capped(n, rule, null, reader, rule.health(reader, item, (float) arrived, Part.BODY, null));
         }
         MeleeRule melee = new MeleeRule(n);
         return new Blow(bare, me, melee.rest(item, own) / 20, runs && melee.stuns(item) ? melee.stunTicks() / 20.0 : 0, runs ? melee.drinks(item, Float.MAX_VALUE) : 0);

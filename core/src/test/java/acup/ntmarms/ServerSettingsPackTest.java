@@ -71,11 +71,11 @@ class ServerSettingsPackTest {
         assertEquals(s, read(ServerSettings.encode(s)));
         try {
             ServerSettings.useRemote(new ServerSettings.Snapshot("", Map.of(), Map.of(), "", "rule\tCAP\t20\n"));
-            assertEquals(20, HurtNumbers.get().capHp());
+            assertEquals(20, HurtNumbers.get().cap().from());
         } finally {
             ServerSettings.useRemote(null);
         }
-        assertEquals(17, HurtNumbers.get().capHp());
+        assertEquals(17, HurtNumbers.get().cap().from());
     }
 
     // an editor had the file open: it is tried again though its date stays, and everyone hears once it reads, not before

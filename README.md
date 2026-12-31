@@ -152,13 +152,12 @@ page. They are alphas: expect bugs and back up your world.
   part, so behind a low wall only what sticks out is hit, and a player lying
   with the feet to a grenade takes most of it on the legs. This works for
   hand grenades, grenade-launcher rounds and rockets.
-- A damage cap keeps a player from dying to one click: a click (all the
-  pellets and rounds a shooter fires in one tick) takes at most 60 % of max
-  health, 80 % on the head, and one shooter at most 80 % in any 14 ticks.
-  Slow sniper rifles (25 ticks or more between shots) still kill with a head
-  shot. Nuclear blasts, digamma, fire, falling, radiation, gas, melee,
-  vanilla blasts and blasts of more than 60 raw damage (a mine, C4, TNT) are
-  not capped. Mobs as targets only with `damageCapMobs`.
+- A damage cap leaves a player time to answer: within a second they lose at
+  most 17 HP to all who hit them. A single hit stronger than that takes a
+  little more, up to 20 for one of 40 HP, and one of 40 or more has no cap: it
+  kills. The pellets and rockets of one press are one hit, and armour counts
+  before the cap. A shot in the head, a rocket with a shaped charge and the
+  middle of a nuclear blast have none. `damageCap = off` switches it off.
 - NTM's combat armour sets take bullets, beams and blasts by one formula
   with a rating per set: a hit far under the rating loses most of itself, one
   far over it gets nearly all through, and none is ever stopped to 0. A piece
@@ -566,7 +565,7 @@ kept in `config/ntmarms/old/`, with a list of what is fixed in the mod now.
 | `gunRecipes` | `arms` | `arms`, `ntm` | Gun recipes. arms: a gun takes the mechanism of its tier. ntm: NTM's recipes. Counts after /reload or a restart. |
 | `moreGuns` | `off` | `off`, `on` | Three more guns. The Mandrake, the Self-Charger and the Nauseator: their recipes and their place in the creative list. With the MechHBM mod they are there all the same. Counts when the world or the server starts again. |
 | `modelHitboxes` | `on` | `off`, `on` | Exact hitboxes. Shots hit the model as it is drawn, the head and the limbs apart. Off: the game's plain box. |
-| `damageCap` | `on` | `off`, `on` | Damage cap. No single shot or blast takes a player's whole health, but for a slow rifle's headshot. |
+| `damageCap` | `on` | `off`, `on` | Damage cap. A shot or a blast of up to 17 HP takes all of that off a player. One of 17 to 40 takes at most 17 to 20, little by little more, so whoever is at full health lives and can answer; 40 and up kills. All that hits within a second counts together. A shot in the head has no limit. Off: nothing has one, only FAU and DNS keep their own. It is of the mod's balance: with balance = ntm it does nothing. |
 | `bulletSpeed` | `1.6` | 0.5 to 3 | Bullet speed. Times NTM's bullet speed. |
 | `spread` | `1` | 0 to 3 | Spread. Times the guns' spread, whatever the shooter does. 0: every shot goes straight. |
 | `bulletsPierceMachines` | `off` | `off`, `on` | Shots through machines. Bullets go through machines. Off: a machine stops them. |
