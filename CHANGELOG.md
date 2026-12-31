@@ -17,6 +17,9 @@
   the Laser Rifle, the StG 77, the Little Macintosh, the heavy revolver, the carbine, the MAS-36 and the Charge Thrower
   with a scope on, the Mandrake and the Self-Charger with theirs. They enlarge as much as NTM's did. Minecraft 26.2 and
   1.21.1.
+- Fixed: a pistol with a scope on (the Heavy Revolver, called Scoped .44 Magnum then) was held far to the right and too
+  close; it is held as without the scope. A pistol no longer shows in another place for a second when it is drawn:
+  each kind has one place in the hand, whatever is put on the gun. Minecraft 26.2 and 1.21.1.
 - Three new guns, Minecraft 26.2 and 1.21.1. They are off: the server setting `moreGuns` (Three more guns) puts them in
   the game, and so does the mod MechHBM by being installed. The Mandrake: a submachine gun with a drum of 28 .44 rounds, wide of the
   mark, less so with a laser; it strikes with its butt. The Self-Charger: plasma that needs no ammunition and wears

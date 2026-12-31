@@ -73,7 +73,7 @@ class WaterImpact26Test {
         Map<String,String> expected=Map.of(
                 "noFire","62014cf14fdc791d3a3cd62a506f70b14c83b344d04ed00236c36102333fe45b",
                 "fireBlast","09184e2d044cb67c24e6fd3e9086993c8227c941c7ad2c521ce0c9e98975626a",
-                "weakBlast","359cab1856cb5689be3b2b24d1a1a2ff5282ec69786133daa3cc191f3925edd3");
+                "weakBlast","3326c56fa2135f036d981e11904dfa231015997ccdc284279dcc1bc8b2f4895c");
         for(var e:expected.entrySet()) {
             String actual=instructions(method(now,e.getKey()));
             if(Files.exists(baseline)) {

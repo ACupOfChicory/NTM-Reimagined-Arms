@@ -117,6 +117,7 @@ ARMS method com/hbm/render/anim/BusAnimation getBus (Ljava/lang/String;)Lcom/hbm
 ARMS method com/hbm/render/item/weapon/sedna/GunRenderDefinition$Drawing pose ()Lcom/mojang/blaze3d/vertex/PoseStack;
 ARMS method com/hbm/render/item/weapon/sedna/GunRenderDefinition$Drawing stack ()Lnet/minecraft/world/item/ItemStack;
 ARMS method com/hbm/render/item/weapon/sedna/GunRenderDefinition$Drive at (Lcom/hbm/render/item/weapon/sedna/GunRenderDefinition$Reading;)D
+ARMS method com/hbm/render/item/weapon/sedna/GunRenderState extractLocalState (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/player/Player;F)Lcom/hbm/render/item/weapon/sedna/GunRenderState;
 ARMS method com/hbm/render/item/weapon/sedna/GunRenderState getItemStack ()Lnet/minecraft/world/item/ItemStack;
 ARMS method com/hbm/render/item/weapon/sedna/WeaponItemRenderer adjustHudFov (F)F
 ARMS method com/hbm/render/item/weapon/sedna/WeaponItemRenderer isAkimbo (Lnet/minecraft/world/entity/LivingEntity;)Z
