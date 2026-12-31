@@ -62,7 +62,7 @@ puts loops into the mod's file.
 ```
 python3 -I tools/motion/steps.py <recording.bvh> ...
 python3 -I tools/motion/retarget_steps.py <out dir> <100style dir> <accad/Female1 dir>
-python3 -I tools/motion/gaits_to_mod.py --onto src/main/resources/assets/ntmgunfeel/animations/bot_gaits.animation.json \
+python3 -I tools/motion/gaits_to_mod.py --onto src/main/resources/assets/ntmarms/animations/bot_gaits.animation.json \
     tools/motion/recorded/mocap_steps.animation.json \
     back=run_back_c10,run_back_c08,run_back_c06 left=run_left_rushed_b,run_left_rushed \
     right=run_right_rushed_b,run_right_rushed crouch_ahead=crouch_ahead_fr crouch_left=crouch_left_sr \

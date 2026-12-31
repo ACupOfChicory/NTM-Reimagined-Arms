@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Moves guns drawn in Blockbench (.obj and .png exported from it) into the mod's resources, in the formats NTM reads.
 
-    python3 tools/bb_export.py <folder of the models> <assets/ntmgunfeel directory>
+    python3 tools/bb_export.py <folder of the models> <assets/ntmarms directory>
 
 Every object of a gun's files is a part, by its name (RENAMED). The gun's own picture and its attachments' become one
 (ATLAS: side by side), so a gun has one texture. Writes models/weapons/<name>.obj and .hbm_mesh, textures/models/weapons/

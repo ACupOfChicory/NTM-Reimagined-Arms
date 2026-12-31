@@ -2,7 +2,7 @@ XZ for Java
 https://tukaani.org/xz/java.html
 Версия: 1.10 (org.tukaani:xz:1.10)
 
-Мод хранит в jar формы больших машин NTM для пуль (ntmgunfeel-machine-shapes.pack)
+Мод хранит в jar формы больших машин NTM для пуль (ntmarms-machine-shapes.pack)
 сжатыми в формате xz (ShapePack) и распаковывает их в игре этой библиотекой.
 Её jar вложен в jar мода без изменений (META-INF/jarjar, Jar-in-Jar NeoForge).
 

@@ -8,7 +8,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import merge_arms as m  # noqa: E402
 
-JAR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "main", "resources", "ntmgunfeel-guns.properties")
+JAR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "main", "resources", "ntmarms-guns.properties")
 
 FILE = """# head
 hbm\\:gun_a.leftAt = 0,1,2

@@ -1,7 +1,7 @@
 AI mob animations
 =================
 
-The clips AI mobs play (src/main/resources/assets/ntmgunfeel/animations/bot.animation.json) are carried over
+The clips AI mobs play (src/main/resources/assets/ntmarms/animations/bot.animation.json) are carried over
 from these packs onto the AI mobs' model (Minecraft's humanoid, its arms and legs cut at the elbow and the knee:
 ten parts) by tools/quaternius/retarget.py, and picked and fitted by tools/quaternius/bot_clips.py:
 

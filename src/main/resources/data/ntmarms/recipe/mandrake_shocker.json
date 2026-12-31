@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "ntmarms:system",
+      "id": "more_guns"
+    },
+    {
+      "type": "ntmarms:more_guns"
+    }
+  ],
+  "type": "hbm:crafting_shaped",
+  "pattern": [
+    "PKP",
+    "KTK",
+    "PKP"
+  ],
+  "key": {
+    "P": "#c:plates/weapon_steel",
+    "K": "hbm:circuit_capacitor",
+    "T": "hbm:coil_copper"
+  },
+  "result": {
+    "id": "ntmarms:mandrake_shocker"
+  }
+}

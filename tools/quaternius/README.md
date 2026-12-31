@@ -32,7 +32,7 @@ Python 3 and numpy only; the glb is read directly, no Blender. Each rig's bones 
 ## The clips in the mod
 
 ```
-python3 -I tools/quaternius/bot_clips.py     # writes src/main/resources/assets/ntmgunfeel/animations/bot.animation.json
+python3 -I tools/quaternius/bot_clips.py     # writes src/main/resources/assets/ntmarms/animations/bot.animation.json
 python3 -I tools/quaternius/test_fit.py      # needs no pack
 ```
 

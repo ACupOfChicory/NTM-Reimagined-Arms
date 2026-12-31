@@ -1,0 +1,36 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "ntmarms:system",
+      "id": "shock"
+    }
+  ],
+  "type": "hbm:ammo_press",
+  "order": 12040,
+  "pattern": [
+    "AB ",
+    " C ",
+    " D "
+  ],
+  "key": {
+    "A": {
+      "count": 3,
+      "ingredient": "hbm:circuit_capacitor_tantalium"
+    },
+    "B": {
+      "ingredient": "hbm:coil_gold"
+    },
+    "C": {
+      "ingredient": "#hbm:dusts/any_smokeless"
+    },
+    "D": {
+      "ingredient": "hbm:casing_buckshot_advanced"
+    }
+  },
+  "output_items": [
+    {
+      "id": "ntmarms:ammo_g12_shock",
+      "count": 6
+    }
+  ]
+}

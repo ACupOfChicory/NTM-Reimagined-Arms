@@ -1,5 +1,5 @@
 # 1.21.1-de: the shared src/main files of echo's part (the base: registration, network, config, compat, Wiring, arms, HUD, balance) the node does not build yet.
-# A line: a path under src/main/java/acup/gunfeel/ and, after the tab, its lines on 59c95fe and what its imports
+# A line: a path under src/main/java/acup/ntmarms/ and, after the tab, its lines on 59c95fe and what its imports
 # said for 1.21.1 (as is / Identifier / rewrite). Ported: remove the line. Its own 1.21.1 copy goes at the same
 # path under versions/1.21.1-de/src/main/java and is built whether the line is here or not.
 # Only this part edits this file (notes/ports/1.21.1-de-plan-2026-12-12.md).

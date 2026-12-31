@@ -1,0 +1,24 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "ntmarms:system",
+      "id": "more_guns"
+    },
+    {
+      "type": "ntmarms:more_guns"
+    }
+  ],
+  "type": "hbm:crafting_shaped",
+  "pattern": [
+    "PPP",
+    "GCG"
+  ],
+  "key": {
+    "P": "#c:plates/weapon_steel",
+    "G": "#c:glass_panes",
+    "C": "hbm:circuit_basic"
+  },
+  "result": {
+    "id": "ntmarms:mandrake_laser"
+  }
+}

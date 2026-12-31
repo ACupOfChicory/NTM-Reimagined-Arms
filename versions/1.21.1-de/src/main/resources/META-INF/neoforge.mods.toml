@@ -3,7 +3,7 @@ loaderVersion = "[1,)"
 license = "GPL-3.0-only"
 
 [[mods]]
-modId = "ntmgunfeel"
+modId = "ntmarms"
 # filled in by the build from git (CLAUDE.md, "Versioning"): never by hand
 version = "${mod_version}"
 displayName = "NTM Reimagined Arms ${mod_display_version}"
@@ -11,33 +11,33 @@ description = "NTM: Decentralized Edition guns: hold-to-aim (server), smooth cam
 
 # the mixins of 1.21.1, one file per part of the port (notes/ports/1.21.1-de-plan-2026-12-12.md): each part edits its own
 [[mixins]]
-config = "ntmgunfeel-de-echo.mixins.json"
+config = "ntmarms-de-echo.mixins.json"
 [[mixins]]
-config = "ntmgunfeel-de-alpha.mixins.json"
+config = "ntmarms-de-alpha.mixins.json"
 [[mixins]]
-config = "ntmgunfeel-de-bravo.mixins.json"
+config = "ntmarms-de-bravo.mixins.json"
 [[mixins]]
-config = "ntmgunfeel-de-charlie.mixins.json"
+config = "ntmarms-de-charlie.mixins.json"
 [[mixins]]
-config = "ntmgunfeel-de-delta.mixins.json"
+config = "ntmarms-de-delta.mixins.json"
 
 # 1.21.1's access transformer: what Minecraft 1.21.1 keeps private and 26.2 has open (each line says whose it is)
 [[accessTransformers]]
 file = "META-INF/accesstransformer.cfg"
 
 # DE versions this build is tested with (Maven range, as NeoForge's versionRange). A recommendation, not a lock: a newer
-# DE loads, the player is warned and what does not fit is turned off (acup.gunfeel.compat), as on 26.2.
-[modproperties.ntmgunfeel]
+# DE loads, the player is warned and what does not fit is turned off (acup.ntmarms.compat), as on 26.2.
+[modproperties.ntmarms]
 ntmTested = "[1.0.0-beta.16]"
 
-[[dependencies.ntmgunfeel]]
+[[dependencies.ntmarms]]
 modId = "minecraft"
 type = "required"
 versionRange = "[1.21.1,1.21.2)"
 ordering = "NONE"
 side = "BOTH"
 
-[[dependencies.ntmgunfeel]]
+[[dependencies.ntmarms]]
 modId = "hbm"
 type = "required"
 # below beta.16 too much of DE is another: NeoForge says so at launch and names the version it wants

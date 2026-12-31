@@ -7,7 +7,7 @@ The export's "# gun: <id>" line names the gun. Each arm setting of that gun and 
 in the settings file takes the export's value: a key in both keeps its place (and the comments around it), a key the
 export does not have is dropped, a key only the export has goes after the gun's last line. Nothing else is touched.
 The change is printed as a diff; --check prints it and writes nothing. The default file is
-src/main/resources/ntmgunfeel-guns.properties next to this script.
+src/main/resources/ntmarms-guns.properties next to this script.
 """
 import argparse
 import difflib
@@ -127,7 +127,7 @@ def main(argv=None):
     here = os.path.dirname(os.path.abspath(__file__))
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("export")
-    ap.add_argument("--file", default=os.path.join(here, "..", "src", "main", "resources", "ntmgunfeel-guns.properties"))
+    ap.add_argument("--file", default=os.path.join(here, "..", "src", "main", "resources", "ntmarms-guns.properties"))
     ap.add_argument("--check", action="store_true", help="print the change, write nothing")
     a = ap.parse_args(argv)
     try:

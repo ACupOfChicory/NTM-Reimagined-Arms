@@ -12,7 +12,7 @@ can be changed on its own with a small JSON file. No other mod is needed.
 
 ## Quick start
 
-1. Make the file `config/ntmgunfeel/pack/data/mypack/ntmgunfeel/balance/my_changes.json`:
+1. Make the file `config/ntmarms/pack/data/mypack/ntmarms/balance/my_changes.json`:
 
 ```json
 {
@@ -28,12 +28,12 @@ The G3 now takes a fifth more health off players with every round. The gun's too
 number of the ammo menu show it to everyone on the server at once; players do not need the file.
 
 `/armsai pack example` writes a longer example, switched off, to
-`config/ntmgunfeel/pack/data/example/ntmgunfeel/balance/tuning.json`.
+`config/ntmarms/pack/data/example/ntmarms/balance/tuning.json`.
 
 ## Where the files go
 
-`data/<namespace>/ntmgunfeel/balance/<name>.json`, in the same places as
-[the bots' files](modpack-bots.md#where-the-files-go): `config/ntmgunfeel/pack`, a data pack, a mod's
+`data/<namespace>/ntmarms/balance/<name>.json`, in the same places as
+[the bots' files](modpack-bots.md#where-the-files-go): `config/ntmarms/pack`, a data pack, a mod's
 jar or `kubejs/data`. There can be several: they count one after another by name, so if two of them
 change the damage of one gun, both changes apply.
 
@@ -126,12 +126,12 @@ you change that for each gun in its own data file, `data/hbm/hbm/item_config/gun
 mod follows it, so a gun made twice as strong there is twice as strong against players too. The
 `Unarmored` number of the ammo menu is this damage, what a mob without armour loses.
 
-With `balance = ntm` in `config/ntmgunfeel/server.properties` NTM's own rules hold and these files do
+With `balance = ntm` in `config/ntmarms/server.properties` NTM's own rules hold and these files do
 nothing.
 
 ## Names
 
-`/armsai pack balance` writes every item with its present numbers to `config/ntmgunfeel/balance-list.txt`;
+`/armsai pack balance` writes every item with its present numbers to `config/ntmarms/balance-list.txt`;
 what your files have changed is marked with `*`. Item ids work as names (`hbm:gun_g3`,
 `hbm:ammo_standard_r556_ap`, `hbm:t51_plate`), and so do the short names of the list (`g3`, `r556_ap`,
 `t51`). A name the balance does not have is told of, with the nearest one it does have.

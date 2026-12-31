@@ -130,15 +130,15 @@ tasks.test {
 tasks.withType<Test>().configureEach {
     // ArmEditorTest's shards side by side, one JVM each; their findings meet in the task's own folder, emptied at its start
     val sweep = layout.buildDirectory.dir("arm-sweep/$name").get().asFile
-    systemProperty("ntmgunfeel.armSweepDir", sweep.absolutePath)
+    systemProperty("ntmarms.armSweepDir", sweep.absolutePath)
     doFirst { sweep.deleteRecursively() }
     // the tests read src/main/resources, src/test/pinned and core/ from the repository root; CoreBoundaryTest reads
     // core's sources, comments and strings too
     workingDir = root
     inputs.dir(root.resolve("core/src")).withPathSensitivity(PathSensitivity.RELATIVE)
     // what ShapesAreFreshTest reads besides: a new table or a new way to read the models runs it again
-    inputs.files(root.resolve("src/main/java/acup/gunfeel/MeshShapes.java"), root.resolve("src/test/blockmodels"),
-        root.resolve("versions/1.21.1-de/src/main/resources/ntmgunfeel-bullet-shapes.properties"))
+    inputs.files(root.resolve("src/main/java/acup/ntmarms/MeshShapes.java"), root.resolve("src/test/blockmodels"),
+        root.resolve("versions/1.21.1-de/src/main/resources/ntmarms-bullet-shapes.properties"))
         .withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.property("pinUpdate", providers.environmentVariable("PIN_UPDATE").orElse(""))
     testLogging {

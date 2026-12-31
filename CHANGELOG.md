@@ -42,7 +42,7 @@
   pierced as glass. The wire of other mods' mesh fences (Create Deco's) costs a bullet as little as that of
   NTM's chain-link fence, and so does the mesh round NTM's caged pipes: the bullet goes on to the pipe.
   Single player and LAN games; a dedicated server has no block models, so write them
-  down once in the game with /gunfeel shapes and put the file into the server's config folder.
+  down once in the game with /ntmarms shapes and put the file into the server's config folder.
   Minecraft 26.2 and 1.21.1.
 - A copycat (Create, Copycats+) is pierced, marked and heard as the block it is clad in, each part of it
   as its own. Clad in bars or a grate, it lets bullets through their gaps (not on a dedicated server, where
@@ -50,7 +50,7 @@
 - Fixed: Minecraft 1.21.1: bullets left no holes on some blocks of Create with a connected texture, its
   metal girders among them.
 - Guns can be fired while crawling again, by players and by the armed mobs alike. A server that
-  wants the ban back sets proneCrawlNoFire = true in ntm-gunfeel-server.properties.
+  wants the ban back sets proneCrawlNoFire = true in ntmarms-server.properties.
   Minecraft 26.2 and 1.21.1.
 - The ammo menu has two numbers: the damage to a mob without armour, and the health a player in T-51
   armour loses. The second is by the mod's balance now, not by NTM's old formula: what a real hit takes,
@@ -63,7 +63,7 @@
   is modelled on TaCZ's. Minecraft 26.2 and 1.21.1.
 - Minecraft 1.21.1: with an NTM DE newer than the one the mod was tested with, the parts that do not
   fit it are turned off with a warning and the game goes on, as on 26.2; before, it could crash at
-  launch. `/gunfeel status` lists them. Their items stay in the world, doing nothing.
+  launch. `/ntmarms status` lists them. Their items stay in the world, doing nothing.
 - ⚠ Breaks compatibility: Minecraft 1.21.1 now needs NTM DE 1.0.0-beta.16 or newer. With an older one
   NeoForge says so at launch; before, the game crashed.
 - A shot in the head has no damage limit any more. A player still loses no more than 17 health a second from
@@ -137,7 +137,7 @@
   `medium`, `high` (the default, looks as before) and `realism`. Lower steps draw fewer
   and shorter-lived holes, hit particles, casings, water splashes, phosphorus sparks and
   fragment holes. No step gives an advantage: smoke hides the same at every step.
-  It changes in game, at once: `/gunfeel quality <step>`. Minecraft 26.2 and 1.21.1.
+  It changes in game, at once: `/ntmarms quality <step>`. Minecraft 26.2 and 1.21.1.
 - Minecraft 1.21.1: the radial menu's text no longer flashes as the menu opens and closes.
 - Minecraft 1.21.1: the crumbs a bullet knocks out of a block take the picture of the block at
   that very place, as on 26.2: a block that wears another one's look used to give its own.
@@ -159,7 +159,7 @@
   and newer Sodium, Iris and Sophisticated mods if you have them: the README lists the
   versions. With another NTM the mod warns, and what does not fit is turned off.
 - Modpack authors can make their own bots with JSON files, in a data pack or in
-  `config/ntmgunfeel/pack`: any mob of a person's size (zombies, skeletons, piglins, other
+  `config/ntmarms/pack`: any mob of a person's size (zombies, skeletons, piglins, other
   mods' mobs) in groups, with tiers of gear and skill, factions that fight or help each
   other, and raids that come to a player under the conditions you choose: armour, time,
   place, radiation, advancements, FTB Quests, scores, functions and more. Mobs that come
@@ -391,7 +391,7 @@
   its way through a reload the arm stays as big as the one holding the gun. Off
   by default; on for the pistols above.
 - AI soldiers can step aside, back and crouched each way like people, in place of
-  the short quick steps they slid over the ground with: `/gunfeel botstrafe turned`
+  the short quick steps they slid over the ground with: `/ntmarms botstrafe turned`
   (the legs run the way they go, the gun stays on the target) or `aside` (the legs
   step aside and back). `old`, as before, is the default.
 - Fixed: the GL-54's LOW AMMO is no longer hidden behind the hotbar in a small
@@ -524,7 +524,7 @@
   no longer turns off the weapon balance and the soldiers' AI for no reason. It
   now keeps the same systems as single player with that NTM; what really does not
   fit still goes off, with a line in the log.
-- Fixed: a server's `ntm-gunfeel-bullets.txt` saved in an old Windows encoding
+- Fixed: a server's `ntmarms-bullets.txt` saved in an old Windows encoding
   (Windows-1251, say) no longer keeps every setting of the server from its
   players. A comment in it does no harm; a rule that cannot be read is left out
   and its line named in the log. A settings file the server cannot read at all no
@@ -603,7 +603,7 @@
 - Fixed: a GL-54 grenade set to a range bursts there also when a wall or a
   creature stands just behind that point; it used to fly on and go off against
   it.
-- Fixed: when `config/ntm-gunfeel.properties` is deleted while the game runs,
+- Fixed: when `config/ntmarms.properties` is deleted while the game runs,
   the new file has the mod's own values, not those of the gun in hand.
 - Fixed: a settings file whose write breaks off (a full disk, the game closed in
   the middle) keeps the settings it had: the mod's settings, the guns' own, the
@@ -635,7 +635,7 @@
   author tuned them: diesel opens from the nozzle in a thin flame that fades
   along its length, the gas stream is a little wider and has no flame shell
   around it, and napalm burns in a thin shell of small cubes. Balefire and the
-  far fire's detail are as they were. A `config/ntmgunfeel-fire-tune.txt` kept
+  far fire's detail are as they were. A `config/ntmarms-fire-tune.txt` kept
   before still overrides these values.
 - Flamethrowers join the balance scheme. The hand flamethrower and the Topaz, each
   with diesel, gas, napalm and balefire, now kill in the same time as other guns
@@ -719,20 +719,20 @@
 - New settings, few and plain, in the game: Mods, NTM Reimagined Arms, Config. One tab has the
   player's own settings, the other the server's, for your worlds and for a server's operators
   (other players see them there). Each has a line on what it does, in English and Russian. The
-  same settings are in `config/ntmgunfeel/player.properties` and `server.properties`, which the
+  same settings are in `config/ntmarms/player.properties` and `server.properties`, which the
   mod makes by itself. `on`, `true`, `yes` and `1` mean the same everywhere, and a value that
   does not fit is named in the log and in the chat with what was expected.
 - New switches. The player's: the voxel fire (off: NTM's own flames) and the particles of
   hits (the sounds stay). The server's: one multiplier for the spread, sticky napalm, gas
   clouds and smoke clouds, each by itself, and NTM's water for shots.
-- ⚠ Breaks compatibility: `ntm-gunfeel.properties`, `ntm-gunfeel-guns.properties`,
-  `ntm-gunfeel-recoil.properties`, `ntm-gunfeel-server.properties` and
-  `ntmgunfeel-fire-tune.txt` are not read any more. The values of the settings that are left
+- ⚠ Breaks compatibility: `ntmarms.properties`, `ntmarms-guns.properties`,
+  `ntmarms-recoil.properties`, `ntmarms-server.properties` and
+  `ntmarms-fire-tune.txt` are not read any more. The values of the settings that are left
   are carried over at the first start, and a copy of the old files is kept in
-  `config/ntmgunfeel/old/` with a list of the values that do not count any more. The hands,
+  `config/ntmarms/old/` with a list of the values that do not count any more. The hands,
   the hold, the recoil, the keys of single guns, the limits of holes, casings, smoke and
   water effects and the numbers behind the server's switches are fixed in the mod.
-- ⚠ Breaks compatibility: `/gunfeel botrungait` and `/gunfeel botstrafe` count until the game
+- ⚠ Breaks compatibility: `/ntmarms botrungait` and `/ntmarms botstrafe` count until the game
   ends, and `smokeQuality` is gone: smoke goes by the one quality setting.
 - Minecraft 26.2: while the mod's one balance is on, tooltips speak of health instead of
   NTM's damage and thresholds. A gun tells what a shot takes off a bare player and off you

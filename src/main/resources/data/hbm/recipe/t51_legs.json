@@ -1,7 +1,7 @@
 {
   "neoforge:conditions": [
     {
-      "type": "ntmgunfeel:balance_recipes",
+      "type": "ntmarms:balance_recipes",
       "on": true
     }
   ],

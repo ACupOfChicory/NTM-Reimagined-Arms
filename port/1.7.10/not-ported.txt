@@ -1,4 +1,4 @@
-# What of 26.2 is not on 1.7.10, or is otherwise there: the 26.2 file (src/main/java/acup/gunfeel/) or the system, the
+# What of 26.2 is not on 1.7.10, or is otherwise there: the 26.2 file (src/main/java/acup/ntmarms/) or the system, the
 # part, why; a tab between them.
 BlockFactsOf.java	base	15 blocks whose shape only their block entity knows (14 of NTM's large doors, the pneumatic tube) count as full cubes in the table of facts; rays and boxes in a world take their real shape
 mixin/MixinBalance*	balance	NTM's DAMAGE_COMPATIBILITY_MODE (hbm.cfg) set to true: the mod's damage is off, with one line in the log; NTM's own path of that setting is not followed
@@ -17,7 +17,7 @@ compat/PunchyCompat.java, compat/PunchyMovesCompat.java, mixin/mc/MixinPunchyMov
 mixin/mc/MixinDeltaTimer.java, mixin/mc/MixinTracePartialTick.java	trace	the trace's fixed step and frozen mobs of 26.2's stands; the trace itself (TraceHooks) is there
 mixin/MixinClientRegistry.java	hud	NTM 1.7.10 has no such class: a gun's HUD and crosshair are drawn in ItemGunBaseNT.renderHUD
 mixin/mc/MixinHandBob.java	walkSway	NTM 1.7.10 bobs its gun itself: that bob is left out in MixinItemRenderWeaponBase; the game's bob of the hands is there only when a mod draws the gun in the vanilla hand
-GunFeel.java (onRenderHand)	hideOffhand	1.7.10 has no off hand
+NtmArms.java (onRenderHand)	hideOffhand	1.7.10 has no off hand
 compat/HbmMixinPlugin.java, HbmMixinErrors.java, MixinProbe.java, ApiProbe.java	compat	the check of every mixin against an NTM other than the tested one: such an NTM is warned of on the title screen, nothing is turned off for it
 ArmLayers.java	arms	on 1.7.10 only the chestplate sits on an arm and is drawn; other mods' layers do not exist there
 mixin/MixinHbmVisual.java	casings	the casings NTM draws with Flywheel: there is no Flywheel on 1.7.10, NTM draws every casing itself
@@ -103,9 +103,9 @@ mixin/mc/MixinBotRenderData.java	ai	no render states: the frame is held through 
 ai/client/BotRenderData.java	ai	no render states: the frame is held through the draw (BotRender)
 ai/client/BotAnimation.java	ai	its ends are ai/client/BotRender (the frame, yaws, walk, pose, hand) on the mob as it is drawn
 fire/FireGpuLight.java, mixin/mc/MixinFireGpuLightShaders.java	fire	the fires' light mixed into the terrain's shaders: 1.7.10 draws its chunks without any, and Angelica's are its own; the fires light the world through the blocks' light (FireBlockLight: core's held lights, the sections round one built again when it changes)
-fire/FireLdl.java, fire/FireLdlBehavior.java	fire	the light through LambDynamicLights: there is no such mod; "-Dntmgunfeel.fireLight" knows auto, own and none
+fire/FireLdl.java, fire/FireLdlBehavior.java	fire	the light through LambDynamicLights: there is no such mod; "-Dntmarms.fireLight" knows auto, own and none
 fire/FireFlywheelLight.java, mixin/mc/MixinFireSodiumLight.java	fire	the light in Flywheel's and Sodium's own caches: neither mod is there; Angelica's cache takes it in MixinFireLightSlice
 mixin/mc/MixinFireLightCoords.java, mixin/mc/MixinFireEntityLight.java	fire	one mixin here, MixinFireLight: 1.7.10 asks blocks', mobs' and particles' light of one method
 fire/FireStand.java	fire	the dev runs' pictures and timings of the fire, and the same methods of VoxelFire, FireStream and FireDraw
-fire/FireTuneScreen, fire/FireKeys	fire	the dev runs' sliders; their file config/ntmgunfeel-fire-tune.txt is read as on 26.2
+fire/FireTuneScreen, fire/FireKeys	fire	the dev runs' sliders; their file config/ntmarms-fire-tune.txt is read as on 26.2
 fire/CpuCubes.java	fire	the cubes' own thread only with Angelica, which keeps a block's bounds for each thread; without it the game has one copy of them, and the cubes move on the game's thread

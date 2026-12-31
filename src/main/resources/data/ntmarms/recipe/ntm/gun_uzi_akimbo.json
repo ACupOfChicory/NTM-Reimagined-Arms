@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "ntmarms:gun_mechanism_recipes",
+      "on": false
+    }
+  ],
+  "type": "hbm:crafting_shaped",
+  "key": {
+    "M": "#hbm:gun_mechanisms/weapon_steel",
+    "U": {
+      "neoforge:ingredient_type": "hbm:matchers",
+      "base": "hbm:gun_uzi",
+      "predicates": {
+        "hbm:unmodified_gun": {}
+      }
+    }
+  },
+  "pattern": [
+    "UMU"
+  ],
+  "result": {
+    "id": "hbm:gun_uzi_akimbo"
+  }
+}

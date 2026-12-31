@@ -1,0 +1,23 @@
+package acup.ntmarms.mixin;
+
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.items.weapon.sedna.BulletConfig;
+
+import acup.ntmarms.BalanceGuns;
+import net.minecraft.world.entity.LivingEntity;
+
+// The balance's gun damage (BalanceGuns): a gun's bullet, made by its shooter (NTM's shot constructor: the standard
+// fire, the accelerators'), gets its gun and ammo's mult. Submunitions are made by the other constructors: not again.
+@Mixin(value = BulletBaseMK4Entity.class, remap = false)
+public abstract class MixinBalanceGunShot {
+    @Inject(method = "<init>(Lnet/minecraft/world/entity/LivingEntity;Lcom/hbm/items/weapon/sedna/BulletConfig;FFDDD)V", at = @At("RETURN"), require = 1)
+    private void ntmarms$shot(LivingEntity entity, BulletConfig config, float baseDamage, float gunSpread, double side, double height, double front, CallbackInfo ci) {
+        BulletBaseMK4Entity self = (BulletBaseMK4Entity) (Object) this;
+        self.damage = BalanceGuns.shot(self, entity, config, self.damage);
+    }
+}

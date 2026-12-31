@@ -1,0 +1,22 @@
+package acup.ntmarms.mixin;
+
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import com.hbm.entity.mob.DummyEntity;
+
+import acup.ntmarms.ai.AiBots;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
+
+// NTM's test dummy is named by its health ("12.3 / 20.0"), for its name tag. On the server, one the mob AI drives is
+// called an AI dummy: in the death message of whoever it shoots. Its tag on the client still shows its health.
+@Mixin(value = DummyEntity.class, remap = false)
+public abstract class MixinAiDummy {
+    @Inject(method = "getName", at = @At("HEAD"), cancellable = true)
+    private void ntmarms$aiName(CallbackInfoReturnable<Component> cir) {
+        if (AiBots.get((Entity) (Object) this) != null) cir.setReturnValue(Component.translatable("ntmarms.armsai.dummy"));
+    }
+}

@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "ntmarms:system",
+      "id": "more_guns"
+    },
+    {
+      "type": "ntmarms:more_guns"
+    }
+  ],
+  "type": "hbm:crafting_shaped",
+  "pattern": [
+    "PNP",
+    "MNN",
+    "PNP"
+  ],
+  "key": {
+    "P": "#c:plates/saturnite",
+    "N": "#hbm:pipes/copper",
+    "M": "hbm:motor"
+  },
+  "result": {
+    "id": "ntmarms:selfcharger_compressor"
+  }
+}

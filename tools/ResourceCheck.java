@@ -40,15 +40,15 @@ import java.util.zip.ZipFile;
  * Then by what the name is:
  * - a path with a file's extension (.png, .json, .fsh...): assets/ns/path or data/ns/path is in the jar, or for
  *   another namespace than the mod's in one of the class path jars (NTM's, Minecraft's resources);
- * - a shader by name: "ntmgunfeel:core/x" (26.2's pipelines) has shaders/core/x.json or its .vsh and .fsh; the name a
+ * - a shader by name: "ntmarms:core/x" (26.2's pipelines) has shaders/core/x.json or its .vsh and .fsh; the name a
  *   1.21.1 ShaderInstance is made with, shaders/core/<name>.json; a constant "core/x.fsh" or "include/y.glsl" (a
- *   shader's file a class reads by "shaders/" + it, the node's SmokeRender) is in assets/ntmgunfeel/shaders/;
+ *   shader's file a class reads by "shaders/" + it, the node's SmokeRender) is in assets/ntmarms/shaders/;
  * - a sound event (the name goes to SoundEvent.create..., or is looked up in BuiltInRegistries.SOUND_EVENT): a key of
  *   the namespace's sounds.json (NTM's and Minecraft's in their jars);
  * - anything else (an item's, a payload's, a component's name): a registry's name, not a file, not checked.
  * A name put together at run time (a variable, a concatenation) cannot be checked: listed as such, not an error.
- * Besides: a constant "/ntmgunfeel-x.txt" or "/assets/ntmgunfeel/..." (a path of the jar a loader takes through a
- * variable) is in the jar; the mod's shaders' "#moj_import <ntmgunfeel:x>" have shaders/include/x.
+ * Besides: a constant "/ntmarms-x.txt" or "/assets/ntmarms/..." (a path of the jar a loader takes through a
+ * variable) is in the jar; the mod's shaders' "#moj_import <ntmarms:x>" have shaders/include/x.
  * The jar's sounds.json: each sound file it names is in the jar.
  * The allow file: "<namespace>:<path>\treason" lines for a name a class has that this jar never reads (# comments).
  * A miss is an error (exit code 1).
@@ -63,8 +63,8 @@ public final class ResourceCheck {
     private static final Pattern ID_SHADER = Pattern.compile("([a-z0-9_.-]+):(core/[a-z0-9_]+)");
     private static final Pattern ID_SOUND = Pattern.compile("([a-z0-9_-]+):([a-z0-9_-]+(\\.[a-z0-9_-]+)+)");
     private static final Pattern SHADER_FILE = Pattern.compile("(core|include)/[A-Za-z0-9_./-]+\\.(vsh|fsh|glsl)");
-    private static final Pattern JAR_FILE = Pattern.compile("/(ntmgunfeel-[A-Za-z0-9_.-]+|assets/ntmgunfeel/[A-Za-z0-9_./-]+)\\.[a-z]+");
-    private static final Pattern IMPORT = Pattern.compile("#moj_import\\s*<ntmgunfeel:([^>]+)>");
+    private static final Pattern JAR_FILE = Pattern.compile("/(ntmarms-[A-Za-z0-9_.-]+|assets/ntmarms/[A-Za-z0-9_./-]+)\\.[a-z]+");
+    private static final Pattern IMPORT = Pattern.compile("#moj_import\\s*<ntmarms:([^>]+)>");
     private static final Pattern FILE = Pattern.compile(".*\\.(png|json|fsh|vsh|glsl|ogg|obj|tsv|txt|properties|bin|mcmeta|nbt|pack|xz)$");
 
     private final Set<String> own = new HashSet<>();
@@ -130,12 +130,12 @@ public final class ResourceCheck {
         for (ClassNode node : nodes) for (MethodNode m : node.methods) c.scan(node, m);
         // the mod's shaders' own imports: shaders/include/<file>
         for (String n : new TreeSet<>(c.own)) {
-            if (!n.startsWith("assets/ntmgunfeel/shaders/") || !n.matches(".*\\.(vsh|fsh|glsl)")) continue;
+            if (!n.startsWith("assets/ntmarms/shaders/") || !n.matches(".*\\.(vsh|fsh|glsl)")) continue;
             Matcher im = IMPORT.matcher(Files.readString(c.classes.resolve(n)));
             while (im.find()) {
                 c.shaders++;
-                if (!c.own.contains("assets/ntmgunfeel/shaders/include/" + im.group(1)))
-                    c.errors.add(n + ": imports ntmgunfeel:" + im.group(1) + ", the jar has no assets/ntmgunfeel/shaders/include/" + im.group(1));
+                if (!c.own.contains("assets/ntmarms/shaders/include/" + im.group(1)))
+                    c.errors.add(n + ": imports ntmarms:" + im.group(1) + ", the jar has no assets/ntmarms/shaders/include/" + im.group(1));
             }
         }
         for (String a : c.allowed.keySet()) if (!c.usedAllow.contains(a)) c.errors.add("allowed, but no class names it: " + a);
@@ -214,13 +214,13 @@ public final class ResourceCheck {
             // keeps them as constants and reads "shaders/" + one at run time
             if (i instanceof LdcInsnNode l && l.cst instanceof String s && SHADER_FILE.matcher(s).matches()) {
                 shaders++;
-                if (!own.contains("assets/ntmgunfeel/shaders/" + s) && !allow("ntmgunfeel:shaders/" + s))
-                    errors.add(where + ": the jar has no assets/ntmgunfeel/shaders/" + s);
+                if (!own.contains("assets/ntmarms/shaders/" + s) && !allow("ntmarms:shaders/" + s))
+                    errors.add(where + ": the jar has no assets/ntmarms/shaders/" + s);
                 continue;
             }
             // a whole id kept as a constant (core's MaterialSpec texture and program, a sound's name to a 1.7.10 play)
             if (i instanceof LdcInsnNode l && l.cst instanceof String s && constantId(s, where)) continue;
-            // a path of the jar kept as a constant and read through a variable ("/ntmgunfeel-bullets.txt" to a loader)
+            // a path of the jar kept as a constant and read through a variable ("/ntmarms-bullets.txt" to a loader)
             if (i instanceof LdcInsnNode l && l.cst instanceof String s && JAR_FILE.matcher(s).matches()) {
                 files++;
                 if (!own.contains(s.substring(1)) && !allow("jar:" + s.substring(1))) errors.add(where + ": the jar has no " + s.substring(1));
@@ -288,7 +288,7 @@ public final class ResourceCheck {
     }
 
     private void file(String ns, String path, String where) {
-        boolean mod = ns.equals("ntmgunfeel");
+        boolean mod = ns.equals("ntmarms");
         if (path.startsWith("textures/atlas/")) { // an atlas the game stitches, not a file
             names++;
             return;
@@ -305,14 +305,14 @@ public final class ResourceCheck {
 
     private void shader(String ns, String path, String where) {
         shaders++;
-        boolean mod = ns.equals("ntmgunfeel");
+        boolean mod = ns.equals("ntmarms");
         String base = "assets/" + ns + "/shaders/" + path;
         if (!has(mod, base + ".json") && !(has(mod, base + ".vsh") && has(mod, base + ".fsh")) && !allow(ns + ":" + path))
             errors.add(where + ": the shader " + ns + ":" + path + " has neither " + base + ".json nor its .vsh and .fsh");
     }
 
     private void sound(String ns, String path, String where) {
-        boolean mod = ns.equals("ntmgunfeel");
+        boolean mod = ns.equals("ntmarms");
         if (!mod && !soundKeys.containsKey(ns)) {
             dynamic.add(where + ": the sound " + ns + ":" + path + " (no sounds.json of " + ns + " on the class path)");
             return;
@@ -324,7 +324,7 @@ public final class ResourceCheck {
 
     // a name by constants: a file, a shader, a sound event or a registry's name
     private void name(String ns, String path, MethodInsnNode made, String where) {
-        boolean mod = ns.equals("ntmgunfeel");
+        boolean mod = ns.equals("ntmarms");
         String id = ns + ":" + path;
         if (FILE.matcher(path).matches()) {
             file(ns, path, where);

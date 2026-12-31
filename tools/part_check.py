@@ -32,7 +32,7 @@ TRAVEL, STILL, PAUSE_MS, FAR = 0.04, 0.0015, 35, 9.0
 HOLE_MS = 80
 # drawn anew in another place, not moved there
 JUMP = 1.5
-OURS = os.path.join(HERE, '../src/main/resources/assets/ntmgunfeel/models/weapons/{}.hbm_mesh')
+OURS = os.path.join(HERE, '../src/main/resources/assets/ntmarms/models/weapons/{}.hbm_mesh')
 # those gun_sizes.tsv has no row for
 MODELS = {
     'aberrator_eott': 'aberrator', 'am180': 'am180', 'autoshotgun': 'shredder', 'autoshotgun_heretic': 'sexy',

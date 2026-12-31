@@ -1,0 +1,127 @@
+package acup.ntmarms.ai;
+
+import acup.ntmarms.McApi;
+import com.hbm.entity.grenade.GrenadeUniversalEntity;
+import com.hbm.items.weapon.grenade.GrenadeFillingItem.EnumGrenadeFilling;
+import com.hbm.items.weapon.grenade.GrenadeFuzeItem.EnumGrenadeFuze;
+import com.hbm.items.weapon.grenade.GrenadeShellItem.EnumGrenadeShell;
+import com.hbm.items.weapon.grenade.GrenadeUniversalItem;
+
+import acup.ntmarms.smoke.SmokeClouds;
+import acup.ntmarms.smoke.SmokeKind;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Smoke on a fall back (stage3-plan 3.3b): a bot falling back first throws a smoke grenade half the way to the threat,
+ * one of its squad at a time; the cloud is the GL-54 smoke grenade's (SmokeClouds), and a mob does not see through it
+ * (Senses). The grenade is NTM's, thrown as the frags are (AiGrenades.plan); its item is marked, and where it would
+ * have gone off it lets the cloud out instead (MixinAiSmoke, both sides: the client shows no blast either). No one
+ * runs from it (AiGrenades.threat). Server thread but for {@link #burst} on the client.
+ */
+public final class AiSmoke {
+    /** the server setting: how many a bot carries */
+    public static final String KEY = AiSmokeBase.KEY;
+    /** where its smoke grenades left are kept on the mob */
+    static final String STOCK_KEY = "armsaiSmokes";
+    /** the mark on a smoke grenade's item; the way it was thrown, x and z (the cloud's fan) */
+    static final String MARK = "armsaiSmoke", DX = "armsaiSmokeDx", DZ = "armsaiSmokeDz";
+    /** AiSmokeBase's: the burst's share of the way and its bounds, the throw's force, the threat's least distance, the gap */
+    static final double SHARE = AiSmokeBase.SHARE, MIN = AiSmokeBase.MIN, MAX = AiSmokeBase.MAX;
+    static final double FORCE = AiSmokeBase.FORCE;
+    static final double NEAR = AiSmokeBase.NEAR;
+    static final int GAP = AiSmokeBase.GAP;
+    private static final acup.ntmarms.host.NtmGrenades GUNS = acup.ntmarms.CoreServices.load(acup.ntmarms.host.NtmGrenades.class, acup.ntmarms.host.NtmGrenades.NONE);
+    /**
+     * Put on NTM's grenade by MixinAiSmoke. A smoke grenade is thrown only with it there and NTM's {@code explode()} as
+     * the mixin knows it: else it would go off as the powder grenade it is.
+     */
+    public interface Burst {
+    }
+
+    private static @org.jspecify.annotations.Nullable Boolean ready;
+
+    private AiSmoke() {
+    }
+
+    /** smoke grenades a mob new to the AI carries */
+    static int stock() {
+        return AiSmokeBase.stock();
+    }
+
+    /** how far towards a threat this far off it aims the burst, blocks */
+    static double aim(double threat) {
+        return AiSmokeBase.aim(threat);
+    }
+
+    /** smoke grenades may be thrown: MixinAiSmoke is on NTM's grenade, and its explode() is there to go into */
+    static boolean ready() {
+        if (ready == null) {
+            boolean r = Burst.class.isAssignableFrom(GrenadeUniversalEntity.class);
+            try {
+                r &= GrenadeUniversalEntity.class.getMethod("explode").getReturnType() == void.class;
+            } catch (NoSuchMethodException e) {
+                r = false;
+            }
+            ready = r;
+        }
+        return ready;
+    }
+
+    /**
+     * NTM's grenade, its item marked as smoke, the way it is thrown on it (yaw: as the mob's); a frag's shell, an impact
+     * fuze; powder, should the mark ever be lost
+     */
+    static ItemStack item(float yaw) {
+        ItemStack s = GrenadeUniversalItem.make(EnumGrenadeShell.FRAG, EnumGrenadeFilling.POWDER, EnumGrenadeFuze.IMPACT);
+        double g = Math.toRadians(-yaw);
+        CustomData.update(DataComponents.CUSTOM_DATA, s, t -> {
+            t.putBoolean(MARK, true);
+            t.putFloat(DX, (float) Math.sin(g));
+            t.putFloat(DZ, (float) Math.cos(g));
+        });
+        return s;
+    }
+
+    /** a smoke grenade (the mark on its item) */
+    static boolean smoke(Entity e) {
+        return e instanceof GrenadeUniversalEntity g && g.getGrenadeItem().getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).contains(MARK);
+    }
+
+    /** thrown by the mob with this turn, FORCE hard */
+    static void toss(ServerLevel level, Mob m, AiGrenades.Throw t) {
+        toss(level, m, t, FORCE);
+    }
+
+    /** thrown this hard (across a river: AiCrossing) */
+    static void toss(ServerLevel level, Mob m, AiGrenades.Throw t, double force) {
+        AiGrenades.launch(level, m, t, item(t.yaw()), force / EnumGrenadeShell.FRAG.getYeetForce());
+        AiSmokeBase.thrown++;
+    }
+
+    /** as hard as it must be thrown to burst this far off: FORCE to MAX blocks, harder farther (a throw's reach grows with the square of its speed), a frag's at most */
+    static double force(double far) {
+        return AiSmokeBase.force(GUNS, far);
+    }
+
+    /**
+     * NTM's grenade going off (MixinAiSmoke): a smoke grenade lets its cloud out (on the server), fanned on the way it
+     * was thrown, and is gone. Whether it was one.
+     */
+    public static boolean burst(GrenadeUniversalEntity g) {
+        if (!smoke(g)) return false;
+        g.discard();
+        if (g.level() instanceof ServerLevel level) {
+            CustomData d = g.getGrenadeItem().getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
+            net.minecraft.nbt.CompoundTag t = d.copyTag();
+            Vec3 dir = new Vec3(McApi.floatOr(t, DX, 0F), 0, McApi.floatOr(t, DZ, 0F));
+            if (SmokeClouds.spawn(level, g.position(), dir, SmokeKind.SMOKE, 1F) >= 0) AiSmokeBase.clouds++;
+        }
+        return true;
+    }
+}

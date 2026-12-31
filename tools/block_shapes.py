@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""The jar's tables of block shapes (ntmgunfeel-bullet-shapes.properties), which a server without a client goes by, one
+"""The jar's tables of block shapes (ntmarms-bullet-shapes.properties), which a server without a client goes by, one
 for each version, from what that version's own client made of its models.
 
-    block_shapes.py 26.2|1.21.1 <that client's config/ntm-gunfeel-bullet-shapes.properties>
+    block_shapes.py 26.2|1.21.1 <that client's config/ntmarms-bullet-shapes.properties>
 
 The client writes its file on joining a world when the jar's table has not all it makes: start it without that file in
 config, with the game's and NTM's own textures. The lists ("structures", "generate"), the fence families (~, by
@@ -14,9 +14,9 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-TABLES = {"26.2": ROOT / "src/main/resources/ntmgunfeel-bullet-shapes.properties",
-          "1.21.1": ROOT / "versions/1.21.1-de/src/main/resources/ntmgunfeel-bullet-shapes.properties"}
-CAPTURE = ROOT / "src/main/java/acup/gunfeel/MeshShapes.java"
+TABLES = {"26.2": ROOT / "src/main/resources/ntmarms-bullet-shapes.properties",
+          "1.21.1": ROOT / "versions/1.21.1-de/src/main/resources/ntmarms-bullet-shapes.properties"}
+CAPTURE = ROOT / "src/main/java/acup/ntmarms/MeshShapes.java"
 
 
 def read(path):

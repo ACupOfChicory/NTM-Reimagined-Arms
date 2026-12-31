@@ -1,0 +1,25 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "ntmarms:system",
+      "id": "more_guns"
+    },
+    {
+      "type": "ntmarms:more_guns"
+    }
+  ],
+  "type": "hbm:crafting_shaped",
+  "pattern": [
+    "PTP",
+    "TCT",
+    "PTP"
+  ],
+  "key": {
+    "P": "#c:plates/weapon_steel",
+    "T": "hbm:coil_copper_torus",
+    "C": "hbm:circuit_advanced"
+  },
+  "result": {
+    "id": "ntmarms:mandrake_gravity"
+  }
+}

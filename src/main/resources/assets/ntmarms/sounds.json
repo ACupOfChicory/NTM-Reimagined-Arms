@@ -1,0 +1,964 @@
+{
+  "bullet.whizz": {
+    "sounds": [
+      {
+        "name": "ntmarms:bullet/whizz1",
+        "attenuation_distance": 8
+      },
+      {
+        "name": "ntmarms:bullet/whizz2",
+        "attenuation_distance": 8
+      },
+      {
+        "name": "ntmarms:bullet/whizz3",
+        "attenuation_distance": 8
+      },
+      {
+        "name": "ntmarms:bullet/whizz4",
+        "attenuation_distance": 8
+      },
+      {
+        "name": "ntmarms:bullet/whizz5",
+        "attenuation_distance": 8
+      },
+      {
+        "name": "ntmarms:bullet/whizz6",
+        "attenuation_distance": 8
+      },
+      {
+        "name": "ntmarms:bullet/whizz7",
+        "attenuation_distance": 8
+      }
+    ]
+  },
+  "bullet.crack": {
+    "sounds": [
+      {
+        "name": "ntmarms:bullet/crack1",
+        "attenuation_distance": 12
+      },
+      {
+        "name": "ntmarms:bullet/crack2",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "bullet.hit.wood": {
+    "sounds": [
+      {
+        "name": "ntmarms:bullet/hit/wood1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/wood2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/wood3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/wood4",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/wood5",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/wood6",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/wood7",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "bullet.hit.dirt": {
+    "sounds": [
+      {
+        "name": "ntmarms:bullet/hit/dirt1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/dirt2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/dirt3",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "bullet.hit.gravel": {
+    "sounds": [
+      {
+        "name": "ntmarms:bullet/hit/gravel1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/gravel2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/gravel3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/gravel4",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/gravel5",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/gravel6",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/gravel7",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/gravel8",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/gravel9",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "bullet.hit.stone": {
+    "sounds": [
+      {
+        "name": "ntmarms:bullet/hit/stone1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/stone2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/stone3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/stone4",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "bullet.hit.concrete": {
+    "sounds": [
+      {
+        "name": "ntmarms:bullet/hit/concrete1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/concrete2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/concrete3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/concrete4",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "bullet.hit.metal": {
+    "sounds": [
+      {
+        "name": "ntmarms:bullet/hit/metal1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/metal2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/metal3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/metal4",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/metal5",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/metal6",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/metal7",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "bullet.hit.steel": {
+    "sounds": [
+      {
+        "name": "ntmarms:bullet/hit/steel1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel4",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel5",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel6",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel7",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel8",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel9",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel10",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel11",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel12",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel13",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel14",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel15",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "bullet.hit.concrete.f1": {
+    "sounds": [
+      {
+        "name": "ntmarms:bullet/hit/concrete1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/concrete2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/concrete4",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "bullet.hit.concrete.f2": {
+    "sounds": [
+      {
+        "name": "ntmarms:bullet/hit/concrete3",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "bullet.hit.dirt.f1": {
+    "sounds": [
+      {
+        "name": "ntmarms:bullet/hit/dirt1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/dirt2",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "bullet.hit.dirt.f2": {
+    "sounds": [
+      {
+        "name": "ntmarms:bullet/hit/dirt3",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "bullet.hit.gravel.f1": {
+    "sounds": [
+      {
+        "name": "ntmarms:bullet/hit/gravel2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/gravel3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/gravel4",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/gravel5",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/gravel7",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/gravel9",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "bullet.hit.gravel.f2": {
+    "sounds": [
+      {
+        "name": "ntmarms:bullet/hit/gravel6",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/gravel8",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "bullet.hit.gravel.f3": {
+    "sounds": [
+      {
+        "name": "ntmarms:bullet/hit/gravel1",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "bullet.hit.metal.f1": {
+    "sounds": [
+      {
+        "name": "ntmarms:bullet/hit/metal1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/metal2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/metal3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/metal4",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/metal6",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "bullet.hit.metal.f2": {
+    "sounds": [
+      {
+        "name": "ntmarms:bullet/hit/metal5",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/metal7",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "bullet.hit.steel.f1": {
+    "sounds": [
+      {
+        "name": "ntmarms:bullet/hit/steel10",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel11",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel12",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel13",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel14",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel9",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "bullet.hit.steel.f2": {
+    "sounds": [
+      {
+        "name": "ntmarms:bullet/hit/steel1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel4",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "bullet.hit.steel.f3": {
+    "sounds": [
+      {
+        "name": "ntmarms:bullet/hit/steel5",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel6",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel8",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "bullet.hit.steel.f4": {
+    "sounds": [
+      {
+        "name": "ntmarms:bullet/hit/steel7",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "bullet.hit.steel.f5": {
+    "sounds": [
+      {
+        "name": "ntmarms:bullet/hit/steel15",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "bullet.hit.stone.f1": {
+    "sounds": [
+      {
+        "name": "ntmarms:bullet/hit/stone2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/stone3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/stone4",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "bullet.hit.stone.f2": {
+    "sounds": [
+      {
+        "name": "ntmarms:bullet/hit/stone1",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "bullet.hit.wood.f1": {
+    "sounds": [
+      {
+        "name": "ntmarms:bullet/hit/wood1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/wood2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/wood3",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/wood4",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/wood7",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "bullet.hit.wood.f2": {
+    "sounds": [
+      {
+        "name": "ntmarms:bullet/hit/wood5",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "ntmarms:bullet/hit/wood6",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "bullet.ricochet.steel": {
+    "sounds": [
+      {
+        "name": "ntmarms:bullet/hit/steel5",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel6",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel7",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel8",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel10",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel11",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel12",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:bullet/hit/steel13",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "ai.voice.v1.contact": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v1/contact1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v1/contact2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.contact"
+  },
+  "ai.voice.v1.frag_out": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v1/frag_out1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v1/frag_out2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.frag_out"
+  },
+  "ai.voice.v1.smoke_out": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v1/smoke_out1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v1/smoke_out2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.smoke_out"
+  },
+  "ai.voice.v1.grenade": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v1/grenade1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v1/grenade2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.grenade"
+  },
+  "ai.voice.v1.reloading": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v1/reloading1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v1/reloading2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.reloading"
+  },
+  "ai.voice.v1.falling_back": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v1/falling_back1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v1/falling_back2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.falling_back"
+  },
+  "ai.voice.v1.flanking": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v1/flanking1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v1/flanking2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.flanking"
+  },
+  "ai.voice.v1.man_down": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v1/man_down1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v1/man_down2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.man_down"
+  },
+  "ai.voice.v1.moving": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v1/moving1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v1/moving2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.moving"
+  },
+  "ai.voice.v1.hit": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v1/hit1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v1/hit2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.hit"
+  },
+  "ai.voice.v2.contact": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v2/contact1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v2/contact2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.contact"
+  },
+  "ai.voice.v2.frag_out": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v2/frag_out1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v2/frag_out2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.frag_out"
+  },
+  "ai.voice.v2.smoke_out": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v2/smoke_out1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v2/smoke_out2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.smoke_out"
+  },
+  "ai.voice.v2.grenade": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v2/grenade1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v2/grenade2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.grenade"
+  },
+  "ai.voice.v2.reloading": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v2/reloading1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v2/reloading2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.reloading"
+  },
+  "ai.voice.v2.falling_back": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v2/falling_back1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v2/falling_back2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.falling_back"
+  },
+  "ai.voice.v2.flanking": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v2/flanking1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v2/flanking2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.flanking"
+  },
+  "ai.voice.v2.man_down": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v2/man_down1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v2/man_down2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.man_down"
+  },
+  "ai.voice.v2.moving": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v2/moving1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v2/moving2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.moving"
+  },
+  "ai.voice.v2.hit": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v2/hit1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v2/hit2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.hit"
+  },
+  "ai.voice.v3.contact": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v3/contact1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v3/contact2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.contact"
+  },
+  "ai.voice.v3.frag_out": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v3/frag_out1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v3/frag_out2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.frag_out"
+  },
+  "ai.voice.v3.smoke_out": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v3/smoke_out1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v3/smoke_out2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.smoke_out"
+  },
+  "ai.voice.v3.grenade": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v3/grenade1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v3/grenade2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.grenade"
+  },
+  "ai.voice.v3.reloading": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v3/reloading1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v3/reloading2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.reloading"
+  },
+  "ai.voice.v3.falling_back": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v3/falling_back1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v3/falling_back2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.falling_back"
+  },
+  "ai.voice.v3.flanking": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v3/flanking1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v3/flanking2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.flanking"
+  },
+  "ai.voice.v3.man_down": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v3/man_down1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v3/man_down2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.man_down"
+  },
+  "ai.voice.v3.moving": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v3/moving1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v3/moving2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.moving"
+  },
+  "ai.voice.v3.hit": {
+    "sounds": [
+      {
+        "name": "ntmarms:ai/voice/v3/hit1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "ntmarms:ai/voice/v3/hit2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.ntmarms.ai.voice.hit"
+  }
+}

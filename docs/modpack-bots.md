@@ -19,8 +19,8 @@ Nothing changes until you add files of your own: the mod's examples are switched
 
 ## Quick start
 
-1. Run `/armsai pack example`. It writes the examples to `config/ntmgunfeel/pack`.
-2. Open `config/ntmgunfeel/pack/data/example/ntmgunfeel/bot_raid/steel_hunters.json` and change
+1. Run `/armsai pack example`. It writes the examples to `config/ntmarms/pack`.
+2. Open `config/ntmarms/pack/data/example/ntmarms/bot_raid/steel_hunters.json` and change
    `"enabled": false` to `true`.
 3. Run `/reload`.
 
@@ -29,7 +29,7 @@ once in three days. To see them at once, whatever the hour: `/armsai raid start 
 
 These are the four files behind it. A tier for the zombies:
 
-`data/example/ntmgunfeel/bot_tier/conscript.json`
+`data/example/ntmarms/bot_tier/conscript.json`
 ```json
 {
   "danger": 1,
@@ -44,7 +44,7 @@ These are the four files behind it. A tier for the zombies:
 
 A tier for their commander:
 
-`data/example/ntmgunfeel/bot_tier/veteran.json`
+`data/example/ntmarms/bot_tier/veteran.json`
 ```json
 {
   "danger": 3,
@@ -62,7 +62,7 @@ A tier for their commander:
 
 The group:
 
-`data/example/ntmgunfeel/bot_group/night_patrol.json`
+`data/example/ntmarms/bot_group/night_patrol.json`
 ```json
 {
   "faction": "example:undead",
@@ -76,7 +76,7 @@ The group:
 
 And the raid:
 
-`data/example/ntmgunfeel/bot_raid/steel_hunters.json`
+`data/example/ntmarms/bot_raid/steel_hunters.json`
 ```json
 {
   "enabled": true,
@@ -101,7 +101,7 @@ The faction, `example:undead`, is [further down](#factions-bot_faction).
 
 A zombie is a conscript in `night_patrol`. In another group it can be a veteran:
 
-`data/example/ntmgunfeel/bot_group/zombie_guard.json`
+`data/example/ntmarms/bot_group/zombie_guard.json`
 ```json
 {
   "faction": "example:undead",
@@ -115,7 +115,7 @@ A zombie is a conscript in `night_patrol`. In another group it can be a veteran:
 A raid may bring several groups, and a group may be in several raids. Here the guard always comes,
 twice over, and the patrol joins it half of the time:
 
-`data/example/ntmgunfeel/bot_raid/fallout_siege.json`
+`data/example/ntmarms/bot_raid/fallout_siege.json`
 ```json
 {
   "enabled": true,
@@ -141,16 +141,16 @@ twice over, and the patrol joins it half of the time:
 
 ## Where the files go
 
-`data/<namespace>/ntmgunfeel/<kind>/<name>.json`, where the kind is `bot_tier`, `bot_group`,
+`data/<namespace>/ntmarms/<kind>/<name>.json`, where the kind is `bot_tier`, `bot_group`,
 `bot_faction`, `bot_raid` or `bot_takeover`. The file above is called `example:night_patrol` everywhere else.
 
 The `data` folder can be in any of these:
 
-- `config/ntmgunfeel/pack/data`: the simplest for a modpack, nothing else is needed;
+- `config/ntmarms/pack/data`: the simplest for a modpack, nothing else is needed;
 - a data pack, or a mod's jar;
 - `kubejs/data`, if the pack has KubeJS.
 
-When two of them have a file of the same name, the one in `config/ntmgunfeel/pack` counts.
+When two of them have a file of the same name, the one in `config/ntmarms/pack` counts.
 
 `/reload` reads the files again. A mistake is told in the game's log and to operators in chat, with
 the file, the place in it and what was expected; `/armsai pack check` shows them all again. A file
@@ -227,7 +227,7 @@ The tier of a bot is the first of these that is there: its member's, its group's
 
 Whom a side fights: `ally`, `neutral` or `hostile`.
 
-`data/example/ntmgunfeel/bot_faction/undead.json`
+`data/example/ntmarms/bot_faction/undead.json`
 ```json
 {
   "name": "Undead Army",
@@ -241,7 +241,7 @@ Whom a side fights: `ally`, `neutral` or `hostile`.
 In `relations` you can name `players`, another faction, or a team of the game's own as `team:red`.
 `default_relation` is for everyone else. A faction's own are always allies.
 
-`data/mypack/ntmgunfeel/bot_faction/guards.json`
+`data/mypack/ntmarms/bot_faction/guards.json`
 ```json
 {
   "name": "Town Guards",
@@ -292,7 +292,7 @@ has them. The raid itself is turned on and set in NTM's settings (its `mob_confi
 when it comes, to whom and with how many agents stays NTM's. This file only changes who comes. Set
 `enabled` to `true` to have it so:
 
-`data/example/ntmgunfeel/bot_takeover/ntm_fbi_raid.json`
+`data/example/ntmarms/bot_takeover/ntm_fbi_raid.json`
 ```json
 {
   "enabled": false,
@@ -303,7 +303,7 @@ when it comes, to whom and with how many agents stays NTM's. This file only chan
 }
 ```
 
-`data/example/ntmgunfeel/bot_group/fbi_agents.json`
+`data/example/ntmarms/bot_group/fbi_agents.json`
 ```json
 {
   "faction": "example:fbi",
@@ -313,7 +313,7 @@ when it comes, to whom and with how many agents stays NTM's. This file only chan
 }
 ```
 
-`data/example/ntmgunfeel/bot_faction/fbi.json`
+`data/example/ntmarms/bot_faction/fbi.json`
 ```json
 {
   "name": "FBI",
@@ -340,7 +340,7 @@ so they stay NTM's; the agents still smash machines as NTM has it.
 
 Another one, for husks of the desert at night:
 
-`data/mypack/ntmgunfeel/bot_takeover/desert_bandits.json`
+`data/mypack/ntmarms/bot_takeover/desert_bandits.json`
 ```json
 {
   "mobs": ["minecraft:husk"],
@@ -354,7 +354,7 @@ Another one, for husks of the desert at night:
 }
 ```
 
-`data/mypack/ntmgunfeel/bot_group/desert_bandits.json`
+`data/mypack/ntmarms/bot_group/desert_bandits.json`
 ```json
 {
   "tier": "example:conscript",
@@ -390,7 +390,7 @@ through a mob you expected, `/armsai takeover check` shows its word.
 
 All of them must hold. Conditions can be joined with `any_of`, `all_of` and `not`:
 
-`data/mypack/ntmgunfeel/bot_raid/ambush.json`
+`data/mypack/ntmarms/bot_raid/ambush.json`
 ```json
 {
   "groups": ["example:night_patrol"],
@@ -495,7 +495,7 @@ By default the raid is looked at every few seconds for every player. With `on` i
 something happens to the player; the conditions, the cooldown and the limits are asked then too. One
 event, or a list of them; each a name, or an object that narrows it down.
 
-`data/mypack/ntmgunfeel/bot_raid/revenge.json`
+`data/mypack/ntmarms/bot_raid/revenge.json`
 ```json
 {
   "groups": ["example:zombie_guard"],
@@ -528,7 +528,7 @@ event, or a list of them; each a name, or an object that narrows it down.
 Lists of actions for when the raid comes (`start`), is won (`win`) or lost (`lose`). They are done
 for the raid's player.
 
-`data/mypack/ntmgunfeel/bot_raid/first_wave.json`
+`data/mypack/ntmarms/bot_raid/first_wave.json`
 ```json
 {
   "groups": ["example:night_patrol"],
@@ -544,7 +544,7 @@ for the raid's player.
 }
 ```
 
-`data/mypack/ntmgunfeel/bot_raid/second_wave.json`
+`data/mypack/ntmarms/bot_raid/second_wave.json`
 ```json
 {
   "groups": ["example:zombie_guard"],
@@ -628,7 +628,7 @@ If the raid is not in the list at all, `/armsai pack check` tells what is wrong 
 
 ## Limits of the server
 
-In `config/ntmgunfeel/server.properties` (not on the settings screen):
+In `config/ntmarms/server.properties` (not on the settings screen):
 
 | Key | Default | |
 |---|---|---|

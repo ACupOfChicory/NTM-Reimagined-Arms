@@ -4,7 +4,7 @@
   fence_shapes.py CLIENT_JAR [SHAPES_FILE]
 
 CLIENT_JAR: Minecraft's client jar (~/.gradle/caches/neoformruntime/artifacts/minecraft_<ver>_client.jar).
-SHAPES_FILE: src/main/resources/ntmgunfeel-bullet-shapes.properties (default); its "~family[...]" lines are
+SHAPES_FILE: src/main/resources/ntmarms-bullet-shapes.properties (default); its "~family[...]" lines are
 replaced, the rest kept.
 
 A fence's collision box is a solid wall up to 1.5 blocks (so nobody jumps it), and bullets met it there: between the
@@ -142,7 +142,7 @@ HEAD = "# fences, fence gates, walls (any mod's): their models' cells per family
 
 def main():
     jar = sys.argv[1]
-    target = sys.argv[2] if len(sys.argv) > 2 else "src/main/resources/ntmgunfeel-bullet-shapes.properties"
+    target = sys.argv[2] if len(sys.argv) > 2 else "src/main/resources/ntmarms-bullet-shapes.properties"
     with open(target, encoding="utf-8") as f:
         kept = [l for l in f.read().splitlines() if not l.startswith("~") and l != HEAD]
     made = lines(Models(jar))

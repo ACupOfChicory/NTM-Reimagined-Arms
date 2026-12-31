@@ -3,9 +3,9 @@
 import json
 import os
 
-MAIN = os.path.expanduser("~/ntm-gunfeel-project/ntm-gunfeel")
+MAIN = os.path.expanduser("~/ntmarms-project/ntmarms")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..",
-                   "src/main/resources/assets/ntmgunfeel/water/ammo.tsv")
+                   "src/main/resources/assets/ntmarms/water/ammo.tsv")
 
 with open(os.path.join(MAIN, "notes/water/ammo.json"), encoding="utf-8") as f:
     ammo = sorted(json.load(f), key=lambda a: a["id"])

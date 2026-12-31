@@ -1,0 +1,32 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "ntmarms:system",
+      "id": "more_guns"
+    },
+    {
+      "type": "ntmarms:more_guns"
+    },
+    {
+      "type": "ntmarms:gun_mechanism_recipes",
+      "on": true
+    }
+  ],
+  "type": "hbm:crafting_shaped",
+  "pattern": [
+    "PEP",
+    "BRM",
+    "G  "
+  ],
+  "key": {
+    "P": "#hbm:pipes/rubber",
+    "E": "hbm:motor",
+    "B": "#hbm:barrels_heavy/any_resistant_alloy",
+    "R": "#hbm:receivers_heavy/any_resistant_alloy",
+    "G": "#hbm:grips/any_plastic",
+    "M": "#hbm:gun_mechanisms/tc_alloy"
+  },
+  "result": {
+    "id": "ntmarms:gun_nauseator"
+  }
+}

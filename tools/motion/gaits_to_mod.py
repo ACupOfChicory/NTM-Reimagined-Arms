@@ -3,7 +3,7 @@
 retarget_steps.py's runs aside and back and crouched walks) into the mod as the variants of its gait slots: each AI mob
 plays its own one of each slot (BotGaits), the legs only.
 
-Run:  python3 -I tools/motion/gaits_to_mod.py src/main/resources/assets/ntmgunfeel/animations/bot_gaits.animation.json \
+Run:  python3 -I tools/motion/gaits_to_mod.py src/main/resources/assets/ntmarms/animations/bot_gaits.animation.json \
           <mocap.animation.json> <mocap_exact.animation.json> <mocap_side.animation.json> \
           walk=run_cmu16_45,... jog=... sprint=... stroll=... \
           aim_ahead=walk_swat_fw aim_left=strafe_left_swat_sr aim_right=strafe_left_swat_sr:mirrored aim_back=back_swat_br

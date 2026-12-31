@@ -3,7 +3,7 @@
     python3 tools/voice/make_voices.py --tts <sherpa-onnx-offline-tts> --model <kokoro-multi-lang-v1_0 dir> pick
         speaks a probe line in each of the candidate speakers and prints its pitch (median F0), to choose VOICES
     python3 tools/voice/make_voices.py --tts <sherpa-onnx-offline-tts> --model <kokoro-multi-lang-v1_0 dir> make
-        writes src/main/resources/assets/ntmgunfeel/sounds/ai/voice/v<n>/<line><k>.ogg and their sounds.json entries
+        writes src/main/resources/assets/ntmarms/sounds/ai/voice/v<n>/<line><k>.ogg and their sounds.json entries
 
 The voice model: Kokoro-82M v1.0 (hexgrad), Apache 2.0, in sherpa-onnx's export; run by sherpa-onnx (k2-fsa),
 Apache 2.0 (third-party/ai-voices.txt). Neither goes into the mod, only the lines they spoke.
@@ -20,8 +20,8 @@ import wave
 import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-OUT = ROOT / "src/main/resources/assets/ntmgunfeel/sounds/ai/voice"
-SOUNDS_JSON = ROOT / "src/main/resources/assets/ntmgunfeel/sounds.json"
+OUT = ROOT / "src/main/resources/assets/ntmarms/sounds/ai/voice"
+SOUNDS_JSON = ROOT / "src/main/resources/assets/ntmarms/sounds.json"
 
 # AiVoice.Line ids and what is said, two takes each
 LINES = {
@@ -122,8 +122,8 @@ def main():
                     w = tmp / "take.wav"
                     speak(args.tts, args.model, speaker, text, w)
                     radio(w, d / f"{line}{k}.ogg")
-                    names.append({"name": f"ntmgunfeel:ai/voice/v{v}/{line}{k}", "attenuation_distance": ATTENUATION})
-                sounds[f"ai.voice.v{v}.{line}"] = {"sounds": names, "subtitle": f"subtitles.ntmgunfeel.ai.voice.{line}"}
+                    names.append({"name": f"ntmarms:ai/voice/v{v}/{line}{k}", "attenuation_distance": ATTENUATION})
+                sounds[f"ai.voice.v{v}.{line}"] = {"sounds": names, "subtitle": f"subtitles.ntmarms.ai.voice.{line}"}
         SOUNDS_JSON.write_text(json.dumps(sounds, indent=2) + "\n")
 
 

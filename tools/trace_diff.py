@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare two traces of NTM Reimagined Arms (-Dntmgunfeel.trace, see Trace.java) event by event.
+"""Compare two traces of NTM Reimagined Arms (-Dntmarms.trace, see Trace.java) event by event.
 
     python3 -I tools/trace_diff.py A.tsv B.tsv [--abs 1e-4] [--rel 1e-6] [--tol kind.key=abs ...]
                                                [--skip kind ...] [--only kind ...] [--ignore key ...] [--no-time]
@@ -14,7 +14,7 @@ else exactly. --tol camera.pitch=1e-4 sets one key's tolerance; --tol hole_made=
 string of 0 and 1 (a hitbox's ray grid) may differ in up to n places. --only keeps the kinds named and drops the rest.
 --unordered hole_made: that kind's events of one key are matched as a set (sorted by their fields), not in the order
 written, for things made in the same tick in an order the run does not fix (a shotgun's pellets). Hex numbers
-(-Dntmgunfeel.traceHex) are compared as written. The wall column is never compared.
+(-Dntmarms.traceHex) are compared as written. The wall column is never compared.
 Exit 0: the same; 1: differences; 2: bad input.
 """
 import argparse
@@ -43,7 +43,7 @@ def read(path):
                 continue
             cols = line.split('\t')
             if len(cols) < 6:
-                raise ValueError(f'{path}:{n}: not a trace line (did the run have -Dntmgunfeel.trace?)')
+                raise ValueError(f'{path}:{n}: not a trace line (did the run have -Dntmarms.trace?)')
             tick, partial, _wall, side, shot, kind = cols[:6]
             fields = {}
             for kv in cols[6:]:

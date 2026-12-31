@@ -2,7 +2,7 @@
 
 Run:  python3 -I tools/motion/clips_vs_people.py <bot.animation.json> <motion-data dir> [out.md] [--sources DIR]
 
-<bot.animation.json> is the mod's src/main/resources/assets/ntmgunfeel/animations/bot.animation.json; <motion-data dir>
+<bot.animation.json> is the mod's src/main/resources/assets/ntmarms/animations/bot.animation.json; <motion-data dir>
 holds the downloaded sets as feel.py reads them (nothing of them goes into the repository); --sources is
 tools/quaternius/animations, for the full-body clips the gait clips were cut from and a few other packs' runs (the
 trunk and the arms the mod does not take from the clips).

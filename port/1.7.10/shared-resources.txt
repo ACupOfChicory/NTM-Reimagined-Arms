@@ -1,29 +1,29 @@
 # The root's src/main/resources files 1.7.10 takes as they are (globs, # comments). A file needed in another shape goes
 # into src/main/resources here under a name of its own.
-ntmgunfeel-ai-recoil.tsv
-ntmgunfeel-balance-final-pairs.tsv
-ntmgunfeel-balance-guns.tsv
-ntmgunfeel-one-balance.tsv
-ntmgunfeel-bullets.txt
-ntmgunfeel-materials.txt
-ntmgunfeel-gun-weight.txt
-ntmgunfeel-guns.properties
-ntmgunfeel-recoil.properties
-ntmgunfeel-server.properties
-ntmgunfeel-heads.json
-ntmgunfeel-limbs.json
-ntmgunfeel-machine-glass.txt
-ntmgunfeel-bullet-shapes.properties
-assets/ntmgunfeel/animations/**
-assets/ntmgunfeel/sounds/**
+ntmarms-ai-recoil.tsv
+ntmarms-balance-final-pairs.tsv
+ntmarms-balance-guns.tsv
+ntmarms-one-balance.tsv
+ntmarms-bullets.txt
+ntmarms-materials.txt
+ntmarms-gun-weight.txt
+ntmarms-guns.properties
+ntmarms-recoil.properties
+ntmarms-server.properties
+ntmarms-heads.json
+ntmarms-limbs.json
+ntmarms-machine-glass.txt
+ntmarms-bullet-shapes.properties
+assets/ntmarms/animations/**
+assets/ntmarms/sounds/**
 # the sound events by name, as 26.2's: 1.7.10 reads name and sounds, puts one with no category under master and passes over
 # subtitle and attenuation_distance (their category and distance: GunSounds, MixinSoundManager)
-assets/ntmgunfeel/sounds.json
-assets/ntmgunfeel/textures/**
-assets/ntmgunfeel/water/**
-assets/ntmgunfeel/models/weapons/**
+assets/ntmarms/sounds.json
+assets/ntmarms/textures/**
+assets/ntmarms/water/**
+assets/ntmarms/models/weapons/**
 # the HUD (K6)
-assets/ntmgunfeel/shaders/core/shock_glitch.fsh
+assets/ntmarms/shaders/core/shock_glitch.fsh
 
 # golf: beams
 
@@ -42,12 +42,12 @@ assets/ntmgunfeel/shaders/core/shock_glitch.fsh
 # golf: heat, nuclear, shock
 
 # golf: GL-54
-ntmgunfeel-elevator.properties
+ntmarms-elevator.properties
 # the smoke (K5)
-assets/ntmgunfeel/shaders/core/smoke_march.vsh
-assets/ntmgunfeel/shaders/core/smoke_march.fsh
-assets/ntmgunfeel/shaders/core/smoke_composite.fsh
-assets/ntmgunfeel/shaders/include/smoke_info.glsl
-assets/ntmgunfeel/shaders/include/smoke_ray.glsl
-assets/ntmgunfeel/shaders/include/smoke_density.glsl
-assets/ntmgunfeel/shaders/include/smoke_laid.glsl
+assets/ntmarms/shaders/core/smoke_march.vsh
+assets/ntmarms/shaders/core/smoke_march.fsh
+assets/ntmarms/shaders/core/smoke_composite.fsh
+assets/ntmarms/shaders/include/smoke_info.glsl
+assets/ntmarms/shaders/include/smoke_ray.glsl
+assets/ntmarms/shaders/include/smoke_density.glsl
+assets/ntmarms/shaders/include/smoke_laid.glsl

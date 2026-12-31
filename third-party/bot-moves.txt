@@ -1,7 +1,7 @@
 AI mob moves from recordings of people
 ======================================
 
-The moves AI mobs play from recordings of people (src/main/resources/assets/ntmgunfeel/animations/bot_moves.json:
+The moves AI mobs play from recordings of people (src/main/resources/assets/ntmarms/animations/bot_moves.json:
 turns on the spot, starts into a run, stops from one, down into a crouch from a walk or a run and up out of it into
 one; bot_people.animation.json: a grenade's throw, a forward roll; bot_gaits.animation.json: runs, sprints and walks
 ahead, walks aside and back with the gun up, runs aside and back, crouched walks each way) are put on the AI mobs' model (Minecraft's humanoid, its arms and legs

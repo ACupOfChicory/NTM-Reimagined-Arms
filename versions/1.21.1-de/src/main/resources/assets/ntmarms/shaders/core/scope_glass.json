@@ -1,0 +1,17 @@
+{
+    "vertex": "ntmarms:scope_glass",
+    "fragment": "ntmarms:scope_glass",
+    "samplers": [
+        { "name": "Sampler0" },
+        { "name": "Sampler1" }
+    ],
+    "uniforms": [
+        { "name": "ScreenSize", "type": "float", "count": 2, "values": [ 1.0, 1.0 ] },
+        { "name": "GlassAt", "type": "float", "count": 2, "values": [ 0.5, 0.5 ] },
+        { "name": "GlassSize", "type": "float", "count": 2, "values": [ 0.2, 0.2 ] },
+        { "name": "Sight", "type": "float", "count": 1, "values": [ 0.2 ] },
+        { "name": "Open", "type": "float", "count": 1, "values": [ 1.0 ] },
+        { "name": "Swell", "type": "float", "count": 1, "values": [ 1.0 ] },
+        { "name": "Cold", "type": "float", "count": 1, "values": [ 0.0 ] }
+    ]
+}

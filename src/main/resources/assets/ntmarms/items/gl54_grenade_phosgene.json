@@ -1,0 +1,16 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "ntmarms:item/gl54_grenade",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": 16777215
+      },
+      {
+        "type": "ntmarms:grenade_tint",
+        "kind": "phosgene"
+      }
+    ]
+  }
+}

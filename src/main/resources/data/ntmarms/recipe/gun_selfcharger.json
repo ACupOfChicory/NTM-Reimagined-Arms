@@ -1,0 +1,29 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "ntmarms:system",
+      "id": "more_guns"
+    },
+    {
+      "type": "ntmarms:more_guns"
+    }
+  ],
+  "type": "hbm:crafting_shaped",
+  "pattern": [
+    "TCT",
+    "BRM",
+    " GS"
+  ],
+  "key": {
+    "T": "hbm:coil_copper_torus",
+    "C": "hbm:circuit_bismoid",
+    "B": "#hbm:barrels_light/saturnite",
+    "R": "#hbm:receivers_light/saturnite",
+    "M": "#hbm:gun_mechanisms/saturnite",
+    "G": "#hbm:grips/any_hard_plastic",
+    "S": "#hbm:stocks/any_hard_plastic"
+  },
+  "result": {
+    "id": "ntmarms:gun_selfcharger"
+  }
+}

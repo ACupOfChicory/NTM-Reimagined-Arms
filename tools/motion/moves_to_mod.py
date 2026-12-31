@@ -5,7 +5,7 @@ mod plays them by, as BotMoves reads them.
 
 Run:  python3 -I tools/motion/moves_to_mod.py <mocap_moves.animation.json> <mocap_moves.clips.json> \
           [<mocap_crouch_moves.animation.json> <mocap_crouch_moves.clips.json>:name,name ...] \
-          src/main/resources/assets/ntmgunfeel/animations/bot_moves.json
+          src/main/resources/assets/ntmarms/animations/bot_moves.json
       python3 -I tools/motion/test_moves_to_mod.py
 
 Each pair of files gives its moves (after `:` in the clips file's name, only those named). Each move: its kind (turn,

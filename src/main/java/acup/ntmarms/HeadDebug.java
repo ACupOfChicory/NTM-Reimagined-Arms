@@ -1,0 +1,32 @@
+package acup.ntmarms;
+
+import java.util.*;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.Entity;
+
+/** Контур среза кэшируется в координатах части; анимация меняет лишь матрицу. */
+final class HeadDebug {
+    private record Key(long mesh,List<HeadZone.Plane> planes) {}
+    private static final LinkedHashMap<Key,List<Vec3d[]>> CACHE=new LinkedHashMap<>(32,.75F,true);
+    private HeadDebug() {}
+    static void add(List<ModelDebugRender.Shape> shapes,int owner,Entity entity) {
+        for(var zone:ModelHits.headZones(entity)) for(var box:zone.pieces().isEmpty()?List.of(zone.box()):zone.pieces()) {
+            var local=new ArrayList<HeadZone.Plane>();
+            for(var plane:zone.planes()) {
+                var p=HeadZone.localPlane(box,plane);double length=Math.sqrt(p.x()*p.x()+p.y()*p.y()+p.z()*p.z());
+                local.add(new HeadZone.Plane(round(p.x()/length),round(p.y()/length),round(p.z()/length),round(p.d()/length)));
+            }
+            var key=new Key(box.mesh(),List.copyOf(local));var edges=CACHE.get(key);
+            if(edges==null) {
+                var unit=new ModelBox("head",0,0,0,1,0,0,0,1,0,0,0,1,box.mesh());
+                var cuts=local.stream().map(p->new HeadLabelCuts.Plane(p.x(),p.y(),p.z(),p.d())).toList();
+                edges=HeadLabelCuts.edges(List.of(unit),List.of("0:-1"),Map.of("0:-1",cuts));
+                CACHE.put(key,edges);while(CACHE.size()>128) CACHE.remove(CACHE.keySet().iterator().next());
+            }
+            var frame=new ModelContours.Frame(new Vec3d(box.x(),box.y(),box.z()),new Vec3d(box.ux(),box.uy(),box.uz()),new Vec3d(box.vx(),box.vy(),box.vz()),new Vec3d(box.wx(),box.wy(),box.wz()));
+            shapes.add(new ModelDebugRender.Shape(owner,true,List.of(box),List.of(),new ModelContours.Outline(frame,edges),.65F));
+        }
+    }
+    private static double round(double value) { return Math.round(value*1e6)/1e6; }
+    static void clear() { CACHE.clear(); }
+}

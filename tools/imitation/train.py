@@ -5,7 +5,7 @@ The last fifth of every recording is held out: the model is scored on it against
 rate) by log loss, and by AUC; the cover choice against always the search's best (what the formula takes).
 
 Usage: python3 tools/imitation/train.py OUT.json FILE_OR_DIR...   (then copy OUT.json to the server's
-config/ntm-gunfeel-imitation.json and /armsai imitation reload)
+config/ntmarms-imitation.json and /armsai imitation reload)
 """
 
 import json

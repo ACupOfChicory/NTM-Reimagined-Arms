@@ -1,0 +1,568 @@
+package acup.ntmarms.ai;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.jspecify.annotations.Nullable;
+
+import acup.ntmarms.EntityBody;
+import acup.ntmarms.smoke.SmokeClouds;
+import net.minecraft.core.Holder;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The AI mobs of each level and what they can sense: the targets (players in survival or adventure, and any living
+ * thing tagged {@value #TARGET_TAG}, for stands), the sounds the server plays and the hits they take.
+ * Server thread only.
+ */
+public final class AiBots {
+    public static final String TARGET_TAG = AiTeamsBase.TARGET_TAG;
+    /** sounds this close to an AI mob are its own or its fellows' (steps, shots): not news */
+    static final double OWN_SOUND = AiBotsBase.OWN_SOUND;
+    /** a sound this near a player in creative or spectator (from their middle) is theirs */
+    static final double UNSEEN_SOUND = AiBotsBase.UNSEEN_SOUND;
+    /** a sound that carries this far is loud: a shot, a blast */
+    static final double LOUD = AiBotsBase.LOUD;
+    /** the server key: the blocks from the nearest player within which AI mobs think (32 to 256) */
+    public static final String RADIUS_KEY = AiBotsBase.RADIUS_KEY;
+    /** the cells kept built around each AI mob, blocks across */
+    static final int WANT_RADIUS = 24;
+
+    private AiBots() {
+    }
+
+    /** the level's own besides its bots and their cover (AiBotsBase): the level, its voxels */
+    static final class PerLevel extends AiBotsBase.PerLevelBase<AiBot> {
+        final ServerLevel level;
+        final LiveVoxels voxels;
+
+        PerLevel(ServerLevel level) {
+            this.level = level;
+            this.voxels = new LiveVoxels(level);
+        }
+    }
+
+    /** the level's own, null before its first AI mob (core's AiBotsBase.LEVELS) */
+    private static @Nullable PerLevel of(ServerLevel level) {
+        return (PerLevel) AiBotsBase.LEVELS.get(level);
+    }
+
+    private static PerLevel make(ServerLevel level) {
+        return (PerLevel) AiBotsBase.LEVELS.computeIfAbsent(level, k -> new PerLevel((ServerLevel) k));
+    }
+
+    public static AiBot attach(Mob mob, AiProfile profile) {
+        PerLevel l = make((ServerLevel) mob.level());
+        AiBot bot = l.bots.get(mob.getId());
+        if (bot == null || bot.mob != mob) {
+            bot = new AiBot(mob, profile);
+            l.bots.put(mob.getId(), bot);
+        }
+        return bot;
+    }
+
+    public static @Nullable AiBot get(Entity e) {
+        if (!(e.level() instanceof ServerLevel level)) return null;
+        return (AiBot) AiBotsBase.of(level, EntityBody.of(e));
+    }
+
+    public static int count(ServerLevel level) {
+        return AiBotsBase.count(level);
+    }
+
+    /** the level's AI mobs as they are (no copy): read only, on the server thread, not while one is added or let go */
+    static java.util.Collection<AiBot> bots(ServerLevel level) {
+        PerLevel l = of(level);
+        return l == null ? List.of() : l.bots.values();
+    }
+
+    public static List<AiBot> all(ServerLevel level) {
+        PerLevel l = of(level);
+        return l == null ? List.of() : new ArrayList<>(l.bots.values());
+    }
+
+    /** a bot thinks: the Goal calls this every tick of the mob */
+    public static void think(AiBot bot, long tick) {
+        PerLevel l = of((ServerLevel) bot.mob.level());
+        if (l == null) return;
+        AiBotsBase.targets(l, l.level, tick);
+        bot.tick(l.voxels, SmokeClouds.get(l.level), l.targets, l.targetCount, tick);
+    }
+
+    /** the mob holds this cover cell now (Long.MIN_VALUE: none); the one it held before is free */
+    public static void claim(AiBot bot, long cell) {
+        claim(bot, cell, Long.MIN_VALUE);
+    }
+
+    /** holds a cover cell (none: Long.MIN_VALUE) and the peek beside it */
+    public static void claim(AiBot bot, long cell, long peek) {
+        AiBotsBase.claim(bot, cell, peek);
+    }
+
+    /** the cover cells (first) and peeks (second) that the AI mobs on its side hold, not its own */
+    public static long[][] friendsSpots(AiBot bot) {
+        return AiBotsBase.friendsSpots(bot);
+    }
+
+    /** cells another mob holds */
+    public static java.util.function.LongPredicate heldByOthers(AiBot bot) {
+        return AiBotsBase.heldByOthers(bot);
+    }
+
+    public static VoxelRay.Source voxels(ServerLevel level) {
+        return make(level).voxels;
+    }
+
+
+    /** for the stands: every AI mob thinks, players near or not */
+    static boolean awake;
+
+    /** the stands (the server stand's AI phases among them): every AI mob thinks, players near or not */
+    public static void wakeAll(boolean on) {
+        awake = on;
+    }
+
+    /**
+     * the stands: whoever an AI mob of the level may fight as its tick has them now (AiBotsBase.targets, looked up
+     * again if due, once a second): players, the AI mobs in a team (AiTeams says whom each fights) and the stands'
+     * tagged targets
+     */
+    static List<LivingEntity> targets(ServerLevel level) {
+        PerLevel l = make(level);
+        AiBotsBase.targets(l, level, level.getGameTime());
+        List<LivingEntity> out = new ArrayList<>(l.targetCount);
+        for (int i = 0; i < l.targetCount; i++) out.add((LivingEntity) EntityBody.entity(l.targets[i]));
+        return out;
+    }
+
+    /** the stands: look the targets up now, not within the second */
+    public static void refreshTargets(ServerLevel level) {
+        AiBotsBase.refreshTargets(make(level));
+    }
+
+    public static void tick(ServerLevel level) {
+        PerLevel l = of(level);
+        if (l == null || l.bots.isEmpty()) {
+            // none left: their squads hold none of them (nor the level) any more
+            AiSquads.forget(level);
+            AiGrenades.forget(level);
+            AiEntry.forget(level);
+            AiClearing.forget(level);
+            AiSupply.forget(level);
+            AiCommander.forget(level);
+            AiCrossing.forget(level);
+            AiBunker.forget(level);
+            AiHatch.forget(level);
+            return;
+        }
+        AiDoors.tick();
+        AiBlockKinds.tick();
+        AiSquads.tick(level, l.bots.values());
+        AiCommander.tick(level);
+        AiGrenades.tick(level);
+        if (level.getGameTime() % 20 != 0) return;
+        for (AiBot b : l.bots.values()) if (b.mob.isRemoved()) {
+            claimGone(l, b.mob.getId());
+            // (not one whose chunk was unloaded: it comes back)
+            Entity.RemovalReason how = b.mob.getRemovalReason();
+            // (NTM takes away at once what it blew to pieces or turned to ash)
+            if (how != null && how.shouldDestroy()) AiRaids.gone(b, how == Entity.RemovalReason.KILLED || b.mob.isDeadOrDying());
+            // its pool of DNS, FAU or euphemium
+            acup.ntmarms.EuphImmunity.forget(b.mob);
+        }
+        l.bots.values().removeIf(b -> b.mob.isRemoved());
+        // who thinks (core's AiBotsBase.wake)
+        AiBotsBase.wake(l, level, acup.ntmarms.host.Worlds.entities(level), level.getGameTime(), radius(), awake, REST);
+    }
+
+    /** the game's part as an AI mob wakes or rests: its goal set, its brain */
+    private static final AiBotsBase.Rest<AiBot> REST = new AiBotsBase.Rest<>() {
+        @Override
+        public void strip(AiBot b) {
+            AiAdapter.strip(b);
+        }
+
+        @Override
+        public void sleep(AiBot b, long tick) {
+            b.gunner.release();
+            b.mover.pause();
+            if (b.brain != null) b.brain.sleep(b, tick);
+        }
+    };
+
+    /** the AI has it no more: it holds no cover, is in nobody's way and thinks nothing */
+    static void let(AiBot bot) {
+        PerLevel l = of((ServerLevel) bot.mob.level());
+        bot.active = false;
+        if (l == null || l.bots.get(bot.mob.getId()) != bot) return;
+        claimGone(l, bot.mob.getId());
+        l.bots.remove(bot.mob.getId());
+    }
+
+    private static void claimGone(PerLevel l, int id) {
+        AiBotsBase.claimGone(l, id);
+    }
+
+    public static double radius() {
+        return AiBotsBase.radius();
+    }
+
+    /** an AI mob's tick, from its goal: senses and memory, its brain, its legs and its gun */
+    static void tickBot(AiBot bot) {
+        long t0 = System.nanoTime();
+        tickBot0(bot);
+        tickNanos += System.nanoTime() - t0;
+    }
+
+    /** the server stand: time in AI mobs' ticks (their guns' NTM work too), and in their looks; server thread */
+    public static long tickNanos;
+
+    public static long lookNanos() {
+        return SensesBase.nanos;
+    }
+
+    public static long looks() {
+        return SensesBase.looks;
+    }
+
+    private static void tickBot0(AiBot bot) {
+        if (!bot.active || !(bot.mob.level() instanceof ServerLevel level)) return;
+        PerLevel l = of(level);
+        if (l == null) return;
+        AiBotsBase.tickBot(TICKS, l, bot, level, level.getGameTime());
+    }
+
+    /** the game's part of an AI mob's tick (AiBotsBase.tickBot) */
+    private static final AiBotsBase.Ticks<AiBot> TICKS = new AiBotsBase.Ticks<>() {
+        @Override public TacticalMapBase map(Object level) { return TacticalMap.of((ServerLevel) level); }
+
+        @Override
+        public void want(Object level, TacticalMapBase map, AiBot bot) {
+            map.want(bot.mob.getBlockX(), bot.mob.getBlockY(), bot.mob.getBlockZ(), WANT_RADIUS, 8);
+            if (AiTerrain.ON) AiTerrain.of((ServerLevel) level).want(bot.mob.getBlockX(), bot.mob.getBlockZ());
+        }
+
+        @Override public VoxelRay.Source voxels(AiBotsBase.PerLevelBase<AiBot> l) { return ((PerLevel) l).voxels; }
+        @Override public @Nullable SmokeClouds smoke(Object level) { return SmokeClouds.get((ServerLevel) level); }
+        @Override public AiLeanBase.Staff lean() { return AiLean.STAFF; }
+
+        @Override
+        public void think(AiBot bot, long tick) {
+            if (bot.brain != null) bot.brain.tick(bot, tick);
+        }
+
+        @Override public acup.ntmarms.host.WorldView world(Object level) { return acup.ntmarms.Wiring.world((ServerLevel) level); }
+        @Override public boolean steady(AiBot bot) { return bot.gunner.steady(); }
+        @Override public boolean dry(AiBot bot, boolean underFire) { return AiCrossing.dry(bot, underFire); }
+        @Override public void keepAmmo(AiBot bot) { AiAdapter.keep(bot); }
+    };
+
+    public static void forget(ServerLevel level) {
+        PerLevel l = of(level);
+        // their pools of DNS, FAU or euphemium: the same world loaded again in this run must not find them
+        if (l != null) for (AiBot b : l.bots.values()) acup.ntmarms.EuphImmunity.forget(b.mob);
+        AiBotsBase.LEVELS.remove(level);
+        // the level goes with its mobs: what the squads, the staff and the voices kept of them holds the level
+        // through them (an operation's members, a group's mobs, the one who spoke) and would keep it in memory, the
+        // weak key never letting go; tick forgets these only while the level still ticks
+        AiCommander.forget(level);
+        AiCrossing.forget(level);
+        AiBunker.forget(level);
+        AiHatch.forget(level);
+        AiVoice.forget(level);
+    }
+
+    // ------------------------------------------------------------------ hearing
+
+    /** a shot's sound this near one in flight (it lands, it ricochets) is its shooter's, blocks */
+    static final double SHOT_SOUND = AiBotsBase.SHOT_SOUND;
+
+    public static void sound(ServerLevel level, double x, double y, double z, Holder<SoundEvent> sound, SoundSource source, float volume) {
+        // core's AiBotsBase.sound: who made it and who hears it; here what the game says of the sound
+        if (!AiBotsBase.anyBots(level)) return;
+        switch (source) {
+            //? if >=26 {
+            case MUSIC, RECORDS, AMBIENT, WEATHER, UI, VOICE -> {
+            //?} else {
+            /*case MUSIC, RECORDS, AMBIENT, WEATHER, VOICE -> {
+            *///?}
+                return;
+            }
+            default -> {
+            }
+        }
+        // a quiet sound (a step plays at 0.15) does not carry as far as the game lets players hear it
+        double range = sound.value().getRange(volume) * (volume < 1 ? Math.sqrt(volume) : 1);
+        AiBotsBase.sound(level, x, y, z, volume, range, source == SoundSource.NEUTRAL || source == SoundSource.HOSTILE,
+                //? if >=26 {
+                soundTrace != null ? sound.value().location().toString() : null);
+                //?} else {
+                /*soundTrace != null ? sound.value().getLocation().toString() : null);
+                *///?}
+    }
+
+    /** the bench: time spent finding whether a creature nobody fights made a sound, ns (core's) */
+    public static long bystanderNanos() {
+        return AiBotsBase.bystanderNanos;
+    }
+
+    /** the stands: a sound that reached the AI (its name, where, how loud, whether a mob or a player made it) */
+    record SoundSeen(String name, double x, double y, double z, float volume, double range, boolean loud, boolean ofMob, boolean ofPlayer) {
+    }
+
+    /** the stands: every sound that reaches the AI, or null */
+    static java.util.function.@org.jspecify.annotations.Nullable BiConsumer<ServerLevel, SoundSeen> soundTrace;
+
+    static {
+        // core's watcher hands each sound to the stands' (the name is given only while one watches)
+        AiBotsBase.soundTrace = (lvl, name, x, y, z, volume, range, loud, ofMob, ofPlayer) -> {
+            var t = soundTrace;
+            if (t != null) t.accept((ServerLevel) lvl, new SoundSeen(name, x, y, z, volume, range, loud, ofMob, ofPlayer));
+        };
+    }
+
+
+    /** hits one AI mob took from another (the stands) */
+    public static int friendlyHits;
+    /** the stands: how the hits on their own came (up to 40) */
+    public static final List<String> friendlyWhy = new java.util.ArrayList<>();
+    /** the stands: each AI shot keeps its pose and its own's places (AiGunner.Snap), and a hit on one of its own tells them */
+    static boolean friendTrace;
+
+    /** the AI mobs of its own side within r blocks of it */
+    static List<Mob> ownNear(ServerLevel level, Mob shooter, double r) {
+        List<Mob> out = new java.util.ArrayList<>();
+        PerLevel l = of(level);
+        if (l == null) return out;
+        for (AiBot b : l.bots.values())
+            if (b.mob != shooter && b.mob.isAlive() && AiTeams.own(shooter, b.mob) && b.mob.distanceToSqr(shooter) < r * r) out.add(b.mob);
+        return out;
+    }
+
+    // the stands: the shot that hit one of its own, as the shooter's line check saw it (AiGunner.Snap)
+    private static String traceHit(Mob victim, LivingEntity shooter, DamageSource source) {
+        AiBot sb = get(shooter);
+        Entity bullet = source.getDirectEntity();
+        if (sb == null || bullet == null) return "  trace: none";
+        long now = victim.level().getGameTime(), fired = now - bullet.tickCount;
+        AiGunner.Snap best = null;
+        for (AiGunner.Snap s : sb.gunner.snaps) if (best == null || Math.abs(s.tick() - fired) < Math.abs(best.tick() - fired)) best = s;
+        StringBuilder o = new StringBuilder(String.format(java.util.Locale.ROOT, "  trace: now %d, bullet age %d (fired ~%d), bullet at %s, motion %s; victim now %s",
+                now, bullet.tickCount, fired, v(bullet.position()), v(bullet.getDeltaMovement()), v(victim.getBoundingBox().getCenter())));
+        if (best == null) return o.append(", no shot kept").toString();
+        Vec3 vc = best.own().get(victim);
+        o.append(String.format(java.util.Locale.ROOT, "%n     shot at %d: eye %s yaw %.1f pitch %.1f look %s; victim then %s",
+                best.tick(), v(best.eye()), best.yaw(), best.pitch(), v(best.look()), vc == null ? "not kept" : v(vc)));
+        Vec3 flight = bullet.position().subtract(best.eye());
+        o.append(String.format(java.util.Locale.ROOT, "; flight %.1f deg off its body's line, %.1f off its look", deg(flight, body(best.yaw(), best.pitch())), deg(flight, best.look())));
+        AiGunner.Checked c = best.checked();
+        if (c == null) return o.append("; no line check kept").toString();
+        o.append(String.format(java.util.Locale.ROOT, "%n     line check at %d (%d before): on %s, friend %s, cone %.1f, eye %s muzzle %s aim %s yaw %.1f pitch %.1f; victim's step %s",
+                c.tick(), best.tick() - c.tick(), c.on(), c.friend(), c.cone(), v(c.eye()), v(c.from()), v(c.aim()), c.yaw(), c.pitch(),
+                v(new Vec3(victim.getX() - victim.xo, victim.getY() - victim.yo, victim.getZ() - victim.zo))));
+        if (vc != null) {
+            double hw = victim.getBbWidth() / 2, hh = victim.getBbHeight() / 2;
+            net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(vc.x - hw, vc.y - hh, vc.z - hw, vc.x + hw, vc.y + hh, vc.z + hw);
+            double far = Math.max(2, c.aim().distanceTo(c.eye())), tan = Math.tan(Math.toRadians(c.cone()));
+            Vec3[] lines = {c.aim().subtract(c.eye()), c.look(), body(c.yaw(), c.pitch()), body(best.yaw(), best.pitch()), bullet.getDeltaMovement()};
+            String[] names = {"aim", "look", "body", "body@shot", "bullet's own line"};
+            for (int i = 0; i < lines.length; i++) {
+                Vec3 u = lines[i].normalize();
+                Vec3 org = i == 0 ? c.eye() : i == 4 ? bullet.position() : c.from();
+                double len = Math.max(i == 0 ? lines[0].length() : far, past((ServerLevel) victim.level(), org, u));
+                Vec3 rel = vc.subtract(org);
+                double t = rel.dot(u), side = rel.subtract(u.scale(t)).length();
+                double grow = 0.3 + t * tan + (AiBotsBase.wideLine ? near(t) : 0);
+                o.append(String.format(java.util.Locale.ROOT, "%n       %s: along %.2f, off %.2f, kept clear %.2f (+half %.2f), len %.1f, crosses %s",
+                        names[i], t, side, grow, hw, len, crosses(box, vc, org, u, org.add(u.scale(len + 1)), len, tan)));
+            }
+        }
+        return o.toString();
+    }
+
+    private static Vec3 body(float yaw, float pitch) {
+        double y = Math.toRadians(yaw), p = Math.toRadians(pitch);
+        return new Vec3(-Math.sin(y) * Math.cos(p), -Math.sin(p), Math.cos(y) * Math.cos(p));
+    }
+
+    private static double deg(Vec3 a, Vec3 b) {
+        double l = a.length() * b.length();
+        return l < 1e-9 ? 0 : Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, a.dot(b) / l))));
+    }
+
+    private static String v(Vec3 a) {
+        return String.format(java.util.Locale.ROOT, "(%.2f %.2f %.2f)", a.x, a.y, a.z);
+    }
+
+    /**
+     * One of its own (AiTeams.own: an AI mob it does not fight, a player of its team) in the line from from to to, or
+     * a little past it: its box, grown by the cone's width where it stands (plus 0.3), crosses the line. The line of
+     * fire a shot keeps clear (AiBotsBase.friendInLine).
+     */
+    static boolean friendInLine(ServerLevel level, Mob shooter, Vec3 from, Vec3 to, double coneDegrees) {
+        return AiBotsBase.friendInLine(level, EntityBody.of(shooter), from.x, from.y, from.z, to.x, to.y, to.z, coneDegrees);
+    }
+
+    static final double LEAD_FIRE = AiBotsBase.LEAD_FIRE;
+    static final double LEAD_STEP = AiBotsBase.LEAD_STEP;
+    static final double PAST = AiBotsBase.PAST;
+    static final int STOPS = AiBotsBase.STOPS;
+
+    /** how far along u from `from` a bullet goes before a block stops it, PAST at most */
+    static double past(ServerLevel level, Vec3 from, Vec3 u) {
+        return AiBotsBase.past(level, from.x, from.y, from.z, u.x, u.y, u.z);
+    }
+
+    static final double BESIDE = AiBotsBase.BESIDE, BEHIND_DEGREES = AiBotsBase.BEHIND_DEGREES;
+    static final double NEAR_MARGIN = AiBotsBase.NEAR_MARGIN, NEAR_LINE = AiBotsBase.NEAR_LINE;
+    static final double NEAR_FADE = AiBotsBase.NEAR_FADE;
+
+    /** the near margin at t blocks along the line (AiBotsBase.near) */
+    static double near(double t) {
+        return AiBotsBase.near(t, AiBotsBase.leadLine);
+    }
+
+    /**
+     * Core's check of one in the line of fire (AiBotsBase.friendInLine) over the game's boxes: the former crosses as it
+     * was, its line begun once a question (from and end as the game's points); the server's tick thread alone.
+     */
+    public static final class Lines implements acup.ntmarms.host.ShotLines {
+        private Vec3 from = Vec3.ZERO, end = Vec3.ZERO;
+
+        @Override
+        public VoxelRay.Source voxels(Object level) {
+            return AiBots.voxels((ServerLevel) level);
+        }
+
+        @Override
+        public int players(Object level, acup.ntmarms.host.Body[][] out) {
+            List<ServerPlayer> found = ((ServerLevel) level).players();
+            int n = found.size();
+            if (n > out[0].length) out[0] = new acup.ntmarms.host.Body[Math.max(n, out[0].length * 2)];
+            acup.ntmarms.host.Body[] o = out[0];
+            for (int i = 0; i < n; i++) o[i] = EntityBody.of(found.get(i));
+            return n;
+        }
+
+        @Override
+        public void begin(double fx, double fy, double fz, double ex, double ey, double ez) {
+            from = new Vec3(fx, fy, fz);
+            end = new Vec3(ex, ey, ez);
+        }
+
+        // whether the entity is in the cone from `from` along u (len long, widening by tan a block)
+        @Override
+        public boolean crosses(acup.ntmarms.host.Body body, double ux, double uy, double uz, double len, double tan, boolean wide, boolean leadLine,
+                @Nullable AiGunnerBase lead) {
+            LivingEntity m = (LivingEntity) EntityBody.entity(body);
+            Vec3 from = this.from;
+            net.minecraft.world.phys.AABB box = m.getBoundingBox();
+            // how far along the line it stands (behind the gun or past the line's end: not in it)
+            double t = ((box.minX + box.maxX) / 2 - from.x) * ux + ((box.minY + box.maxY) / 2 - from.y) * uy + ((box.minZ + box.maxZ) / 2 - from.z) * uz;
+            if (t <= 0 || t > len + 1) return false;
+            if (lead != null) {
+                // its last step, carried on for as long as the shot takes to leave and to get to it (a player's: as its
+                // client moves it, its old place is not the last tick's)
+                Vec3 known = m instanceof Player ? m.getKnownMovement() : null;
+                double dx = known != null ? known.x : m.getX() - m.xo, dy = known != null ? known.y : m.getY() - m.yo, dz = known != null ? known.z : m.getZ() - m.zo;
+                double step = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                if (step > 1e-4) {
+                    if (step > AiBotsBase.LEAD_STEP) {
+                        dx *= AiBotsBase.LEAD_STEP / step;
+                        dy *= AiBotsBase.LEAD_STEP / step;
+                        dz *= AiBotsBase.LEAD_STEP / step;
+                    }
+                    double ticks = AiBotsBase.LEAD_FIRE + t / lead.leadSpeed(m.level().getGameTime());
+                    box = box.expandTowards(dx * ticks, dy * ticks, dz * ticks);
+                }
+            }
+            net.minecraft.world.phys.AABB grown = box.inflate(0.3 + t * tan + (wide ? AiBotsBase.near(t, leadLine) : 0));
+            return grown.contains(from) || grown.clip(from, end).isPresent();
+        }
+    }
+
+    // whether the box (grown by the cone at the distance along the line of center, where it stands) crosses the line
+    private static boolean crosses(net.minecraft.world.phys.AABB box, Vec3 center, Vec3 from, Vec3 u, Vec3 end, double len, double tan) {
+        double t = center.subtract(from).dot(u);
+        if (t <= 0 || t > len + 1) return false;
+        net.minecraft.world.phys.AABB grown = box.inflate(0.3 + t * tan + (AiBotsBase.wideLine ? near(t) : 0));
+        return grown.contains(from) || grown.clip(from, end).isPresent();
+    }
+
+    /** a hit tells where it came from, roughly; one from its own (an AI mob it does not fight, a player of its team) is no threat (core's AiBotsBase.hurt) */
+    public static void hurt(Mob mob, DamageSource source, float amount) {
+        AiBot b = get(mob);
+        if (b == null) return;
+        Entity from = source.getEntity();
+        Vec3 at = source.getSourcePosition();
+        boolean own = AiBotsBase.hurt(b, from == null ? null : EntityBody.of(from), source.getDirectEntity() != null, at != null, at == null ? 0 : at.x,
+                at == null ? 0 : at.y, at == null ? 0 : at.z, amount);
+        if (own && get((LivingEntity) from) != null) {
+            LivingEntity le = (LivingEntity) from;
+            friendlyHits++;
+            if (friendlyWhy.size() < 40) {
+                Vec3 look = le.getViewVector(1F), d = mob.position().subtract(le.position());
+                double h = Math.hypot(d.x, d.z), lh = Math.hypot(look.x, look.z);
+                double deg = h < 1e-3 || lh < 1e-3 ? 0 : Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, (d.x * look.x + d.z * look.z) / (h * lh)))));
+                AiBot sb = get(le);
+                friendlyWhy.add(String.format(java.util.Locale.ROOT, "%s by %s (%s) %.1f blocks off, %.0f deg off its look, direct %s, its mode %s",
+                        source.getMsgId(), le.getMainHandItem().getItem(), le.getName().getString(), h, deg,
+                        source.getDirectEntity() == null ? "-" : source.getDirectEntity().getType().toShortString(),
+                        sb != null && sb.brain instanceof AiSoldier so ? so.mode() + "/" + so.why : "-")
+                        + (friendTrace ? System.lineSeparator() + "     " + traceHit(mob, le, source) : ""));
+            }
+        }
+    }
+
+    /** any living thing hurt: an AI mob that hit a fighter not of its own side is the surer for it (core's AiBotsBase.landed) */
+    public static void landed(LivingEntity victim, DamageSource source, float amount) {
+        Entity by = source.getEntity();
+        AiBotsBase.landed(EntityBody.of(victim), by == null ? null : EntityBody.of(by), amount);
+    }
+
+    /** Any living thing down (core's AiBotsBase.died): the side's losses, those that fought it, the foe that shot it */
+    public static void died(LivingEntity victim) {
+        if (!(victim.level() instanceof ServerLevel)) return;
+        AiBotsBase.died(EntityBody.of(victim), EVENTS);
+    }
+
+    /** the AI's own after one down, and where it fell (core's AiBotsBase.Events) */
+    static final AiBotsBase.Events EVENTS = new AiBotsBase.Events() {
+        @Override public void supplyFell(Object level, AiBotBase fallen, long tick) { AiSupply.fell((ServerLevel) level, (AiBot) fallen, tick); }
+        @Override public void medicFell(AiBotBase fallen) { AiMedic.fell((AiBot) fallen); }
+        @Override public void commanderDied(Object level, AiBotBase fallen, long tick) { AiCommander.died((ServerLevel) level, (AiBot) fallen, tick); }
+        @Override public TargetMemory.@Nullable Contact fought(Object level, acup.ntmarms.host.Body victim, long tick) {
+            return AiBots.fought((ServerLevel) level, (LivingEntity) EntityBody.entity(victim), tick);
+        }
+    };
+
+    /** the server settings and the stands' counts of what follows one down (core's) */
+    public static final String MATE_DOWN_KEY = AiBotsBase.MATE_DOWN_KEY, DOWN_KEY = AiBotsBase.DOWN_KEY;
+    static final double MATE_SEEN = AiBotsBase.MATE_SEEN, MATE_HEARD = AiBotsBase.MATE_HEARD, FOUGHT_NEAR = AiBotsBase.FOUGHT_NEAR;
+
+    /** where the foe fell, if under a roof in a building: a place to go through (AiBotsBase.foughtPlace); else null */
+    static TargetMemory.@org.jspecify.annotations.Nullable Contact fought(ServerLevel level, LivingEntity victim, long tick) {
+        if (!AiBotsBase.foughtWanted(AiClearing.on())) return null;
+        return AiBotsBase.fought(TacticalMap.of(level), victim.getId(), victim.getX(), victim.getY(), victim.getZ(), tick);
+    }
+
+    /** one that fights: an AI mob, a player, a stand's target (not a cow) (core's AiBotsBase.fighter) */
+    static boolean fighter(LivingEntity e) {
+        return AiBotsBase.fighter(EntityBody.of(e));
+    }
+
+    /** error: the ear's error as a part of the distance (at least min blocks), across (core's AiBotsBase.hear) */
+    static void hear(AiBot b, double x, double y, double z, double distance, long tick, boolean loud, boolean hurt, double error, double min) {
+        AiBotsBase.hear(b, x, y, z, distance, tick, loud, hurt, error, min);
+    }
+
+}

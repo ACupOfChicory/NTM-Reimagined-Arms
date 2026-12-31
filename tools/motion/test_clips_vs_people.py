@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import clips_vs_people as cvp  # noqa: E402
 
-CLIPS = os.path.join(HERE, "..", "..", "src", "main", "resources", "assets", "ntmgunfeel", "animations", "bot.animation.json")
+CLIPS = os.path.join(HERE, "..", "..", "src", "main", "resources", "assets", "ntmarms", "animations", "bot.animation.json")
 
 
 def mat(x, y, z):

@@ -1,0 +1,27 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "ntmarms:gun_mechanism_recipes",
+      "on": false
+    }
+  ],
+  "type": "hbm:crafting_shaped",
+  "key": {
+    "A": {
+      "neoforge:ingredient_type": "hbm:matchers",
+      "base": "hbm:gun_light_revolver",
+      "predicates": {
+        "hbm:unmodified_gun": {}
+      }
+    },
+    "M": "#hbm:gun_mechanisms/weapon_steel"
+  },
+  "pattern": [
+    " M ",
+    "MAM",
+    " M "
+  ],
+  "result": {
+    "id": "hbm:gun_light_revolver_atlas"
+  }
+}

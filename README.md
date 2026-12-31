@@ -497,7 +497,7 @@ With another NTM version the mod loads, but parts whose NTM interfaces changed
 are turned off with a warning. Their items stay in the world, doing nothing.
 On 1.21.1 this holds for NTM DE newer than the tested 1.0.0-beta.16; with an older
 one NeoForge stops at launch and says which version is needed.
-`/gunfeel status` lists the loaded versions and what is turned off.
+`/ntmarms status` lists the loaded versions and what is turned off.
 
 ## Controls
 
@@ -520,19 +520,19 @@ change them there, and everyone else sees what the server has. The same
 settings are in two files, which the mod makes by itself and reads again while
 the game runs:
 
-- `config/ntmgunfeel/player.properties`: the player's own.
-- `config/ntmgunfeel/server.properties`: the server's gameplay rules. They are
+- `config/ntmarms/player.properties`: the player's own.
+- `config/ntmarms/server.properties`: the server's gameplay rules. They are
   sent to every player who joins.
 
 A line is `name = value`. `on`, `true`, `yes` and `1` mean the same, and so do
 `off`, `false`, `no` and `0`. A value that does not fit is named in the log and
 in the chat (the server's file: to its operators), and the default counts.
 
-The older files (`ntm-gunfeel.properties`, `ntm-gunfeel-server.properties`,
-`ntm-gunfeel-guns.properties`, `ntm-gunfeel-recoil.properties`,
-`ntmgunfeel-fire-tune.txt`) are not read any more. At the first start the
+The older files (`ntmarms.properties`, `ntmarms-server.properties`,
+`ntmarms-guns.properties`, `ntmarms-recoil.properties`,
+`ntmarms-fire-tune.txt`) are not read any more. At the first start the
 values of the settings below are carried over from them, and a copy of each is
-kept in `config/ntmgunfeel/old/`, with a list of what is fixed in the mod now.
+kept in `config/ntmarms/old/`, with a list of what is fixed in the mod now.
 
 ### The player's
 
@@ -594,19 +594,19 @@ kept in `config/ntmgunfeel/old/`, with a list of what is fixed in the mod now.
 
 ### Bullets and blocks: your own rules
 
-`config/ntm-gunfeel-bullets.txt`: what bullets do to blocks (breaking, piercing,
+`config/ntmarms-bullets.txt`: what bullets do to blocks (breaking, piercing,
 materials) and how hits look and sound. The server's lines decide what happens;
 a player's own file decides how it is drawn. The file's header describes the
 rules.
 
 ## Commands
 
-- `/gunfeel status`: versions and what is turned off.
-- `/gunfeel quality <step>`: the quality setting.
-- `/gunfeel hitvolume <0..4>`: loudness of hit sounds.
-- `/gunfeel botrungait <vanilla|tempo|stride>`: AI soldiers' legs on the run,
+- `/ntmarms status`: versions and what is turned off.
+- `/ntmarms quality <step>`: the quality setting.
+- `/ntmarms hitvolume <0..4>`: loudness of hit sounds.
+- `/ntmarms botrungait <vanilla|tempo|stride>`: AI soldiers' legs on the run,
   until the game ends.
-- `/gunfeel clearholes`: remove the bullet holes on your screen.
+- `/ntmarms clearholes`: remove the bullet holes on your screen.
 - `/gunsmoke` (operators): let out smoke clouds, clear them, show how many
   there are.
 - `/armsai` (operators): bring in, remove and inspect AI soldiers (`spawn`,
@@ -615,9 +615,9 @@ rules.
   practice ground (`course`); for modpack authors `spawn group`, `take`,
   `release`, `raid`, `takeover` and `pack` ([what they do](docs/modpack-bots.md#commands)).
 - `/armsai pack balance` (operators): write every item of the balance with its
-  numbers to `config/ntmgunfeel/balance-list.txt`.
+  numbers to `config/ntmarms/balance-list.txt`.
 
-If something goes wrong, the mod writes its log to `logs/ntm-gunfeel-debug.log`;
+If something goes wrong, the mod writes its log to `logs/ntmarms-debug.log`;
 attach it to a bug report.
 
 ## Compatibility
@@ -688,7 +688,7 @@ and packaged under `META-INF/licenses/`.
 
 The jumping sway, the run / walk / idle choice, their smoothing filter and the
 crawl (its key, the player's state on both sides, the view's limits) in
-`src/main/java/acup/gunfeel/tacz/` are copied from TaCZ (Timeless and Classics
+`src/main/java/acup/ntmarms/tacz/` are copied from TaCZ (Timeless and Classics
 Zero) by MCModderAnchor and contributors under GPL-3.0. Those files remain
 GPL-3.0-only, like the Superb Warfare code above. Source revision, changes and
 the license text are in [third-party/tacz.txt](third-party/tacz.txt) and
@@ -736,10 +736,10 @@ The 1.7.10 port also bundles stub classes from JvmDowngrader
 (LGPL-2.1-or-later) and a shaded copy of JOML (MIT). Their notices are in
 `port/1.7.10/third-party/` on that branch and packaged in its jar.
 
-Bullet sounds under `src/main/resources/assets/ntmgunfeel/sounds/bullet/` come
+Bullet sounds under `src/main/resources/assets/ntmarms/sounds/bullet/` come
 from freesound.org and keep their own licenses (CC0 1.0 or CC BY 3.0/4.0);
 authors and links are in
-[CREDITS.txt](src/main/resources/assets/ntmgunfeel/sounds/bullet/CREDITS.txt).
+[CREDITS.txt](src/main/resources/assets/ntmarms/sounds/bullet/CREDITS.txt).
 AI mobs' call-outs under `sounds/ai/voice/` were spoken by the Kokoro-82M
 text-to-speech model (Apache-2.0); see
 [third-party/ai-voices.txt](third-party/ai-voices.txt).

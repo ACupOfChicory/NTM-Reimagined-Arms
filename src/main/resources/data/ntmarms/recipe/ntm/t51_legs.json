@@ -1,0 +1,27 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "ntmarms:balance_recipes",
+      "on": false
+    }
+  ],
+  "type": "hbm:crafting_shaped",
+  "input_state": {
+    "B": {
+      "preserve": "result"
+    }
+  },
+  "key": {
+    "B": "hbm:titanium_legs",
+    "M": "hbm:motor",
+    "P": "hbm:plate_armor_titanium"
+  },
+  "pattern": [
+    "MPM",
+    "PBP",
+    "P P"
+  ],
+  "result": {
+    "id": "hbm:t51_legs"
+  }
+}

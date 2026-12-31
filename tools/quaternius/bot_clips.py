@@ -4,7 +4,7 @@
 python3 -I tools/quaternius/bot_clips.py
 
 Only clips check.json grades good or fair where they are used (see BOT below); everything else a mob does is
-posed in code (BotPoser). Writes src/main/resources/assets/ntmgunfeel/animations/bot.animation.json.
+posed in code (BotPoser). Writes src/main/resources/assets/ntmarms/animations/bot.animation.json.
 
 Crouching, the legs are fitted under the head (FIT, fit.py): the head stays at the eye the server keeps.
 """
@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fit  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "..", "..", "src", "main", "resources", "assets", "ntmgunfeel", "animations",
+OUT = os.path.join(HERE, "..", "..", "src", "main", "resources", "assets", "ntmarms", "animations",
                    "bot.animation.json")
 # name in the mod: (file, clip) -- the half used and why
 BOT = {

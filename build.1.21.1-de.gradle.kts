@@ -107,13 +107,13 @@ run {
     val ownJava: File = projectDir.resolve("src/main/java")
     val ownResources: File = projectDir.resolve("src/main/resources")
     val coreJava: File = root.resolve("core/src/main/java")
-    // pending-<part>.txt: one path under src/main/java/acup/gunfeel/ a line (a tab and notes may follow), # comments
+    // pending-<part>.txt: one path under src/main/java/acup/ntmarms/ a line (a tab and notes may follow), # comments
     // and not-ported.txt: the shared files 1.21.1 does not need, never built here
     val pendingJava: Set<String> = projectDir.listFiles { f -> f.name == "not-ported.txt" || f.name.startsWith("pending-") && f.name.endsWith(".txt") && f.name != "pending-resources.txt" }!!
         .flatMap { it.readLines() }
         .map { it.substringBefore('\t').trim() }
         .filter { it.isNotEmpty() && !it.startsWith("#") }
-        .map { "acup/gunfeel/$it" }
+        .map { "acup/ntmarms/$it" }
         .toSet()
     // the shared data/ comes turned for 1.21.1 (data1211 below), never as Stonecutter copies it
     val turnedData: File = layout.buildDirectory.dir("generated/data-1211").get().asFile
@@ -136,14 +136,14 @@ run {
         }
     }
 }
-// 26.2's item models (assets/ntmgunfeel/items/*.json, which 1.21.1 does not read) as 1.21.1's: for each item a
+// 26.2's item models (assets/ntmarms/items/*.json, which 1.21.1 does not read) as 1.21.1's: for each item a
 // models/item/<item>.json when its own name holds no model (a parent: the model items/ names; a composite: its models'
 // layers one after another, NeoForge's item_layers, as item/generated takes five), and the tints of all in one table,
-// assets/ntmgunfeel/item_tints_1211.json: an item's tint sources by tint index (= layer), for the node's ItemColor
+// assets/ntmarms/item_tints_1211.json: an item's tint sources by tint index (= layer), for the node's ItemColor
 // (charlie). An items/ file of another shape (hbm:gun) is left to its part. The node does not join DE as an addon
 // (coordinator3 12-12: our sounds and tooltips stay 26.2's).
 val itemModels = tasks.register("itemModels") {
-    val assets = root.resolve("src/main/resources/assets/ntmgunfeel")
+    val assets = root.resolve("src/main/resources/assets/ntmarms")
     val out = layout.buildDirectory.dir("generated/item-models")
     inputs.dir(assets.resolve("items"))
     inputs.dir(assets.resolve("models/item"))
@@ -151,11 +151,11 @@ val itemModels = tasks.register("itemModels") {
     doLast {
         val dir = out.get().asFile
         dir.deleteRecursively()
-        val models = dir.resolve("assets/ntmgunfeel/models/item").apply { mkdirs() }
+        val models = dir.resolve("assets/ntmarms/models/item").apply { mkdirs() }
         fun json(f: File): Map<*, *> = groovy.json.JsonSlurper().parse(f) as Map<*, *>
         fun modelFile(id: String): File {
-            require(id.startsWith("ntmgunfeel:item/")) { "item model outside ntmgunfeel:item/: $id" }
-            return assets.resolve("models/item/${id.removePrefix("ntmgunfeel:item/")}.json")
+            require(id.startsWith("ntmarms:item/")) { "item model outside ntmarms:item/: $id" }
+            return assets.resolve("models/item/${id.removePrefix("ntmarms:item/")}.json")
         }
         val tints = sortedMapOf<String, List<Any?>>()
         for (f in assets.resolve("items").listFiles()!!.filter { it.name.endsWith(".json") }.sortedBy { it.name }) {
@@ -197,7 +197,7 @@ val itemModels = tasks.register("itemModels") {
                 else -> {} // hbm:gun and the like: its part
             }
         }
-        dir.resolve("assets/ntmgunfeel/item_tints_1211.json")
+        dir.resolve("assets/ntmarms/item_tints_1211.json")
             .writeText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(tints)) + "\n")
     }
 }
@@ -217,7 +217,7 @@ val data1211 = tasks.register("data1211") {
     val out = layout.buildDirectory.dir("generated/data-1211")
     // DE's crafting takes an item with a changed component only where the recipe's input_state names it: the five guns
     // made of a gun (gun_uzi_akimbo...) would not take one that was fired or loaded. NTM's 26.2 has no such field, so
-    // our recipes in DE's place (hbm/recipe, ntmgunfeel/recipe/ntm) get DE's own
+    // our recipes in DE's place (hbm/recipe, ntmarms/recipe/ntm) get DE's own
     val de = root.resolve(project.property("deps.ntm") as String)
     inputs.dir(src)
     inputs.files(de)
@@ -227,11 +227,11 @@ val data1211 = tasks.register("data1211") {
         dir.deleteRecursively()
         val deJar = ZipFile(de)
         fun inputState(rel: String, recipe: Any?): Any? {
-            val name = Regex("(?:hbm/recipe|ntmgunfeel/recipe/ntm)/([^/]+\\.json)").matchEntire(rel)?.groupValues?.get(1) ?: return recipe
+            val name = Regex("(?:hbm/recipe|ntmarms/recipe/ntm)/([^/]+\\.json)").matchEntire(rel)?.groupValues?.get(1) ?: return recipe
             val entry = deJar.getEntry("data/hbm/recipe/$name") ?: return recipe
             val theirs = deJar.getInputStream(entry).use { groovy.json.JsonSlurper().parse(it) } as Map<*, *>
             // NTM's own recipe under our condition: DE's here, which may differ from 26.2's (the T-51 of a worn titanium part)
-            if (rel.startsWith("ntmgunfeel/")) return linkedMapOf("neoforge:conditions" to (recipe as Map<*, *>)["neoforge:conditions"]) + theirs
+            if (rel.startsWith("ntmarms/")) return linkedMapOf("neoforge:conditions" to (recipe as Map<*, *>)["neoforge:conditions"]) + theirs
             // what a 26.2 recipe says of an ingredient's state (input_state) is NTM NEXT's rule: DE's own ingredient in its
             // place, whole parts alone for the T-51
             recipe as Map<*, *>
@@ -374,7 +374,7 @@ tasks.check { dependsOn(resourceCheck) }
 
 // ---- src/dev on this node: the client's stands (runCheckClient), never in the jar ----
 // Most of the shared src/dev is written for 26.2 alone, so a list says what is built here (the opposite of the pending
-// lists): dev-files.txt, one path under src/dev/java/acup/gunfeel/ a line, # comments. The //? comments and renames
+// lists): dev-files.txt, one path under src/dev/java/acup/ntmarms/ a line, # comments. The //? comments and renames
 // work in them as in src/main (Stonecutter turns every source set). A file of the node's own goes under
 // versions/1.21.1-de/src/dev/java, at the shared one's path when it replaces it, and needs no line.
 val dev: SourceSet = sourceSets.create("dev") {
@@ -382,7 +382,7 @@ val dev: SourceSet = sourceSets.create("dev") {
     val listed: Set<String> = projectDir.resolve("dev-files.txt").readLines()
         .map { it.substringBefore('\t').trim() }
         .filter { it.isNotEmpty() && !it.startsWith("#") }
-        .map { "acup/gunfeel/$it" }
+        .map { "acup/ntmarms/$it" }
         .toSet()
     java.exclude { !it.isDirectory && !it.file.startsWith(ownDev) && it.relativePath.pathString !in listed }
     // gun-rounds.txt: NameCheck's list, one for both versions
@@ -396,19 +396,19 @@ dev.runtimeClasspath += sourceSets.main.get().output + sourceSets.main.get().run
 sourceSets.test {
     // and those that read the built classes of either version: ServerReachTest and its like, and the two of what the
     // mod takes from NTM (they stand on CompatTest, which is each version's own)
-    val sharedCompat: File = root.resolve("src/test/java/acup/gunfeel/compat")
-    java.setSrcDirs(listOf(projectDir.resolve("src/test/java"), root.resolve("src/test/java/acup/gunfeel/reach"), sharedCompat))
+    val sharedCompat: File = root.resolve("src/test/java/acup/ntmarms/compat")
+    java.setSrcDirs(listOf(projectDir.resolve("src/test/java"), root.resolve("src/test/java/acup/ntmarms/reach"), sharedCompat))
     java.exclude { !it.isDirectory && it.file.startsWith(sharedCompat) && it.name !in setOf("NtmApiTest.java", "ServerCompatTest.java") }
     resources.setSrcDirs(emptyList<File>())
 }
 tasks.test {
     useJUnitPlatform()
-    systemProperty("ntmgunfeel.root", root.path)
+    systemProperty("ntmarms.root", root.path)
     // the data as the jar has it, against DE's own (GunStateRecipesTest)
-    systemProperty("ntmgunfeel.resources", sourceSets.main.get().output.resourcesDir!!.path)
-    systemProperty("ntmgunfeel.de", root.resolve(project.property("deps.ntm") as String).path)
-    inputs.file(root.resolve("src/main/java/acup/gunfeel/GunFeel.java"))
-    inputs.file(projectDir.resolve("src/main/java/acup/gunfeel/GunFeel.java"))
+    systemProperty("ntmarms.resources", sourceSets.main.get().output.resourcesDir!!.path)
+    systemProperty("ntmarms.de", root.resolve(project.property("deps.ntm") as String).path)
+    inputs.file(root.resolve("src/main/java/acup/ntmarms/NtmArms.java"))
+    inputs.file(projectDir.resolve("src/main/java/acup/ntmarms/NtmArms.java"))
     inputs.files(fileTree(projectDir) { include("pending-*.txt", "not-ported.txt", "renames.txt") })
 }
 
@@ -481,39 +481,39 @@ neoForge {
         register("checkClient") {
             client()
             gameDirectory = root.resolve("run-client-check-1.21.1-de")
-            systemProperty("ntmgunfeel.checkClient", layout.buildDirectory.file("clientcheck/result.txt").get().asFile.absolutePath)
+            systemProperty("ntmarms.checkClient", layout.buildDirectory.file("clientcheck/result.txt").get().asFile.absolutePath)
             // the mod's own defaults, as 26.2's stands have them: nothing of a player's settings
             jvmArgument("-Xmx3G")
             programArgument("--width"); programArgument(providers.gradleProperty("standWidth").getOrElse("1280"))
             programArgument("--height"); programArgument(providers.gradleProperty("standHeight").getOrElse("720"))
             // the names 26.2's runs have them under (build.gradle.kts, configureEach): one command for both versions
             for (key in listOf("trace", "traceScenario", "seed", "scenario", "scenarioGuns", "scenarioSkin", "scenarioArmor"))
-                providers.gradleProperty(key).orNull?.let { systemProperty("ntmgunfeel.$key", it) }
-            if (providers.gradleProperty("traceHex").isPresent) systemProperty("ntmgunfeel.traceHex", "true")
-            if (providers.gradleProperty("traceParts").isPresent) systemProperty("ntmgunfeel.traceParts", "true")
+                providers.gradleProperty(key).orNull?.let { systemProperty("ntmarms.$key", it) }
+            if (providers.gradleProperty("traceHex").isPresent) systemProperty("ntmarms.traceHex", "true")
+            if (providers.gradleProperty("traceParts").isPresent) systemProperty("ntmarms.traceParts", "true")
             // -Pframes=<folder>: FrameStand's pictures; -PframeScenes=<name,...>, -PframeRuns=<n>, -PframeFault=<name>
             for (key in listOf("frames", "frameScenes", "frameRuns", "frameFault"))
-                providers.gradleProperty(key).orNull?.let { systemProperty("ntmgunfeel.$key", it) }
+                providers.gradleProperty(key).orNull?.let { systemProperty("ntmarms.$key", it) }
             // -Pgl54CaseStand: the GL-54's spent case against the gun's ejection port (Gl54CaseStand)
-            if (providers.gradleProperty("gl54CaseStand").isPresent) systemProperty("ntmgunfeel.gl54CaseStand", "true")
+            if (providers.gradleProperty("gl54CaseStand").isPresent) systemProperty("ntmarms.gl54CaseStand", "true")
             // -PbagStand=<dir>: the universal ammo bag, every gun with every round it takes, five guns played, frames (UniversalBagStand)
-            providers.gradleProperty("bagStand").orNull?.let { systemProperty("ntmgunfeel.bagStand", it) }
+            providers.gradleProperty("bagStand").orNull?.let { systemProperty("ntmarms.bagStand", it) }
             // -PheldKeysStand: the aim key held on the way back to a gun (HeldKeysStand)
-            if (providers.gradleProperty("heldKeysStand").isPresent) systemProperty("ntmgunfeel.heldKeysStand", "true")
+            if (providers.gradleProperty("heldKeysStand").isPresent) systemProperty("ntmarms.heldKeysStand", "true")
             // -PhonestStand=<file>: an honest client's hits over a slow connection, refused or not (HonestStand)
-            providers.gradleProperty("honestStand").orNull?.let { systemProperty("ntmgunfeel.honestStand", it) }
+            providers.gradleProperty("honestStand").orNull?.let { systemProperty("ntmarms.honestStand", it) }
             // -PskinStand=<file>: what a shot at the outer layer of a skin counts as (SkinLayerStand)
-            providers.gradleProperty("skinStand").orNull?.let { systemProperty("ntmgunfeel.skinStand", it) }
+            providers.gradleProperty("skinStand").orNull?.let { systemProperty("ntmarms.skinStand", it) }
             // -PwornStand=<file.tsv>: the hitbox of worn armour against what is drawn, and shots at its edge (WornHitStand)
-            providers.gradleProperty("wornStand").orNull?.let { systemProperty("ntmgunfeel.wornStand", it) }
+            providers.gradleProperty("wornStand").orNull?.let { systemProperty("ntmarms.wornStand", it) }
             // -PrubberStand=<folder>: the rubber slug on a real client, with pictures (RubberStand)
-            providers.gradleProperty("rubberStand").orNull?.let { systemProperty("ntmgunfeel.rubberStand", it) }
+            providers.gradleProperty("rubberStand").orNull?.let { systemProperty("ntmarms.rubberStand", it) }
             // -PsettingsStand=<dir>: the settings clicked in their screen, as a player's game has them (SettingsStand);
             // -PsettingsAgain: another start of the same folder, everything as it was left
             providers.gradleProperty("settingsStand").orNull?.let {
-                systemProperty("ntmgunfeel.settingsStand", it)
-                systemProperty("ntmgunfeel.playerSettings", "true")
-                systemProperty("ntmgunfeel.settingsAgain", providers.gradleProperty("settingsAgain").isPresent.toString())
+                systemProperty("ntmarms.settingsStand", it)
+                systemProperty("ntmarms.playerSettings", "true")
+                systemProperty("ntmarms.settingsAgain", providers.gradleProperty("settingsAgain").isPresent.toString())
             }
         }
         // bullets at the sloping faces of NTM's machines (SlopeCheck), as 26.2's runCheckSlope. Its folder takes eula.txt and
@@ -523,7 +523,7 @@ neoForge {
             gameDirectory = root.resolve("run-slope-1.21.1-de")
             programArgument("--nogui")
             jvmArgument("-Xmx2G")
-            systemProperty("ntmgunfeel.checkSlope", layout.buildDirectory.file("slopecheck/result.txt").get().asFile.absolutePath)
+            systemProperty("ntmarms.checkSlope", layout.buildDirectory.file("slopecheck/result.txt").get().asFile.absolutePath)
         }
         // hits on mobs that go by this node's own files (MobHitsCheck); its folder's files as checkSlope's
         register("checkMobHits") {
@@ -531,7 +531,7 @@ neoForge {
             gameDirectory = root.resolve("run-mobhits-1.21.1-de")
             programArgument("--nogui")
             jvmArgument("-Xmx2G")
-            systemProperty("ntmgunfeel.checkMobHits", layout.buildDirectory.file("mobhits/result.txt").get().asFile.absolutePath)
+            systemProperty("ntmarms.checkMobHits", layout.buildDirectory.file("mobhits/result.txt").get().asFile.absolutePath)
         }
         // the turrets' blasts on a mob (TurretBlastCheck), as 26.2's runCheckTurretBlast; its folder's files as checkSlope's
         register("checkTurretBlast") {
@@ -539,7 +539,7 @@ neoForge {
             gameDirectory = root.resolve("run-turretblast-1.21.1-de")
             programArgument("--nogui")
             jvmArgument("-Xmx2G")
-            systemProperty("ntmgunfeel.checkTurretBlast", layout.buildDirectory.file("turretblast/result.txt").get().asFile.absolutePath)
+            systemProperty("ntmarms.checkTurretBlast", layout.buildDirectory.file("turretblast/result.txt").get().asFile.absolutePath)
         }
         register("server") {
             server()
@@ -547,7 +547,7 @@ neoForge {
             programArgument("--nogui")
             // -PrecipeCheck: the server reads each recipe of the mod by 1.21.1's codec (those a condition leaves out
             // too), logs "recipe check: <n> read, <m> failed" with each failure, and stops (RecipeReadCheck)
-            if (providers.gradleProperty("recipeCheck").isPresent) systemProperty("ntmgunfeel.recipeCheck", "true")
+            if (providers.gradleProperty("recipeCheck").isPresent) systemProperty("ntmarms.recipeCheck", "true")
             jvmArgument("-Xmx2G")
         }
         // a modpack author's bots (AiPackCheck), as 26.2's of that name: ./gradlew :1.21.1-de:runCheckPack
@@ -556,10 +556,10 @@ neoForge {
             gameDirectory = root.resolve("run-pack-1.21.1-de")
             programArgument("--nogui")
             jvmArgument("-Xmx1600M")
-            systemProperty("ntmgunfeel.checkAiPack", layout.buildDirectory.file("packcheck/result.txt").get().asFile.absolutePath)
+            systemProperty("ntmarms.checkAiPack", layout.buildDirectory.file("packcheck/result.txt").get().asFile.absolutePath)
             // -PpackSides, -PpackJumps: as 26.2's
-            providers.gradleProperty("packSides").orNull?.let { systemProperty("ntmgunfeel.checkAiPackSides", it) }
-            providers.gradleProperty("packJumps").orNull?.let { systemProperty("ntmgunfeel.checkAiPackJumps", it) }
+            providers.gradleProperty("packSides").orNull?.let { systemProperty("ntmarms.checkAiPackSides", it) }
+            providers.gradleProperty("packJumps").orNull?.let { systemProperty("ntmarms.checkAiPackJumps", it) }
         }
         // what every kind of hurt takes off a player, the sets under a shock, mines and grenades, the armour's wear
         // (HurtTableCheck, SuitCheck, BlastCheck, WearCheck), as 26.2's:
@@ -570,12 +570,12 @@ neoForge {
             programArgument("--nogui")
             jvmArgument("-Xmx1600M")
             // -Pmelee: the blows between players in its place (MeleeCheck)
-            if (providers.gradleProperty("melee").isPresent) systemProperty("ntmgunfeel.checkMelee", layout.buildDirectory.file("hurtscheck/melee.tsv").get().asFile.absolutePath)
+            if (providers.gradleProperty("melee").isPresent) systemProperty("ntmarms.checkMelee", layout.buildDirectory.file("hurtscheck/melee.tsv").get().asFile.absolutePath)
             // -Pturrets: NTM's turrets, what they do and what they stand (TurretCheck)
-            else if (providers.gradleProperty("turrets").isPresent) systemProperty("ntmgunfeel.checkTurrets", layout.buildDirectory.file("hurtscheck/turrets.tsv").get().asFile.absolutePath)
-            else systemProperty("ntmgunfeel.checkHurts", layout.buildDirectory.file("hurtscheck/result.tsv").get().asFile.absolutePath)
-            systemProperty("ntmgunfeel.balanceKeys", "true")
-            providers.gradleProperty("standSprint").orNull?.let { systemProperty("ntmgunfeel.standSprint", it) }
+            else if (providers.gradleProperty("turrets").isPresent) systemProperty("ntmarms.checkTurrets", layout.buildDirectory.file("hurtscheck/turrets.tsv").get().asFile.absolutePath)
+            else systemProperty("ntmarms.checkHurts", layout.buildDirectory.file("hurtscheck/result.tsv").get().asFile.absolutePath)
+            systemProperty("ntmarms.balanceKeys", "true")
+            providers.gradleProperty("standSprint").orNull?.let { systemProperty("ntmarms.standSprint", it) }
         }
         // the one balance's mobs (MobCheck), as 26.2's: ./gradlew :1.21.1-de:runCheckMobBalance
         register("checkMobBalance") {
@@ -583,7 +583,7 @@ neoForge {
             gameDirectory = root.resolve("run-mobbalance-1.21.1-de")
             programArgument("--nogui")
             jvmArgument("-Xmx1600M")
-            systemProperty("ntmgunfeel.checkMobBalance", layout.buildDirectory.file("mobbalance/result.tsv").get().asFile.absolutePath)
+            systemProperty("ntmarms.checkMobBalance", layout.buildDirectory.file("mobbalance/result.tsv").get().asFile.absolutePath)
         }
         // healing in a fight and out of it (HealCheck), as 26.2's: ./gradlew :1.21.1-de:runCheckHeals
         register("checkHeals") {
@@ -591,9 +591,9 @@ neoForge {
             gameDirectory = root.resolve("run-heals-1.21.1-de")
             programArgument("--nogui")
             jvmArgument("-Xmx1600M")
-            systemProperty("ntmgunfeel.checkHeals", layout.buildDirectory.file("healscheck/result.tsv").get().asFile.absolutePath)
-            systemProperty("ntmgunfeel.balanceKeys", "true")
-            providers.gradleProperty("standSprint").orNull?.let { systemProperty("ntmgunfeel.standSprint", it) }
+            systemProperty("ntmarms.checkHeals", layout.buildDirectory.file("healscheck/result.tsv").get().asFile.absolutePath)
+            systemProperty("ntmarms.balanceKeys", "true")
+            providers.gradleProperty("standSprint").orNull?.let { systemProperty("ntmarms.standSprint", it) }
         }
     }
 }
@@ -603,7 +603,7 @@ tasks.matching { it.name == "runCheckPack" }.configureEach {
     val port = providers.gradleProperty("serverPort").orNull?.takeIf { it.isNotBlank() } ?: "25652"
     doFirst {
         dir.resolve("world").deleteRecursively()
-        dir.resolve("config/ntmgunfeel").deleteRecursively()
+        dir.resolve("config/ntmarms").deleteRecursively()
         dir.mkdirs()
         dir.resolve("eula.txt").writeText("eula=true\n")
         dir.resolve("server.properties").writeText("level-type=minecraft\\:flat\ngenerate-structures=false\nview-distance=8\nsimulation-distance=8\n" +

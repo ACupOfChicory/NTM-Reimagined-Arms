@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Moves the GL-54 model from a .blend into the mod's resources, in the formats NTM reads.
 
-    blender -b <model>.blend --python tools/gl54_export.py -- <assets/ntmgunfeel directory> [model name]
+    blender -b <model>.blend --python tools/gl54_export.py -- <assets/ntmarms directory> [model name]
 
 Writes, under the directory given (name = "gl54" by default):
     items/gun_<name>.json                      only its "parts" and the muzzle's place are set, the rest is kept

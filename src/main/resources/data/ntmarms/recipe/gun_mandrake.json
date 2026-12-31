@@ -1,0 +1,26 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "ntmarms:system",
+      "id": "more_guns"
+    },
+    {
+      "type": "ntmarms:more_guns"
+    }
+  ],
+  "type": "hbm:crafting_shaped",
+  "pattern": [
+    "BRM",
+    " GS"
+  ],
+  "key": {
+    "B": "#hbm:barrels_light/weapon_steel",
+    "R": "#hbm:receivers_light/weapon_steel",
+    "M": "#hbm:gun_mechanisms/weapon_steel",
+    "G": "#hbm:grips/wood",
+    "S": "#hbm:stocks/wood"
+  },
+  "result": {
+    "id": "ntmarms:gun_mandrake"
+  }
+}

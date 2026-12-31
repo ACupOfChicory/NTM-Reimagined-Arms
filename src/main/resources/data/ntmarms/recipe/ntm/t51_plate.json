@@ -1,0 +1,34 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "ntmarms:balance_recipes",
+      "on": false
+    }
+  ],
+  "type": "hbm:crafting_shaped",
+  "input_state": {
+    "B": {
+      "preserve": "result"
+    }
+  },
+  "key": {
+    "B": "hbm:titanium_plate",
+    "M": "hbm:motor",
+    "P": "hbm:plate_armor_titanium",
+    "T": {
+      "neoforge:ingredient_type": "neoforge:components",
+      "components": {
+        "!hbm:fluid_content": {}
+      },
+      "items": "hbm:gas_tank"
+    }
+  },
+  "pattern": [
+    "MPM",
+    "TBT",
+    "PPP"
+  ],
+  "result": {
+    "id": "hbm:t51_plate"
+  }
+}

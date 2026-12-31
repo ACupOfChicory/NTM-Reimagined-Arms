@@ -4,7 +4,7 @@ https://tukaani.org/xz/java.html
 
 Порт на Minecraft 1.7.10 хранит в jar таблицы форм блоков и граней машин
 сжатыми в формате xz (ShapePack) и распаковывает их в игре этой библиотекой.
-Её классы лежат в jar под acup/gunfeel/shadow/org/tukaani/xz/.
+Её классы лежат в jar под acup/ntmarms/shadow/org/tukaani/xz/.
 Изменения: сборка перенесла эти классы в этот пакет и оставила только нужные моду
 (без META-INF/versions). Исходный код XZ for Java не менялся.
 

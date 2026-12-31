@@ -2,7 +2,7 @@ TaCZ (Timeless and Classics Zero) — MCModderAnchor/TACZ и участники 
 https://github.com/MCModderAnchor/TACZ
 Версия исходников: 19f14c8
 
-Скопированы из кода TaCZ (Java) в пакет acup.gunfeel.tacz:
+Скопированы из кода TaCZ (Java) в пакет acup.ntmarms.tacz:
 - SecondOrderDynamics.java — util/math/SecondOrderDynamics.java, целиком;
   потоки фильтра помечены daemon (иначе не дают игре закрыться), поля target,
   py, pyd — volatile;

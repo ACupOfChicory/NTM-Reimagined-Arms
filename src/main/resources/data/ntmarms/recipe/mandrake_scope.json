@@ -1,0 +1,24 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "ntmarms:system",
+      "id": "more_guns"
+    },
+    {
+      "type": "ntmarms:more_guns"
+    }
+  ],
+  "type": "hbm:crafting_shaped",
+  "pattern": [
+    "P",
+    "O",
+    "P"
+  ],
+  "key": {
+    "P": "#c:plates/weapon_steel",
+    "O": "hbm:weapon_mod_special_scope"
+  },
+  "result": {
+    "id": "ntmarms:mandrake_scope"
+  }
+}

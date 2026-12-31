@@ -1,5 +1,5 @@
 # Shared files 1.21.1 does not need (not "not yet": that is pending-<part>.txt). The node never builds them.
-# One a line: <path under src/main/java/acup/gunfeel/><TAB><part: alpha|bravo|charlie|delta|echo><TAB><why, one line>
+# One a line: <path under src/main/java/acup/ntmarms/><TAB><part: alpha|bravo|charlie|delta|echo><TAB><why, one line>
 # A part takes the file's line out of its pending list and writes it here, in the same commit. PendingListsTest: the
 # file is there, the part is one of the five, a reason is given, and the file is in no pending list.
 ModelDebugLines.java	delta	26.2's GPU lines through the ownership mask; 1.21.1's ModelDebugRender draws F3+B's lines itself with 1.21.1's line shader
@@ -19,7 +19,7 @@ mixin/mc/MixinSubmitNodeCollection.java	echo	vanilla SubmitNodeCollection is 26.
 mixin/mc/MixinPunchyMovesEngine.java	echo	not ported: Punchy! Moves is out for 1.21.1 (1.0.9b, 1.1), but its PlayerAnimationEngine.apply takes other arguments there
 ExplosionWarmup.java	charlie	the first explosion's warm-up: classes and textures of NTM 26.2's effects; DE has its own; not ported, the measurements on 1.21.1 were not conclusive
 mixin/mc/GuiGraphicsAccess.java	echo	26.2's GuiGraphicsExtractor hides its state; DE's backport of it shows it (GuiShapes)
-mixin/mc/MixinCameraFrame.java	echo	26.2 takes the camera before RenderFrameEvent.Pre, 1.21.1 after it: its GunFeel turns the view in the event
+mixin/mc/MixinCameraFrame.java	echo	26.2 takes the camera before RenderFrameEvent.Pre, 1.21.1 after it: its NtmArms turns the view in the event
 mixin/MixinGunClientState.java	echo	NTM NEXT 1.0.5's GunClientState; Decentralized Edition has it in HbmAnimations, the node's own MixinHbmAnimations
 mixin/MixinGunRenderState.java	echo	NTM NEXT 1.0.5's GunRenderState; Decentralized Edition has it in HbmAnimations, the node's own MixinHbmAnimations
 mixin/GunRecoilAccess.java	delta	NTM NEXT 1.1.0 keeps the camera's recoil on the player; Decentralized Edition's is static (MixinItemGunBaseNT)

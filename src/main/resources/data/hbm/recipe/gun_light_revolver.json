@@ -1,7 +1,7 @@
 {
   "neoforge:conditions": [
     {
-      "type": "ntmgunfeel:gun_mechanism_recipes",
+      "type": "ntmarms:gun_mechanism_recipes",
       "on": true
     }
   ],

@@ -1,0 +1,16 @@
+package acup.ntmarms;
+
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+
+public record RowTurnPayload() implements CustomPacketPayload {
+    public static final Type<RowTurnPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("ntmarms", "row_turn"));
+    public static final StreamCodec<ByteBuf, RowTurnPayload> CODEC = StreamCodec.unit(new RowTurnPayload());
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+}

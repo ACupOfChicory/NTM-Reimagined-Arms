@@ -26,18 +26,18 @@ import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.TypeInsnNode;
 
-import acup.gunfeel.compat.MixinProbe;
+import acup.ntmarms.compat.MixinProbe;
 
-import static acup.gunfeel.compat.MixinProbe.MIXIN;
-import static acup.gunfeel.compat.MixinProbe.annotation;
-import static acup.gunfeel.compat.MixinProbe.list;
-import static acup.gunfeel.compat.MixinProbe.simple;
-import static acup.gunfeel.compat.MixinProbe.value;
+import static acup.ntmarms.compat.MixinProbe.MIXIN;
+import static acup.ntmarms.compat.MixinProbe.annotation;
+import static acup.ntmarms.compat.MixinProbe.list;
+import static acup.ntmarms.compat.MixinProbe.simple;
+import static acup.ntmarms.compat.MixinProbe.value;
 
 /**
  * Checks the compiled mixins against the jars they will be applied to, without starting the game:
  * the things Mixin would otherwise only report by crashing at launch. Whether the targets are there is
- * acup.gunfeel.compat.MixinProbe, the same check the game runs on an untested NTM; this adds the rest.
+ * acup.ntmarms.compat.MixinProbe, the same check the game runs on an untested NTM; this adds the rest.
  * Every *.mixins.json is read and must have defaultRequire 1: a point that may miss says require = 0 itself.
  *
  * usage: java -cp <asm jars> tools/MixinCheck.java <compiled classes dir> <class path jars, ':'-separated>

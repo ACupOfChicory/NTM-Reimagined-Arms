@@ -1,0 +1,38 @@
+package acup.ntmarms.mixin;
+
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Redirect;
+
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
+import com.hbm.items.weapon.sedna.BulletConfig;
+
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.HitResult;
+
+// Server: NTM's standard ricochet (BulletConfig.LAMBDA_STANDARD_RICOCHET, the first lambda of the class) plays its
+// ricochet sound; off steel ours instead (BulletServer.ricochetSound)
+@Mixin(value = BulletConfig.class, remap = false)
+public abstract class MixinRicochetSound {
+    //? if >=26 {
+    @Redirect(method = "lambda$static$0", at = @At(value = "INVOKE",
+            target = "Lcom/hbm/sound/WorldSounds;play(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V"))
+    private static void ntmarms$sound(Level level, Entity player, double x, double y, double z, SoundEvent sound, SoundSource source, float volume,
+            float pitch, BulletBaseMK4Entity bullet, HitResult mop) {
+        if (acup.ntmarms.BulletServer.ricochetSound(level, mop)) return;
+        com.hbm.sound.WorldSounds.play(level, player, x, y, z, sound, source, volume, pitch);
+    }
+    //?} else {
+    /*// 1.21.1-de: NTM's lambda plays it through playSound(Player, ...)
+    @Redirect(method = "lambda$static$0", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/level/Level;playSound(Lnet/minecraft/world/entity/player/Player;DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V"))
+    private static void ntmarms$sound(Level level, net.minecraft.world.entity.player.Player player, double x, double y, double z, SoundEvent sound,
+            SoundSource source, float volume, float pitch, BulletBaseMK4Entity bullet, HitResult mop) {
+        if (acup.ntmarms.BulletServer.ricochetSound(level, mop)) return;
+        level.playSound(player, x, y, z, sound, source, volume, pitch);
+    }
+    *///?}
+}

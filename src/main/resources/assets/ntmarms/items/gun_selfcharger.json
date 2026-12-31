@@ -1,0 +1,32 @@
+{
+  "model": {
+    "type": "hbm:gun",
+    "base": "ntmarms:item/gun_gl54_base",
+    "equipped_muzzles": [],
+    "mod_table": [
+      0,
+      0,
+      -15,
+      0,
+      0,
+      -15,
+      0,
+      18.75,
+      15,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "obj": "ntmarms:models/weapons/selfcharger.obj",
+    "parts": [
+      "Gun",
+      "Sight",
+      "Reels"
+    ],
+    "texture": "ntmarms:textures/models/weapons/selfcharger.png"
+  }
+}

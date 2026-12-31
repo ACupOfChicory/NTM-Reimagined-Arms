@@ -1,7 +1,7 @@
 AI mob call-outs
 ================
 
-The lines AI mobs call out (src/main/resources/assets/ntmgunfeel/sounds/ai/voice/) were spoken by the Kokoro-82M
+The lines AI mobs call out (src/main/resources/assets/ntmarms/sounds/ai/voice/) were spoken by the Kokoro-82M
 v1.0 text-to-speech model, run by sherpa-onnx, and put through a radio-like filter by tools/voice/make_voices.py.
 Neither the model nor sherpa-onnx is part of the mod; only the recorded lines are.
 

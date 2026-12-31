@@ -7,7 +7,7 @@
 # - assets/hbm/items and models/item: as NTM's mechanisms have them.
 # - data/hbm/tags/item/gun_mechanisms/<material>.json: the casting mold, the crucible and JEI find a mechanism by it.
 # - recipes: NTM's recipe of each gun in RECIPES with the mechanism swapped, under NTM's id (data/hbm/recipe) with the
-#   condition ntmgunfeel:gun_mechanism_recipes on = true, and NTM's own as it is under data/ntmgunfeel/recipe/ntm with
+#   condition ntmarms:gun_mechanism_recipes on = true, and NTM's own as it is under data/ntmarms/recipe/ntm with
 #   on = false. Tesla Cannon also has the balance's recipe (balance_recipes), so it gets all four.
 # Usage: tools/gun_mechanisms.py [NTM jar] (default: deps.ntm of stonecutter.properties.toml)
 import json, os, re, struct, sys, zipfile, zlib
@@ -64,10 +64,10 @@ RECIPES = {
 }
 # recipes the balance (balance_recipes) also has under NTM's id -> the mechanism of the balance's recipe (Tesla Cannon:
 # tier 7 with it, so saturnite; NTM's at tier 5 takes technetium steel). The balance's recipe with NTM's mechanism is
-# kept in data/ntmgunfeel/recipe/balance/ and read from there: change the balance's recipe there, not in data/hbm.
+# kept in data/ntmarms/recipe/balance/ and read from there: change the balance's recipe there, not in data/hbm.
 BALANCE = {'gun_tesla_cannon': 'saturnite'}
-MECH = 'ntmgunfeel:gun_mechanism_recipes'
-BAL = 'ntmgunfeel:balance_recipes'
+MECH = 'ntmarms:gun_mechanism_recipes'
+BAL = 'ntmarms:balance_recipes'
 
 
 def decode(data):
@@ -203,17 +203,17 @@ def main():
         ntm = json.loads(jar.read('data/hbm/recipe/%s.json' % name))
         if name in BALANCE:
             # the balance's recipe with NTM's mechanism, kept from the first run on
-            keep = os.path.join(RES, 'data/ntmgunfeel/recipe/balance/%s.json' % name)
+            keep = os.path.join(RES, 'data/ntmarms/recipe/balance/%s.json' % name)
             src = keep if os.path.exists(keep) else os.path.join(RES, 'data/hbm/recipe/%s.json' % name)
             balance = json.load(open(src))
             to_balance = {old: BALANCE[name] for old in change}
             write('data/hbm/recipe/%s.json' % name, conditioned(swap(balance, to_balance), (BAL, True), (MECH, True)))
-            write('data/ntmgunfeel/recipe/balance/%s.json' % name, conditioned(balance, (BAL, True), (MECH, False)))
-            write('data/ntmgunfeel/recipe/mechanisms/%s.json' % name, conditioned(swap(ntm, change), (BAL, False), (MECH, True)))
-            write('data/ntmgunfeel/recipe/ntm/%s.json' % name, conditioned(ntm, (BAL, False), (MECH, False)))
+            write('data/ntmarms/recipe/balance/%s.json' % name, conditioned(balance, (BAL, True), (MECH, False)))
+            write('data/ntmarms/recipe/mechanisms/%s.json' % name, conditioned(swap(ntm, change), (BAL, False), (MECH, True)))
+            write('data/ntmarms/recipe/ntm/%s.json' % name, conditioned(ntm, (BAL, False), (MECH, False)))
         else:
             write('data/hbm/recipe/%s.json' % name, conditioned(swap(ntm, change), (MECH, True)))
-            write('data/ntmgunfeel/recipe/ntm/%s.json' % name, conditioned(ntm, (MECH, False)))
+            write('data/ntmarms/recipe/ntm/%s.json' % name, conditioned(ntm, (MECH, False)))
         print('  %-27s %s' % (name, ', '.join('%s -> %s' % kv for kv in change.items())))
 
 

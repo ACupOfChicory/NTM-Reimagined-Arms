@@ -1,0 +1,54 @@
+package acup.ntmarms.mixin;
+
+import org.jspecify.annotations.Nullable;
+import org.spongepowered.asm.mixin.Mixin;
+
+import com.hbm.handler.KeybindType;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+
+import acup.ntmarms.SpectatorGuns;
+import acup.ntmarms.TestLog;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+
+// Server: a spectator's gun keys do nothing (spectatorNoGuns, see SpectatorGuns). The whole method is wrapped, so the
+// mod's own hooks in it (MixinHoldAim, MixinSprintFireGun) do not run either.
+@Mixin(value = GunBaseNTItem.class, remap = false)
+public abstract class MixinSpectatorGun {
+    @WrapMethod(method = "handleKeybind(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/Container;Lnet/minecraft/world/item/ItemStack;Lcom/hbm/handler/KeybindType;Z)V")
+    private void ntmarms$spectatorKeys(LivingEntity entity, Container inv, ItemStack stack, KeybindType key, boolean down, Operation<Void> original) {
+        if (SpectatorGuns.blocks(entity)) {
+            if (TestLog.server) TestLog.s(-1, "spectator", "key", key.name(), "down", down);
+            return;
+        }
+        original.call(entity, inv, stack, key, down);
+    }
+
+    // A spectator's gun is put away as NTM puts away a gun out of the hand (slot null): no step of the gun runs, so a
+    // started reload, an automatic reload on an empty magazine, a burst or a power armor's swing does not go on, and
+    // the aim is let go. The keys held as the player became a spectator are let go quietly, without their release
+    // actions (a charged shot). Back in a game mode, the gun is drawn again. The mod's own hooks in the method
+    // (MixinHoldAim, MixinSprintFireGun) see no gun in the hand either.
+    @WrapMethod(method = "inventoryTick")
+    private void ntmarms$spectatorHeld(ItemStack stack, ServerLevel level, Entity entity, @Nullable EquipmentSlot slot, Operation<Void> original) {
+        if (slot == EquipmentSlot.MAINHAND && SpectatorGuns.blocks(entity)) {
+            int configs = ((GunBaseNTItem) (Object) this).getConfigCount();
+            boolean let = false;
+            for (int i = 0; i < configs; i++) {
+                if (GunBaseNTItem.getPrimary(stack, i)) { GunBaseNTItem.setPrimary(stack, i, false); let = true; }
+                if (GunBaseNTItem.getSecondary(stack, i)) { GunBaseNTItem.setSecondary(stack, i, false); let = true; }
+                if (GunBaseNTItem.getTertiary(stack, i)) { GunBaseNTItem.setTertiary(stack, i, false); let = true; }
+                if (GunBaseNTItem.getReloadKey(stack, i)) { GunBaseNTItem.setReloadKey(stack, i, false); let = true; }
+            }
+            if (let && TestLog.server) TestLog.s(-1, "spectator", "letGo", true);
+            slot = null;
+        }
+        original.call(stack, level, entity, slot);
+    }
+}

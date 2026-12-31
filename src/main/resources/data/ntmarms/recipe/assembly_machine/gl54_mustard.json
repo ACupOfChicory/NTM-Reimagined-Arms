@@ -1,0 +1,29 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "ntmarms:system",
+      "id": "gl54"
+    }
+  ],
+  "type": "hbm:assembly_machine",
+  "duration": 100,
+  "power": 1000,
+  "order": 181200,
+  "input_fluids": [
+    {
+      "type": "hbm:mustardgas",
+      "amount": 1000
+    }
+  ],
+  "input_items": [
+    {
+      "ingredient": "#hbm:ingots/any_plastic"
+    }
+  ],
+  "output_items": [
+    {
+      "id": "ntmarms:gl54_grenade_mustard",
+      "count": 4
+    }
+  ]
+}

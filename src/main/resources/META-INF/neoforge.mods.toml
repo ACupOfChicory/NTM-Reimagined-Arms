@@ -3,7 +3,7 @@ loaderVersion = "[1,)"
 license = "GPL-3.0-only"
 
 [[mods]]
-modId = "ntmgunfeel"
+modId = "ntmarms"
 # filled in by the build from git (CLAUDE.md, "Versioning"): never by hand
 version = "${mod_version}"
 displayName = "NTM Reimagined Arms ${mod_display_version}"
@@ -11,18 +11,18 @@ description = "HBM NTM guns: hold-to-aim (server), smooth camera recoil, spring 
 
 # the mixins into Minecraft and Flywheel
 [[mixins]]
-config = "ntmgunfeel.mixins.json"
+config = "ntmarms.mixins.json"
 
 # the mixins into NTM: outside ntmTested they are checked first and the systems that do not fit are turned off
 [[mixins]]
-config = "ntmgunfeel-hbm.mixins.json"
+config = "ntmarms-hbm.mixins.json"
 
 # NTM versions this build is tested with (Maven range, as NeoForge's versionRange). A recommendation, not a lock:
-# any NTM loads, outside the range the player is warned and what does not fit is turned off (acup.gunfeel.compat).
-[modproperties.ntmgunfeel]
+# any NTM loads, outside the range the player is warned and what does not fit is turned off (acup.ntmarms.compat).
+[modproperties.ntmarms]
 ntmTested = "[1.1.0]"
 
-[[dependencies.ntmgunfeel]]
+[[dependencies.ntmarms]]
 modId = "hbm"
 type = "required"
 versionRange = "*"
