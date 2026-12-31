@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
+import org.joml.FrustumIntersection;
+
 import acup.ntmarms.host.render.Blend;
 import acup.ntmarms.host.render.CameraFrame;
 import acup.ntmarms.host.render.Intent;
@@ -40,6 +42,12 @@ final class HoleDecals {
             return true;
         }
 
+        // whether the copies under the glass stop what is drawn after them (HolePasses.STOPS): the version draws
+        // Intent.UNDER_GLASS and materials of the depth alone. Asked once
+        default boolean underStops() {
+            return false;
+        }
+
         // a batch drawn (the client check counts them)
         void batchDrawn();
 
@@ -51,7 +59,8 @@ final class HoleDecals {
 
     static final int KINDS = Decals.COUNT, SCRATCH_TURN = 1000, VARIANT_SHIFT = 11, TURN_MASK = (1 << VARIANT_SHIFT) - 1;
     // the shader of the holes, as the version's pipelines name it
-    static final String PROGRAM = "ntmarms:core/bullet_hole", NAME = "ntmarms_bullet_hole", LATE_NAME = "ntmarms_bullet_hole_late";
+    static final String PROGRAM = "ntmarms:core/bullet_hole", NAME = "ntmarms_bullet_hole", LATE_NAME = "ntmarms_bullet_hole_late",
+            STOP_NAME = "ntmarms_bullet_hole_stop";
     private static final int BATCH_HOLES = 128;
 
     // every hole, in the order made
@@ -69,6 +78,12 @@ final class HoleDecals {
     @SuppressWarnings("unchecked")
     private static final List<HoleDecal>[] LATE = new List[2 * KINDS];
     private static final int[] LATE_PARTS = new int[2 * KINDS];
+    // where the version asks for it (underStops): the copies under the glass sent this frame, by kind + (cull ? KINDS : 0),
+    // their parts, and the materials of their depth
+    @SuppressWarnings("unchecked")
+    private static final List<HoleDecal>[] STOPPING = new List[2 * KINDS];
+    private static final int[] STOP_PARTS = new int[2 * KINDS], STOPS = new int[2 * KINDS];
+    private static boolean stops;
     // what the parts read: set by their drawer when it sends them (the queue's parts are written later in the frame)
     private static double queuedX, queuedY, queuedZ, lateX, lateY, lateZ;
     private static long queuedNow, queuedLife, lateNow, lateLife;
@@ -96,12 +111,28 @@ final class HoleDecals {
         port.drawer(Intent.AFTER_OPAQUE, HoleDecals::afterOpaque);
         port.drawer(Intent.QUEUE, HoleDecals::queue);
         port.drawer(Intent.OVER_GLASS, HoleDecals::overGlass);
+        stops = host.underStops();
+        if (!stops) return;
+        for (int g = 0; g < 2 * KINDS; g++) {
+            STOPS[g] = port.material(stop(g % KINDS, g >= KINDS));
+            STOPPING[g] = new ArrayList<>();
+            List<HoleDecal> list = STOPPING[g];
+            STOP_PARTS[g] = port.part(out -> write(out, list, queuedX, queuedY, queuedZ, queuedNow, queuedLife));
+        }
+        port.drawer(Intent.UNDER_GLASS, HoleDecals::underGlass);
     }
 
     // a hole's material: like entity_translucent, no depth written, a small depth bias (HoleRender)
     static MaterialSpec material(int kind, boolean late, boolean cull) {
         return new MaterialSpec(late ? LATE_NAME : NAME, PROGRAM, Layouts.DECAL, Blend.TRANSLUCENT, 0.1F, true, false, 1.0F, 10.0F, cull,
                 "ntmarms:textures/effect/" + Decals.file(kind) + ".png", true, true);
+    }
+
+    // the depth of a copy under the glass, laid as its colour is
+    static MaterialSpec stop(int kind, boolean cull) {
+        MaterialSpec m = material(kind, false, cull);
+        return new MaterialSpec(STOP_NAME, m.program(), m.layout(), Blend.DEPTH, HolePasses.STOPS, m.depthTest(), true, m.biasScale(), m.biasConstant(), m.cull(),
+                m.texture(), m.lightmap(), m.overlay());
     }
 
     static long life() {
@@ -130,6 +161,7 @@ final class HoleDecals {
     // false: nothing to send this frame
     private static boolean prepare(long now, long life, double camX, double camY, double camZ, boolean lateApart) {
         for (List<HoleDecal> l : QUEUED) l.clear();
+        if (stops) for (List<HoleDecal> l : STOPPING) l.clear();
         long ps = Perf.start();
         batch(now, life, lateApart);
         if (HOLES.isEmpty() || !Config.bulletHoles) return false;
@@ -138,7 +170,10 @@ final class HoleDecals {
             QUEUED[h.kind + KINDS * ((h.late ? 1 : 0) | (h.cull ? 2 : 0))].add(h);
             // a late hole drawn early too: a copy under the translucent glass (HolePasses), as the batches have it,
             // when the camera is behind it
-            if (h.late && HolePasses.underCopy(host.under(h), towardCamera(h, camX, camY, camZ))) QUEUED[h.kind + KINDS * (h.cull ? 2 : 0)].add(h);
+            if (h.late && HolePasses.underCopy(host.under(h), towardCamera(h, camX, camY, camZ))) {
+                QUEUED[h.kind + KINDS * (h.cull ? 2 : 0)].add(h);
+                if (stops) STOPPING[h.kind + (h.cull ? KINDS : 0)].add(h);
+            }
         }
         Perf.add(Perf.SORT, ps);
         queuedX = camX;
@@ -147,6 +182,18 @@ final class HoleDecals {
         queuedNow = now;
         queuedLife = life;
         return true;
+    }
+
+    // whether a hole on glass is in the view ({@code view}: the projection times the view, from the camera): the version may
+    // have to make ready what hides it (glassHides)
+    static boolean lateInView(FrustumIntersection view, double camX, double camY, double camZ) {
+        if (!Config.bulletHoles) return false;
+        for (HoleDecal h : HOLES) {
+            if (!h.late) continue;
+            double x = h.moving ? h.mx : h.x, y = h.moving ? h.my : h.y, z = h.moving ? h.mz : h.z;
+            if (view.testSphere((float) (x - camX), (float) (y - camY), (float) (z - camZ), h.size)) return true;
+        }
+        return false;
     }
 
     // which holes are in which batch, then the groups not late into the game's queue; the version has run its own
@@ -530,6 +577,20 @@ final class HoleDecals {
         Perf.add(Perf.HOLE_DRAW, pd);
     }
 
+    // the depth of the copies under the glass, every early hole's colour drawn: the batches' backs and those sent this frame
+    private static void underGlass(RenderSink sink) {
+        if (HOLES.isEmpty() || !Config.bulletHoles) return;
+        for (Batch b : BATCHES) {
+            if (b.late && b.under && b.backCount > 0) sink.drawAt(STOPS[b.kind + KINDS], b.back, 0, b.backCount, b.ox, b.oy, b.oz, pull(b));
+        }
+        for (int g = 0; g < 2 * KINDS; g++) if (!STOPPING[g].isEmpty()) sink.queue(STOPS[g], STOP_PARTS[g], 0);
+    }
+
+    // cut holes pulled towards the camera by a tenth of a percent of the distance, as meshQuads() does
+    private static float pull(Batch b) {
+        return b.mesh ? 0.999F : 1F;
+    }
+
     private static void drawBatches(RenderSink sink, boolean late) {
         long pd = Perf.start();
         for (Batch b : BATCHES) {
@@ -552,8 +613,7 @@ final class HoleDecals {
             int vb = back ? b.back : front ? b.front : b.vb;
             int count = back ? b.backCount : front ? b.frontCount : b.count;
             if (count == 0 || vb == RenderPort.NONE) continue;
-            // cut holes pulled towards the camera by a tenth of a percent of the distance, as meshQuads() does
-            sink.drawAt(MATERIALS[b.kind + KINDS * ((b.late ? 1 : 0) | 2)], vb, 0, count, b.ox, b.oy, b.oz, b.mesh ? 0.999F : 1F);
+            sink.drawAt(MATERIALS[b.kind + KINDS * ((b.late ? 1 : 0) | 2)], vb, 0, count, b.ox, b.oy, b.oz, pull(b));
             host.batchDrawn();
             Perf.batched(b.holes.size());
         }

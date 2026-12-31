@@ -18,6 +18,8 @@ public final class Intent {
     public static final int AFTER_OPAQUE_SOLID = 4;
     /** After translucent terrain, into the particles target; a foreign collector uses the ordinary queue. */
     public static final int AFTER_TERRAIN = 5;
+    /** the last of the solid world, after AFTER_OPAQUE and what was queued: depth alone ({@link Blend#DEPTH}); not in every version */
+    public static final int UNDER_GLASS = 6;
 
     private Intent() {
     }

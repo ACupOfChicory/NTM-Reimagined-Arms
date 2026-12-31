@@ -1,15 +1,20 @@
 package acup.ntmarms;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import org.joml.FrustumIntersection;
+import org.joml.Matrix4f;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import acup.ntmarms.host.render.Blend;
 import acup.ntmarms.host.render.CameraFrame;
 import acup.ntmarms.host.render.Intent;
 import acup.ntmarms.host.render.RecordingRenderPort;
@@ -23,7 +28,7 @@ class HoleDecalsTest {
     private RecordingRenderPort port;
     private final Set<HoleDecal> under = new HashSet<>();
     private int drawn;
-    private boolean cache, holes, batches = true, hides = true;
+    private boolean cache, holes, batches = true, hides = true, stops;
     private float life;
 
     @BeforeEach
@@ -36,6 +41,14 @@ class HoleDecalsTest {
         Config.holeLife = 30F;
         port = new RecordingRenderPort();
         HoleDecals.clear();
+        init();
+        port.camX = 0.5;
+        port.camY = 0.5;
+        port.camZ = -5;
+        port.nanos = NOW;
+    }
+
+    private void init() {
         HoleDecals.init(port, new HoleDecals.Host() {
             @Override
             public boolean under(HoleDecal h) {
@@ -53,6 +66,11 @@ class HoleDecalsTest {
             }
 
             @Override
+            public boolean underStops() {
+                return stops;
+            }
+
+            @Override
             public void batchDrawn() {
                 drawn++;
             }
@@ -66,10 +84,6 @@ class HoleDecalsTest {
             public void probe(Runnable reference, Runnable cached) {
             }
         });
-        port.camX = 0.5;
-        port.camY = 0.5;
-        port.camZ = -5;
-        port.nanos = NOW;
     }
 
     @AfterEach
@@ -173,6 +187,74 @@ class HoleDecalsTest {
         assertEquals(List.of(beneath), frame(CameraFrame.PLAIN));
         hides = true;
         assertEquals(List.of(beneath, over), frame(CameraFrame.PLAIN));
+    }
+
+    // a version that draws the depth of the copies under the glass: theirs alone, laid as their colour was, whatever else
+    // there is; and one that does not is asked for nothing of it
+    @Test
+    void theCopiesUnderTheGlassStopWhatIsBehindThem() {
+        assertEquals(0, port.drawers(Intent.UNDER_GLASS));
+        stops = true;
+        hides = false;
+        port = new RecordingRenderPort();
+        init();
+        port.camX = 0.5;
+        port.camY = 0.5;
+        port.camZ = 5;
+        port.nanos = NOW;
+        assertEquals(1, port.drawers(Intent.UNDER_GLASS));
+        under.add(hole(1, true, false, NOW - 10 * SECOND));
+        under.add(hole(1, true, false, NOW - 28 * SECOND));
+        hole(1, true, false, NOW - 10 * SECOND);
+        hole(0, false, false, NOW - 10 * SECOND);
+        hole(0, false, false, NOW - 28 * SECOND);
+        List<String> colours = frame(CameraFrame.PLAIN);
+        String back = colours.stream().filter(l -> l.startsWith("drawAt " + material(1, true, true) + " ") && l.contains(" 0 4 ")).findFirst().orElseThrow();
+        int made = port.materials.size();
+        int kept = port.material(HoleDecals.stop(1, true)), sent = port.material(HoleDecals.stop(1, false));
+        assertEquals(made, port.materials.size(), "its materials are made at once, not in the frame");
+        port.log.clear();
+        port.run(Intent.UNDER_GLASS);
+        assertEquals(List.of(back.replace("drawAt " + material(1, true, true) + " ", "drawAt " + kept + " "),
+                "queue " + sent + " " + (6 * K + 1 + 1) + " 0 -> 4"), port.log);
+        // from in front there is no copy sent; the batch's backs are turned away and the card leaves them out
+        port.camZ = -5;
+        frame(CameraFrame.PLAIN);
+        port.log.clear();
+        port.run(Intent.UNDER_GLASS);
+        assertEquals(List.of(back.replace("drawAt " + material(1, true, true) + " ", "drawAt " + kept + " ")), port.log);
+        Config.bulletHoles = false;
+        frame(CameraFrame.PLAIN);
+        port.log.clear();
+        port.run(Intent.UNDER_GLASS);
+        assertEquals(List.of(), port.log);
+    }
+
+    @Test
+    void theStoppingDepthLiesWhereTheColourDoes() {
+        for (boolean cull : new boolean[] {false, true}) {
+            var colour = HoleDecals.material(3, true, cull);
+            var depth = HoleDecals.stop(3, cull);
+            assertEquals(Blend.DEPTH, depth.blend());
+            assertTrue(depth.depthWrite() && depth.depthTest());
+            assertEquals(HolePasses.STOPS, depth.alphaCutout());
+            assertEquals(List.of(colour.program(), colour.layout(), colour.biasScale(), colour.biasConstant(), colour.cull(), colour.texture(), colour.lightmap()),
+                    List.of(depth.program(), depth.layout(), depth.biasScale(), depth.biasConstant(), depth.cull(), depth.texture(), depth.lightmap()));
+        }
+    }
+
+    @Test
+    void aHoleOnGlassInTheView() {
+        // looking down +z from (0.5, 0.5, -5)
+        FrustumIntersection view = new FrustumIntersection(new Matrix4f().perspective(1.2F, 1.6F, 0.05F, 100F).lookAt(0, 0, 0, 0, 0, 1, 0, 1, 0));
+        hole(0, false, true, NOW);
+        assertFalse(HoleDecals.lateInView(view, 0.5, 0.5, -5), "on stone");
+        hole(1, true, true, NOW);
+        assertTrue(HoleDecals.lateInView(view, 0.5, 0.5, -5));
+        assertFalse(HoleDecals.lateInView(view, 0.5, 0.5, 5), "behind the camera");
+        assertFalse(HoleDecals.lateInView(view, 30, 0.5, -5), "beside the view");
+        Config.bulletHoles = false;
+        assertFalse(HoleDecals.lateInView(view, 0.5, 0.5, -5));
     }
 
     // a shader pack turned on and off in the game: nothing from the card in between, and every hole still drawn
