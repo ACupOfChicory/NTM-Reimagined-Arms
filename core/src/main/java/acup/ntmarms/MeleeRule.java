@@ -84,6 +84,15 @@ final class MeleeRule {
         return a.pace = rest > 0 ? Math.min(1, weak((passed + 0.5) / rest) / weak(swing)) : 1;
     }
 
+    /**
+     * A blow at a body still safe after a hurt, where the game's hand has no rest of its own (1.7.10): as strong as the
+     * striker's last one, which it is weighed against, and the hand is no more tired by it.
+     */
+    double again(UUID striker) {
+        Arm a = arms.get(striker);
+        return a == null ? 1 : a.pace;
+    }
+
     /** the ticks between two whole blows where the table asks for more than the item's {@code own}, else 0 */
     double rest(String item, double own) {
         Blade v = numbers.get().bladeLine(item);

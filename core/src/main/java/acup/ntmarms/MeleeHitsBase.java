@@ -121,6 +121,11 @@ class MeleeHitsBase {
         return new Blow(damage, rest > 0 ? (int) Math.round(rest) : 0);
     }
 
+    /** 1.7.10: {@code arrived} of a blow at a body still safe after a hurt, which the game weighs against the last one ({@link MeleeRule#again}) */
+    static float again(UUID by, String item, float arrived) {
+        return rule().paced(item, arrived, 1, rule().again(by));
+    }
+
     /** the ticks between two whole blows at {@code speed} of the game's attack speed */
     static double delay(double speed) {
         return 20 / Math.max(0.1, speed);

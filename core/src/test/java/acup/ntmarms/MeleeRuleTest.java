@@ -49,6 +49,18 @@ class MeleeRuleTest {
     }
 
     @Test
+    void aBlowAtOneStillSafeTiresNoHand() {
+        assertEquals(1, rule.again(one), "nobody's last blow");
+        rule.pace(one, "schrabidium_hammer", 1000, 1, 10, 1);
+        double half = rule.pace(one, "schrabidium_hammer", 1020, 1, 10, 1);
+        assertEquals(half, rule.again(one));
+        assertEquals(1, rule.pace(one, "schrabidium_hammer", 1060, 1, 10, 1), "counted from the blow that struck");
+        // 1.7.10's half second of safety is a sword's own rest
+        assertEquals(0, rule.rest("desh_sword", 10));
+        assertEquals(20, rule.rest("fist", 10));
+    }
+
+    @Test
     void hittingOftenBringsNoMore() {
         // HP a second of a hammer on one who stands: struck at any pace no more than at the table's
         double whole = 20.0 / 40;
