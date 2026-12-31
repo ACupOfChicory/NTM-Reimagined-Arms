@@ -1339,9 +1339,6 @@ MORE_GUNS field com/hbm/items/weapon/sedna/mods/WeaponModBase$Slot UNDERBARREL L
 MORE_GUNS field com/hbm/lib/ModDamageTypes PLASMA Lnet/minecraft/resources/ResourceKey;
 MORE_GUNS field com/hbm/render/anim/AnimationEnums$GunAnimation ALT_CYCLE Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
 MORE_GUNS field com/hbm/render/anim/AnimationEnums$GunAnimation CYCLE Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
-MORE_GUNS field com/hbm/render/anim/AnimationEnums$GunAnimation CYCLE_DRY Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
-MORE_GUNS field com/hbm/render/anim/AnimationEnums$GunAnimation EQUIP Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
-MORE_GUNS field com/hbm/render/anim/AnimationEnums$GunAnimation JAMMED Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
 MORE_GUNS field com/hbm/render/anim/AnimationEnums$GunAnimation RELOAD Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
 MORE_GUNS field com/hbm/render/loader/GroupObject name Ljava/lang/String;
 MORE_GUNS field com/hbm/render/loader/HFRWavefrontObject groups [Lcom/hbm/render/loader/GroupObject;
@@ -1444,7 +1441,6 @@ MORE_GUNS method com/hbm/registration/Registrar registerItem (Ljava/lang/String;
 MORE_GUNS method com/hbm/registration/RegistryHandle get ()Ljava/lang/Object;
 MORE_GUNS method com/hbm/registration/RegistryHandle of (Lnet/minecraft/resources/Identifier;Ljava/util/function/Supplier;)Lcom/hbm/registration/RegistryHandle;
 MORE_GUNS method com/hbm/render/anim/AnimationEnums$GunAnimation name ()Ljava/lang/String;
-MORE_GUNS method com/hbm/render/anim/AnimationEnums$GunAnimation ordinal ()I
 MORE_GUNS method com/hbm/render/anim/AnimationEnums$GunAnimation values ()[Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
 MORE_GUNS method com/hbm/render/item/weapon/sedna/GunAnimationChannels <init> ()V
 MORE_GUNS method com/hbm/render/item/weapon/sedna/GunAnimationChannels part (Ljava/lang/String;)Lcom/hbm/render/item/weapon/sedna/GunAnimationChannels$Part;
