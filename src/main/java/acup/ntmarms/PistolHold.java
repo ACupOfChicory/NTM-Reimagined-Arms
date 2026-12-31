@@ -65,9 +65,10 @@ public final class PistolHold {
     }
 
     /**
-     * The gun is aimed through a scope (the Little Macintosh): NTM's aimed place puts the scope at the eye, with the
-     * gun's back behind it, not the sights on the line, and a hip place next to it would put the gun into the camera.
-     * NTM's own hold is kept for it. (GunScope's: the server asks it too, and this class is the client's.)
+     * The gun is aimed through a scope: NTM's aimed place puts the scope at the eye, not the sights on the line, and it
+     * is kept (no aimHold). From the hip it is held as the same gun without the scope. The Little Macintosh, never
+     * without one, has a hip place of its own in the jar's settings and pistolHold = 0. (GunScope's: the server asks
+     * it too, and this class is the client's.)
      */
     public static boolean scoped(ItemStack stack) {
         return GunScope.scoped(stack);
@@ -135,6 +136,26 @@ public final class PistolHold {
     /** This standardAimingTransform is the first since setupFirstPerson began: the one placing the gun. */
     public static boolean placing() {
         return PLACES.placing();
+    }
+
+    private static final java.util.Map<Item, Integer> ASKED = new java.util.IdentityHashMap<>();
+
+    /** The gun drawn is held by its measures and has none yet (Config selected for it). */
+    public static boolean unknown(Item item) {
+        return on() && !PLACES.known(item);
+    }
+
+    /**
+     * This gun has a scope on and was not measured without one yet: it is to be run through its renderer as a new one
+     * first (Arms.measuring). A few times at most: a gun that cannot be measured keeps NTM's place.
+     */
+    public static boolean asksBare(ItemStack stack) {
+        return unknown(stack.getItem()) && scoped(stack) && ASKED.merge(stack.getItem(), 1, Integer::sum) <= 5;
+    }
+
+    /** The gun was drawn before, but not measured then: the same without a scope (as asksBare, for the draw's first frame). */
+    public static boolean asksRest(ItemStack stack) {
+        return unknown(stack.getItem()) && !scoped(stack) && ASKED.merge(stack.getItem(), 1, Integer::sum) <= 5;
     }
 
     /** The frame the gun is drawn in from the placing call on (its hip shift and tilt done), for the gun drawn. */

@@ -86,28 +86,11 @@ public abstract class MixinItemRenderWeaponBase {
         // its own settings, not the defaults
         acup.ntmarms.Config.select(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
         // first time in hand, during its draw animation: read its rest pose first (Arms.measuring)
-        if (!Arms.aside() && Config.enabled && Config.arms && !(collector instanceof OtherHandCollector) && !self.isAkimbo(player)
-                && acup.ntmarms.NtmClient.playing() && Arms.needsMeasure(stack.getItem())) {
-            PoseStack copy = new PoseStack();
-            //? if >=26 {
-            copy.last().set(pose.last());
-            //?} else {
-            /*copy.last().pose().set(pose.last().pose());
-            copy.last().normal().set(pose.last().normal());
-            *///?}
-            Arms.measuring = true;
-            try {
-                // NTM NEXT's frame asks for the animation at every bus, so the same one gives the gun at rest (measuring)
-                //? if >=26 {
-                setupTransformsAndSubmit(frame, player, copy, Arms.NOWHERE, light);
-                //?} else {
-                /*setupTransformsAndSubmit(stack, player, copy, Arms.NOWHERE, light);
-                *///?}
-            } catch (Throwable t) {
-                NtmArms.LOGGER.warn("Could not read the rest pose of {}", stack.getItem(), t);
-            } finally {
-                Arms.measuring = false;
-            }
+        if (!Arms.aside() && Config.enabled && !(collector instanceof OtherHandCollector) && !self.isAkimbo(player)) {
+            // a pistol with a scope on is held as it is without one
+            if (acup.ntmarms.PistolHold.asksBare(stack)) ntmarms$measure(new ItemStack(stack.getItem()), player, pose, light);
+            if (acup.ntmarms.NtmClient.playing() && (Config.arms && Arms.needsMeasure(stack.getItem())
+                    || acup.ntmarms.PistolHold.asksRest(stack))) ntmarms$measure(stack, player, pose, light);
         }
         //? if >=26 {
         if (!Arms.aside() && Config.enabled && Config.arms && !(collector instanceof OtherHandCollector) && !self.isAkimbo(player)
@@ -132,6 +115,30 @@ public abstract class MixinItemRenderWeaponBase {
         if(Config.enabled && !Arms.aside()) acup.ntmarms.WeaponSway.apply(pose,player,collector instanceof OtherHandCollector);
         if (Config.enabled && !Arms.aside() && !NtmArms.currentAkimbo && !(collector instanceof OtherHandCollector))
             acup.ntmarms.WalkSprint.apply(pose, player, stack);
+    }
+
+    @org.spongepowered.asm.mixin.Unique
+    private void ntmarms$measure(ItemStack stack, LocalPlayer player, PoseStack pose, int light) {
+        PoseStack copy = new PoseStack();
+        //? if >=26 {
+        copy.last().set(pose.last());
+        //?} else {
+        /*copy.last().pose().set(pose.last().pose());
+        copy.last().normal().set(pose.last().normal());
+        *///?}
+        Arms.measuring = true;
+        try {
+            // NTM NEXT's frame asks for the animation at every bus, so the same one gives the gun at rest (measuring)
+            //? if >=26 {
+            setupTransformsAndSubmit(GunRenderState.extractLocalState(stack, player, acup.ntmarms.NtmClient.partial()), player, copy, Arms.NOWHERE, light);
+            //?} else {
+            /*setupTransformsAndSubmit(stack, player, copy, Arms.NOWHERE, light);
+            *///?}
+        } catch (Throwable t) {
+            NtmArms.LOGGER.warn("Could not read the rest pose of {}", stack.getItem(), t);
+        } finally {
+            Arms.measuring = false;
+        }
     }
 
     // NTM's own walking bob (a sway by the vanilla bob) is left out for a gun with walkSway on: WalkSprint does it.

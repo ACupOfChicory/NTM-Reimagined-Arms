@@ -71,6 +71,11 @@ public final class PistolPlaces<I> {
         return PistolPlace.aim(VIEW, matrix.apply(pose), guns.moved(item), corners, (float) aX, (float) aY, (float) aZ, out);
     }
 
+    /** The gun was measured, so it has its hip place. */
+    public boolean known(I item) {
+        return ENDS.containsKey(item);
+    }
+
     /** NTM is about to call setupFirstPerson for the gun drawn. */
     public void setup() {
         placing = true;

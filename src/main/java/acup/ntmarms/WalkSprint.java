@@ -167,7 +167,7 @@ public final class WalkSprint {
         WalkSprintBase.Pose w = WALKER.w, s = WALKER.s, i = IDLE.pose(pistol, aiming, Config.walkSway * others);
         Pose a = GunAtWall.pose(WALL.wallPitch, ease(WALL.wallLow), wallBack);
         // a pistol in pistolHold is where the measured pistols are: it takes the full drop
-        float down = pistol && PistolHold.on() && !PistolHold.scoped(stack) ? 1F : WalkSprintBase.DROP;
+        float down = pistol && PistolHold.on() ? 1F : WalkSprintBase.DROP;
         float jumpL = WalkSprintBase.Walker.jumpL(pistol, js);
         if (TestLog.frames()) TestLog.c(-1, "walkSprint", "walk", WALKER.walk, "sprint", WALKER.sprint, "fly", WALKER.fly, "uWalk", WALKER.uw, "uSprint", WALKER.us,
                 "aiming", aiming, "busy", busy, "calm", WALKER.calm, "firing", firing, "sprinting", running, "pistol", pistol, "down", down,

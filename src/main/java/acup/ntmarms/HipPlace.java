@@ -21,7 +21,7 @@ public final class HipPlace {
         // there (a pistol not measured yet keeps the old hold until it is measured); only NTM's placing call in
         // setupFirstPerson, not a later one (the heavy revolver's kick in renderFirstPerson calls it again)
         Vector3f held = new Vector3f();
-        boolean hold = placing && PistolHold.on() && !PistolHold.scoped(stack);
+        boolean hold = placing && PistolHold.on();
         boolean pistol = hold && PistolHold.hip(pose, stack.getItem(), aX, aY, aZ, held);
         Arms.pistolHoldFrame(placing, pistol);
         // aimHold: a pistol's aimed place moved along the eye's line, by the measurements (PistolHold.aim); the same
@@ -54,7 +54,8 @@ public final class HipPlace {
             hy = sY + (held.y - sY) * w;
             hz = sZ + (held.z - sZ) * w;
             float raw = p;
-            p = raw + (PistolHold.curve(raw) - raw) * w;
+            // through a scope the camera's own easing is in p (ScopeCamera): the view and the gun come up together
+            if (!scope) p = raw + (PistolHold.curve(raw) - raw) * w;
             if (TestLog.frames()) TestLog.c(-1, "pistolHold", "aiming", raw, "curve", p, "hip", held,
                     "ntmHip", new Vector3f((float) sX, (float) sY, (float) sZ), "aim", new Vector3f((float) aX, (float) aY, (float) aZ));
         }
@@ -68,7 +69,8 @@ public final class HipPlace {
             pose.mulPose(Axis.ZP.rotationDegrees(tilt[2] * w));
         }
         // the gun's ends are measured in the frame NTM draws it in from here, past the hip shift and the tilt
-        if (hold || aimHold) PistolHold.framed(pose, stack.getItem());
+        // with a scope on it the gun is held as without one: that one's measures count (PistolHold.asksBare)
+        if (hold && !PistolHold.scoped(stack) || aimHold) PistolHold.framed(pose, stack.getItem());
         return true;
     }
 
