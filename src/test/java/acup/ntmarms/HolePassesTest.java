@@ -54,9 +54,9 @@ class HolePassesTest {
                 "the holes sent each frame leave the copy under the glass out");
         // the batches' copy under the glass: their backs alone, flat and cut
         assertTrue(src.contains("boolean back = !late && b.late;"), "drawBatches draws a whole late batch under the glass");
-        assertTrue(src.contains("b.backCount = bake(b, true, b.back);"), "an under batch has no buffer of backs");
-        assertTrue(src.contains("if (how == BAKE) quadAt("), "a flat hole's front in the backs' buffer");
-        assertTrue(src.contains("for (int copy = back ? 1 : 0; copy < copies; copy++) {"), "a cut hole's front in the backs' buffer");
+        assertTrue(src.contains("b.backCount = bake(b, BAKE_BACK, b.back);"), "an under batch has no buffer of backs");
+        assertTrue(src.contains("if (how != BAKE_BACK) quadAt("), "a flat hole's front in the backs' buffer");
+        assertTrue(src.contains("for (int copy = how == BAKE_BACK ? 1 : 0; copy < copies; copy++) {"), "a cut hole's front in the backs' buffer");
         assertTrue(src.contains("HolePasses.batchKey(h.kind, under, h.late, h.mesh != null)"), "a batch is not kept apart by under");
     }
 }
