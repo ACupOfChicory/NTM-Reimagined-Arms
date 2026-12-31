@@ -1644,6 +1644,60 @@ RECOIL method com/hbm/render/anim/AnimationPlayback timeScale ()D
 RECOIL method com/hbm/util/GameTime millis (Lnet/minecraft/world/level/Level;)J
 RICOCHET_SOUND class com/hbm/entity/projectile/BulletBaseMK4Entity
 RICOCHET_SOUND method com/hbm/sound/WorldSounds play (Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V
+ROWS class com/hbm/client/render/GunItemRenderer$Argument
+ROWS class com/hbm/client/render/GunItemRenderer$UpgradeState
+ROWS class com/hbm/entity/projectile/BulletBaseMK4Entity
+ROWS class com/hbm/inventory/container/WeaponTableMenu
+ROWS class com/hbm/items/weapon/sedna/GunBaseNTItem
+ROWS class com/hbm/items/weapon/sedna/GunConfig
+ROWS class com/hbm/items/weapon/sedna/Receiver
+ROWS class com/hbm/items/weapon/sedna/mags/Magazine
+ROWS class com/hbm/items/weapon/sedna/mags/MagazineSingleReload
+ROWS class com/hbm/items/weapon/sedna/mods/InstalledWeaponMods
+ROWS class com/hbm/items/weapon/sedna/mods/WeaponModBase
+ROWS class com/hbm/items/weapon/sedna/mods/WeaponModBase$Operations
+ROWS class com/hbm/items/weapon/sedna/mods/WeaponModBase$Slot
+ROWS class com/hbm/items/weapon/sedna/mods/XWeaponModManager
+ROWS class com/hbm/items/weapon/sedna/mods/XWeaponModManager$Declaration
+ROWS class com/hbm/registration/RegistryHandle
+ROWS class com/hbm/render/item/weapon/sedna/GunRenderDefinition$Reading
+ROWS field com/hbm/items/weapon/sedna/GunBaseNTItem$GunState DRAWING Lcom/hbm/items/weapon/sedna/GunBaseNTItem$GunState;
+ROWS field com/hbm/items/weapon/sedna/GunConfig DURABILITY Lcom/hbm/items/weapon/sedna/mods/GunAttribute$OfFloat;
+ROWS field com/hbm/items/weapon/sedna/Receiver BASE_DAMAGE Lcom/hbm/items/weapon/sedna/mods/GunAttribute$OfFloat;
+ROWS field com/hbm/items/weapon/sedna/Receiver DELAY_AFTER_FIRE Lcom/hbm/items/weapon/sedna/mods/GunAttribute$OfInt;
+ROWS field com/hbm/items/weapon/sedna/Receiver MAGAZINE Lcom/hbm/items/weapon/sedna/mods/GunAttribute$Ref;
+ROWS field com/hbm/items/weapon/sedna/Receiver SPREAD_AMMO Lcom/hbm/items/weapon/sedna/mods/GunAttribute$OfFloat;
+ROWS field com/hbm/items/weapon/sedna/mags/MagazineSingleReload acceptedBullets Ljava/util/List;
+ROWS field com/hbm/items/weapon/sedna/mags/MagazineSingleReload capacity I
+ROWS field com/hbm/items/weapon/sedna/mags/MagazineSingleReload index I
+ROWS field com/hbm/items/weapon/sedna/mods/WeaponModBase$Slot DRILL Lcom/hbm/items/weapon/sedna/mods/WeaponModBase$Slot;
+ROWS field com/hbm/items/weapon/sedna/mods/XWeaponModManager$Declaration modifier Lcom/hbm/items/weapon/sedna/mods/WeaponModBase;
+ROWS method com/hbm/client/render/GunItemRenderer$Argument upgrades ()Lcom/hbm/client/render/GunItemRenderer$UpgradeState;
+ROWS method com/hbm/client/render/GunItemRenderer$UpgradeState <init> (Ljava/util/List;)V
+ROWS method com/hbm/client/render/GunItemRenderer$UpgradeState configurations ()Ljava/util/List;
+ROWS method com/hbm/entity/projectile/BulletBaseMK4Entity getOwner ()Lnet/minecraft/world/entity/Entity;
+ROWS method com/hbm/entity/projectile/BulletBaseMK4Entity level ()Lnet/minecraft/world/level/Level;
+ROWS method com/hbm/items/weapon/sedna/GunBaseNTItem getConfig (Lnet/minecraft/world/item/ItemStack;I)Lcom/hbm/items/weapon/sedna/GunConfig;
+ROWS method com/hbm/items/weapon/sedna/GunBaseNTItem getConfigCount ()I
+ROWS method com/hbm/items/weapon/sedna/GunBaseNTItem setIsAiming (Lnet/minecraft/world/item/ItemStack;Z)V
+ROWS method com/hbm/items/weapon/sedna/GunBaseNTItem setIsEquipped (Lnet/minecraft/world/item/ItemStack;Z)V
+ROWS method com/hbm/items/weapon/sedna/GunBaseNTItem setState (Lnet/minecraft/world/item/ItemStack;ILcom/hbm/items/weapon/sedna/GunBaseNTItem$GunState;)V
+ROWS method com/hbm/items/weapon/sedna/GunBaseNTItem setTimer (Lnet/minecraft/world/item/ItemStack;II)V
+ROWS method com/hbm/items/weapon/sedna/GunConfig getDrawDuration (Lnet/minecraft/world/item/ItemStack;)I
+ROWS method com/hbm/items/weapon/sedna/Receiver getMagazine (Lnet/minecraft/world/item/ItemStack;)Lcom/hbm/items/weapon/sedna/mags/Magazine;
+ROWS method com/hbm/items/weapon/sedna/mags/Magazine setAmount (Lnet/minecraft/world/item/ItemStack;I)V
+ROWS method com/hbm/items/weapon/sedna/mags/MagazineSingleReload <init> (II)V
+ROWS method com/hbm/items/weapon/sedna/mods/InstalledWeaponMods ids ()Ljava/util/List;
+ROWS method com/hbm/items/weapon/sedna/mods/InstalledWeaponMods of (Lnet/minecraft/world/item/Item;Ljava/util/List;)Lcom/hbm/items/weapon/sedna/mods/InstalledWeaponMods;
+ROWS method com/hbm/items/weapon/sedna/mods/WeaponModBase <init> (I[Lcom/hbm/items/weapon/sedna/mods/WeaponModBase$Slot;)V
+ROWS method com/hbm/items/weapon/sedna/mods/WeaponModBase$Operations map (Lcom/hbm/items/weapon/sedna/mods/GunAttribute$Ref;Ljava/util/function/UnaryOperator;)Lcom/hbm/items/weapon/sedna/mods/WeaponModBase$Operations;
+ROWS method com/hbm/items/weapon/sedna/mods/WeaponModBase$Operations scale (Lcom/hbm/items/weapon/sedna/mods/GunAttribute$OfFloat;F)Lcom/hbm/items/weapon/sedna/mods/WeaponModBase$Operations;
+ROWS method com/hbm/items/weapon/sedna/mods/WeaponModBase$Operations set (Lcom/hbm/items/weapon/sedna/mods/GunAttribute$OfFloat;F)Lcom/hbm/items/weapon/sedna/mods/WeaponModBase$Operations;
+ROWS method com/hbm/items/weapon/sedna/mods/WeaponModBase$Operations set (Lcom/hbm/items/weapon/sedna/mods/GunAttribute$OfInt;I)Lcom/hbm/items/weapon/sedna/mods/WeaponModBase$Operations;
+ROWS method com/hbm/items/weapon/sedna/mods/XWeaponModManager getUpgradeItems (Lnet/minecraft/world/item/ItemStack;I)[Lnet/minecraft/world/item/ItemStack;
+ROWS method com/hbm/items/weapon/sedna/mods/XWeaponModManager uninstall (Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/item/ItemStack;I)V
+ROWS method com/hbm/registration/RegistryHandle of (Lnet/minecraft/resources/Identifier;Ljava/util/function/Supplier;)Lcom/hbm/registration/RegistryHandle;
+ROWS method com/hbm/render/item/weapon/sedna/GunRenderDefinition$Reading stack ()Lnet/minecraft/world/item/ItemStack;
 RUBBER_SLUG class com/hbm/entity/projectile/BulletBaseMK4Entity
 RUBBER_SLUG class com/hbm/items/weapon/sedna/BulletConfig
 RUBBER_SLUG class com/hbm/items/weapon/sedna/GunBaseNTItem
