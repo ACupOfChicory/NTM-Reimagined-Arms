@@ -29,10 +29,6 @@ import net.neoforged.neoforge.common.NeoForge;
  * 1.21.1 has a file of its own.
  */
 public final class ScopeLens {
-    /** the glass on the screen: its middle and radii from -1 to 1 as OpenGL has them; how far it is open; its reticle;
-     * {@code swell}: how much larger than at rest a shot makes all in it; {@code cold}: how much of the colour is left out */
-    record Glass(float x, float y, float width, float height, float open, Identifier reticle, float sight, float swell, float cold) {}
-
     private static final RenderPipeline PIPELINE = RenderPipeline.builder()
             .withLocation(id("pipeline/scope_glass"))
             .withVertexShader("core/screenquad")
@@ -45,7 +41,7 @@ public final class ScopeLens {
 
     private static MappableRingBuffer info;
     private static RenderTarget copy;
-    private static Glass seen;
+    private static Lens.Glass seen;
 
     private ScopeLens() {
     }
@@ -59,22 +55,22 @@ public final class ScopeLens {
         NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Pre.class, e -> seen = null);
     }
 
-    static void seen(Glass glass) {
+    static void seen(Lens.Glass glass) {
         seen = glass;
     }
 
     /** where the glass was last drawn in this frame, null if nowhere */
-    static Glass seen() {
+    static Lens.Glass seen() {
         return seen;
     }
 
     public static void beforeGui() {
-        Glass g = seen;
-        if (g == null || g.width <= 0F || g.height <= 0F) return;
+        Lens.Glass g = seen;
+        if (g == null || g.width() <= 0F || g.height() <= 0F) return;
         Minecraft mc = Minecraft.getInstance();
         RenderTarget main = mc.gameRenderer.mainRenderTarget();
         int w = main.width, h = main.height;
-        int x0 = pixel(g.x - g.width, w, -2), x1 = pixel(g.x + g.width, w, 3), y0 = pixel(g.y - g.height, h, -2), y1 = pixel(g.y + g.height, h, 3);
+        int x0 = pixel(g.x() - g.width(), w, -2), x1 = pixel(g.x() + g.width(), w, 3), y0 = pixel(g.y() - g.height(), h, -2), y1 = pixel(g.y() + g.height(), h, 3);
         if (x0 >= x1 || y0 >= y1) return;
         if (copy == null) copy = new TextureTarget("Scope", w, h, false, main.getColorTexture().getFormat());
         else if (copy.width != w || copy.height != h) copy.resize(w, h);
@@ -84,9 +80,9 @@ public final class ScopeLens {
         if (info == null) info = new MappableRingBuffer(() -> "Scope info", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_MAP_WRITE, SIZE);
         try (var view = info.currentBuffer().map(false, true)) {
             Std140Builder b = Std140Builder.intoBuffer(view.data());
-            b.putVec4((g.x + 1F) / 2F, (g.y + 1F) / 2F, g.width / 2F, g.height / 2F);
-            b.putVec4(w, h, g.sight / 2F, g.open);
-            b.putVec4(g.swell, g.cold, 0F, 0F);
+            b.putVec4((g.x() + 1F) / 2F, (g.y() + 1F) / 2F, g.width() / 2F, g.height() / 2F);
+            b.putVec4(w, h, g.sight() / 2F, g.open());
+            b.putVec4(g.swell(), g.cold(), 0F, 0F);
         }
         var linear = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
         try (RenderPass pass = device.createCommandEncoder().createRenderPass(() -> "Scope glass", main.getColorTextureView(), Optional.empty())) {
@@ -95,7 +91,7 @@ public final class ScopeLens {
             pass.enableScissor(x0, y0, x1 - x0, y1 - y0);
             pass.setUniform("ScopeInfo", info.currentBuffer());
             pass.bindTexture("FrameSampler", copy.getColorTextureView(), linear);
-            pass.bindTexture("ReticleSampler", mc.getTextureManager().getTexture(g.reticle).getTextureView(), linear);
+            pass.bindTexture("ReticleSampler", mc.getTextureManager().getTexture(ScopeGlass.texture(g.reticle())).getTextureView(), linear);
             pass.draw(3, 1, 0, 0);
         }
         info.rotate();

@@ -1,8 +1,6 @@
 package acup.ntmarms.scope;
 
 import acup.ntmarms.NtmClient;
-import acup.ntmarms.tacz.ScopeZoom;
-import acup.ntmarms.tacz.SecondOrderDynamics;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
 //? if <26 {
@@ -15,10 +13,7 @@ import net.neoforged.neoforge.common.NeoForge;
  * through its filters, not by the game's ticks, and the mouse turns the slower the more is enlarged.
  */
 public final class ScopeCamera {
-    // the numbers of TaCZ's AIMING_DYNAMICS and WORLD_FOV_DYNAMICS; each begins where it is first asked
-    private static SecondOrderDynamics aiming, world;
-    /** the world is still coming back from a scope that is in the hand no more */
-    private static boolean leaving;
+    private static final ScopeMotion MOTION = new ScopeMotion();
 
     private ScopeCamera() {
     }
@@ -28,17 +23,20 @@ public final class ScopeCamera {
         NtmClient.eased = new NtmClient.Eased() {
             @Override
             public float at(float raw) {
-                return eased(raw);
+                return MOTION.raised(lens(), raw);
             }
 
             @Override
             public boolean place(ItemStack stack, org.joml.Vector3f aimed) {
-                return ScopeGlass.place(stack, aimed);
+                Lens l = ScopeGlass.of(stack);
+                if (l != null) l.place(aimed);
+                return l != null;
             }
 
             @Override
             public float push() {
-                return ScopeGlass.push(held());
+                Lens l = lens();
+                return l == null ? 0F : l.push();
             }
 
             @Override
@@ -48,12 +46,13 @@ public final class ScopeCamera {
 
             @Override
             public float looking() {
-                return ScopeGlass.on(held()) ? ScopeGlass.open() : 0F;
+                return lens() != null ? ScopeGlass.open() : 0F;
             }
 
             @Override
             public float zoom() {
-                return ScopeGlass.on(held()) ? ScopeGlass.zoom(held()) : 1F;
+                Lens l = lens();
+                return l == null ? 1F : l.zoom();
             }
         };
         //? if <26 {
@@ -65,9 +64,10 @@ public final class ScopeCamera {
         *///?}
     }
 
-    private static ItemStack held() {
+    /** of the gun in the hand */
+    private static Lens lens() {
         var player = Minecraft.getInstance().player;
-        return player == null ? ItemStack.EMPTY : player.getMainHandItem();
+        return player == null ? null : ScopeGlass.of(player.getMainHandItem());
     }
 
     private static float raw() {
@@ -79,34 +79,13 @@ public final class ScopeCamera {
         return NtmClient.rawAim(partial);
     }
 
-    /** how far the gun is raised, by how far NTM has it */
-    private static float eased(float raw) {
-        boolean scope = ScopeGlass.on(held());
-        if (aiming == null) aiming = new SecondOrderDynamics(1.2F, 1.2F, 0.5F, scope ? raw : 0F);
-        float now = aiming.update(scope ? raw : 0F);
-        if (!scope) return raw;
-        // the filter only comes near its ends
-        return now > 0.999F ? 1F : now < 0.001F ? 0F : now;
-    }
-
     /** the world's field of view in this frame, by what it would be */
     public static float fov(float plain) {
-        ItemStack stack = held();
-        boolean scope = ScopeGlass.on(stack);
-        float to = scope ? (float) ScopeZoom.zoomed(ScopeGlass.zoom(stack), raw(), plain) : plain;
-        if (world == null) world = new SecondOrderDynamics(0.5F, 1.2F, 0.5F, to);
-        float now = world.update(to);
-        if (scope) {
-            leaving = true;
-            return now;
-        }
-        leaving &= Math.abs(now - plain) > 0.2F;
-        return leaving ? now : plain;
+        return MOTION.fov(lens(), raw(), plain);
     }
 
     /** what is left of the mouse's turn */
     public static double mouse() {
-        ItemStack stack = held();
-        return ScopeGlass.on(stack) ? ScopeZoom.sensitivity(ScopeGlass.zoom(stack), raw(), Minecraft.getInstance().options.fov().get()) : 1D;
+        return ScopeMotion.mouse(lens(), raw(), Minecraft.getInstance().options.fov().get());
     }
 }
