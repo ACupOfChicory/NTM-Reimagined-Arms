@@ -22,7 +22,7 @@ import acup.ntmarms.host.render.VertexWriter;
 //   of one texture, late or not, culled or not (QUEUE; the late ones OVER_GLASS);
 // - without the chain the late ones sent each frame are drawn over the glass by the version's own pass (OVER_GLASS).
 // A late hole on a block of the translucent terrain (under) is drawn early as well: its back under the glass
-// (HolePasses). The numbers are written as the version wrote them before the port, expression for expression.
+// (HolePasses); where that terrain writes no depth (glassHides) only its front is drawn late. The numbers are written as the version wrote them before the port, expression for expression.
 final class HoleDecals {
     // what only the version knows of a hole
     interface Host {
@@ -31,6 +31,11 @@ final class HoleDecals {
 
         // whether what draws the holes now takes them kept around an origin of their own; if not, all are sent each frame
         default boolean batches() {
+            return true;
+        }
+
+        // whether the translucent terrain drawn before the late holes has written its depth and hides those behind it
+        default boolean glassHides() {
             return true;
         }
 
@@ -193,8 +198,10 @@ final class HoleDecals {
         long now = f.nanos();
         long life = life();
         for (List<HoleDecal> l : LATE) l.clear();
+        boolean hides = host.glassHides();
         for (HoleDecal h : HOLES) {
             if (!h.late || !reference && h.batch != null) continue;
+            if (!hides && HolePasses.underCopy(host.under(h), towardCamera(h, cx, cy, cz))) continue;
             LATE[h.kind + (h.cull ? KINDS : 0)].add(h);
         }
         lateX = cx;
@@ -238,8 +245,8 @@ final class HoleDecals {
         }
     }
 
-    // how flat() lays each part of the face: as seen this frame, a batch's front and two-sided back, its back only
-    private static final int FRAME = 0, BAKE = 1, BAKE_BACK = 2;
+    // how flat() lays each part of the face: as seen this frame, a batch's front and two-sided back, its back only, its front only
+    private static final int FRAME = 0, BAKE = 1, BAKE_BACK = 2, BAKE_FRONT = 3;
 
     // the parts of the face a flat hole covers: its rect, or the runs of shown cells of its mask, row by row
     private static void flat(VertexWriter out, HoleDecal h, double cx, double cy, double cz, float half, int alpha, int how) {
@@ -266,10 +273,10 @@ final class HoleDecals {
             quad(out, h, cx, cy, cz, half, alpha, c0, c1, c2, c3);
             return;
         }
-        if (how == BAKE) quadAt(out, h, cx, cy, cz, half, 255, c0, c1, c2, c3, h.step, false, false);
+        if (how != BAKE_BACK) quadAt(out, h, cx, cy, cz, half, 255, c0, c1, c2, c3, h.step, false, false);
         // two-sided (iron bars): its back as well, lifted to the back and wound the other way. The same normal on
         // both: lit as the hole sent each frame is from either side
-        if (!h.cull) quadAt(out, h, cx, cy, cz, half, 255, c0, c1, c2, c3, -h.step, true, false);
+        if (!h.cull && how != BAKE_FRONT) quadAt(out, h, cx, cy, cz, half, 255, c0, c1, c2, c3, -h.step, true, false);
     }
 
     // the face's two axes: u, v as world axis indices, by the face's axis (x: z, y; y: x, z; z: x, y)
@@ -434,8 +441,9 @@ final class HoleDecals {
         boolean dirty = true;
         // vb: every hole as drawn after the glass (late) or with the rest (early); back: an under batch's holes once
         // more, only their backs, drawn early under the glass (the port's kept buffers, NONE until first written)
-        int vb, back;
-        int count, backCount;
+        // front: their fronts once more, made only where the glass hides nothing
+        int vb, back, front;
+        int count, backCount, frontCount;
         double ox, oy, oz;
 
         Batch(int kind, boolean mesh, boolean late, boolean under) {
@@ -452,6 +460,7 @@ final class HoleDecals {
         void close() {
             if (vb != RenderPort.NONE) port.free(vb);
             if (back != RenderPort.NONE) port.free(back);
+            if (front != RenderPort.NONE) port.free(front);
         }
     }
 
@@ -533,8 +542,14 @@ final class HoleDecals {
             // under the glass only the holes' backs: from in front the late copy is enough, and the two laid on each
             // other darken its half-clear edges twice
             boolean back = !late && b.late;
-            int vb = back ? b.back : b.vb;
-            int count = back ? b.backCount : b.count;
+            // over a glass that hides nothing only their fronts: the backs are seen through it already
+            boolean front = late && b.under && !host.glassHides();
+            if (front && b.front == RenderPort.NONE) {
+                b.front = port.buffer(Layouts.DECAL, 64);
+                b.frontCount = bake(b, BAKE_FRONT, b.front);
+            }
+            int vb = back ? b.back : front ? b.front : b.vb;
+            int count = back ? b.backCount : front ? b.frontCount : b.count;
             if (count == 0 || vb == RenderPort.NONE) continue;
             // cut holes pulled towards the camera by a tenth of a percent of the distance, as meshQuads() does
             sink.drawAt(MATERIALS[b.kind + KINDS * ((b.late ? 1 : 0) | 2)], vb, 0, count, b.ox, b.oy, b.oz, b.mesh ? 0.999F : 1F);
@@ -546,50 +561,55 @@ final class HoleDecals {
 
     private static void bake(Batch b) {
         b.dirty = false;
-        b.count = b.backCount = 0;
+        b.count = b.backCount = b.frontCount = 0;
         if (b.holes.isEmpty()) return;
         HoleDecal o = b.holes.get(0);
         b.ox = o.x;
         b.oy = o.y;
         b.oz = o.z;
         if (b.vb == RenderPort.NONE) b.vb = port.buffer(Layouts.DECAL, 64);
-        b.count = bake(b, false, b.vb);
+        b.count = bake(b, BAKE, b.vb);
         if (b.under) {
             if (b.back == RenderPort.NONE) b.back = port.buffer(Layouts.DECAL, 64);
-            b.backCount = bake(b, true, b.back);
+            b.backCount = bake(b, BAKE_BACK, b.back);
+            if (b.front != RenderPort.NONE) b.frontCount = bake(b, BAKE_FRONT, b.front);
         }
     }
 
-    // the batch's holes into its buffer, all of them or (back) only their backs
-    private static int bake(Batch b, boolean back, int buffer) {
+    // the batch's holes into its buffer: all of them, only their backs or only their fronts
+    private static int bake(Batch b, int how, int buffer) {
         int vertices = 0;
         for (HoleDecal h : b.holes) vertices += h.mesh != null ? h.mesh.length + 16 : 64;
         VertexWriter out = port.fill(buffer, vertices);
-        bakeHoles(out, b.holes, b.ox, b.oy, b.oz, back);
+        bakeHoles(out, b.holes, b.ox, b.oy, b.oz, how);
         return out.done();
     }
 
     static void bakeHoles(VertexWriter out, List<HoleDecal> holes, double ox, double oy, double oz, boolean back) {
+        bakeHoles(out, holes, ox, oy, oz, back ? BAKE_BACK : BAKE);
+    }
+
+    private static void bakeHoles(VertexWriter out, List<HoleDecal> holes, double ox, double oy, double oz, int how) {
         for (HoleDecal h : holes) {
             if (h.mesh != null) {
-                bakeMesh(out, h, ox, oy, oz, back);
+                bakeMesh(out, h, ox, oy, oz, how);
                 continue;
             }
             float half = h.size * 0.5F;
-            flat(out, h, ox, oy, oz, half, 255, back ? BAKE_BACK : BAKE);
+            flat(out, h, ox, oy, oz, half, 255, how);
         }
     }
 
     // a cut hole for a batch: each polygon wound so it is seen from the side its normal points to, and (two-sided)
     // once more the other way round. The normal is turned as the polygon winds, so it is lit as meshQuads() lights it
-    static void bakeMesh(VertexWriter out, HoleDecal h, double ox, double oy, double oz, boolean back) {
+    private static void bakeMesh(VertexWriter out, HoleDecal h, double ox, double oy, double oz, int how) {
         float[] m = h.moving ? h.movedMesh : h.mesh;
         if (m == null) return;
         double px = h.moving ? h.mx : h.x, py = h.moving ? h.my : h.y, pz = h.moving ? h.mz : h.z;
         int light = h.moving ? h.movedLight : h.light;
         float nx = m[0], ny = m[1], nz = m[2];
         float bx = (float) (px - ox), by = (float) (py - oy), bz = (float) (pz - oz);
-        int copies = h.front || h.cull ? 1 : 2;
+        int copies = h.front || h.cull || how == BAKE_FRONT ? 1 : 2;
         int k = 3;
         while (k < m.length) {
             int n = (int) m[k++];
@@ -604,7 +624,7 @@ final class HoleDecals {
                 if (Math.abs(d) > 1e-12F) sign = Math.signum(d);
             }
             if (sign == 0F) continue;
-            for (int copy = back ? 1 : 0; copy < copies; copy++) {
+            for (int copy = how == BAKE_BACK ? 1 : 0; copy < copies; copy++) {
                 boolean rev = (sign < 0F) != (copy == 1);
                 for (int i = 1; i + 1 < n; i += 2) {
                     for (int t = 0; t < 4; t++) {

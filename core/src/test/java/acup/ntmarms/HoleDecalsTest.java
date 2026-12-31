@@ -23,7 +23,7 @@ class HoleDecalsTest {
     private RecordingRenderPort port;
     private final Set<HoleDecal> under = new HashSet<>();
     private int drawn;
-    private boolean cache, holes, batches = true;
+    private boolean cache, holes, batches = true, hides = true;
     private float life;
 
     @BeforeEach
@@ -45,6 +45,11 @@ class HoleDecalsTest {
             @Override
             public boolean batches() {
                 return batches;
+            }
+
+            @Override
+            public boolean glassHides() {
+                return hides;
             }
 
             @Override
@@ -143,6 +148,31 @@ class HoleDecalsTest {
         assertEquals(List.of("free 2", "free 3", fading, "fill 1 64 -> 4", "drawAt " + early + " 1 0 4 0.5 0.5 0.0 1.0",
                 "queue " + late + " " + latePart(1 + K) + " 1024 -> 4"), frame(CameraFrame.PLAIN));
         assertEquals(1, HoleDecals.BATCHES.size());
+    }
+
+    // the glass writes no depth (1.7.10): over it only the fronts, or the back shows through it in its own full colour
+    @Test
+    void overGlassThatHidesNothingOnlyTheFronts() {
+        hides = false;
+        HoleDecal glass = hole(1, true, false, NOW - 10 * SECOND);
+        under.add(glass);
+        int late = material(1, true, true);
+        assertEquals(List.of("fill 1 64 -> 8", "fill 2 64 -> 4", "drawAt " + late + " 2 0 4 0.5 0.5 0.0 1.0", "fill 3 64 -> 4",
+                "drawAt " + late + " 3 0 4 0.5 0.5 0.0 1.0"), frame(CameraFrame.PLAIN));
+        // on a glass that is not see-through terrain nothing is drawn early: both sides late, as ever
+        HoleDecals.clear();
+        hole(1, true, false, NOW - 10 * SECOND);
+        assertEquals(1, frame(CameraFrame.PLAIN).stream().filter(l -> l.equals("drawAt " + late + " 4 0 8 0.5 0.5 0.0 1.0")).count());
+        // fading, sent each frame: from in front late, from behind only the copy under the glass
+        HoleDecals.clear();
+        HoleDecal fading = hole(1, true, false, NOW - 28 * SECOND);
+        under.add(fading);
+        String over = "queue " + material(1, true, false) + " " + latePart(1) + " 1024 -> 4", beneath = "queue " + material(1, false, false) + " " + queuedPart(1) + " 0 -> 4";
+        assertEquals(List.of(over), frame(CameraFrame.PLAIN));
+        port.camZ = 5;
+        assertEquals(List.of(beneath), frame(CameraFrame.PLAIN));
+        hides = true;
+        assertEquals(List.of(beneath, over), frame(CameraFrame.PLAIN));
     }
 
     // a shader pack turned on and off in the game: nothing from the card in between, and every hole still drawn
