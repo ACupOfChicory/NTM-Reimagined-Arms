@@ -233,3 +233,4 @@ com.hbm.entity.projectile.B92BeamEntity -> com.hbm.entity.projectile.EntityB92Be
 com.hbm.items.weapon.GunB92Item -> com.hbm.items.weapon.GunB92
 com.hbm.entity.logic.NukeExplosionMK3Entity -> com.hbm.entity.logic.EntityNukeExplosionMK3
 com.hbm.items.tool.SwordAbilityPowerItem -> com.hbm.items.tool.ItemSwordAbilityPower
+com.hbm.particle.BlackPowderSmokeParticle -> com.hbm.particle.ParticleBlackPowderSmoke

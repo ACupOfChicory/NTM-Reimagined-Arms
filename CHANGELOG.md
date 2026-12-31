@@ -17,6 +17,8 @@
   the Laser Rifle, the StG 77, the Little Macintosh, the heavy revolver, the carbine, the MAS-36 and the Charge Thrower
   with a scope on, the Mandrake and the Self-Charger with theirs. They enlarge as much as NTM's did. Minecraft 26.2 and
   1.21.1.
+- Fixed: with a shader pack the smoke of a black powder shot was a solid grey blob (26.2: Photon, BSL), black or not
+  there at all (1.21.1); it can be seen through again, as without a pack.
 - Fixed: a pistol with a scope on (the Heavy Revolver, called Scoped .44 Magnum then) was held far to the right and too
   close; it is held as without the scope. A pistol no longer shows in another place for a second when it is drawn:
   each kind has one place in the hand, whatever is put on the gun. Minecraft 26.2 and 1.21.1.

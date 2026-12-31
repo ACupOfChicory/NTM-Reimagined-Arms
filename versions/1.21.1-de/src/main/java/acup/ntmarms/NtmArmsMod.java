@@ -122,6 +122,7 @@ public final class NtmArmsMod {
                     });
             NtmArms.init();
             HoleRender.register(modBus);
+            PowderSmoke.register(modBus);
             CasingInstances.register(modBus);
             RibbonPasses.register(modBus);
             HoleDepths.register(modBus);

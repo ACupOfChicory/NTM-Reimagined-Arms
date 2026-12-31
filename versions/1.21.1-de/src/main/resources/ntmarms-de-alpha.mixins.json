@@ -99,6 +99,7 @@
     "MixinFireBullet",
     "MixinFireCompose",
     "MixinFireFlame",
+    "MixinPowderSmoke",
     "MixinFireLinger",
     "MixinGasAim",
     "MixinGunKeysRadial",
