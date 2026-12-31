@@ -22,9 +22,6 @@ public final class ShellsInHand {
     /** NTM's way of a shell into the gun is looked along by this many milliseconds, for no longer than that */
     private static final int STEP = 5, LONGEST = 600;
 
-    /** how far aside of where NTM has it a shell appears, in the hand that brings it, and by where on its way that is over */
-    private static final double ASIDE_X = -1.2, ASIDE_Y = -1.3, ASIDE_Z = -0.5, FROM = -3, OVER = -2.1;
-
     private static final GunAnimState ANIM = new NtmAnimState();
 
     private static @Nullable ItemStack gun;
@@ -47,10 +44,8 @@ public final class ShellsInHand {
         // the second shell NTM draws lies in the gun
         brought = false;
         double[] at = NtmClient.bus("SHELL");
-        if (at == null || !(at[2] < OVER)) return;
-        double left = Math.min(1, (OVER - at[2]) / (OVER - FROM));
-        left *= left * (3 - 2 * left);
-        pose.translate(ASIDE_X * left, ASIDE_Y * left, ASIDE_Z * left);
+        double left = at == null ? 0 : ShellWay.left(at[2]);
+        if (left > 0) pose.translate(ShellWay.ASIDE_X * left, ShellWay.ASIDE_Y * left, ShellWay.ASIDE_Z * left);
     }
 
     /** NTM draws a part of it */
