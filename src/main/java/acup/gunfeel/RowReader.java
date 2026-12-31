@@ -58,7 +58,7 @@ public final class RowReader {
         MinecraftServer server = level.getServer();
         CompletableFuture.supplyAsync(() -> RowFile.key(things), Util.backgroundExecutor()).whenCompleteAsync((key, failed) -> {
             busy = false;
-            if (failed != null) GunFeel.LOGGER.warn("Rows were not read", failed);
+            if (failed != null) DebugLog.LOGGER.warn("Rows were not read", failed);
             else if (key == null) {
                 if (NOTHING.size() >= REMEMBERED) NOTHING.clear();
                 NOTHING.add(things);

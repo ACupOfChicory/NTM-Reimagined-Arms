@@ -104,7 +104,7 @@ public final class RowParts {
             for (RowFile.Level level : row.levels()) {
                 int own = id++;
                 if (!(gun instanceof GunBaseNTItem)) {
-                    GunFeel.LOGGER.warn("No {} here", row.gun());
+                    DebugLog.LOGGER.warn("No {} here", row.gun());
                     continue;
                 }
                 Identifier numbers = named(NUMBERS + own);
@@ -112,7 +112,7 @@ public final class RowParts {
                 READY.put(row.line(level.number()), numbers);
                 if (level.item() == null) continue;
                 Item item = item(level.item());
-                if (item == net.minecraft.world.item.Items.AIR) GunFeel.LOGGER.warn("No {} here", level.item());
+                if (item == net.minecraft.world.item.Items.AIR) DebugLog.LOGGER.warn("No {} here", level.item());
                 else NtmTable.accept(level.item(), item, gun, named(PARTS + own), new Part(row.id(), level.number()));
             }
         }
@@ -237,7 +237,7 @@ public final class RowParts {
                 if (level.item() == null) continue;
                 Item item = BuiltInRegistries.ITEM.get(Identifier.parse(level.item()));
                 if (!(gun instanceof GunBaseNTItem) || item == net.minecraft.world.item.Items.AIR) {
-                    GunFeel.LOGGER.warn("No {} here", level.item());
+                    DebugLog.LOGGER.warn("No {} here", level.item());
                     continue;
                 }
                 XWeaponModManager.WeaponModDefinition known = XWeaponModManager.stackToMod.get(item);
