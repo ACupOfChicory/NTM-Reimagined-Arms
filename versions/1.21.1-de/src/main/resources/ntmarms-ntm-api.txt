@@ -1744,6 +1744,16 @@ OVERHEAT method com/hbm/items/weapon/sedna/Receiver getInnateSpread (Lnet/minecr
 OVERHEAT method com/hbm/items/weapon/sedna/Receiver getJamDuration (Lnet/minecraft/world/item/ItemStack;)I
 OVERHEAT method com/hbm/items/weapon/sedna/Receiver getOnFire (Lnet/minecraft/world/item/ItemStack;)Ljava/util/function/BiConsumer;
 OVERHEAT method com/hbm/sound/EntitySounds play (Lnet/minecraft/world/entity/Entity;DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V
+POWDER_SMOKE class com/hbm/backport/client/particle/ParticleGroup
+POWDER_SMOKE class com/hbm/backport/client/particle/ParticleRenderType
+POWDER_SMOKE class com/hbm/backport/client/particle/RegisterParticleGroupsEvent
+POWDER_SMOKE class com/hbm/client/particle/VisualParticle
+POWDER_SMOKE class com/hbm/particle/QuadParticleGroup
+POWDER_SMOKE field com/hbm/main/ResourceManager particle_base_tex Lnet/minecraft/resources/ResourceLocation;
+POWDER_SMOKE method com/hbm/backport/client/particle/ParticleRenderType <init> (Ljava/lang/String;Ljava/lang/String;)V
+POWDER_SMOKE method com/hbm/backport/client/particle/RegisterParticleGroupsEvent register (Lcom/hbm/backport/client/particle/ParticleRenderType;Ljava/util/function/Function;)V
+POWDER_SMOKE method com/hbm/client/particle/VisualParticle refreshVisual ()V
+POWDER_SMOKE method com/hbm/particle/QuadParticleGroup <init> (Lnet/minecraft/client/particle/ParticleEngine;Lnet/minecraft/client/renderer/RenderType;)V
 PRONE class com/hbm/items/weapon/sedna/ItemGunBaseNT
 PRONE_FIRE class com/hbm/items/weapon/sedna/GunConfig
 PRONE_FIRE class com/hbm/items/weapon/sedna/ItemGunBaseNT$GunState
