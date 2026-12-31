@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- ⚠ Breaks compatibility: the mod's id is `ntmarms` now, in place of `ntmgunfeel`. Your settings, chosen keys, worlds and
+  servers are carried over by themselves at the first start: `config/ntmgunfeel/` becomes `config/ntmarms/`, the files
+  `ntm-gunfeel-*` become `ntmarms-*`, and the mod's items, effects and gun parts in a world stay what they were. Data
+  packs with bots, raids and block tags in a `ntmgunfeel` folder are still read. After that an older build does not know
+  the settings or the items any more, so keep a copy if you may go back. Resource packs with files in
+  `assets/ntmgunfeel` and mods or packs that ask for the mod by its id have to be changed to `ntmarms`, and the command
+  `/gunfeel shapes` is `/ntmarms shapes`. Minecraft 26.2 and 1.21.1.
 - Scopes are to be looked through. The gun stays before the eye, the world is seen in the glass,
   enlarged, in place of a picture over the whole screen. The gun comes up, the view is enlarged and the mouse slows down
   smoothly, by TaCZ's code. The glass bends and darkens at its edge; a shot only pushes the scope back a little, and what
