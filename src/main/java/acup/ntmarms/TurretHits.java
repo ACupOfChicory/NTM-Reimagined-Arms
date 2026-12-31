@@ -29,11 +29,12 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 /**
- * NTM's turrets under fire (TurretHealth): what a bullet, a beam, a fragment and a blow take of one, on the server. A
- * blast's part is TurretBlasts'. At nothing left it breaks: no item, its rounds and its chip fall out. Only while the
- * one door is open (HurtDoor); shut, a turret is NTM's, broken by a blast that breaks its block and by nothing else.
+ * NTM's turrets under fire (TurretHealth): what a bullet, a beam, a fragment and a blow take of one, on the server; what
+ * is counted without the game is TurretHitsBase's, a blast's part TurretBlasts'. At nothing left it breaks: no item, its
+ * rounds and its chip fall out. Only while the one door is open (HurtDoor); shut, a turret is NTM's, broken by a blast
+ * that breaks its block and by nothing else.
  */
-public final class TurretHits {
+public final class TurretHits extends TurretHitsBase {
     private TurretHits() {
     }
 
@@ -44,7 +45,7 @@ public final class TurretHits {
     static @Nullable String name(BlockEntity be) {
         String name = NAMES.computeIfAbsent(be.getBlockState().getBlock(), block -> {
             Identifier id = BuiltInRegistries.BLOCK.getKey(block);
-            return id != null && id.getNamespace().equals("hbm") && id.getPath().startsWith("turret_") && TurretNames.known(id.getPath()) ? id.getPath() : NONE;
+            return id != null && named(id.getNamespace(), id.getPath()) ? id.getPath() : NONE;
         });
         return name.isEmpty() ? null : name;
     }
@@ -52,7 +53,7 @@ public final class TurretHits {
     /** what it stands, in NTM's damage; 0: it has no health, now or at all */
     public static double whole(BlockEntity be) {
         String name = name(be);
-        return name == null || !HurtDoorBase.on() ? 0 : TurretHealth.whole(HurtNumbers.get(), name);
+        return whole(name);
     }
 
     /** null: it has no health */
@@ -76,12 +77,6 @@ public final class TurretHits {
         return hit instanceof TurretHulls.TurretHit hull ? hull.turret : at(level, hit.getBlockPos());
     }
 
-    // the last shot that went into each turret and through its plate: its other cells are the same hit
-    private record Through(int shot, long tick) {
-    }
-
-    private static final Map<BlockEntity, Through> THROUGH = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
-
     /**
      * A shot of {@code damage} stops at {@code hit}. -1: no turret with health there, the caller goes on; else as
      * BulletServer.blockHit: 0 it stands, 1 it broke, the shot spent on it either way.
@@ -89,24 +84,21 @@ public final class TurretHits {
     static int shot(ServerLevel level, int id, @Nullable Entity owner, double damage, BlockHitResult hit) {
         BlockEntity turret = hit(level, hit);
         if (turret == null) return -1;
-        Through before = THROUGH.get(turret);
-        if (before != null && before.shot == id && before.tick == level.getGameTime()) return 0;
+        if (wentThrough(turret, id, level.getGameTime())) return 0;
         return take(level, turret, owner, TurretHealth.How.SHOT, damage, id) ? 1 : 0;
     }
 
     /** what the round itself brings where it stops: one that goes off its blast alone (TurretBlasts), a HEAT its jet as well */
     static double direct(BulletBaseMK4Entity bullet) {
         var impact = bullet.config == null ? null : bullet.config.onImpact;
-        if (impact == null) return bullet.damage;
-        return impact == XFactoryRocket.LAMBDA_STANDARD_EXPLODE_HEAT || impact == XFactory40mm.LAMBDA_STANDARD_EXPLODE_HEAT ? bullet.damage * TurretHealth.JET : 0;
+        return direct(bullet.damage, impact != null, impact == XFactoryRocket.LAMBDA_STANDARD_EXPLODE_HEAT || impact == XFactory40mm.LAMBDA_STANDARD_EXPLODE_HEAT);
     }
 
     /** a shot went through a cell of a turret's plate; false: no turret with health there */
     static boolean through(ServerLevel level, int id, @Nullable Entity owner, double damage, BlockHitResult hit) {
         BlockEntity turret = hit(level, hit);
         if (turret == null) return false;
-        Through now = new Through(id, level.getGameTime());
-        if (!now.equals(THROUGH.put(turret, now))) take(level, turret, owner, TurretHealth.How.SHOT, damage, id);
+        if (goesThrough(turret, id, level.getGameTime())) take(level, turret, owner, TurretHealth.How.SHOT, damage, id);
         return true;
     }
 
@@ -137,8 +129,7 @@ public final class TurretHits {
     public static void lands(Object shell, Runnable impact) {
         String name = !HurtDoorBase.on() ? null : shell instanceof ArtilleryShellEntity arty ? TurretNames.siege("turret_arty", arty.getShell().name)
                 : shell instanceof ArtilleryRocketEntity rocket ? TurretNames.siege("turret_himars", "himars_" + rocket.getRocket().name) : null;
-        if (name == null) impact.run();
-        else HurtDoorBase.during(new HurtDoorBase.Strike(HurtWhat.turret(name, true), true, 1, null, HurtFires.Behind.TURRET), impact);
+        lands(name, impact);
     }
 
     /** the rounds of the two siege turrets by the names {@link #lands} gives their hits (HurtNamesCheck) */
@@ -147,10 +138,6 @@ public final class TurretHits {
         for (ArtilleryShellType type : ArtilleryShellType.values()) round(out, TurretNames.siege("turret_arty", type.name));
         for (HIMARSRocketType type : HIMARSRocketType.values()) round(out, TurretNames.siege("turret_himars", "himars_" + type.name));
         return out;
-    }
-
-    private static void round(java.util.Set<String> out, @Nullable String shot) {
-        if (shot != null) out.add(shot.substring(shot.indexOf('.') + 1));
     }
 
     static void register() {
@@ -165,9 +152,7 @@ public final class TurretHits {
                 || !player.mayBuild() || e.getItemStack().isCorrectToolForDrops(level.getBlockState(e.getPos()))) return;
         BlockEntity turret = at(level, e.getPos());
         if (turret == null) return;
-        // as the game counts a blow at a creature: one struck too soon is weak
-        double swing = player.getAttackStrengthScale(0.5F);
-        take(level, turret, player, TurretHealth.How.BLOW, player.getAttributeValue(Attributes.ATTACK_DAMAGE) * (0.2 + 0.8 * swing * swing), player.getId());
+        take(level, turret, player, TurretHealth.How.BLOW, blow(player.getAttributeValue(Attributes.ATTACK_DAMAGE), player.getAttackStrengthScale(0.5F)), player.getId());
     }
 
     /** the client: the line of the turret's item that has lost something */
