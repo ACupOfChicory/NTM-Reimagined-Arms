@@ -42,7 +42,7 @@ final class ModelShapes {
     /** the models and their sprites are other ones now */
     static void forget() {
         load++;
-        CLEAR.clear();
+        ModelPaint.forget();
         LATER.clear();
         CLAD.clear();
         ASKED.clear();
@@ -58,7 +58,7 @@ final class ModelShapes {
         try {
             if (!byModel(state)) return null;
             var quads = quads(state);
-            return quads.size() <= AT_ONCE ? ShapeFill.drawn(quads, MeshShapes.hitbox(state), PIXELS) : later(state, quads);
+            return quads.size() <= AT_ONCE ? ShapeFill.drawn(quads, MeshShapes.hitbox(state), ModelPaint.PIXELS) : later(state, quads);
         } catch (RuntimeException | LinkageError e) {
             // another mod's shape or model that wants its place in the world
             if (FAILED.add(state.getBlock())) NtmArms.LOGGER.warn("No bullet shape from the model of {}: its hitbox stays", state, e);
@@ -84,7 +84,7 @@ final class ModelShapes {
         try {
             if (!in.stream().allMatch(s -> s.isAir() || BulletRules.material(s).material().glass())) {
                 boolean soft = in.stream().allMatch(s -> s.isAir() || !glazed(s));
-                shape = ShapeFill.drawn(quads(PlacedModel.alone(level, pos, state), !soft), MeshShapes.hitbox(state), PIXELS);
+                shape = ShapeFill.drawn(quads(PlacedModel.alone(level, pos, state), !soft), MeshShapes.hitbox(state), ModelPaint.PIXELS);
             }
         } catch (RuntimeException | LinkageError e) {
             if (FAILED.add(state.getBlock())) NtmArms.LOGGER.warn("No bullet shape from the model of {} clad in {}: its hitbox stays", state, in, e);
@@ -113,7 +113,7 @@ final class ModelShapes {
         if (ASKED.add(state)) WORKER.execute(() -> {
             long[] shape = null;
             try {
-                shape = ShapeFill.drawn(quads, MeshShapes.hitbox(state), PIXELS);
+                shape = ShapeFill.drawn(quads, MeshShapes.hitbox(state), ModelPaint.PIXELS);
             } catch (RuntimeException e) {
                 NtmArms.LOGGER.warn("No bullet shape from the model of {}: its hitbox stays", state, e);
             }
@@ -159,7 +159,7 @@ final class ModelShapes {
 
     private static long @Nullable [] whole(BlockState state) {
         try {
-            return byModel(state) ? ShapeFill.drawn(quads(state), MeshShapes.hitbox(state), PIXELS) : null;
+            return byModel(state) ? ShapeFill.drawn(quads(state), MeshShapes.hitbox(state), ModelPaint.PIXELS) : null;
         } catch (RuntimeException | LinkageError e) {
             return null;
         }
@@ -215,11 +215,6 @@ final class ModelShapes {
         return name.startsWith("net.minecraft.") || name.startsWith("com.hbm.");
     }
 
-    // a sprite as a face is drawn with it. tinted: in the translucent layer, where a half clear pixel shows as such;
-    // window: its clear pixels are glass; wire: its shown ones are a wire mesh's
-    private record Paint(TextureAtlasSprite sprite, boolean tinted, boolean window, boolean wire) {
-    }
-
     private static List<ShapeFill.Quad> quads(BlockState state) {
         return quads(MeshShapes.quads(state), glazed(state));
     }
@@ -238,111 +233,36 @@ final class ModelShapes {
             var q = bare.get(i);
             var sprite = (TextureAtlasSprite) q.sprite();
             var name = sprite.contents().name();
-            // the water in a cauldron stops no bullet here
-            if (name.getPath().startsWith("block/water_")) continue;
-            boolean machine = name.getNamespace().equals("hbm") && name.getPath().startsWith("block/models/");
-            boolean window = (machine || WindowTextures.named(name.getPath())) && !MachineGlass.empty(texture(sprite));
-            out.add(new ShapeFill.Quad(q.p(), q.u(), q.v(), new Paint(sprite, glazed && quads.get(i).materialInfo().layer() == ChunkSectionLayer.TRANSLUCENT, window, WireTextures.named(name.getPath()))));
+            var paint = ModelPaint.of(new Sprite(sprite), name.getNamespace(), name.getPath(),
+                    glazed && quads.get(i).materialInfo().layer() == ChunkSectionLayer.TRANSLUCENT);
+            if (paint != null) out.add(new ShapeFill.Quad(q.p(), q.u(), q.v(), paint));
         }
         return out;
     }
 
-    private static String texture(TextureAtlasSprite sprite) {
-        var name = sprite.contents().name();
-        return name.getNamespace() + ":textures/" + name.getPath() + ".png";
-    }
-
-    // a pixel of the translucent layer at least so opaque is the thing itself, a fainter one glass
-    private static final int SOLID = 200;
-
-    private static int alpha(TextureAtlasSprite s, int x, int y) {
-        float u = s.getU0() + (x + 0.5F) / s.contents().width() * (s.getU1() - s.getU0());
-        float v = s.getV0() + (y + 0.5F) / s.contents().height() * (s.getV1() - s.getV0());
-        return MeshShapes.color(s, u, v) >>> 24;
-    }
-
-    private static boolean shown(Paint paint, int x, int y) {
-        return paint.tinted() ? alpha(paint.sprite(), x, y) >= SOLID : !MeshShapes.clear(paint.sprite().contents(), x, y);
-    }
-
-    private static boolean pane(Paint paint, int x, int y) {
-        if (shown(paint, x, y)) return false;
-        return paint.window() || paint.tinted() && alpha(paint.sprite(), x, y) > 0;
-    }
-
-    // which pixels of a sprite are not shown; empty: none (most sprites)
-    private static final Map<Paint, java.util.BitSet> CLEAR = new ConcurrentHashMap<>();
-
-    private static java.util.BitSet clear(Paint paint) {
-        return CLEAR.computeIfAbsent(paint, p -> {
-            int w = p.sprite().contents().width(), h = p.sprite().contents().height();
-            var out = new java.util.BitSet();
-            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (!shown(p, x, y)) out.set(y * w + x);
-            return out;
-        });
-    }
-
-    private static final ShapeFill.Drawn PIXELS = new ShapeFill.Drawn() {
-        @Override
-        public boolean opaque(Object sprite, float u, float v) {
-            var paint = (Paint) sprite;
-            var s = paint.sprite();
-            var clear = ModelShapes.clear(paint);
-            if (clear.isEmpty()) return true;
-            int w = s.contents().width(), h = s.contents().height();
-            int x = Math.clamp((int) ((u - s.getU0()) / (s.getU1() - s.getU0()) * w), 0, w - 1);
-            int y = Math.clamp((int) ((v - s.getV0()) / (s.getV1() - s.getV0()) * h), 0, h - 1);
-            return !clear.get(y * w + x);
-        }
+    // a sprite of the atlas as core reads it
+    private record Sprite(TextureAtlasSprite sprite) implements ModelPaint.Sprite {
+        @Override public Object key() { return sprite; }
+        @Override public int width() { return sprite.contents().width(); }
+        @Override public int height() { return sprite.contents().height(); }
 
         @Override
-        public boolean clear(Object sprite, float[] u, float[] v) {
-            var paint = (Paint) sprite;
-            var s = paint.sprite();
-            var clear = ModelShapes.clear(paint);
-            if (clear.isEmpty()) return false;
-            int w = s.contents().width(), h = s.contents().height();
-            float u0 = 1, u1 = 0, v0 = 1, v1 = 0;
-            for (int i = 0; i < u.length; i++) {
-                float a = (u[i] - s.getU0()) / (s.getU1() - s.getU0()), b = (v[i] - s.getV0()) / (s.getV1() - s.getV0());
-                u0 = Math.min(u0, a);
-                u1 = Math.max(u1, a);
-                v0 = Math.min(v0, b);
-                v1 = Math.max(v1, b);
-            }
-            // a corner lies on a pixel's edge, or a rounding error off it
-            int x0 = Math.clamp((int) Math.floor(u0 * w + 0.05), 0, w - 1), x1 = Math.clamp((int) Math.ceil(u1 * w - 0.05) - 1, x0, w - 1);
-            int y0 = Math.clamp((int) Math.floor(v0 * h + 0.05), 0, h - 1), y1 = Math.clamp((int) Math.ceil(v1 * h - 0.05) - 1, y0, h - 1);
-            for (int y = y0; y <= y1; y++) {
-                int next = clear.nextSetBit(y * w + x0);
-                if (next >= 0 && next <= y * w + x1) return true;
-            }
-            return false;
+        public String texture() {
+            var name = sprite.contents().name();
+            return name.getNamespace() + ":textures/" + name.getPath() + ".png";
         }
+
+        @Override public boolean isTransparent(int x, int y) { return MeshShapes.clear(sprite.contents(), x, y); }
 
         @Override
-        public boolean window(Object sprite) {
-            return ((Paint) sprite).window() || ((Paint) sprite).tinted();
+        public int alpha(int x, int y) {
+            float u = u0() + (x + 0.5F) / width() * (u1() - u0()), v = v0() + (y + 0.5F) / height() * (v1() - v0());
+            return MeshShapes.color(sprite, u, v) >>> 24;
         }
 
-        @Override
-        public ModelSurface.Face surface(double[] p, float[] u, float[] v, Object sprite, boolean glass) {
-            var face = FaceMasks.surface(p, u, v, new View((Paint) sprite, glass), glass);
-            // a sheet without a gap is no mesh, whatever its name
-            return !glass && ((Paint) sprite).wire() && !ModelShapes.clear((Paint) sprite).isEmpty() ? face.asWire() : face;
-        }
-    };
-
-    // the sprite as FaceMasks reads it: the pixels it takes for a face of glass are the panes, for any other the shown ones
-    private record View(Paint paint, boolean glass) implements FaceMasks.Sprite {
-        @Override public Object key() { return paint; }
-        @Override public int width() { return paint.sprite().contents().width(); }
-        @Override public int height() { return paint.sprite().contents().height(); }
-        @Override public String texture() { return ModelShapes.texture(paint.sprite()); }
-        @Override public boolean isTransparent(int x, int y) { return glass ? pane(paint, x, y) : !shown(paint, x, y); }
-        @Override public float u0() { return paint.sprite().getU0(); }
-        @Override public float u1() { return paint.sprite().getU1(); }
-        @Override public float v0() { return paint.sprite().getV0(); }
-        @Override public float v1() { return paint.sprite().getV1(); }
+        @Override public float u0() { return sprite.getU0(); }
+        @Override public float u1() { return sprite.getU1(); }
+        @Override public float v0() { return sprite.getV0(); }
+        @Override public float v1() { return sprite.getV1(); }
     }
 }
