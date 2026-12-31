@@ -20,7 +20,8 @@ public final class VersionSystems {
                     Feature.MINI_NUKE_CLOUD, List.of("MukePayloadAccess"),
                     // what a big blast costs, as the count of its particles
                     Feature.SCOPES, List.of("MixinScopedGuns"),
-                    Feature.BLAST_PARTICLES, List.of("MixinNukeRays")),
+                    Feature.BLAST_PARTICLES, List.of("MixinNukeRays"),
+                    Feature.HELD_GUNS, List.of("MixinHeldGuns")),
             Map.of(
                     Feature.CASINGS, List.of("NtmCasings"),
                     Feature.MOB_AI, List.of("AiGunClock", "BotStateHolder", "BotPosing", "BotRenderData", "BotAnimation"),

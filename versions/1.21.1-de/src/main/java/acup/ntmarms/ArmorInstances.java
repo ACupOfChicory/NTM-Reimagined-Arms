@@ -31,12 +31,12 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
  * of the port's, the draw by RenderPort1211.ownInstanced. DE draws a mob's suit into the level's entity buffers, ended
  * before AFTER_ENTITIES: the frame's suits are drawn there, with the view NTM's draw took. Pieces are taken only in the
  * level's entity pass (from AFTER_CUTOUT_BLOCKS to AFTER_ENTITIES): the inventory's picture of the player is drawn
- * NTM's way. Not with a shader pack; off for good, with one line in the log, should the program not load, three frames
+ * NTM's way. The guns in others' hands go with them (MixinHeldGuns; 26.2: Flywheel's). Not with a shader pack; off for good, with one line in the log, should the program not load, three frames
  * in a row not get drawn or the draw fail.
  */
 public final class ArmorInstances {
     /** the stand's switch (ParticleStand's tune armor=0|1) */
-    public static volatile boolean on = true;
+    public static volatile boolean on = true, gunsOn = true;
 
     // a draw's instances: std140 slots of CasingPoses (mat4 pose, mat4 normal, vec4 colour, ivec4 light)
     static final int BATCH = 64, STRIDE = 160, BLOCK = BATCH * STRIDE;
@@ -153,11 +153,43 @@ public final class ArmorInstances {
         }
     }
 
-    // the render type and the drawing ours to take (NTM's own, its one-sided cutout, no shader pack, the level's pass)
-    private static boolean usable(RenderType type, SubmitNodeCollector.CustomGeometryRenderer renderer) {
-        if (!inLevel || com.hbm.backport.client.rendertype.RenderTypeInfo.pipeline(type) != com.hbm.client.render.WorldRenderPipeline.ONE_SIDED_CUTOUT_PIPELINE
-                || !ntm(renderer) || acup.ntmarms.smoke.client.SmokeRender.irisPack())
+    /** whether a gun now being drawn to this collector is ours to take: in the level's entity pass, not one that glows */
+    public static boolean guns(SubmitNodeCollector collector) {
+        return on && gunsOn && !failed && Config.armorInstances && inLevel && collector instanceof com.hbm.backport.client.core.ImmediateSubmitNodeCollector c
+                && !(c.buffers() instanceof net.minecraft.client.renderer.OutlineBufferSource);
+    }
+
+    /**
+     * Takes one draw of a gun in the world (GunItemRenderer's: these parts of its model, moved by {@code ops}), all its
+     * parts or none; false: drawn DE's way. The render type is DE's own for it, unculled as the suits are drawn.
+     */
+    public static boolean takeGun(PoseStack stack, com.hbm.render.loader.HFRWavefrontObject model, int[] parts, org.joml.Matrix4fc ops,
+            net.minecraft.resources.ResourceLocation texture, int light, int color) {
+        try {
+            if (!open()) return false;
+            for (int part : parts) if (mesh(model, part) == null) return false;
+            RenderType type = com.hbm.backport.client.rendertype.RenderTypes.entityCutout(texture);
+            stack.pushPose();
+            // 1.21.1's PoseStack takes a Matrix4f
+            stack.mulPose(TURN.set(ops));
+            for (int part : parts) put(stack.last(), mesh(model, part), type, light, color);
+            stack.popPose();
+            return true;
+        } catch (RuntimeException | LinkageError e) {
+            off(e.toString());
             return false;
+        }
+    }
+
+    // the render type and the drawing ours to take (NTM's own, its one-sided cutout)
+    private static boolean usable(RenderType type, SubmitNodeCollector.CustomGeometryRenderer renderer) {
+        return com.hbm.backport.client.rendertype.RenderTypeInfo.pipeline(type) == com.hbm.client.render.WorldRenderPipeline.ONE_SIDED_CUTOUT_PIPELINE
+                && ntm(renderer) && open();
+    }
+
+    // the level's entity pass, no shader pack, the program there
+    private static boolean open() {
+        if (!inLevel || acup.ntmarms.smoke.client.SmokeRender.irisPack()) return false;
         if (CasingInstances.shader() == null) {
             off("its shader did not load");
             return false;

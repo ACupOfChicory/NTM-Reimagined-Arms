@@ -64,7 +64,9 @@ public enum Feature {
     OVERHEAT("overheat", List.of("MixinOverheat", "MixinOverheatDecider", "MixinOverheatTick"), List.of("Overheat", "OverheatServer", "OverheatSmoke", "OverheatClient", "AiCheckOverheat")),
     // the flashes Flywheel draws: NTM's classes for that change more often than its guns, and nothing else goes with them
     GPU_FLASHES("gpu_flashes", List.of("MixinGpuFlash", "MixinItemVisualFlash"), List.of("GpuFlashes")),
-    POWDER_SMOKE("powder_smoke", List.of("MixinPowderSmoke"), List.of("PowderSmoke"));
+    POWDER_SMOKE("powder_smoke", List.of("MixinPowderSmoke"), List.of("PowderSmoke")),
+    // 1.21.1's alone (VersionSystems there): 26.2's NTM draws them by the graphics card itself
+    HELD_GUNS("held_guns", List.of(), List.of());
 
     public final String id;
     // simple names: mixins in acup.ntmarms.mixin, classes in acup.ntmarms
