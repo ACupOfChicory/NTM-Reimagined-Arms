@@ -105,8 +105,8 @@ final class TipCheck {
     // has risen or landed is no answer to it, and the shot is made again
     private static boolean air, moved;
 
+    // (a beam strikes while it is shot: struck() goes before the shot)
     private static void asked() {
-        struck();
         air = SuitShock.flying(HurtTableCheck.target);
         moved = false;
     }
@@ -130,6 +130,7 @@ final class TipCheck {
             steps.add(() -> {
                 if (hit) return;
                 SuitCheck.fresh(kit);
+                struck();
                 HurtTableCheck.shoot(gun, made);
                 var presses = BalanceTips.presses(HurtTableCheck.gunner.getMainHandItem(), HurtTableCheck.target);
                 told = presses.isEmpty() ? null : presses.getFirst();
@@ -183,6 +184,7 @@ final class TipCheck {
                 var by = HurtTableCheck.gunner;
                 // half a block before the target's feet
                 if (floor) by.setXRot((float) Math.toDegrees(Math.atan2(by.getEyeHeight(), by.distanceTo(HurtTableCheck.target) - 0.5)));
+                struck();
                 HurtTableCheck.shoot(new HurtTableCheck.Gun("shredder", com.hbm.items.ModItems.GUN_AUTOSHOTGUN_SHREDDER::get, round), stack -> {
                 });
                 told = BalanceTips.presses(by.getMainHandItem(), HurtTableCheck.target).getFirst();
