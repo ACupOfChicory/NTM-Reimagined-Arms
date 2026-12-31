@@ -114,7 +114,7 @@ public final class NtmArmsMod {
                     });
             NtmArms.init();
             HoleRender.register(modBus);
-            PowderSmoke.register(modBus);
+            if (Feature.POWDER_SMOKE.on()) PowderSmoke.register(modBus);
             RibbonPasses26.register(modBus);
             SmokeFront.register(modBus);
             acup.ntmarms.smoke.client.SmokeLights.register(modBus);

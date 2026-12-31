@@ -63,7 +63,8 @@ public enum Feature {
     DYNAMIC_CROSSHAIR("dynamic_crosshair", List.of(), List.of("DynamicCrosshair", "CrosshairSpread", "CrosshairClass", "CrosshairStyle", "CrosshairStand")),
     OVERHEAT("overheat", List.of("MixinOverheat", "MixinOverheatDecider", "MixinOverheatTick"), List.of("Overheat", "OverheatServer", "OverheatSmoke", "OverheatClient", "AiCheckOverheat")),
     // the flashes Flywheel draws: NTM's classes for that change more often than its guns, and nothing else goes with them
-    GPU_FLASHES("gpu_flashes", List.of("MixinGpuFlash", "MixinItemVisualFlash"), List.of("GpuFlashes"));
+    GPU_FLASHES("gpu_flashes", List.of("MixinGpuFlash", "MixinItemVisualFlash"), List.of("GpuFlashes")),
+    POWDER_SMOKE("powder_smoke", List.of("MixinPowderSmoke"), List.of("PowderSmoke"));
 
     public final String id;
     // simple names: mixins in acup.ntmarms.mixin, classes in acup.ntmarms
