@@ -10,8 +10,6 @@ import net.minecraft.world.level.saveddata.SavedData;
  */
 final class RaidSave extends SavedData {
     private static final String TEXT = "raids";
-    /** letters in a piece: three bytes each at the most */
-    private static final int PIECE = 16384;
 
     final RaidBook book;
 
@@ -19,17 +17,10 @@ final class RaidSave extends SavedData {
         this.book = book;
     }
 
-    private java.util.List<String> pieces() {
-        String all = book.write();
-        java.util.List<String> out = new java.util.ArrayList<>();
-        for (int i = 0; i < all.length(); i += PIECE) out.add(all.substring(i, Math.min(all.length(), i + PIECE)));
-        return out;
-    }
-
     //? if >=26 {
     private static final net.minecraft.world.level.saveddata.SavedDataType<RaidSave> TYPE = new net.minecraft.world.level.saveddata.SavedDataType<>(
             net.minecraft.resources.Identifier.fromNamespaceAndPath("ntmarms", "raids"), () -> new RaidSave(new RaidBook()),
-            com.mojang.serialization.Codec.STRING.listOf().fieldOf(TEXT).codec().xmap(t -> new RaidSave(RaidBook.read(acup.ntmarms.OldName.text(String.join("", t)))), RaidSave::pieces));
+            com.mojang.serialization.Codec.STRING.listOf().fieldOf(TEXT).codec().xmap(t -> new RaidSave(RaidBook.read(t)), s -> s.book.pieces()));
 
     static RaidSave of(MinecraftServer server) {
         return server.getDataStorage().computeIfAbsent(TYPE);
@@ -37,9 +28,9 @@ final class RaidSave extends SavedData {
     //?} else {
     /*private static final SavedData.Factory<RaidSave> TYPE = new SavedData.Factory<>(() -> new RaidSave(new RaidBook()),
             (tag, registries) -> {
-                StringBuilder all = new StringBuilder();
-                for (net.minecraft.nbt.Tag piece : tag.getList(TEXT, net.minecraft.nbt.Tag.TAG_STRING)) all.append(piece.getAsString());
-                return new RaidSave(RaidBook.read(acup.ntmarms.OldName.text(all.toString())));
+                java.util.List<String> all = new java.util.ArrayList<>();
+                for (net.minecraft.nbt.Tag piece : tag.getList(TEXT, net.minecraft.nbt.Tag.TAG_STRING)) all.add(piece.getAsString());
+                return new RaidSave(RaidBook.read(all));
             });
 
     static RaidSave of(MinecraftServer server) {
@@ -49,7 +40,7 @@ final class RaidSave extends SavedData {
     @Override
     public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
         net.minecraft.nbt.ListTag all = new net.minecraft.nbt.ListTag();
-        for (String piece : pieces()) all.add(net.minecraft.nbt.StringTag.valueOf(piece));
+        for (String piece : book.pieces()) all.add(net.minecraft.nbt.StringTag.valueOf(piece));
         tag.put(TEXT, all);
         return tag;
     }

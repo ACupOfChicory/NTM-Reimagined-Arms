@@ -18,6 +18,16 @@ public final class RaidRules {
         public int left() {
             return Math.max(0, Math.min(world - inWorld, player - ofPlayer));
         }
+
+        /** how many more of no player's raid may */
+        public int inWorldLeft() {
+            return Math.max(0, world - inWorld);
+        }
+
+        /** {@link #inWorldLeft} in words */
+        public String inWorldNow() {
+            return inWorld + " of " + world + " (" + RaidRunner.WORLD_KEY + ")";
+        }
     }
 
     /**
@@ -38,6 +48,11 @@ public final class RaidRules {
     }
 
     private RaidRules() {
+    }
+
+    /** why no raid comes to this player at all, null: one may ({@link Asked#out}) */
+    public static @Nullable String out(boolean ai, boolean peaceful, boolean alive, boolean creative, boolean spectator) {
+        return !ai ? "the mob AI is off on this server" : peaceful ? "the world is peaceful" : !alive ? "dead" : creative ? "in creative mode" : spectator ? "a spectator" : null;
     }
 
     /** the most mobs a raid may bring: what its groups may make, its own limit */

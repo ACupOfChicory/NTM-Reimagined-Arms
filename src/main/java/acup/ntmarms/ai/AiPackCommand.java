@@ -1,13 +1,9 @@
 package acup.ntmarms.ai;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.Locale;
 import java.util.function.Supplier;
 
 import org.jspecify.annotations.Nullable;
@@ -18,18 +14,13 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
 import acup.ntmarms.GameDirs;
-import acup.ntmarms.GameRandoms;
-import acup.ntmarms.HurtNumbers;
-import acup.ntmarms.ai.pack.BalancePack;
 import acup.ntmarms.ai.pack.BotGroup;
 import acup.ntmarms.ai.pack.BotPack;
 import acup.ntmarms.ai.pack.BotRaid;
 import acup.ntmarms.ai.pack.BotTakeover;
-import acup.ntmarms.ai.pack.PackFiles;
 import acup.ntmarms.ai.pack.PackProblem;
-import acup.ntmarms.ai.pack.RaidBook;
-import acup.ntmarms.ai.pack.RaidRules;
-import acup.ntmarms.ai.pack.When;
+import acup.ntmarms.ai.pack.PackWords;
+import acup.ntmarms.ai.pack.RaidRunner;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -90,12 +81,13 @@ final class AiPackCommand {
                         .then(Commands.argument("players", EntityArgument.players()).executes(c -> start(c, EntityArgument.getPlayers(c, "players"), null, true)))))
                 .then(Commands.literal("check").then(raids().executes(c -> check(c, one(c).get(0)))
                         .then(Commands.argument("player", EntityArgument.player()).executes(c -> check(c, EntityArgument.getPlayer(c, "player"))))))
-                .then(Commands.literal("stop").executes(c -> stop(c, null)).then(raids().executes(c -> stop(c, raid(c)))))
-                .then(Commands.literal("list").executes(AiPackCommand::list)));
+                .then(Commands.literal("stop").executes(c -> PackWords.stop(out(c), run(c), null)).then(raids().executes(c -> PackWords.stop(out(c), run(c), raid(c)))))
+                .then(Commands.literal("list").executes(c -> PackWords.raids(out(c), run(c)))));
         root.then(Commands.literal("takeover").then(Commands.literal("check").then(id("takeover", () -> BotPack.current().takeovers.keySet())
                         .then(Commands.argument("mob", EntityArgument.entity()).executes(AiPackCommand::met))))
-                .then(Commands.literal("list").executes(AiPackCommand::takeovers)));
-        root.then(Commands.literal("pack").then(Commands.literal("list").executes(AiPackCommand::records)).then(Commands.literal("check").executes(AiPackCommand::problems))
+                .then(Commands.literal("list").executes(c -> PackWords.takeovers(out(c), AiPack.current(), AiTakeover.COUNT))));
+        root.then(Commands.literal("pack").then(Commands.literal("list").executes(c -> PackWords.records(out(c), AiPack.current())))
+                .then(Commands.literal("check").executes(c -> PackWords.problems(out(c), AiPack.current())))
                 .then(Commands.literal("example").executes(AiPackCommand::example)).then(Commands.literal("balance").executes(AiPackCommand::balance)));
     }
 
@@ -110,14 +102,14 @@ final class AiPackCommand {
     private static BotGroup group(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         String id = IdentifierArgument.getId(c, "group").toString();
         BotGroup g = AiPack.current().groups.get(id);
-        if (g == null) throw AiKitCommand.bad("there is no group " + id + " (/armsai pack list has them, /armsai pack check what is wrong with the files)");
+        if (g == null) throw AiKitCommand.bad(PackWords.none("group", id));
         return g;
     }
 
     private static BotRaid raid(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         String id = IdentifierArgument.getId(c, "raid").toString();
         BotRaid r = AiPack.current().raids.get(id);
-        if (r == null) throw AiKitCommand.bad("there is no raid " + id + " (/armsai pack list has them, /armsai pack check what is wrong with the files)");
+        if (r == null) throw AiKitCommand.bad(PackWords.none("raid", id));
         return r;
     }
 
@@ -132,12 +124,33 @@ final class AiPackCommand {
         return List.of(best);
     }
 
-    private static void say(CommandContext<CommandSourceStack> c, String line, boolean others) {
-        c.getSource().sendSuccess(() -> Component.literal(line), others);
+    private static PackWords.Out out(CommandContext<CommandSourceStack> c) {
+        CommandSourceStack to = c.getSource();
+        return new PackWords.Out() {
+            @Override
+            public void say(String line, boolean others) {
+                to.sendSuccess(() -> Component.literal(line), others);
+            }
+
+            @Override
+            public void no(String line) {
+                to.sendFailure(Component.literal(line));
+            }
+
+            @Override
+            public void rule(String line, boolean ok) {
+                to.sendSuccess(() -> Component.literal(line).withStyle(ok ? ChatFormatting.GREEN : ChatFormatting.RED), false);
+            }
+
+            @Override
+            public void problem(PackProblem p) {
+                to.sendSuccess(() -> AiPack.line(p), false);
+            }
+        };
     }
 
-    private static void no(CommandContext<CommandSourceStack> c, String line) {
-        c.getSource().sendFailure(Component.literal(line));
+    private static RaidRunner<ServerPlayer, AiBot> run(CommandContext<CommandSourceStack> c) {
+        return AiRaids.run(c.getSource().getServer());
     }
 
     // ------------------------------------------------------------------ groups and mobs
@@ -145,17 +158,7 @@ final class AiPackCommand {
     private static int group(CommandContext<CommandSourceStack> c, List<Vec3> at) throws CommandSyntaxException {
         BotGroup g = group(c);
         ServerLevel level = c.getSource().getLevel();
-        List<String> why = new ArrayList<>();
-        int n = 0;
-        for (Vec3 pos : at) {
-            RaidRules.Room room = AiRaids.room(level.getServer(), AiRaids.book(level.getServer()), null);
-            int left = Math.max(0, room.world() - room.inWorld());
-            if (left == 0) why.add("there is no room for more mobs of groups (" + AiRaids.WORLD_KEY + " " + room.world() + ")");
-            else n += AiRecruit.spawn(level, pos, g, 0, left, why).size();
-        }
-        for (String w : why) no(c, w);
-        if (n > 0) say(c, n + " of " + g.id(), true);
-        return n;
+        return PackWords.spawn(out(c), run(c), g, at, (pos, most, why) -> AiRecruit.spawn(level, pos, g, 0, most, why).size());
     }
 
     private static int take(CommandContext<CommandSourceStack> c, @Nullable BotGroup g) throws CommandSyntaxException {
@@ -170,189 +173,48 @@ final class AiPackCommand {
                 if (!why.contains(line)) why.add(line);
             }
         }
-        for (String w : why) no(c, w);
-        int made = n;
-        if (n > 0) say(c, made + " AI mob" + (made == 1 ? "" : "s") + (g == null ? "" : " of " + g.id()), true);
-        else if (why.isEmpty()) no(c, "none of those is a mob");
-        return n;
+        return PackWords.took(out(c), n, why, g);
     }
 
     private static int release(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         int n = 0;
         for (Entity e : EntityArgument.getEntities(c, "targets")) if (e instanceof Mob mob && AiRecruit.release(mob)) n++;
-        if (n > 0) say(c, n + " let go", true);
-        else no(c, "none of those is an AI mob");
-        return n;
+        return PackWords.released(out(c), n);
     }
 
-    // ------------------------------------------------------------------ raids
+    // ------------------------------------------------------------------ raids and takeovers
 
     private static int start(CommandContext<CommandSourceStack> c, Collection<ServerPlayer> players, @Nullable Vec3 at, boolean check) throws CommandSyntaxException {
-        BotRaid r = raid(c);
-        int n = 0;
-        for (ServerPlayer p : players) {
-            String who = p.getScoreboardName();
-            if (check) {
-                RaidBook book = AiRaids.book(AiFacts.level(p).getServer());
-                if (!RaidRules.may(AiPack.current(), r, book, AiRaids.asked(p, book), GameRandoms.of(p.getRandom()), RaidRules.Throw.NOW)) {
-                    no(c, r.id() + " does not come to " + who + ": /armsai raid check " + r.id() + " " + who);
-                    continue;
-                }
-            }
-            AiRaids.Brought b = AiRaids.bring(p, r, at);
-            if (b.why() != null) no(c, r.id() + " did not come to " + who + ": " + b.why());
-            else say(c, r.id() + " comes to " + who + ": " + b.bots() + " mobs", true);
-            n += b.bots();
-        }
-        return n;
+        return PackWords.start(out(c), run(c), raid(c), players, at == null ? null : new double[] {at.x, at.y, at.z}, check);
     }
 
     private static int check(CommandContext<CommandSourceStack> c, ServerPlayer p) throws CommandSyntaxException {
-        BotRaid r = raid(c);
-        RaidBook book = AiRaids.book(AiFacts.level(p).getServer());
-        List<When.Line> lines = new ArrayList<>();
-        boolean comes = RaidRules.explain(AiPack.current(), r, book, AiRaids.asked(p, book), lines);
-        List<String> on = new ArrayList<>();
-        r.on().forEach(t -> on.add(t.toString()));
-        say(c, r.id() + " and " + p.getScoreboardName() + ", looked at " + String.join(", ", on) + ":", false);
-        lines(c, lines);
-        say(c, comes ? "it may come" : "it does not come", false);
-        return comes ? 1 : 0;
+        return PackWords.check(out(c), run(c), raid(c), p);
     }
-
-    private static void lines(CommandContext<CommandSourceStack> c, List<When.Line> lines) {
-        for (When.Line l : lines) {
-            String text = "  ".repeat(l.depth() + 1) + (l.ok() ? "yes  " : "NO   ") + l.wanted() + (l.now().isEmpty() ? "" : "  (now: " + l.now() + ")");
-            c.getSource().sendSuccess(() -> Component.literal(text).withStyle(l.ok() ? ChatFormatting.GREEN : ChatFormatting.RED), false);
-        }
-    }
-
-    private static int stop(CommandContext<CommandSourceStack> c, @Nullable BotRaid r) {
-        var server = c.getSource().getServer();
-        RaidBook book = AiRaids.book(server);
-        int n = 0;
-        for (RaidBook.Active a : book.active()) {
-            if (r != null && !a.raid.equals(r.id())) continue;
-            AiRaids.end(server, AiPack.current(), book, a, server.getPlayerList().getPlayer(java.util.UUID.fromString(a.player)), RaidBook.Over.GONE);
-            n++;
-        }
-        int over = n;
-        if (n > 0) say(c, over + " raid" + (over == 1 ? " is" : "s are") + " over: the mobs leave as nobody looks", true);
-        else no(c, "no such raid is on");
-        return n;
-    }
-
-    private static int list(CommandContext<CommandSourceStack> c) {
-        var server = c.getSource().getServer();
-        RaidBook book = AiRaids.book(server);
-        long now = server.overworld().getGameTime();
-        for (RaidBook.Active a : book.active()) {
-            ServerPlayer p = server.getPlayerList().getPlayer(java.util.UUID.fromString(a.player));
-            say(c, "on: " + a.raid + " at " + (p == null ? a.player : p.getScoreboardName()) + " in " + a.dimension + ", " + a.left() + " of " + a.total + " left, over in "
-                    + String.format(Locale.ROOT, "%.1f", Math.max(0, a.end - now) / 1200.0) + " min", false);
-        }
-        for (BotRaid r : AiPack.current().raids.values())
-            say(c, r.id() + (r.enabled() ? "" : " (off)") + ": came " + book.count(RaidBook.What.CAME, r.id(), null) + ", beaten " + book.count(RaidBook.What.WON, r.id(), null), false);
-        if (AiPack.current().raids.isEmpty()) say(c, "there are no raids", false);
-        return book.active().size();
-    }
-
-    // ------------------------------------------------------------------ takeovers
 
     private static int met(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         String id = IdentifierArgument.getId(c, "takeover").toString();
         BotTakeover t = AiPack.current().takeovers.get(id);
-        if (t == null) throw AiKitCommand.bad("there is no takeover " + id + " (/armsai pack list has them, /armsai pack check what is wrong with the files)");
+        if (t == null) throw AiKitCommand.bad(PackWords.none("takeover", id));
         if (!(EntityArgument.getEntity(c, "mob") instanceof Mob mob)) throw AiKitCommand.bad("that is no mob");
-        List<When.Line> lines = new ArrayList<>();
-        boolean takes = t.explain(new AiTakeover.Seen(mob), lines);
-        say(c, t.id() + " and " + mob.getName().getString() + ":", false);
-        lines(c, lines);
-        String met = AiTakeover.met(mob);
-        say(c, "decided as it appeared: " + (met == null ? "nothing, no takeover was about it then" : met), false);
-        say(c, takes ? "one like it would be taken now" : "one like it would be left as it is", false);
-        return takes ? 1 : 0;
-    }
-
-    private static int takeovers(CommandContext<CommandSourceStack> c) {
-        int n = 0;
-        for (BotTakeover t : AiPack.current().takeovers.values()) {
-            say(c, t.id() + (t.enabled() ? "" : " (off)") + ": " + AiTakeover.told(t), false);
-            n += AiTakeover.took(t);
-        }
-        if (AiPack.current().takeovers.isEmpty()) say(c, "there are no takeovers", false);
-        return n;
+        return PackWords.met(out(c), t, new AiTakeover.Seen(mob), mob.getName().getString(), AiTakeover.met(mob));
     }
 
     // ------------------------------------------------------------------ files
 
-    private static int records(CommandContext<CommandSourceStack> c) {
-        BotPack p = AiPack.current();
-        say(c, p.counts(), false);
-        for (var t : p.tiers.values()) say(c, "tier " + t.id() + (t.danger() == 0 ? "" : ", danger " + t.danger()) + (t.mobs().isEmpty() ? "" : ": " + String.join(", ", t.mobs())), false);
-        for (var f : p.factions.values()) say(c, "faction " + f.id() + ": " + f.name(), false);
-        for (var g : p.groups.values()) {
-            List<String> who = new ArrayList<>();
-            for (var m : g.members()) who.add(m.count() + " " + m.entity());
-            say(c, "group " + g.id() + ": " + String.join(", ", who), false);
-        }
-        for (var r : p.raids.values()) say(c, "raid " + r.id() + (r.enabled() ? "" : " (off)"), false);
-        for (var t : p.takeovers.values()) say(c, "takeover " + t.id() + (t.enabled() ? "" : " (off)") + ": " + String.join(", ", t.mobs()) + " into " + t.group(), false);
-        return p.tiers.size() + p.factions.size() + p.groups.size() + p.raids.size() + p.takeovers.size();
-    }
-
-    private static int problems(CommandContext<CommandSourceStack> c) {
-        BotPack p = AiPack.current();
-        int errors = 0;
-        for (PackProblem x : p.problems) {
-            if (x.error()) errors++;
-            c.getSource().sendSuccess(() -> AiPack.line(x), false);
-        }
-        say(c, p.counts() + "; " + errors + " mistakes, " + (p.problems.size() - errors) + " warnings", false);
-        return errors;
-    }
-
-    /** the examples of the mod's jar, by their places in it */
-    private static final List<String> EXAMPLES = List.of("bot_tier/conscript", "bot_tier/veteran", "bot_faction/undead", "bot_group/night_patrol", "bot_group/zombie_guard",
-            "bot_raid/steel_hunters", "bot_raid/fallout_siege", "bot_faction/fbi", "bot_group/fbi_agents", "bot_takeover/ntm_fbi_raid", "balance/tuning");
-
     private static int example(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-        Path to = GameDirs.get().game().resolve(PackFiles.FOLDER);
-        int n = 0;
         try {
-            for (String e : EXAMPLES) {
-                String at = "data/example/" + PackFiles.MOD + "/" + e + ".json";
-                Path file = to.resolve(at);
-                // an author's own work under that name is his
-                if (Files.exists(file)) continue;
-                try (InputStream in = AiPackCommand.class.getResourceAsStream("/" + at)) {
-                    if (in == null) throw new IOException(at + " is not in the mod's jar");
-                    Files.createDirectories(file.getParent());
-                    Files.copy(in, file);
-                    n++;
-                }
-            }
+            return PackWords.examples(out(c), GameDirs.get().game(), "/reload");
         } catch (IOException e) {
             throw AiKitCommand.bad("the examples cannot be written: " + e.getMessage());
         }
-        int made = n;
-        say(c, made + " example files written to " + PackFiles.FOLDER + ": change them, set a raid's (a takeover's, the balance's) \"enabled\" to true, then /reload", true);
-        return n;
     }
 
-    private static final String LIST = "config/ntmarms/balance-list.txt";
-
     private static int balance(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-        Path to = GameDirs.get().game().resolve(LIST);
-        String changed = HurtNumbers.tuned();
         try {
-            Files.createDirectories(to.getParent());
-            Files.writeString(to, BalancePack.list(HurtNumbers.table(), changed));
+            return PackWords.balance(out(c), GameDirs.get().game());
         } catch (IOException e) {
             throw AiKitCommand.bad("the list cannot be written: " + e.getMessage());
         }
-        int n = (int) changed.lines().count();
-        say(c, "every item of the balance is in " + LIST + ", " + n + " changed by this server's files", false);
-        return n;
     }
 }

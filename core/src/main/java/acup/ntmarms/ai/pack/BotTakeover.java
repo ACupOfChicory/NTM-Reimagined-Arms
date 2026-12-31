@@ -49,6 +49,14 @@ public record BotTakeover(String id, boolean enabled, List<String> mobs, String 
         }
     }
 
+    /** the way of appearing by the game's own name of it (26.2 calls an egg's spawn_item_use); null: it was not said */
+    public static String way(@Nullable String name) {
+        if (name == null) return UNKNOWN;
+        String way = name.toLowerCase(java.util.Locale.ROOT);
+        if (way.equals("spawn_item_use")) way = "spawn_egg";
+        return WAYS.contains(way) ? way : UNKNOWN;
+    }
+
     static BotTakeover read(String id, PackReader r, PackKnown known) {
         String ns = BotPack.namespace(id);
         boolean enabled = r.flag("enabled", true);

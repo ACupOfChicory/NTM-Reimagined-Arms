@@ -14,9 +14,8 @@ import com.hbm.handler.radiation.RadiationSystemNT;
 import com.hbm.util.ContaminationUtil;
 
 import acup.ntmarms.McApi;
-import acup.ntmarms.ai.pack.Facts;
+import acup.ntmarms.ai.pack.BookFacts;
 import acup.ntmarms.ai.pack.RaidBook;
-import acup.ntmarms.ai.pack.When;
 import acup.ntmarms.mixin.mc.CommandsAccess;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
@@ -54,14 +53,13 @@ import net.minecraft.world.scores.criteria.ObjectiveCriteria;
  * What is so of a player now, for the conditions of an author's raids (core's Facts), read off the game as each is asked.
  * For a mob that appeared (AiTakeover) the player is the nearest one, and what is asked of a place is the mob's.
  */
-public final class AiFacts implements Facts {
+public final class AiFacts extends BookFacts {
     private static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     private static final double TICKS_AN_HOUR = 72000;
 
     private final ServerPlayer player;
     private final ServerLevel level;
     private final MinecraftServer server;
-    private final RaidBook book;
     private final Entity place;
     private final BlockPos at;
 
@@ -71,10 +69,10 @@ public final class AiFacts implements Facts {
 
     /** place: whose place is asked of, in the player's level */
     AiFacts(ServerPlayer player, RaidBook book, Entity place) {
+        super(book, player.getStringUUID());
         this.player = player;
         this.level = level(player);
         this.server = level.getServer();
-        this.book = book;
         this.place = place;
         this.at = place.blockPosition();
     }
@@ -121,11 +119,13 @@ public final class AiFacts implements Facts {
     }
 
     @Override
-    public double number(String condition) {
+    protected long clock() {
+        return clock(server);
+    }
+
+    @Override
+    protected double gameNumber(String condition) {
         return switch (condition) {
-            case "time" -> Math.floorMod(clock(server), When.DAY);
-            case "day" -> Math.floorDiv(clock(server), When.DAY);
-            case "moon_phase" -> Math.floorMod(Math.floorDiv(clock(server), When.DAY), 8L);
             case "players_online" -> server.getPlayerCount();
             case "y" -> place.getY();
             case "light" -> level.getMaxLocalRawBrightness(at);
@@ -184,7 +184,7 @@ public final class AiFacts implements Facts {
     }
 
     @Override
-    public boolean is(String condition, String id) {
+    protected boolean gameIs(String condition, String id) {
         return switch (condition) {
             case "dimension" -> now(condition).equals(id);
             case "difficulty", "gamemode" -> now(condition).equals(id);
@@ -210,7 +210,6 @@ public final class AiFacts implements Facts {
                     /*key(id));
                     *///?}
             case "quests" -> Boolean.TRUE.equals(AiQuests.done(player, id));
-            case "raid_active" -> book.count(id) > 0;
             case "predicate" -> predicate(id);
             case "function" -> function(id) != 0;
             default -> throw new IllegalArgumentException(condition);
@@ -267,7 +266,7 @@ public final class AiFacts implements Facts {
     // ---- counts
 
     @Override
-    public double count(String condition, @Nullable String id) {
+    protected double gameCount(String condition, @Nullable String id) {
         return switch (condition) {
             case "has" -> {
                 int n = 0;
@@ -287,10 +286,6 @@ public final class AiFacts implements Facts {
                 ReadOnlyScoreInfo score = o == null ? null : server.getScoreboard().getPlayerScoreInfo(player, o);
                 yield score == null ? 0 : score.value();
             }
-            case "raids_came" -> book.count(RaidBook.What.CAME, id, player.getStringUUID());
-            case "raids_won" -> book.count(RaidBook.What.WON, id, player.getStringUUID());
-            case "raids_lost" -> book.count(RaidBook.What.LOST, id, player.getStringUUID());
-            case "days_since_raid" -> book.days(id, player.getStringUUID(), clock(server));
             case "distance_to" -> switch (id) {
                 case "x" -> place.getX();
                 case "y" -> place.getY();
