@@ -70,6 +70,15 @@ public final class GunFeelMod {
         TurretWear.register(modBus);
         ShellsAtOnce.register(modBus);
         StackRows.register(modBus);
+        if (Feature.ROWS.on()) {
+            RowReader.register();
+            RowKeeper.register();
+            if (dist.isClient()) {
+                RowLayer.register(modBus);
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent.class, RowTip::tooltip);
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class, e -> RowSkins.leave());
+            }
+        }
         //? if >=26 {
         if (Feature.BALANCE.on()) BalanceGuns.followData(modBus);
         //?}
@@ -245,6 +254,9 @@ public final class GunFeelMod {
                     if(Feature.TRACERS.on())ctx.enqueueWork(()->Tracers.impact(p));
                 });
                 r.playToClient(ServerSettingsPayload.TYPE, ServerSettingsPayload.CODEC, (p, ctx) -> ServerSettingsClient.receive(p));
+                r.playToClient(RowKeyPayload.TYPE, RowKeyPayload.CODEC, (p, ctx) -> ctx.enqueueWork(() -> RowSkins.open(p.key())));
+                r.playToClient(RowSkinPayload.TYPE, RowSkinPayload.CODEC, (p, ctx) -> ctx.enqueueWork(() -> RowSkins.show(p)));
+                r.playToClient(RowStackPayload.TYPE, RowStackPayload.CODEC, (p, ctx) -> ctx.enqueueWork(() -> RowLayer.receive(p)));
                 r.playToClient(SuitHitPayload.TYPE, SuitHitPayload.CODEC, (p, ctx) -> ctx.enqueueWork(() -> SuitShock.told(ctx.player(), p)));
                 r.playToClient(ProneStandPayload.TYPE, ProneStandPayload.CODEC, (p, ctx) -> {
                     if (Feature.PRONE.on()) ctx.enqueueWork(ProneClient::serverStood);
@@ -293,6 +305,9 @@ public final class GunFeelMod {
                 r.playToClient(ImpactHolePayload.TYPE,ImpactHolePayload.CODEC);
                 r.playToClient(HelloPayload.TYPE, HelloPayload.CODEC);
                 r.playToClient(ServerSettingsPayload.TYPE, ServerSettingsPayload.CODEC);
+                r.playToClient(RowKeyPayload.TYPE, RowKeyPayload.CODEC);
+                r.playToClient(RowSkinPayload.TYPE, RowSkinPayload.CODEC);
+                r.playToClient(RowStackPayload.TYPE, RowStackPayload.CODEC);
                 r.playToClient(ProneStandPayload.TYPE, ProneStandPayload.CODEC);
                 r.playToClient(SuitHitPayload.TYPE, SuitHitPayload.CODEC);
                 acup.gunfeel.gl54.frag.FragNet.payloads(r, false);
@@ -316,6 +331,9 @@ public final class GunFeelMod {
             r.playToServer(acup.gunfeel.smoke.SmokePayloads.Resync.TYPE, acup.gunfeel.smoke.SmokePayloads.Resync.CODEC, (p, ctx) -> {
                 if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp) ctx.enqueueWork(() -> acup.gunfeel.smoke.SmokeNet.resync(sp, p));
             });
+            r.playToServer(RowTurnPayload.TYPE, RowTurnPayload.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
+                if (Feature.ROWS.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer player) RowKeeper.key(player);
+            }));
             r.playToServer(AmmoSelectPayload.TYPE, AmmoSelectPayload.CODEC, (p, ctx) -> {
                 if (Feature.AMMO_CHOICE.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp && !acup.gunfeel.SpectatorGuns.blocks(sp)
                         && ClientHits.allow(sp, acup.gunfeel.guard.Floods.What.SELECT)) AmmoLock.select(sp, p.config());

@@ -6,10 +6,21 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import com.hbm.items.weapon.sedna.mods.IWeaponMod;
+//? if <26
+/*import com.hbm.items.weapon.sedna.mods.IWeaponMod;*/
 import com.hbm.items.weapon.sedna.mods.XWeaponModManager;
+//? if >=26 {
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
+//?}
 
 import acup.gunfeel.RowParts;
+//? if >=26 {
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
+//?}
 import net.minecraft.world.item.ItemStack;
 
 @Mixin(value = XWeaponModManager.class, remap = false)
@@ -19,7 +30,21 @@ public abstract class MixinRowNumbers {
         RowParts.register();
     }
 
-    @Inject(method = "eval", at = @At("RETURN"), cancellable = true)
+    //? if >=26 {
+    @ModifyReturnValue(method = "installed", at = @At("RETURN"))
+    private static java.util.List<Identifier> gunfeel$parts(java.util.List<Identifier> ids) {
+        return RowParts.parts(ids);
+    }
+
+    @WrapOperation(method = {"isApplicable", "install"}, at = @At(value = "INVOKE",
+            target = "Lcom/hbm/items/weapon/sedna/mods/XWeaponModManager;declarationFor(Lnet/minecraft/world/item/Item;Lnet/minecraft/world/item/Item;)Lcom/hbm/items/weapon/sedna/mods/XWeaponModManager$Declaration;"))
+    private static XWeaponModManager.Declaration gunfeel$fits(Item gun, Item part, Operation<XWeaponModManager.Declaration> ntm,
+            @Local(argsOnly = true, ordinal = 0) ItemStack stack) {
+        XWeaponModManager.Declaration found = ntm.call(gun, part);
+        return found == null || RowParts.fits(found.modifier, stack) ? found : null;
+    }
+    //?} else {
+    /*@Inject(method = "eval", at = @At("RETURN"), cancellable = true)
     private static void gunfeel$number(Object base, ItemStack stack, String key, Object parent, int cfg, CallbackInfoReturnable<Object> cir) {
         Object ntm = cir.getReturnValue(), own = RowParts.number(ntm, stack, key);
         if (own != ntm) cir.setReturnValue(own);
@@ -29,6 +54,7 @@ public abstract class MixinRowNumbers {
     private static void gunfeel$fits(ItemStack gun, ItemStack mod, int cfg, CallbackInfoReturnable<IWeaponMod> cir) {
         if (!RowParts.fits(cir.getReturnValue(), gun)) cir.setReturnValue(null);
     }
+    *///?}
 
     @Inject(method = "getUpgradeItems", at = @At("RETURN"), cancellable = true)
     private static void gunfeel$unknown(ItemStack stack, int cfg, CallbackInfoReturnable<ItemStack[]> cir) {

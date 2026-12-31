@@ -6,9 +6,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
-import com.hbm.entity.projectile.EntityBulletBaseMK4;
+import com.hbm.entity.projectile.BulletBaseMK4Entity;
 
-import net.minecraft.Util;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
@@ -16,6 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Util;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
@@ -48,7 +48,7 @@ public final class RowReader {
         });
     }
 
-    public static void landed(EntityBulletBaseMK4 bullet, HitResult hit) {
+    public static void landed(BulletBaseMK4Entity bullet, HitResult hit) {
         if (busy || hit.getType() != HitResult.Type.BLOCK || !(bullet.level() instanceof ServerLevel level)
                 || !(bullet.getOwner() instanceof ServerPlayer player) || !plain(player.getMainHandItem()) || RowKeeper.has(player)) return;
         List<ItemEntity> group = group(level, hit.getLocation());

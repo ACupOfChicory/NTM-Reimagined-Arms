@@ -114,7 +114,7 @@ public final class ArmLayers {
     private static boolean skipped(RenderLayer<?, ?> layer) {
         return layer instanceof ItemInHandLayer || layer instanceof StuckInBodyLayer || layer instanceof CapeLayer
                 || layer instanceof CustomHeadLayer || layer instanceof WingsLayer || layer instanceof ParrotOnShoulderLayer
-                || layer instanceof Deadmau5EarsLayer || layer instanceof SpinAttackEffectLayer;
+                || layer instanceof Deadmau5EarsLayer || layer instanceof SpinAttackEffectLayer || layer instanceof RowLayer.Layer;
     }
 
     // m: the arm box's pose (Arms.submit; the arm part, offset as PlayerModel's, drawn in it); shown: pixels of the

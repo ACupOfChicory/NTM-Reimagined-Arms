@@ -53,3 +53,4 @@ mixin/mc/MixinBotFlywheelHand.java	charlie	CrankShaft's own drawing of a held it
 mixin/MixinScopeSteady.java	charlie	NTM NEXT asks in one place whether the gun is hidden behind its scope's picture; DE's renderers ask each for itself (the node's MixinScopedGuns)
 mixin/mc/MixinScopeCamera.java	charlie	26.2 works the world's field of view out in Camera; 1.21.1's is taken in the event (ScopeCamera)
 mixin/mc/MixinScopeLens.java	charlie	26.2 draws the GUI from GuiRenderer; 1.21.1's ScopeLens draws at RenderGuiEvent.Pre
+mixin/MixinRowParts.java	bravo	NTM NEXT 1.1.0 works a gun's numbers out per set of parts; DE asks for each by its key (MixinRowNumbers)

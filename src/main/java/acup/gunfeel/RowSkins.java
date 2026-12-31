@@ -1,6 +1,7 @@
 package acup.gunfeel;
 
-import java.util.ArrayList;
+//? if <26
+/*import java.util.ArrayList;*/
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -11,23 +12,24 @@ import com.mojang.blaze3d.platform.NativeImage;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 public final class RowSkins {
-    private static final int FIRST = 1 << 24;
-    private static final List<ResourceLocation> TEXTURES = new ArrayList<>();
+    //? if <26 {
+    /*private static final int FIRST = 1 << 24;
+    private static final List<Identifier> TEXTURES = new ArrayList<>();
+    *///?}
+    private static final Map<String, Identifier> PICTURES = new ConcurrentHashMap<>();
 
     private RowSkins() {
     }
 
-    private static final Map<String, ResourceLocation> PICTURES = new ConcurrentHashMap<>();
-
-    public static @Nullable ResourceLocation of(ItemStack stack) {
+    public static @Nullable Identifier of(ItemStack stack) {
         StackRows.Mark mark = stack.get(StackRows.MARK.get());
         if (mark == null || PICTURES.isEmpty()) return null;
         RowFile.Level level = StackRows.level(stack);
-        ResourceLocation own = level == null ? null : PICTURES.get(level.texture());
+        Identifier own = level == null ? null : PICTURES.get(level.texture());
         return own != null ? own : PICTURES.get(seen(mark.id(), mark.level()));
     }
 
@@ -46,10 +48,15 @@ public final class RowSkins {
     }
 
     private static void picture(String name, byte[] png) {
-        ResourceLocation at = ResourceLocation.tryParse(name);
+        Identifier at = Identifier.tryParse(name);
         if (at == null || PICTURES.containsKey(name)) return;
         try {
-            Minecraft.getInstance().getTextureManager().register(at, new DynamicTexture(NativeImage.read(png)));
+            NativeImage image = NativeImage.read(png);
+            //? if >=26 {
+            Minecraft.getInstance().getTextureManager().register(at, new DynamicTexture(at::toString, image));
+            //?} else {
+            /*Minecraft.getInstance().getTextureManager().register(at, new DynamicTexture(image));
+            *///?}
             PICTURES.put(name, at);
         } catch (java.io.IOException e) {
             GunFeel.LOGGER.warn("A texture was not read", e);
@@ -62,8 +69,15 @@ public final class RowSkins {
         if (!Minecraft.getInstance().hasSingleplayerServer()) RowFile.close();
     }
 
-    public static int number(ItemStack stack) {
-        ResourceLocation own = of(stack);
+    //? if >=26 {
+    /** the texture among a gun's parts, where NTM's item renderer hands it on */
+    public static Identifier of(List<Identifier> parts, Identifier ntm) {
+        if (!PICTURES.isEmpty()) for (Identifier id : parts) if (PICTURES.containsValue(id)) return id;
+        return ntm;
+    }
+    //?} else {
+    /*public static int number(ItemStack stack) {
+        Identifier own = of(stack);
         if (own == null) return 0;
         synchronized (TEXTURES) {
             int at = TEXTURES.indexOf(own);
@@ -75,10 +89,11 @@ public final class RowSkins {
         }
     }
 
-    public static ResourceLocation of(List<Integer> mods, ResourceLocation ntm) {
+    public static Identifier of(List<Integer> mods, Identifier ntm) {
         for (int id : mods) if (id >= FIRST) synchronized (TEXTURES) {
             return id - FIRST < TEXTURES.size() ? TEXTURES.get(id - FIRST) : ntm;
         }
         return ntm;
     }
+    *///?}
 }

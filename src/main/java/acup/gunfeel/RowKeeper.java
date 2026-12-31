@@ -7,8 +7,8 @@ import java.util.concurrent.ThreadLocalRandom;
 
 import org.jspecify.annotations.Nullable;
 
-import com.hbm.inventory.container.MenuWeaponTable;
-import com.hbm.items.weapon.sedna.ItemGunBaseNT;
+import com.hbm.inventory.container.WeaponTableMenu;
+import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.mods.XWeaponModManager;
 
 import acup.gunfeel.RowStore.Kept;
@@ -20,6 +20,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -77,8 +78,8 @@ public final class RowKeeper {
         });
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, e -> {
             if (!(e.getEntity() instanceof ServerPlayer player)) return;
-            RowStore save = RowStore.of(player.server);
-            for (ServerPlayer other : player.server.getPlayerList().getPlayers()) {
+            RowStore save = RowStore.of(server(player));
+            for (ServerPlayer other : server(player).getPlayerList().getPlayers()) {
                 Kept kept = save.kept.get(other.getUUID());
                 if (kept == null) continue;
                 if (other == player) {
@@ -95,13 +96,29 @@ public final class RowKeeper {
         NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.EntityInteract.class, e -> {
             if (e.getTarget() instanceof ItemFrame && marked(e.getItemStack())) e.setCanceled(true);
         });
-        NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.EntityInteractSpecific.class, e -> {
+        //? if >=26 {
+        NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.EntityInteract.class, e -> {
+        //?} else {
+        /*NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.EntityInteractSpecific.class, e -> {
+        *///?}
             if (e.getTarget() instanceof ArmorStand && marked(e.getItemStack())) e.setCanceled(true);
         });
     }
 
+    private static MinecraftServer server(ServerPlayer player) {
+        return player.level().getServer();
+    }
+
+    private static void over(ServerPlayer player, Component says) {
+        //? if >=26 {
+        player.sendOverlayMessage(says);
+        //?} else {
+        /*player.displayClientMessage(says, true);
+        *///?}
+    }
+
     static boolean has(ServerPlayer player) {
-        return RowStore.of(player.server).kept.containsKey(player.getUUID());
+        return RowStore.of(server(player)).kept.containsKey(player.getUUID());
     }
 
     private static long number(ItemStack stack) {
@@ -130,18 +147,18 @@ public final class RowKeeper {
     }
 
     static void take(ServerPlayer player, ItemStack gun) {
-        RowStore save = RowStore.of(player.server);
+        RowStore save = RowStore.of(server(player));
         Kept old = save.kept.get(player.getUUID());
         if (old != null) strip(player, old.gun);
         Kept kept = new Kept(gun.copy());
         kept.live = fresh();
-        number(gun, kept.live, player.getGameProfile().getName());
+        number(gun, kept.live, McApi.profileName(player.getGameProfile()));
         save.kept.put(player.getUUID(), kept);
         save.setDirty();
         open(save, player);
         show(kept);
         tell(player, kept);
-        player.displayClientMessage(keys(), true);
+        over(player, keys());
     }
 
     private static MutableComponent keys() {
@@ -149,7 +166,7 @@ public final class RowKeeper {
     }
 
     private static boolean out(ServerPlayer player) {
-        Kept kept = RowStore.of(player.server).kept.get(player.getUUID());
+        Kept kept = RowStore.of(server(player)).kept.get(player.getUUID());
         return kept != null && kept.live != 0;
     }
 
@@ -162,11 +179,11 @@ public final class RowKeeper {
         }
         TOLD.remove(player.getUUID());
         Component says = text(player);
-        if (says != null) player.displayClientMessage(says, true);
+        if (says != null) over(player, says);
     }
 
     static @Nullable Component text(ServerPlayer player) {
-        Kept kept = RowStore.of(player.server).kept.get(player.getUUID());
+        Kept kept = RowStore.of(server(player)).kept.get(player.getUUID());
         RowFile.Row row = kept == null || kept.live != 0 ? null : StackRows.of(kept.gun);
         Map<String, String> says = RowFile.now().kept();
         if (row == null || says.isEmpty()) return null;
@@ -176,29 +193,28 @@ public final class RowKeeper {
 
     static void strip(ServerPlayer player, ItemStack gun) {
         ItemStack[] mods = XWeaponModManager.getUpgradeItems(gun, 0);
-        XWeaponModManager.uninstall(player.serverLevel(), gun, 0);
+        XWeaponModManager.uninstall((ServerLevel) player.level(), gun, 0);
         for (ItemStack mod : mods) if (mod != null && !mod.isEmpty()) player.getInventory().placeItemBackInInventory(mod.copy());
     }
 
     public static void key(ServerPlayer player) {
-        Kept kept = RowStore.of(player.server).kept.get(player.getUUID());
+        Kept kept = RowStore.of(server(player)).kept.get(player.getUUID());
         if (kept == null || StackRows.of(kept.gun) == null || !player.isAlive() || player.isSpectator() || player.containerMenu != player.inventoryMenu) return;
         if (kept.live != 0) {
             putAway(player);
             tell(player, kept);
         } else {
-            Inventory inventory = player.getInventory();
-            if (!inventory.getSelected().isEmpty()) return;
+            if (!player.getMainHandItem().isEmpty()) return;
             ItemStack gun = kept.gun.copy();
             kept.live = fresh();
-            number(gun, kept.live, player.getGameProfile().getName());
-            if (gun.getItem() instanceof ItemGunBaseNT item) for (int i = 0; i < item.getConfigCount(); i++) {
-                ItemGunBaseNT.setState(gun, i, ItemGunBaseNT.GunState.DRAWING);
-                ItemGunBaseNT.setTimer(gun, i, item.getConfig(gun, i).getDrawDuration(gun));
+            number(gun, kept.live, McApi.profileName(player.getGameProfile()));
+            if (gun.getItem() instanceof GunBaseNTItem item) for (int i = 0; i < item.getConfigCount(); i++) {
+                GunBaseNTItem.setState(gun, i, GunBaseNTItem.GunState.DRAWING);
+                GunBaseNTItem.setTimer(gun, i, item.getConfig(gun, i).getDrawDuration(gun));
             }
-            ItemGunBaseNT.setIsEquipped(gun, false);
-            ItemGunBaseNT.setIsAiming(gun, false);
-            inventory.setItem(inventory.selected, gun);
+            GunBaseNTItem.setIsEquipped(gun, false);
+            GunBaseNTItem.setIsAiming(gun, false);
+            player.setItemInHand(InteractionHand.MAIN_HAND, gun);
             tell(player, kept);
         }
         player.level().playSound(null, player.blockPosition(), SoundEvents.ARMOR_EQUIP_LEATHER.value(), SoundSource.PLAYERS, 0.8F, 0.9F);
@@ -206,7 +222,7 @@ public final class RowKeeper {
 
     static void watch(ServerPlayer player) {
         if (StackRows.all().isEmpty()) return;
-        RowStore save = RowStore.of(player.server);
+        RowStore save = RowStore.of(server(player));
         Kept kept = save.kept.get(player.getUUID());
         ItemStack found = find(player, kept);
         if (found != null || kept == null || kept.live == 0) AWAY.remove(player.getUUID());
@@ -225,7 +241,7 @@ public final class RowKeeper {
     private static @Nullable ItemStack find(ServerPlayer player, @Nullable Kept kept) {
         Inventory inventory = player.getInventory();
         AbstractContainerMenu menu = player.containerMenu;
-        boolean table = menu instanceof MenuWeaponTable;
+        boolean table = menu instanceof WeaponTableMenu;
         ItemStack found = null;
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             ItemStack s = inventory.getItem(i);
@@ -285,7 +301,7 @@ public final class RowKeeper {
     }
 
     private static @Nullable Kept putAway(ServerPlayer player) {
-        RowStore save = RowStore.of(player.server);
+        RowStore save = RowStore.of(server(player));
         Kept kept = save.kept.get(player.getUUID());
         if (kept == null) return null;
         if (kept.live != 0) {
@@ -313,7 +329,7 @@ public final class RowKeeper {
     }
 
     private static void unload(ItemStack gun) {
-        if (!(gun.getItem() instanceof ItemGunBaseNT item)) return;
+        if (!(gun.getItem() instanceof GunBaseNTItem item)) return;
         for (int i = 0; i < item.getConfigCount(); i++)
             for (var receiver : NtmApi.receivers(item.getConfig(gun, i), gun)) {
                 var magazine = receiver.getMagazine(gun);

@@ -178,6 +178,7 @@ com.hbm.hazard.Exposure -> com.hbm.hazard.HazardClass
 com.hbm.interfaces.injected.BufferBuilderExtension -> com.hbm.interfaces.injected.IBufferBuilderExtension
 com.hbm.inventory.container.AmmoPressMenu -> com.hbm.inventory.container.MenuMachineAmmoPress
 com.hbm.inventory.container.ItemBoxMenu -> com.hbm.inventory.container.MenuItemBox
+com.hbm.inventory.container.WeaponTableMenu -> com.hbm.inventory.container.MenuWeaponTable
 com.hbm.inventory.fluid.trait.RadiationReleaseTrait -> com.hbm.inventory.fluid.trait.FT_VentRadiation
 = com.hbm.inventory.material.Material -> com.hbm.inventory.material.NTMMaterial
 com.hbm.inventory.material.MaterialShape -> com.hbm.inventory.material.MaterialShapes
