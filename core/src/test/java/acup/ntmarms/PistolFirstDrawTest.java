@@ -62,4 +62,56 @@ class PistolFirstDrawTest {
         assertNull(draw("pistol", true));
         assertNotNull(draw("pistol", true));
     }
+
+    /** 26.2's PistolHold before the decision came to core: which gun is asked for its measures, and when they count */
+    private static final class Old {
+        final java.util.Set<Object> asked = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        Object now;
+
+        boolean asks(Object item, java.util.function.BooleanSupplier scoped) {
+            if (asked.contains(item) || !PistolPlace.on() && !PistolPlace.aimOn()) return false;
+            asked.add(item);
+            if (PistolPlace.on() || !scoped.getAsBoolean()) now = item;
+            return now != null;
+        }
+    }
+
+    @Test
+    void eachGunIsMeasuredOnceAsBefore() {
+        float hold = Config.pistolHold, aim = Config.aimHold;
+        String kick = Config.kickPreset;
+        boolean enabled = Config.enabled;
+        try {
+            Config.enabled = true;
+            int passes = 0;
+            for (int bits = 0; bits < 32; bits++) {
+                Old old = new Old();
+                var now = new PistolPlaces<Object>(null);
+                boolean scoped = (bits & 8) != 0, over = (bits & 16) != 0;
+                Object[] guns = {"first", "second", "first", "third"};
+                for (int i = 0; i < guns.length; i++) {
+                    // the settings of the second gun drawn are the other way round
+                    int b = i == 1 ? ~bits : bits;
+                    Config.pistolHold = (b & 1) != 0 ? 1F : 0F;
+                    Config.aimHold = (b & 2) != 0 ? 1F : 0F;
+                    Config.kickPreset = (b & 4) != 0 ? "pistol" : "default";
+                    boolean asks = old.asks(guns[i], () -> scoped);
+                    assertEquals(asks, now.asks(guns[i], () -> scoped), bits + ", " + i);
+                    for (Object gun : new Object[] {"first", "second", "third", null}) assertEquals(gun == old.now, now.measures(gun), bits + ", " + i + ", " + gun);
+                    if (!asks) continue;
+                    passes++;
+                    if (over) {
+                        old.now = null;
+                        assertFalse(now.over(guns[i]), "nothing was measured");
+                    }
+                }
+            }
+            assertTrue(passes > 10, passes + " passes");
+        } finally {
+            Config.pistolHold = hold;
+            Config.aimHold = aim;
+            Config.kickPreset = kick;
+            Config.enabled = enabled;
+        }
+    }
 }

@@ -138,35 +138,26 @@ public final class PistolHold {
         return PLACES.placing();
     }
 
-    private static final java.util.Set<Item> ASKED = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-    // the gun being measured now, null: none
-    private static @org.jspecify.annotations.Nullable Item asked;
-
     /**
-     * The gun about to be drawn (Config selected for it) is held by its measures and has none yet: a new one, with
-     * nothing on it, is to be run through its renderer at rest (Arms.measuring), once, then {@link #measured}. All of
-     * its kind are held by these: what is put on a gun does not move it in the hand, and no animation has to end first.
+     * The gun about to be drawn (Config selected for it) is held by its measures and has none yet: a new one is to be run
+     * through its renderer at rest (Arms.measuring), once, then {@link #measured} (PistolPlaces.asks).
      */
     public static boolean asksMeasure(Item item) {
-        if (ASKED.contains(item) || !on() && !aimOn()) return false;
-        ASKED.add(item);
-        if (on() || !scoped(new ItemStack(item))) asked = item;
-        return asked != null;
+        return PLACES.asks(item, () -> scoped(new ItemStack(item)));
     }
 
     /** That pass is over. */
     public static void measured(Item item) {
-        asked = null;
-        if (!PLACES.known(item)) DebugLog.LOGGER.warn("{} could not be measured: it is held as NTM holds it", item);
+        if (!PLACES.over(item)) DebugLog.LOGGER.warn("{} could not be measured: it is held as NTM holds it", item);
     }
 
     /** The frame the gun is drawn in from the placing call on (its hip shift and tilt done), for the gun drawn. */
     public static void framed(PoseStack pose, Item item) {
-        if (item == asked) PLACES.framed(pose.last().pose(), item);
+        if (PLACES.measures(item)) PLACES.framed(pose.last().pose(), item);
     }
 
     /** At that pass' end: the ends and the middle in the frame past the placing call, so as they are when aimed at aX, aY, aZ with no tilt. */
     public static void placed(Item item) {
-        if (item == asked) PLACES.placed(item);
+        if (PLACES.measures(item)) PLACES.placed(item);
     }
 }

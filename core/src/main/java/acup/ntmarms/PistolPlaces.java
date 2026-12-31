@@ -76,6 +76,35 @@ public final class PistolPlaces<I> {
         return ENDS.containsKey(item);
     }
 
+    // the guns whose measures were asked for, each once
+    private final java.util.Set<I> asked = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+    // the gun being measured now, null: none
+    private I measured;
+
+    /**
+     * The gun about to be drawn (Config selected for it) is held by its measures and has none yet: a new one, with
+     * nothing on it, is to be run through its renderer at rest, once, then {@link #over}. All of its kind are held by
+     * these: what is put on a gun does not move it in the hand, and no animation has to end first. {@code scoped}: a new
+     * one is aimed through a scope, its aimed place is NTM's then.
+     */
+    public boolean asks(I item, java.util.function.BooleanSupplier scoped) {
+        if (asked.contains(item) || !PistolPlace.on() && !PistolPlace.aimOn()) return false;
+        asked.add(item);
+        if (PistolPlace.on() || !scoped.getAsBoolean()) measured = item;
+        return measured != null;
+    }
+
+    /** {@code item} is the gun being measured now: its frame and its place count. */
+    public boolean measures(I item) {
+        return item == measured;
+    }
+
+    /** That pass is over; false: the gun could not be measured. */
+    public boolean over(I item) {
+        measured = null;
+        return known(item);
+    }
+
     /** NTM is about to call setupFirstPerson for the gun drawn. */
     public void setup() {
         placing = true;
