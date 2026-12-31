@@ -18,7 +18,7 @@ public final class HipPlace {
         if (!Config.enabled || NtmArms.current == null || NtmArms.currentAkimbo) return false;
         float[] tilt = tilt();
         // pistolHold: a pistol's hip place and aiming curve by the measurements (PistolHold), hipX/Y/Z moving it from
-        // there (a pistol not measured yet keeps the old hold until it is measured); only NTM's placing call in
+        // there (one that could not be measured is where NTM holds it); only NTM's placing call in
         // setupFirstPerson, not a later one (the heavy revolver's kick in renderFirstPerson calls it again)
         Vector3f held = new Vector3f();
         boolean hold = placing && PistolHold.on();
@@ -46,8 +46,9 @@ public final class HipPlace {
         float[] hip = HipAnim.hip();
         float p = NtmClient.aim(NtmClient.partial());
         if (!scope && !hold && !aimHold && hip[0] == 1F && hip[1] == 1F && hip[2] == 1F && tilt == null && p == NtmClient.rawAim(NtmClient.partial())) return false;
-        double hx = sX * hip[0], hy = sY * hip[1];
-        double hz = sZ > 0 ? sZ * hip[2] : sZ;
+        // in pistolHold these numbers are of the measured place, not of NTM's
+        double hx = hold ? sX : sX * hip[0], hy = hold ? sY : sY * hip[1];
+        double hz = hold || sZ <= 0 ? sZ : sZ * hip[2];
         if (pistol) {
             float w = Math.min(1F, Config.pistolHold);
             hx = sX + (held.x - sX) * w;
@@ -68,9 +69,8 @@ public final class HipPlace {
             pose.mulPose(Axis.XP.rotationDegrees(tilt[0] * w));
             pose.mulPose(Axis.ZP.rotationDegrees(tilt[2] * w));
         }
-        // the gun's ends are measured in the frame NTM draws it in from here, past the hip shift and the tilt
-        // with a scope on it the gun is held as without one: that one's measures count (PistolHold.asksBare)
-        if (hold && !PistolHold.scoped(stack) || aimHold) PistolHold.framed(pose, stack.getItem());
+        // a pistol is measured in the frame NTM draws it in from here, past the hip shift and the tilt
+        if (hold || aimHold) PistolHold.framed(pose, stack.getItem());
         return true;
     }
 

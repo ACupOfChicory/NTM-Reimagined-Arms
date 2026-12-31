@@ -85,12 +85,14 @@ public abstract class MixinItemRenderWeaponBase {
         // the gun drawn may not be the one in hand (switching slots: the old one is lowered, the new one raised):
         // its own settings, not the defaults
         acup.ntmarms.Config.select(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
-        // first time in hand, during its draw animation: read its rest pose first (Arms.measuring)
         if (!Arms.aside() && Config.enabled && !(collector instanceof OtherHandCollector) && !self.isAkimbo(player)) {
-            // a pistol with a scope on is held as it is without one
-            if (acup.ntmarms.PistolHold.asksBare(stack)) ntmarms$measure(new ItemStack(stack.getItem()), player, pose, light);
-            if (acup.ntmarms.NtmClient.playing() && (Config.arms && Arms.needsMeasure(stack.getItem())
-                    || acup.ntmarms.PistolHold.asksRest(stack))) ntmarms$measure(stack, player, pose, light);
+            // a pistol's place in the hand, of a new one of its kind (PistolHold)
+            if (acup.ntmarms.PistolHold.asksMeasure(stack.getItem())) {
+                ntmarms$atRest(new ItemStack(stack.getItem()), player, pose, light);
+                acup.ntmarms.PistolHold.measured(stack.getItem());
+            }
+            // first time in hand, during its draw animation: read its rest pose first (Arms.measuring)
+            if (Config.arms && acup.ntmarms.NtmClient.playing() && Arms.needsMeasure(stack.getItem())) ntmarms$atRest(stack, player, pose, light);
         }
         //? if >=26 {
         if (!Arms.aside() && Config.enabled && Config.arms && !(collector instanceof OtherHandCollector) && !self.isAkimbo(player)
@@ -118,7 +120,7 @@ public abstract class MixinItemRenderWeaponBase {
     }
 
     @org.spongepowered.asm.mixin.Unique
-    private void ntmarms$measure(ItemStack stack, LocalPlayer player, PoseStack pose, int light) {
+    private void ntmarms$atRest(ItemStack stack, LocalPlayer player, PoseStack pose, int light) {
         PoseStack copy = new PoseStack();
         //? if >=26 {
         copy.last().set(pose.last());
@@ -258,13 +260,12 @@ public abstract class MixinItemRenderWeaponBase {
     *///?}
         NtmArms.current = null;
         if (Arms.measuring) {
-            // a pistol drawn for the first time has its hip place from the draw's first frame, not from the first after it
+            // a pistol's measures are of this pass, so its hip place is known from the draw's first frame
             acup.ntmarms.PistolHold.placed(stack.getItem());
             return;
         }
         if (Arms.starting) return;
         acup.ntmarms.WalkSprint.gunPlaced(stack.getItem());
-        acup.ntmarms.PistolHold.placed(stack.getItem());
         var held = player.getMainHandItem().getItem();
         Config.select(held instanceof GunBaseNTItem ? net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(held).toString() : null);
     }

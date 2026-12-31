@@ -85,7 +85,7 @@ public final class PistolHold {
 
     /**
      * The hip place in the frame of standardAimingTransform (the pose as it is there), from NTM's aimed place
-     * aX, aY, aZ: false while the gun is not measured yet, then NTM's own hold is kept.
+     * aX, aY, aZ: false for a gun that could not be measured, then NTM's own hold is kept.
      */
     @Hook(HookPoint.PISTOL_PLACE)
     public static boolean hip(PoseStack pose, Item item, double aX, double aY, double aZ, Vector3f out) {
@@ -138,37 +138,35 @@ public final class PistolHold {
         return PLACES.placing();
     }
 
-    private static final java.util.Map<Item, Integer> ASKED = new java.util.IdentityHashMap<>();
-
-    /** The gun drawn is held by its measures and has none yet (Config selected for it). */
-    public static boolean unknown(Item item) {
-        return on() && !PLACES.known(item);
-    }
+    private static final java.util.Set<Item> ASKED = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    // the gun being measured now, null: none
+    private static @org.jspecify.annotations.Nullable Item asked;
 
     /**
-     * This gun has a scope on and was not measured without one yet: it is to be run through its renderer as a new one
-     * first (Arms.measuring). A few times at most: a gun that cannot be measured keeps NTM's place.
+     * The gun about to be drawn (Config selected for it) is held by its measures and has none yet: a new one, with
+     * nothing on it, is to be run through its renderer at rest (Arms.measuring), once, then {@link #measured}. All of
+     * its kind are held by these: what is put on a gun does not move it in the hand, and no animation has to end first.
      */
-    public static boolean asksBare(ItemStack stack) {
-        return unknown(stack.getItem()) && scoped(stack) && ASKED.merge(stack.getItem(), 1, Integer::sum) <= 5;
+    public static boolean asksMeasure(Item item) {
+        if (ASKED.contains(item) || !on() && !aimOn()) return false;
+        ASKED.add(item);
+        if (on() || !scoped(new ItemStack(item))) asked = item;
+        return asked != null;
     }
 
-    /** The gun was drawn before, but not measured then: the same without a scope (as asksBare, for the draw's first frame). */
-    public static boolean asksRest(ItemStack stack) {
-        return unknown(stack.getItem()) && !scoped(stack) && ASKED.merge(stack.getItem(), 1, Integer::sum) <= 5;
+    /** That pass is over. */
+    public static void measured(Item item) {
+        asked = null;
+        if (!PLACES.known(item)) DebugLog.LOGGER.warn("{} could not be measured: it is held as NTM holds it", item);
     }
 
     /** The frame the gun is drawn in from the placing call on (its hip shift and tilt done), for the gun drawn. */
     public static void framed(PoseStack pose, Item item) {
-        PLACES.framed(pose.last().pose(), item);
+        if (item == asked) PLACES.framed(pose.last().pose(), item);
     }
 
-    /**
-     * After NTM drew the gun: its ends and middle in the frame past the placing call, so as they are when aimed at aX, aY, aZ
-     * with no tilt; only while no NTM animation moves the gun's body.
-     */
+    /** At that pass' end: the ends and the middle in the frame past the placing call, so as they are when aimed at aX, aY, aZ with no tilt. */
     public static void placed(Item item) {
-        PLACES.placed(item);
+        if (item == asked) PLACES.placed(item);
     }
-
 }
