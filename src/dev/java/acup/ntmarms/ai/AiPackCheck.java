@@ -537,7 +537,7 @@ public final class AiPackCheck {
 
     private void theExampleSwitchedOn() {
         then("the example", () -> {
-            check("/armsai pack example writes its 10 files", run("armsai pack example") == 10);
+            check("/armsai pack example writes its 11 files", run("armsai pack example") == 11);
             check("and not over them", run("armsai pack example") == 0);
             Path raid = pack("example/ntmarms/bot_raid/steel_hunters");
             try {
