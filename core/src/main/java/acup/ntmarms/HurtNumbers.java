@@ -490,6 +490,12 @@ public final class HurtNumbers {
         return blades.get(item);
     }
 
+    /** NTM's damage of a whole plain swing of {@code item} by the table's own line; 0: it has none */
+    double swing(String item) {
+        Blade b = NO_SWING.contains(item) ? null : blades.get(item);
+        return b == null ? 0 : b.force().ntm();
+    }
+
     /** a grenade by its filling's name (grenade_he), a mine, a charge */
     public Once once(String item, Facts facts) {
         Once o = once.get(item);

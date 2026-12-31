@@ -227,4 +227,21 @@ class MeleeHitsSameTest {
             return hurt;
         }));
     }
+
+    /** 1.7.10's iron sword swings for 7, its axe for 6, its hammer for more than 26.2's most: whole ones are the table's */
+    @Test
+    void anotherEditionsSwings() {
+        assertEquals(6, MeleeHitsBase.asTable("iron_sword", 7, 7), 1e-6);
+        assertEquals(9, MeleeHitsBase.asTable("iron_axe", 6, 6), 1e-6);
+        assertEquals(2048, MeleeHitsBase.asTable("schrabidium_hammer", 9000, 9000), 1e-3);
+        // a critical, a weak one
+        assertEquals(9, MeleeHitsBase.asTable("iron_sword", 10.5F, 7), 1e-6);
+        assertEquals(7, MeleeHitsBase.asTable("steel_sword", 7, 7));
+        // no plain swing, no line, no number
+        assertEquals(7, MeleeHitsBase.asTable("ullapool_caber", 7, 7));
+        assertEquals(5, MeleeHitsBase.asTable("a_stick", 5, 3));
+        assertEquals(5, MeleeHitsBase.asTable("iron_sword", 5, 0));
+        assertEquals(99, MeleeHitsBase.blastAsTable(113, 8), 1e-5);
+        assertEquals(1, MeleeHitsBase.blastAsTable(1, 8));
+    }
 }

@@ -126,4 +126,17 @@ class TurretHitsSameTest {
         TurretHitsBase.round(rounds, "turret_arty.arty_he");
         assertEquals(java.util.Set.of("arty_he"), rounds);
     }
+
+    /** 1.7.10's hand: the first blow is whole, one at once after it a fifth and a little, one half a second later whole again */
+    @Test
+    void aHandWithoutARestOfItsOwn() {
+        Object by = new Object();
+        assertEquals(1, TurretHitsBase.swing(by, 100, 10));
+        assertEquals(0.05, TurretHitsBase.swing(by, 100, 10), 1e-9);
+        assertEquals(0.55, TurretHitsBase.swing(by, 105, 10), 1e-9);
+        assertEquals(1, TurretHitsBase.swing(by, 115, 10));
+        assertEquals(1, TurretHitsBase.swing(new Object(), 115, 10));
+        // another world's clock
+        assertEquals(1, TurretHitsBase.swing(by, 3, 10));
+    }
 }

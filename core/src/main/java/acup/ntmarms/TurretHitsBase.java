@@ -53,6 +53,18 @@ class TurretHitsBase {
         return damage * (0.2 + 0.8 * swing * swing);
     }
 
+    private static final Map<Object, Long> STRUCK = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /**
+     * 1.7.10, whose hand has no rest of its own: the share of {@code rest} ticks that is over since {@code by} last struck a
+     * turret, for {@link #blow}; this one is counted as the last from now on.
+     */
+    static double swing(Object by, long now, double rest) {
+        Long before = STRUCK.put(by, now);
+        // a time to come is another world's clock
+        return before == null || before > now ? 1 : Math.min(1, (now - before + 0.5) / rest);
+    }
+
     /** a siege turret's shell or rocket goes off: all it hurts is by the name {@code shot} (TurretNames.siege) and by a turret; null: it has none */
     static void lands(@Nullable String shot, Runnable impact) {
         if (shot == null) impact.run();

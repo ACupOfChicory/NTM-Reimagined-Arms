@@ -126,6 +126,20 @@ class MeleeHitsBase {
         return rule().paced(item, arrived, 1, rule().again(by));
     }
 
+    /**
+     * An edition whose {@code item} swings for {@code own} where the table's swings for another number (1.7.10: an iron
+     * sword 7, not 6): {@code arrived} as the table's edition has it, so that a whole swing is a whole one in both.
+     */
+    static float asTable(String item, float arrived, double own) {
+        double whole = HurtNumbers.get().swing(item);
+        return whole > 0 && own > 0 && whole != own ? (float) (arrived * whole / own) : arrived;
+    }
+
+    /** the same of the game's own blast, counted by {@code factor} there (TurretBody.GAME here) */
+    static float blastAsTable(float arrived, double factor) {
+        return arrived > 1 ? (float) ((arrived - 1) * TurretBody.GAME / factor + 1) : arrived;
+    }
+
     /** the ticks between two whole blows at {@code speed} of the game's attack speed */
     static double delay(double speed) {
         return 20 / Math.max(0.1, speed);
