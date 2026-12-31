@@ -172,7 +172,7 @@ public final class HealCheck {
 
     /** the target as new, the rule remembering nothing; {@code body} HP of its own, {@code health} now, too hungry to heal by food */
     private static void fresh(float body, float health) {
-        BalanceKit.Fights.RULE.clear();
+        HealFightBase.rule().clear();
         HurtDoorBase.forgetLedgers();
         target.stopUsingItem();
         target.removeAllEffects();
@@ -262,7 +262,7 @@ public final class HealCheck {
         gained(name + " in the pause: nothing", hp, 0.05);
         // kept in the fight to the end of the pause; a hurt and its end again
         int[] left = {0};
-        step(() -> left[0] = BalanceKit.Fights.RULE.waits(target.getUUID(), level.getGameTime()));
+        step(() -> left[0] = HealFightBase.rule().waits(target.getUUID(), level.getGameTime()));
         step(() -> near(name + ": the pause", pause * 20, left[0] + ticks / 2 * 2 + 5 + 30 + 5, 6));
         for (int t = 0; t < pause * 20; t += 100) {
             step(() -> hurt(blow(), 1F));

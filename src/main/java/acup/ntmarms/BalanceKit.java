@@ -108,14 +108,9 @@ public final class BalanceKit extends BalanceKitBase {
 
     // ---- a fight between people (HealRule): only with the balance's door open, NTM's healing is as it was without it
 
-    // a class of its own: a version without the door may not have the numbers' file
-    static final class Fights {
-        static final HealRule RULE = new HealRule(HurtNumbers::get);
-    }
-
     /** {@code who} was hurt lately by a player, a turret or a mine: the healing rules of a fight hold */
     static boolean fighting(LivingEntity who) {
-        return HurtDoorBase.on() && Fights.RULE.fighting(who.getUUID(), who.level().getGameTime());
+        return HealFightBase.fighting(who.getUUID(), who.level().getGameTime());
     }
 
     /**
@@ -124,8 +119,7 @@ public final class BalanceKit extends BalanceKitBase {
      */
     public static float drink(LivingEntity who, float hp) {
         if (who.level().isClientSide()) return 0F;
-        float now = HurtDoorBase.on() ? Fights.RULE.restored(who.getUUID(), who.level().getGameTime(), hp) : hp;
-        return heal(who, now);
+        return heal(who, HealFightBase.drinks(who.getUUID(), who.level().getGameTime(), hp));
     }
 
     /** {@code who} gets {@code hp} the rule has counted already; what it has got */

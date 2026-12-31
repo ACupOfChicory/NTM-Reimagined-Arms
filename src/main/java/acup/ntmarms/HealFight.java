@@ -44,8 +44,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * The healing rules (HealRule) in the game. Who is in a fight is told by the door's losses. NTM's medicines, the apples
- * and the healing potions of one in a fight become a dose over some seconds; every other heal is weighed in
+ * The healing rules (HealFightBase) in the game. Who is in a fight is told by the door's losses. NTM's medicines, the
+ * apples and the healing potions of one in a fight become a dose over some seconds; every other heal is weighed in
  * LivingHealEvent. While the pause lasts the medicines are on the game's cooldown and the one holding any is told how
  * long. Hearts, NTM's shield and yellow hearts are held to their common most at all times.
  *
@@ -54,12 +54,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *
  * <p>With the door shut nothing here is done.
  */
-public final class HealFight {
+public final class HealFight extends HealFightBase {
     private HealFight() {
-    }
-
-    private static HealRule rule() {
-        return BalanceKit.Fights.RULE;
     }
 
     private static long now(LivingEntity e) {
@@ -88,24 +84,23 @@ public final class HealFight {
         });
         bus.addListener(PlayerTickEvent.Post.class, e -> tick(e.getEntity()));
         bus.addListener(PlayerEvent.PlayerRespawnEvent.class, e -> {
-            if (HurtDoorBase.on() && !e.isEndConquered()) rule().forget(e.getEntity().getUUID());
+            if (!e.isEndConquered()) back(e.getEntity().getUUID());
         });
         bus.addListener(PlayerEvent.PlayerLoggedOutEvent.class, e -> SHOWN.remove(e.getEntity().getUUID()));
         bus.addListener(ServerTickEvent.Post.class, e -> {
-            if (e.getServer().getTickCount() % 200 == 0 && HurtDoorBase.on()) rule().sweep(e.getServer().overworld().getGameTime());
+            if (e.getServer().getTickCount() % 200 == 0) sweep(e.getServer().overworld().getGameTime());
         });
         // another world in the same game starts its ticks anew
         bus.addListener(ServerStoppedEvent.class, e -> {
             SHOWN.clear();
             wornBy = null;
-            if (HurtDoorBase.on()) rule().clear();
+            clear();
         });
     }
 
     private static void lost(HurtDoorBase.Loss loss) {
         if (!(EntityBody.entity(loss.target()) instanceof ServerPlayer p)) return;
-        if (HealRule.fights(loss)) rule().struck(p.getUUID(), now(p));
-        else rule().hurt(p.getUUID(), now(p));
+        lost(loss, p.getUUID(), now(p));
         wearBy(p, hurtNow(p));
     }
 
@@ -142,7 +137,7 @@ public final class HealFight {
     public static void dose(LivingEntity who, String id, Runnable ntm) {
         ServerPlayer p = fighter(who);
         if (p == null) ntm.run();
-        else rule().take(p.getUUID(), now(p), rule().dose(id));
+        else take(p.getUUID(), now(p), id);
     }
 
     /** the rule's name of what heals at once among NTM's syringes, or null */
@@ -168,11 +163,11 @@ public final class HealFight {
     }
 
     private static int waits(ServerPlayer p) {
-        return HurtDoorBase.on() ? rule().waits(p.getUUID(), now(p)) : 0;
+        return waits(p.getUUID(), now(p));
     }
 
     private static void tell(ServerPlayer whom, ServerPlayer of) {
-        var text = Component.translatable("message.ntmarms.heal_wait", (waits(of) + 19) / 20);
+        var text = Component.translatable("message.ntmarms.heal_wait", seconds(waits(of)));
         //? if >=26 {
         whom.sendOverlayMessage(text);
         //?} else {
@@ -182,9 +177,8 @@ public final class HealFight {
 
     /** AWESOME's Resistance: III for 20 s (NTM: X for 50 s); the rest of its effects are NTM's */
     public static MobEffectInstance awesome(LivingEntity who, MobEffectInstance effect) {
-        if (!(who instanceof Player) || !HurtDoorBase.on() || !effect.is(RESISTANCE)) return effect;
-        double[] v = HurtNumbers.get().row("heal", "awesome");
-        return v == null ? effect : new MobEffectInstance(RESISTANCE, (int) (v[1] * 20), (int) v[0] - 1);
+        int[] level = who instanceof Player && effect.is(RESISTANCE) ? awesome() : null;
+        return level == null ? effect : new MobEffectInstance(RESISTANCE, level[1], level[0] - 1);
     }
 
     private static final net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> RESISTANCE =
@@ -210,19 +204,15 @@ public final class HealFight {
     private static void eaten(LivingEntityUseItemEvent.Finish e) {
         ServerPlayer p = fighter(e.getEntity());
         String apple = p == null ? null : apple(e.getItem());
-        if (apple != null) rule().take(p.getUUID(), now(p), rule().dose(apple));
+        if (apple != null) take(p.getUUID(), now(p), apple);
     }
 
     // ---------------------------------------------------------------- every other heal
 
     private static void heals(LivingHealEvent e) {
         ServerPlayer p = e.getEntity() instanceof ServerPlayer s ? fighter(s) : null;
-        HealRule.Source source = HealRule.source();
-        if (p == null || source == HealRule.Source.COUNTED) return;
-        float hp = e.getAmount(), left = 0F;
-        if (source == HealRule.Source.POTION) rule().take(p.getUUID(), now(p), rule().potion(hp));
-        else if (source != HealRule.Source.FOOD && hp >= HealRule.DOSE) rule().take(p.getUUID(), now(p), rule().unknown(hp));
-        else left = rule().restored(p.getUUID(), now(p), hp);
+        if (p == null) return;
+        float left = heals(p.getUUID(), now(p), e.getAmount());
         if (left > 0F) e.setAmount(left);
         else e.setCanceled(true);
     }
@@ -230,30 +220,12 @@ public final class HealFight {
     // Bismuth's regeneration by the table: NTM gives the effect anew every tick, so the tick it would heal on never comes
     private static void bySet(ServerPlayer p) {
         if (p.tickCount % 20 != 0 || !p.isHurt() || !ArmorSuitEffects.hasFullSet(p, ModArmorItem.Suit.BISMUTH) || SuitShock.on(p)) return;
-        BalanceKit.heal(p, rule().restored(p.getUUID(), now(p), rule().regen("bismuth")));
+        BalanceKit.heal(p, bySet(p.getUUID(), now(p), "bismuth"));
     }
 
     /** the hunger bar heals {@code p} now, if it is hurt at all */
     public static boolean feeds(Player p) {
-        return !HurtDoorBase.on() || p.level().isClientSide() || rule().feeds(p.getUUID(), now(p));
-    }
-
-    /** runs {@code heals}, its healing being {@code source}'s */
-    private static void from(HealRule.Source source, Runnable heals) {
-        var was = HealRule.source(source);
-        try {
-            heals.run();
-        } finally {
-            HealRule.source(was);
-        }
-    }
-
-    public static void fed(Runnable tick) {
-        from(HealRule.Source.FOOD, tick);
-    }
-
-    public static void potion(Runnable heal) {
-        from(HealRule.Source.POTION, heal);
+        return p.level().isClientSide() || feeds(p.getUUID(), now(p));
     }
 
     // ---------------------------------------------------------------- the game's shield, the inserts
@@ -295,7 +267,7 @@ public final class HealFight {
         if (health == null) return 0F;
         double sum = 0;
         for (AttributeModifier m : health.getModifiers()) if (m.operation() == AttributeModifier.Operation.ADD_VALUE && m.amount() > 0) sum += m.amount();
-        return (float) HealRule.eased(sum, rule().bonus());
+        return hearts(sum);
     }
 
     /** the most of NTM's shield on {@code p}: {@code most} without the hearts */
