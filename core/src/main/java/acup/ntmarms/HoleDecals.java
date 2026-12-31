@@ -22,7 +22,8 @@ import acup.ntmarms.host.render.VertexWriter;
 //   of one texture, late or not, culled or not (QUEUE; the late ones OVER_GLASS);
 // - without the chain the late ones sent each frame are drawn over the glass by the version's own pass (OVER_GLASS).
 // A late hole on a block of the translucent terrain (under) is drawn early as well: its back under the glass
-// (HolePasses); where that terrain writes no depth (glassHides) only its front is drawn late. The numbers are written as the version wrote them before the port, expression for expression.
+// (HolePasses); where that terrain writes no depth (glassHides) only its front is drawn late.
+// The numbers are written as the version wrote them before the port, expression for expression.
 final class HoleDecals {
     // what only the version knows of a hole
     interface Host {
