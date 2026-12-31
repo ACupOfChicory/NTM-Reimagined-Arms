@@ -43,7 +43,6 @@
     "MixinRowItem",
     "CasingInstanceAccess",
     "MixinBotSuitFit",
-    "MixinHeldGuns",
     "MixinCasingDraw",
     "MixinCasingSleep",
     "MixinNtmMeshHits",

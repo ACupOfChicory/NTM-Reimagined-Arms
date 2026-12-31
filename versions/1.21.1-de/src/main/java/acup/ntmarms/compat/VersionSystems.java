@@ -9,23 +9,24 @@ import java.util.Map;
  */
 public final class VersionSystems {
     public static final Systems SYSTEMS = new Systems(
-            Map.of(
-                    Feature.MODEL_HITBOXES, List.of("GlyphidGeometryAccess", "MixinBackportGeometryHits", "MixinBackportModelHits"),
-                    Feature.CASINGS, List.of("MixinCasingState", "CasingInstanceAccess"),
-                    Feature.MOB_AI, List.of("MixinAiGunClock", "MixinBotRenderData", "MixinBotExtract", "MixinBotState1211",
-                            "MixinBotRender1211", "MixinBotHand1211", "MixinBotArmour1211", "MixinBotPosing1211", "MixinBotLayer1211", "MixinBotDrowned"),
-                    Feature.GL54, List.of("MixinDeGunItems", "MixinDeGunDraw"),
-                    Feature.BALANCE, List.of("ReceiverAccess"),
-                    Feature.MACHINE_MESH, List.of("MixinHbmVisual"),
-                    Feature.MINI_NUKE_CLOUD, List.of("MukePayloadAccess"),
+            Map.ofEntries(
+                    Map.entry(Feature.MODEL_HITBOXES, List.of("GlyphidGeometryAccess", "MixinBackportGeometryHits", "MixinBackportModelHits")),
+                    Map.entry(Feature.CASINGS, List.of("MixinCasingState", "CasingInstanceAccess")),
+                    Map.entry(Feature.MOB_AI, List.of("MixinAiGunClock", "MixinBotRenderData", "MixinBotExtract", "MixinBotState1211",
+                            "MixinBotRender1211", "MixinBotHand1211", "MixinBotArmour1211", "MixinBotPosing1211", "MixinBotLayer1211", "MixinBotDrowned")),
+                    Map.entry(Feature.GL54, List.of("MixinDeGunItems", "MixinDeGunDraw")),
+                    Map.entry(Feature.BALANCE, List.of("ReceiverAccess")),
+                    Map.entry(Feature.MACHINE_MESH, List.of("MixinHbmVisual")),
+                    Map.entry(Feature.MINI_NUKE_CLOUD, List.of("MukePayloadAccess")),
                     // what a big blast costs, as the count of its particles
-                    Feature.SCOPES, List.of("MixinScopedGuns"),
-                    Feature.BLAST_PARTICLES, List.of("MixinNukeRays"),
-                    Feature.HELD_GUNS, List.of("MixinHeldGuns")),
+                    Map.entry(Feature.SCOPES, List.of("MixinScopedGuns")),
+                    Map.entry(Feature.BLAST_PARTICLES, List.of("MixinNukeRays")),
+                    Map.entry(Feature.KEPT_PARTS, List.of("MixinKeptGroups", "MixinKeptQuads"))),
             Map.of(
                     Feature.CASINGS, List.of("NtmCasings"),
                     Feature.MOB_AI, List.of("AiGunClock", "BotStateHolder", "BotPosing", "BotRenderData", "BotAnimation"),
-                    Feature.BLAST_PARTICLES, List.of("NukeRays")));
+                    Feature.BLAST_PARTICLES, List.of("NukeRays"),
+                    Feature.KEPT_PARTS, List.of("KeptParts", "KeptQuads")));
 
     private VersionSystems() {
     }

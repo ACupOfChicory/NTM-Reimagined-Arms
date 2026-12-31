@@ -389,8 +389,8 @@ public final class Config {
               every frame (false = the old way, every hole sent again each frame)
             casingInstances: NTM's spent casings drawn by the graphics card, all of a kind in one draw (false = NTM's
               way, each casing sent again each frame); off by itself under an Iris shader pack
-            armorInstances: NTM's suits (T-51, HEV and the rest), on 1.21.1 the guns in others' hands too, drawn by the
-              graphics card, each piece's mesh kept there and only its place sent each frame (false = NTM's way, every vertex turned on the CPU each frame);
+            armorInstances: NTM's suits (T-51, HEV and the rest) drawn by the graphics card, each piece's mesh kept
+              there and only its place sent each frame (false = NTM's way, every vertex turned on the CPU each frame);
               off by itself under an Iris shader pack
             soundNoWait: a new sound no longer makes the frame wait while the sound thread is busy (many shots, Sound
               Physics); it starts in the sound thread's turn as before (false = the game's way)

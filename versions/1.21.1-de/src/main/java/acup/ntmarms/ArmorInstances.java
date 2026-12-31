@@ -31,12 +31,12 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
  * of the port's, the draw by RenderPort1211.ownInstanced. DE draws a mob's suit into the level's entity buffers, ended
  * before AFTER_ENTITIES: the frame's suits are drawn there, with the view NTM's draw took. Pieces are taken only in the
  * level's entity pass (from AFTER_CUTOUT_BLOCKS to AFTER_ENTITIES): the inventory's picture of the player is drawn
- * NTM's way. The guns in others' hands go with them (MixinHeldGuns; 26.2: Flywheel's). Not with a shader pack; off for good, with one line in the log, should the program not load, three frames
+ * NTM's way. Not with a shader pack; off for good, with one line in the log, should the program not load, three frames
  * in a row not get drawn or the draw fail.
  */
 public final class ArmorInstances {
     /** the stand's switch (ParticleStand's tune armor=0|1) */
-    public static volatile boolean on = true, gunsOn = true;
+    public static volatile boolean on = true;
 
     // a draw's instances: std140 slots of CasingPoses (mat4 pose, mat4 normal, vec4 colour, ivec4 light)
     static final int BATCH = 64, STRIDE = 160, BLOCK = BATCH * STRIDE;
@@ -68,9 +68,7 @@ public final class ArmorInstances {
     private static int[] lights = new int[256], colors = new int[256];
     private static Mesh[] meshes = new Mesh[256];
     private static RenderType[] types = new RenderType[256];
-    // a piece's place in its gun: faces of two parts may lie in one plane, the later drawn is seen, as DE draws them
-    private static byte[] ranks = new byte[256];
-    private static int count, rank;
+    private static int count;
     private static boolean failed, inLevel;
     private static int missed;
 
@@ -155,47 +153,11 @@ public final class ArmorInstances {
         }
     }
 
-    /** whether a gun now being drawn to this collector is ours to take: in the level's entity pass, not one that glows */
-    public static boolean guns(SubmitNodeCollector collector) {
-        rank = 0;
-        return on && gunsOn && !failed && Config.armorInstances && inLevel && collector instanceof com.hbm.backport.client.core.ImmediateSubmitNodeCollector c
-                && !(c.buffers() instanceof net.minecraft.client.renderer.OutlineBufferSource);
-    }
-
-    /**
-     * Takes one draw of a gun in the world (GunItemRenderer's: these parts of its model, moved by {@code ops}), all its
-     * parts or none; false: drawn DE's way. The render type is DE's own for it, unculled as the suits are drawn.
-     */
-    public static boolean takeGun(PoseStack stack, com.hbm.render.loader.HFRWavefrontObject model, int[] parts, org.joml.Matrix4fc ops,
-            net.minecraft.resources.ResourceLocation texture, int light, int color) {
-        try {
-            if (!open()) return false;
-            for (int part : parts) if (mesh(model, part) == null) return false;
-            RenderType type = com.hbm.backport.client.rendertype.RenderTypes.entityCutout(texture);
-            stack.pushPose();
-            // 1.21.1's PoseStack takes a Matrix4f
-            stack.mulPose(TURN.set(ops));
-            for (int part : parts) {
-                put(stack.last(), mesh(model, part), type, light, color);
-                ranks[count - 1] = (byte) Math.min(rank++, Byte.MAX_VALUE);
-            }
-            stack.popPose();
-            return true;
-        } catch (RuntimeException | LinkageError e) {
-            off(e.toString());
-            return false;
-        }
-    }
-
-    // the render type and the drawing ours to take (NTM's own, its one-sided cutout)
+    // the render type and the drawing ours to take (NTM's own, its one-sided cutout, no shader pack, the level's pass)
     private static boolean usable(RenderType type, SubmitNodeCollector.CustomGeometryRenderer renderer) {
-        return com.hbm.backport.client.rendertype.RenderTypeInfo.pipeline(type) == com.hbm.client.render.WorldRenderPipeline.ONE_SIDED_CUTOUT_PIPELINE
-                && ntm(renderer) && open();
-    }
-
-    // the level's entity pass, no shader pack, the program there
-    private static boolean open() {
-        if (!inLevel || acup.ntmarms.smoke.client.SmokeRender.irisPack()) return false;
+        if (!inLevel || com.hbm.backport.client.rendertype.RenderTypeInfo.pipeline(type) != com.hbm.client.render.WorldRenderPipeline.ONE_SIDED_CUTOUT_PIPELINE
+                || !ntm(renderer) || acup.ntmarms.smoke.client.SmokeRender.irisPack())
+            return false;
         if (CasingInstances.shader() == null) {
             off("its shader did not load");
             return false;
@@ -214,7 +176,6 @@ public final class ArmorInstances {
         lights[count] = light;
         colors[count] = color;
         meshes[count] = mesh;
-        ranks[count] = 0;
         types[count++] = type;
     }
 
@@ -250,7 +211,6 @@ public final class ArmorInstances {
         colors = java.util.Arrays.copyOf(colors, n);
         meshes = java.util.Arrays.copyOf(meshes, n);
         types = java.util.Arrays.copyOf(types, n);
-        ranks = java.util.Arrays.copyOf(ranks, n);
     }
 
     // a piece of NTM's model as NTM emits it, unmoved, white, unlit: the shader moves, colours and lights it
@@ -318,7 +278,7 @@ public final class ArmorInstances {
             return;
         }
         RenderPort1211 port = RenderPort1211.INSTANCE;
-        // the pieces by place in their gun, render type (texture) and mesh: these and the piece in a long each, sorted
+        // the pieces by render type (texture) and mesh: type, mesh and piece in a long each, sorted
         if (order.length < count) order = new long[lights.length];
         for (int i = 0; i < count; i++) {
             Integer t = TYPE_IDS.get(types[i]);
@@ -327,7 +287,7 @@ public final class ArmorInstances {
                 TYPE_IDS.put(types[i], t);
                 TYPE_LIST.add(types[i]);
             }
-            order[i] = (long) ranks[i] << 56 | (long) t << 44 | (long) meshes[i].id << 20 | i;
+            order[i] = (long) t << 44 | (long) meshes[i].id << 20 | i;
         }
         java.util.Arrays.sort(order, 0, count);
         int alignment = port.paramsAlignment();
@@ -360,7 +320,7 @@ public final class ArmorInstances {
             int type = -1;
             offset = 0;
             for (int a = 0; a < count;) {
-                int b = run(a), t = (int) (order[a] >>> 44 & 0xFFF);
+                int b = run(a), t = (int) (order[a] >>> 44);
                 Mesh mesh = meshes[(int) (order[a] & 0xFFFFF)];
                 if (t != type) {
                     if (state != null) {
@@ -391,7 +351,7 @@ public final class ArmorInstances {
         }
     }
 
-    // the end of the run of one place, type and mesh from a
+    // the end of the run of one type and mesh from a
     private static int run(int a) {
         long key = order[a] >>> 20;
         int b = a + 1;

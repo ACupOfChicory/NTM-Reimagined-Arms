@@ -77,7 +77,7 @@
   "ntmarms.feature.balance": "Armour balance",
   "ntmarms.feature.gpu_flashes": "Others' muzzle flashes are not dimmed by the smoke behind them",
   "ntmarms.feature.powder_smoke": "Black powder smoke can be seen through with a shader pack",
-  "ntmarms.feature.held_guns": "Guns in others' hands drawn by the graphics card",
+  "ntmarms.feature.kept_parts": "NTM's models in windows, on the ground and with shader packs drawn by the graphics card",
   "ntmarms.feature.gun_mechanisms": "Gun mechanisms",
   "item.hbm.part_mechanism_steel": "Steel Mechanism",
   "item.hbm.part_mechanism_dura_steel": "High-Speed Steel Mechanism",

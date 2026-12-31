@@ -30,6 +30,7 @@ public final class NtmArms {
             ModelHitClient.frame();
             ModelHitClient.diagnostics();
             ArmorInstances.frame();
+            KeptParts.frame();
             // echo's: the config read again when its file changed, the held gun's settings (the arms, WalkSprint)
             Config.poll();
             var player = net.minecraft.client.Minecraft.getInstance().player;

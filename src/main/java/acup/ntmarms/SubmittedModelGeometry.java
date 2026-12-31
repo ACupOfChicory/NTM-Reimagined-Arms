@@ -87,7 +87,12 @@ class SubmittedModelGeometry implements VertexConsumer {
         // false (the buffer declined) sends NTM its slow way, through the calls above
         @Override public boolean hbm$putPart(float[] src,int stride,int vertexCount,PoseStack.Pose pose,int color,int overlay,int light,
                 float uScale,float vScale,float uOff,float vOff) {
+            //? if >=26 {
             if(!fast.hbm$putPart(src,stride,vertexCount,pose,color,overlay,light,uScale,vScale,uOff,vOff)) return false;
+            //?} else {
+            /*if(!KeptParts.keep(fast,src,stride,vertexCount,pose,color,overlay,light,uScale,vScale,uOff,vOff)
+                    && !fast.hbm$putPart(src,stride,vertexCount,pose,color,overlay,light,uScale,vScale,uOff,vOff)) return false;
+            *///?}
             if(!ignored) for(int i=0,at=0;i<vertexCount;i++,at+=stride) {
                 // GroupObject's slow way: the place by the pose, the texture point scaled and moved
                 pose.pose().transformPosition(src[at],src[at+1],src[at+2],scratch);

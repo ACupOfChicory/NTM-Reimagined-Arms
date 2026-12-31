@@ -129,6 +129,8 @@ public final class NtmArmsMod {
             CloudsOver.register(modBus);
             acup.ntmarms.smoke.client.SmokeLights.register();
             ArmorInstances.register(modBus);
+            modBus.addListener(net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent.class, e -> e.registerReloadListener(
+                    (net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> KeptParts.reloaded()));
             if (Feature.AMMO_CHOICE.on()) AmmoLockKey.register(modBus);
             if (Feature.PRONE.on()) ProneClient.registerClient(modBus);
             acup.ntmarms.smoke.client.SmokeClientSetup.init(modBus);

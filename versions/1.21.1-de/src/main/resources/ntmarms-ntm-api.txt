@@ -1095,12 +1095,6 @@ GUN_MECHANISMS field com/hbm/inventory/material/MaterialShapes MECHANISM Lcom/hb
 GUN_MECHANISMS field com/hbm/items/CreativeContents$Tab PARTS Lcom/hbm/items/CreativeContents$Tab;
 GUN_MECHANISMS method com/hbm/items/CreativeContents insertAfter (Lcom/hbm/items/CreativeContents$Tab;Lnet/minecraft/resources/ResourceLocation;Ljava/util/function/Supplier;)V
 GUN_MECHANISMS method com/hbm/items/special/Autogen require (Lcom/hbm/inventory/material/MaterialShapes;Lcom/hbm/inventory/material/NTMMaterial;)Lcom/hbm/items/special/MaterialShapeItem;
-HELD_GUNS class com/hbm/backport/client/core/SubmitNodeCollector
-HELD_GUNS class com/hbm/client/render/GunItemRenderer
-HELD_GUNS class com/hbm/client/render/GunItemRenderer$Argument
-HELD_GUNS class com/hbm/client/render/GunItemRenderer$DrawVisitor
-HELD_GUNS class com/hbm/render/loader/HFRWavefrontObject
-HELD_GUNS method com/hbm/client/render/GunItemRenderer$DrawVisitor accept (ILcom/hbm/render/loader/HFRWavefrontObject;[ILorg/joml/Matrix4fc;Lnet/minecraft/resources/ResourceLocation;IZZ)V
 HOLD_AIM class com/hbm/handler/HbmKeybinds$EnumKeybind
 HOLD_AIM class com/hbm/items/weapon/sedna/GunConfig
 HOLD_AIM class com/hbm/items/weapon/sedna/ItemGunBaseNT
@@ -1181,6 +1175,11 @@ INSTANT_SWITCH field com/hbm/render/anim/AnimationEnums$GunAnimation EQUIP Lcom/
 INSTANT_SWITCH method com/hbm/items/weapon/sedna/AkimboGhost isGhost (Lnet/minecraft/world/item/ItemStack;)Z
 INSTANT_SWITCH method com/hbm/items/weapon/sedna/ItemGunBaseNT getConfigCount ()I
 INSTANT_SWITCH method com/hbm/packet/toclient/HbmAnimationPayload handleSedna (Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;ILcom/hbm/render/anim/AnimationEnums$GunAnimation;II)V
+KEPT_PARTS class com/hbm/backport/client/blockmodel/BakedQuad
+KEPT_PARTS class com/hbm/interfaces/injected/IBufferBuilderExtension
+KEPT_PARTS method com/hbm/backport/client/blockmodel/BakedQuad materialInfo ()Lcom/hbm/backport/client/blockmodel/BakedQuad$MaterialInfo;
+KEPT_PARTS method com/hbm/backport/client/blockmodel/BakedQuad toVanilla ()Lcom/hbm/backport/client/blockmodel/VanillaQuad;
+KEPT_PARTS method com/hbm/backport/client/blockmodel/BakedQuad$MaterialInfo itemRenderType ()Lnet/minecraft/client/renderer/RenderType;
 MACHINE_MESH class com/hbm/backport/client/blockmodel/BakedQuad
 MACHINE_MESH class com/hbm/backport/client/blockmodel/BlockStateModelPart
 MACHINE_MESH class com/hbm/backport/client/core/BlockEntityRenderState
@@ -1309,7 +1308,6 @@ MINI_NUKE_CLOUD method com/hbm/packet/PacketWire sendToAllAround (Lcom/hbm/packe
 MINI_NUKE_CLOUD method com/hbm/packet/toclient/MukePayload <init> (DDDZZ)V
 MINI_NUKE_CLOUD method com/hbm/registration/RegistryHandle get ()Ljava/lang/Object;
 MOB_AI class com/hbm/backport/client/core/HumanoidRenderState
-MOB_AI class com/hbm/backport/client/core/ImmediateSubmitNodeCollector
 MOB_AI class com/hbm/backport/client/core/SubmitNodeCollector
 MOB_AI class com/hbm/backport/client/core/SubmitNodeCollector$CustomGeometryRenderer
 MOB_AI class com/hbm/backport/client/core/VanillaMobRenderer
@@ -1348,12 +1346,10 @@ MOB_AI field com/hbm/main/ResourceManager fbi_tex Lnet/minecraft/resources/Resou
 MOB_AI field com/hbm/render/loader/GroupObject name Ljava/lang/String;
 MOB_AI field com/hbm/render/loader/HFRWavefrontObject groups [Lcom/hbm/render/loader/GroupObject;
 MOB_AI method com/hbm/backport/client/core/HumanoidRenderState of (Lnet/minecraft/world/entity/LivingEntity;FI)Lcom/hbm/backport/client/core/HumanoidRenderState;
-MOB_AI method com/hbm/backport/client/core/ImmediateSubmitNodeCollector buffers ()Lnet/minecraft/client/renderer/MultiBufferSource;
 MOB_AI method com/hbm/backport/client/core/VanillaMobRenderer <init> (Lnet/minecraft/client/renderer/entity/EntityRendererProvider$Context;Lnet/minecraft/client/model/EntityModel;F)V
 MOB_AI method com/hbm/backport/client/core/VanillaMobRenderer getShadowRadius (Lnet/minecraft/world/entity/Mob;)F
 MOB_AI method com/hbm/backport/client/core/VanillaMobRenderer shouldShowName (Lnet/minecraft/world/entity/Mob;)Z
 MOB_AI method com/hbm/backport/client/rendertype/RenderTypeInfo pipeline (Lnet/minecraft/client/renderer/RenderType;)Lcom/hbm/backport/client/rendertype/RenderPipeline;
-MOB_AI method com/hbm/backport/client/rendertype/RenderTypes entityCutout (Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/RenderType;
 MOB_AI method com/hbm/client/render/ArmorWorldRenderer$Bone name ()Ljava/lang/String;
 MOB_AI method com/hbm/entity/projectile/EntityThrowableNT setThrowableHeading (DDDFF)V
 MOB_AI method com/hbm/handler/HazmatRegistry getResistance (Lnet/minecraft/world/entity/LivingEntity;)F
