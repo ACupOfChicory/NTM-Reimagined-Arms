@@ -132,4 +132,17 @@ class DrawnShapesTest {
         for (String s : List.of("block/pipe_mesh", "block/iron_bars", "palettes/metal_bars/industrial_iron_bars", "block/hourglass", "item/spyglass", "block/glazed_terracotta"))
             assertFalse(WindowTextures.named(s), s);
     }
+
+    @Test
+    void whatIsDrawnMoreBesideNeighboursJoinsThem() {
+        var post = north(0.375, WHOLE);
+        var hidden = north(0, WHOLE);
+        assertFalse(ShapeFill.joins(List.of(post, hidden), List.of(post, hidden)));
+        assertFalse(ShapeFill.joins(List.of(post, hidden), List.of(post)), "a face the neighbour hides");
+        assertTrue(ShapeFill.joins(List.of(post), List.of(post, north(0.25, WHOLE))), "a rail to the neighbour");
+        var turned = new ShapeFill.Quad(post.p(), new float[] {1, 1, 0, 0}, post.v(), WHOLE);
+        assertTrue(ShapeFill.joins(List.of(post), List.of(turned)), "another part of the sprite");
+        var minus = new ShapeFill.Quad(new float[] {1, 1, -0F, 1, -0F, -0F, -0F, -0F, -0F, -0F, 1, -0F}, hidden.u(), hidden.v(), WHOLE);
+        assertFalse(ShapeFill.joins(List.of(hidden), List.of(minus)));
+    }
 }

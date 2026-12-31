@@ -51,6 +51,24 @@ final class ShapeFill {
         return faces.isEmpty() ? null : ModelSurfaceBase.attach(bits, faces);
     }
 
+    /**
+     * The block is drawn with something {@code beside} its neighbours that it has not {@code alone}: it joins them, and its
+     * shape alone would let bullets through what one sees. Faces it leaves out there, hidden by the neighbours, are none.
+     */
+    static boolean joins(List<Quad> alone, List<Quad> beside) {
+        Set<List<Float>> known = new HashSet<>();
+        for (Quad q : alone) known.add(corners(q));
+        for (Quad q : beside) if (!known.contains(corners(q))) return true;
+        return false;
+    }
+
+    // the face's corners with their places on the sprite, rounded: -0 is 0
+    private static List<Float> corners(Quad q) {
+        List<Float> out = new ArrayList<>(20);
+        for (float[] a : new float[][] {q.p(), q.u(), q.v()}) for (float f : a) out.add(Math.round(f * 65536F) / 65536F + 0F);
+        return out;
+    }
+
     // every corner of the model lies in one of the boxes, or no more than a trim's thickness out of it: a lectern's desk
     // and a sloping roof reach far out of theirs
     private static boolean within(List<double[]> boxes, List<Quad> quads) {
