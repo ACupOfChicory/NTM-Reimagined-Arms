@@ -498,6 +498,9 @@ neoForge {
             if (providers.gradleProperty("gl54CaseStand").isPresent) systemProperty("ntmarms.gl54CaseStand", "true")
             // -PbagStand=<dir>: the universal ammo bag, every gun with every round it takes, five guns played, frames (UniversalBagStand)
             providers.gradleProperty("bagStand").orNull?.let { systemProperty("ntmarms.bagStand", it) }
+            // -PstillItems=<dir>: no thing in the inventory or in JEI's list flickers (StillItemsStand); -PstillItemsPages=<n>: the first n pages alone
+            for (key in listOf("stillItems", "stillItemsPages", "stillItemsFrames"))
+                providers.gradleProperty(key).orNull?.let { systemProperty("ntmarms.$key", it) }
             // -PheldKeysStand: the aim key held on the way back to a gun (HeldKeysStand)
             if (providers.gradleProperty("heldKeysStand").isPresent) systemProperty("ntmarms.heldKeysStand", "true")
             // -PhonestStand=<file>: an honest client's hits over a slow connection, refused or not (HonestStand)
