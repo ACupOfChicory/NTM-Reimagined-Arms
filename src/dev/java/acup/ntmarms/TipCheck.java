@@ -46,12 +46,15 @@ final class TipCheck {
     /** a hit of the shot under way was on an arm, and how far to the side of the target's middle the last one came */
     static boolean arm;
     private static double side;
+    /** how many whole hits those of the shot are, each by the part it met */
+    private static double parts;
     /** what hurt last burst on a block: a part of a blast, not the round itself */
     private static boolean beside;
 
     static void struck() {
         arm = false;
         side = Double.NaN;
+        parts = 0;
         beside = false;
     }
 
@@ -63,7 +66,9 @@ final class TipCheck {
     static void plan(List<Runnable> steps) {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, true, (net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
             if (e.getEntity() != HurtTableCheck.target) return;
-            arm |= HeadDamage.part(HurtTableCheck.target) == HurtNumbers.Part.ARMS;
+            HurtNumbers.Part part = HeadDamage.part(HurtTableCheck.target);
+            arm |= part == HurtNumbers.Part.ARMS;
+            parts += part == null ? 1 : HurtNumbers.get().part(part);
             if (ExplosiveDamageBase.impactNow() instanceof net.minecraft.world.phys.HitResult at) {
                 side = at.getLocation().x - HurtTableCheck.target.getX();
                 beside = at instanceof net.minecraft.world.phys.BlockHitResult;
@@ -206,6 +211,8 @@ final class TipCheck {
                 // a drop in the head counts for one and a half; one that bursts beside the target brings a part of itself, and
                 // takes no more than a whole one
                 boolean whole = Math.abs(2 * drops - Math.round(2 * drops)) <= 0.06 * Math.max(1, drops) && Math.round(2 * drops) >= (floor ? 0 : 2) && Math.round(2 * drops) != 1
+                        // an arm and a leg take less than the body
+                        || !floor && Math.abs(drops - parts) <= 0.03 * Math.max(1, drops)
                         || !floor && beside && drops > 0 && drops <= 1.03;
                 // the head has no cap: one drop in it is told by its force, uncut
                 var force = told.shot().hit();
