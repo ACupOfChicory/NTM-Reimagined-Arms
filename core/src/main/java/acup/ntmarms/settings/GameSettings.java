@@ -1,9 +1,11 @@
 package acup.ntmarms.settings;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 import org.jspecify.annotations.Nullable;
@@ -80,6 +82,25 @@ public final class GameSettings {
         config = null;
         PLAYER.close();
         SERVER.close();
+    }
+
+    /**
+     * An operator's screen ({@code who}'s) asks for this value of a server's setting. False: no setting of the screen's, or
+     * no value of it (the screen of the same build sends none such), and nothing is done. {@code failed} hears when the file
+     * does not take it: it counts till the game ends all the same.
+     */
+    public static boolean ask(String who, String id, String value, Consumer<SettingsProblem> failed) {
+        Setting s = SettingsTable.find(SettingsTable.SERVER, id);
+        String v = s == null || !s.screen ? null : s.parse(value);
+        if (v == null) return false;
+        try {
+            SERVER.set(s, v);
+            ModLog.LOGGER.info("{} set {} = {}", who, s.id, v);
+        } catch (IOException | RuntimeException e) {
+            ModLog.LOGGER.warn("Could not write {}", SERVER.name, e);
+            failed.accept(SettingsProblem.unwritten(SERVER.name, s, e));
+        }
+        return true;
     }
 
     /** the settings files here count */

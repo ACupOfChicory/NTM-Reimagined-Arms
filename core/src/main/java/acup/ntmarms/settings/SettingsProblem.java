@@ -35,6 +35,11 @@ public record SettingsProblem(Kind kind, String file, int line, String key, Stri
         return new SettingsProblem(Kind.UNKNOWN, file, line, key, "", meant == null ? "" : meant, "");
     }
 
+    /** the file did not take the setting's new value */
+    static SettingsProblem unwritten(String file, Setting s, Exception why) {
+        return new SettingsProblem(Kind.FILE, file, 0, s.id, String.valueOf(why), "", "");
+    }
+
     /** what a sentence of it is made of, in the order of the language keys' %1$s, %2$s... */
     public Object[] args() {
         return new Object[] {file, line, key, found, expected, used};
