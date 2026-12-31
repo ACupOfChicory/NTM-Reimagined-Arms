@@ -2,6 +2,7 @@ package acup.ntmarms.ammo;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -24,6 +25,8 @@ class AmmoBagOursTest {
             assertFalse(e.getAsJsonObject().get("required").getAsBoolean(), e.toString());
             inTag.add(e.getAsJsonObject().get("id").getAsString());
         }
+        // and what a data pack put into it under the mod's old name
+        assertTrue(inTag.remove("#" + acup.ntmarms.OldName.MOD + ":ammo_bag"));
         TreeSet<String> rounds = new TreeSet<>();
         try (Stream<Path> s = Files.list(Path.of("src/main/resources/assets/ntmarms/items"))) {
             s.map(p -> p.getFileName().toString()).filter(n -> n.startsWith("ammo_") && n.endsWith(".json"))
