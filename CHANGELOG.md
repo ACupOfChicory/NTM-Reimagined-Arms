@@ -18,9 +18,10 @@
   with a scope on, the Mandrake and the Self-Charger with theirs. They enlarge as much as NTM's did. Minecraft 26.2 and
   1.21.1.
 - NTM's models cost far fewer frames: the graphics card moves them, in place of the processor turning every point of
-  every model each frame. Twenty soldiers in NTM suits with the Photon shader pack: 88 frames a second in place of 28;
-  an inventory of 36 machines without a pack: 182 in place of 58. It covers NTM's items in windows, on the ground and in
-  hands, and with shader packs its machines, mobs and suits too. The picture is the same. Minecraft 1.21.1.
+  every model each frame. Twenty soldiers in NTM suits with the Photon shader pack: 88 frames a second in place of 28 on
+  Minecraft 1.21.1, 81 in place of 43 on 26.2. On 1.21.1 it covers NTM's items in windows, on the ground and in hands
+  too (an inventory of 36 machines without a pack: 182 in place of 58), and with shader packs its machines and mobs. On
+  26.2 it is for shader packs alone: without one NTM does it itself. The picture is the same.
 - Fixed: with a shader pack the smoke of a black powder shot was a solid grey blob (26.2: Photon, BSL), black or not
   there at all (1.21.1); it can be seen through again, as without a pack.
 - Fixed: a pistol with a scope on (the Heavy Revolver, called Scoped .44 Magnum then) was held far to the right and too

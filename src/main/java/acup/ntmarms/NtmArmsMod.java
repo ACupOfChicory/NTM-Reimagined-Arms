@@ -100,6 +100,9 @@ public final class NtmArmsMod {
             CompatClient.init();
             // the first explosion of each kind without its loading (classes, textures) in its frame
             ExplosionWarmup.register(modBus);
+            modBus.addListener(net.neoforged.neoforge.client.event.AddClientReloadListenersEvent.class,
+                    e -> e.addListener(net.minecraft.resources.Identifier.fromNamespaceAndPath("ntmarms", "kept_parts"),
+                            (net.minecraft.server.packs.resources.ResourceManagerReloadListener) manager -> KeptParts.reloaded()));
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent.class, GunWeight::tooltip);
             //? if >=26 {
             BalanceTips.register();

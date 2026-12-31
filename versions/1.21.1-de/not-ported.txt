@@ -54,3 +54,4 @@ mixin/MixinScopeSteady.java	charlie	NTM NEXT asks in one place whether the gun i
 mixin/mc/MixinScopeCamera.java	charlie	26.2 works the world's field of view out in Camera; 1.21.1's is taken in the event (ScopeCamera)
 mixin/mc/MixinScopeLens.java	charlie	26.2 draws the GUI from GuiRenderer; 1.21.1's ScopeLens draws at RenderGuiEvent.Pre
 mixin/MixinRowParts.java	bravo	NTM NEXT 1.1.0 works a gun's numbers out per set of parts; DE asks for each by its key (MixinRowNumbers)
+mixin/mc/MixinKeptStaged.java	charlie	StagedVertexBuffer is 26.2's; 1.21.1 draws the parts with the buffer they were given to (MixinKeptDraw)

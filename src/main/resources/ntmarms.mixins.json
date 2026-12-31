@@ -11,6 +11,7 @@
     "MixinModelHitState", "MixinPreparedModelHit", "MixinVanillateModelHit", "VanillateEntityAccess", "MixinSpawnLerp", "MixinHandBob", "MixinCameraFrame", "GameRendererAccess", "MixinSprintStop",
     "MixinEntityModelHitState", "MixinEntityMeshHits", "MixinDragonModelHit", "MixinGpuInstancerModel", "MixinGpuPoseShadow",
     "MixinAlexRenderSetup", "MixinAlexPostEffects", "MixinLegacyHitboxGizmos", "MixinSkinLayerVisualizer", "MixinDeltaTimer", "MixinTracePartialTick",
-    "MixinPunchyMovesEngine", "MixinGasSprint", "MixinEquipmentLayerModel", "MixinAiProneRender", "MixinBotRenderData", "MixinBotExtract", "MixinBotPose", "MixinSuppressionMuffle", "GuiLayerManagerAccess", "MixinShockHud", "MixinShockGuiTarget", "MixinShockGuiComposite", "MixinGunHitTilt", "ClientInputAccess", "MixinBotPoseBody", "MixinBotPoseDrawn", "MixinBotSkeletonHand", "MixinBotDrowned", "MixinBotVisualizer", "MixinBotFlywheelHand", "MixinScopeMouse", "MixinScopeCamera", "MixinScopeLens"],
+    "MixinPunchyMovesEngine", "MixinGasSprint", "MixinEquipmentLayerModel", "MixinAiProneRender", "MixinBotRenderData", "MixinBotExtract", "MixinBotPose", "MixinSuppressionMuffle", "GuiLayerManagerAccess", "MixinShockHud", "MixinShockGuiTarget", "MixinShockGuiComposite", "MixinGunHitTilt", "ClientInputAccess", "MixinBotPoseBody", "MixinBotPoseDrawn", "MixinBotSkeletonHand", "MixinBotDrowned", "MixinBotVisualizer", "MixinBotFlywheelHand", "MixinScopeMouse", "MixinScopeCamera", "MixinScopeLens",
+    "MixinKeptBuilder", "MixinKeptDraw", "MixinKeptStaged", "PoseNormalsAccess"],
   "injectors": { "defaultRequire": 1 }
 }

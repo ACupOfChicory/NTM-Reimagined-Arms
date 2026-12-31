@@ -21,12 +21,12 @@ public final class VersionSystems {
                     // what a big blast costs, as the count of its particles
                     Map.entry(Feature.SCOPES, List.of("MixinScopedGuns")),
                     Map.entry(Feature.BLAST_PARTICLES, List.of("MixinNukeRays")),
-                    Map.entry(Feature.KEPT_PARTS, List.of("MixinKeptGroups", "MixinKeptQuads"))),
+                    Map.entry(Feature.KEPT_PARTS, List.of("MixinKeptQuads"))),
             Map.of(
                     Feature.CASINGS, List.of("NtmCasings"),
                     Feature.MOB_AI, List.of("AiGunClock", "BotStateHolder", "BotPosing", "BotRenderData", "BotAnimation"),
                     Feature.BLAST_PARTICLES, List.of("NukeRays"),
-                    Feature.KEPT_PARTS, List.of("KeptParts", "KeptQuads")));
+                    Feature.KEPT_PARTS, List.of("KeptQuads")));
 
     private VersionSystems() {
     }

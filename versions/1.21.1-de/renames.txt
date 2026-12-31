@@ -234,3 +234,4 @@ com.hbm.items.weapon.GunB92Item -> com.hbm.items.weapon.GunB92
 com.hbm.entity.logic.NukeExplosionMK3Entity -> com.hbm.entity.logic.EntityNukeExplosionMK3
 com.hbm.items.tool.SwordAbilityPowerItem -> com.hbm.items.tool.ItemSwordAbilityPower
 com.hbm.particle.BlackPowderSmokeParticle -> com.hbm.particle.ParticleBlackPowderSmoke
+com.mojang.blaze3d.opengl.GlStateManager -> com.mojang.blaze3d.platform.GlStateManager

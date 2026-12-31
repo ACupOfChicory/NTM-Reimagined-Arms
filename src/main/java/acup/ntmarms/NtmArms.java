@@ -87,7 +87,10 @@ public final class NtmArms {
                     CasingInstances.draw(e.getModelViewMatrix());
                     ArmorInstances.draw(e.getModelViewMatrix());
                 });
-        NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Pre.class, e -> ArmorInstances.frame());
+        NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Pre.class, e -> {
+            ArmorInstances.frame();
+            KeptParts.frame();
+        });
         NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderLevelStageEvent.AfterOpaqueFeatures.class, e -> {
             if (Feature.TRACERS.on()) Tracers.afterOpaqueFeatures(e);
         });

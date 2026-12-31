@@ -65,9 +65,9 @@ public enum Feature {
     // the flashes Flywheel draws: NTM's classes for that change more often than its guns, and nothing else goes with them
     GPU_FLASHES("gpu_flashes", List.of("MixinGpuFlash", "MixinItemVisualFlash"), List.of("GpuFlashes")),
     POWDER_SMOKE("powder_smoke", List.of("MixinPowderSmoke"), List.of("PowderSmoke")),
-    // 1.21.1's alone (VersionSystems there): NTM's models in the game's buffers (items, guns in others' hands, all of them
-    // with a shader pack) by the graphics card
-    KEPT_PARTS("kept_parts", List.of(), List.of());
+    // NTM's models in the game's buffers (with a shader pack; on 1.21.1 items and guns in others' hands without one too) by
+    // the graphics card
+    KEPT_PARTS("kept_parts", List.of("MixinKeptGroups"), List.of("KeptParts"));
 
     public final String id;
     // simple names: mixins in acup.ntmarms.mixin, classes in acup.ntmarms

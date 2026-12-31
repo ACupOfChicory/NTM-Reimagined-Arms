@@ -1071,6 +1071,7 @@ INSTANT_SWITCH field com/hbm/render/anim/AnimationEnums$GunAnimation EQUIP Lcom/
 INSTANT_SWITCH method com/hbm/client/ClientPacketEvents sednaAnimation (Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;ILcom/hbm/render/anim/AnimationEnums$GunAnimation;II)V
 INSTANT_SWITCH method com/hbm/items/weapon/sedna/AkimboGhost isGhost (Lnet/minecraft/world/item/ItemStack;)Z
 INSTANT_SWITCH method com/hbm/items/weapon/sedna/GunBaseNTItem getConfigCount ()I
+KEPT_PARTS class com/hbm/interfaces/injected/BufferBuilderExtension
 MACHINE_MESH class com/hbm/client/render/HybridBlockEntityRenderState
 MACHINE_MESH field com/hbm/blocks/multiblock/MultiblockCoreBlock FACING Lnet/minecraft/world/level/block/state/properties/EnumProperty;
 MACHINE_MESH field com/hbm/client/render/HybridBlockEntityRenderState forceNative Z own
