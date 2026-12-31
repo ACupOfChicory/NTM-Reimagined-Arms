@@ -126,6 +126,35 @@ class HurtTipsTest {
         assertNull(press("g3", "r556_ap", 1, Worn.NOTHING).pieces());
     }
 
+    /** the door lets one shot of the Shredder take one line of the table at most: neither a drop nor the flash is told as more */
+    @Test
+    void aPieceIsNoMoreThanTheWholeLine() {
+        Shot s = N.shot("autoshotgun_shredder", "g12_explosive", null);
+        Worn t51 = worn("t51", true, 0);
+        HurtTips.Press p = HurtTips.press(N, s, 1, 1, 2.5, READER, reads(t51));
+        assertEquals(5.2889, p.pieces().me(), 1e-3);
+        assertEquals(p.me(), p.pieces().me(), 1e-9);
+        assertEquals(5.2889, HurtTips.armored(N, s, 1, 1, 2.5), 1e-3);
+        // a gun made stronger, and a worn one: its drop is still 2.5 of what the flash is
+        for (double strong : new double[] {1.5, 0.3}) {
+            p = HurtTips.press(N, s, strong, 1, 2.5, READER, reads(t51));
+            assertEquals(off(s.hit(), Math.min(1, strong), "t51", true, false, 1), p.me(), 1e-4);
+            assertEquals(off(s.hit(), Math.min(1, strong * 2.5), "t51", true, false, 1), p.pieces().me(), 1e-4);
+            assertEquals(p.pieces().me(), HurtTips.armored(N, s, strong, 1, 2.5), 1e-3);
+            // a mob has it whole
+            assertEquals(s.hit().ntm() * strong, p.mob(), 1e-9);
+        }
+        // the other rounds' drops are a part of the line, and stay it
+        for (String round : List.of("g12 8", "g12_slug 1", "g12_flechette 8", "g12_magnum 4", "g12_phosphorus 8", "g12_anthrax 8")) {
+            String[] r = round.split(" ");
+            Shot other = N.shot("autoshotgun_shredder", r[0], null);
+            int count = Integer.parseInt(r[1]);
+            p = HurtTips.press(N, other, 1, count, 1.0 / count, READER, reads(t51));
+            assertEquals(press("autoshotgun_shredder", r[0], 1.0 / count, t51).me(), p.pieces().me(), 1e-9, round);
+            assertEquals(press("autoshotgun_shredder", r[0], 1, t51).me(), HurtTips.armored(N, other, 1, count, 1.0 / count), 1e-3, round);
+        }
+    }
+
     @Test
     void theAmmoMenuSaysWhatTheTooltipDoes() {
         for (String gun : List.of("g3 r556_ap", "spas12 g12", "congolake g40_heat", "tesla_cannon capacitor", "laser_pistol capacitor", "maresleg_akimbo g12_explosive", "gl54 gl54_grenade_airburst", "fatman nuke_tots"))

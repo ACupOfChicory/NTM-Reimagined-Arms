@@ -46,13 +46,14 @@ final class HurtTips {
     /**
      * {@code strong}: how many times its table's damage the gun deals as it is, with its mods and its wear; {@code reads}:
      * of {@code reader}'s armour; null reader: nobody to ask. {@code count}: how many pieces it bursts into, 0 for none, each
-     * of {@code piece} of the shot's own damage.
+     * of {@code piece} of the shot's own damage. However strong, what a shot that bursts brings a person is one line of the
+     * table at most, by its flash and by a piece alike (HurtBurst); mobs are not spared by that.
      */
     static Press press(HurtNumbers n, Shot s, double strong, int count, double piece, @Nullable Body reader, HurtDoorRule.Reads reads) {
-        Press whole = press(n, s, strong, reader, reads);
-        if (count < 1) return whole;
-        Press one = press(n, s, strong * piece, reader, reads);
-        return new Press(s, whole.bare(), whole.me(), new Pieces(count, one.bare(), one.me()), whole.mob(), whole.most());
+        Press all = press(n, s, strong, reader, reads);
+        if (count < 1) return all;
+        Press whole = press(n, s, Math.min(1, strong), reader, reads), one = press(n, s, Math.min(1, strong * piece), reader, reads);
+        return new Press(s, whole.bare(), whole.me(), new Pieces(count, one.bare(), one.me()), all.mob(), whole.most());
     }
 
     static Press press(HurtNumbers n, Shot s, double strong, @Nullable Body reader, HurtDoorRule.Reads reads) {
@@ -74,10 +75,11 @@ final class HurtTips {
 
     /** HP a whole shot takes off the body of one in {@link #REFERENCE}, from close by, for the ammo menu; the arguments are {@link #press}'s */
     static double armored(HurtNumbers n, Shot s, double strong, int count, double piece) {
-        double times = count < 1 ? 1 : count, each = count < 1 ? strong : strong * piece;
+        // all the pieces together: one line, as in press
+        double each = count < 1 ? strong : Math.min(1, count * strong * piece);
         ArmorSet set = n.set(REFERENCE, null);
-        double hit = s.hit() == null ? 0 : HurtRule.hurt(n, s.hit(), times * s.hit().share(s.hit().ntm() * each) * n.part(Part.BODY), set, true, false, false, 1);
-        double blast = s.blast() == null ? 0 : HurtRule.hurt(n, s.blast(), times * s.blasts() * s.blastShare(s.blast().ntm() * each / s.blasts()), set, true, false, false, 1);
+        double hit = s.hit() == null ? 0 : HurtRule.hurt(n, s.hit(), s.hit().share(s.hit().ntm() * each) * n.part(Part.BODY), set, true, false, false, 1);
+        double blast = s.blast() == null ? 0 : HurtRule.hurt(n, s.blast(), s.blasts() * s.blastShare(s.blast().ntm() * each / s.blasts()), set, true, false, false, 1);
         return Math.min(HurtDoorBase.cap(n, s.ammo()), hit + blast);
     }
 

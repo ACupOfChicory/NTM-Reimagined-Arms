@@ -46,10 +46,13 @@ final class TipCheck {
     /** a hit of the shot under way was on an arm, and how far to the side of the target's middle the last one came */
     static boolean arm;
     private static double side;
+    /** what hurt last burst on a block: a part of a blast, not the round itself */
+    private static boolean beside;
 
     static void struck() {
         arm = false;
         side = Double.NaN;
+        beside = false;
     }
 
     /** the number told for the body as an arm takes it */
@@ -61,7 +64,10 @@ final class TipCheck {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, true, (net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
             if (e.getEntity() != HurtTableCheck.target) return;
             arm |= HeadDamage.part(HurtTableCheck.target) == HurtNumbers.Part.ARMS;
-            if (ExplosiveDamageBase.impactNow() instanceof net.minecraft.world.phys.HitResult at) side = at.getLocation().x - HurtTableCheck.target.getX();
+            if (ExplosiveDamageBase.impactNow() instanceof net.minecraft.world.phys.HitResult at) {
+                side = at.getLocation().x - HurtTableCheck.target.getX();
+                beside = at instanceof net.minecraft.world.phys.BlockHitResult;
+            }
         });
         steps.add(() -> HurtTableCheck.keys(Map.of("balance", "arms", "balance.door", "true")));
         for (String kit : List.of("bare", "iron", "t51", "rpa", "dns")) {
@@ -154,7 +160,7 @@ final class TipCheck {
     }
 
     private static String where() {
-        return String.format(Locale.ROOT, "; %s, %.2f to the side of one turned to %.0f", arm ? "an arm" : "the body", side, HurtTableCheck.target.yBodyRot);
+        return String.format(Locale.ROOT, "; %s%s, %.2f to the side of one turned to %.0f", beside ? "burst on a block, " : "", arm ? "an arm" : "the body", side, HurtTableCheck.target.yBodyRot);
     }
 
     /** of the drops that fly at random: so many shots till one has struck */
@@ -186,7 +192,8 @@ final class TipCheck {
             steps.add(() -> {
                 if (hit) return;
                 float lost = 100F - HurtTableCheck.target.getHealth();
-                hit = lost > 0 && !moved;
+                // a drop that burst beside the target tells nothing of the number: another is shot, while there are any left
+                hit = lost > 0 && !moved && (floor || !beside);
                 if (!hit && !last && (moved || !floor)) {
                     missed++;
                     return;
@@ -194,9 +201,10 @@ final class TipCheck {
                 hit = true;
                 var one = told.pieces();
                 double left = floor ? lost - told.me() : lost, cap = kit.name().equals("dns") ? 8 : 17, drops = left / one.me();
-                // a drop in the head counts for one and a half; one that bursts beside the target brings a part of itself
+                // a drop in the head counts for one and a half; one that bursts beside the target brings a part of itself, and
+                // takes no more than a whole one
                 boolean whole = Math.abs(2 * drops - Math.round(2 * drops)) <= 0.06 * Math.max(1, drops) && Math.round(2 * drops) >= (floor ? 0 : 2) && Math.round(2 * drops) != 1
-                        || round.get() == com.hbm.items.weapon.sedna.factory.XFactory12ga.g12_shredder_explosive && drops > -0.03 && drops <= 1.53;
+                        || !floor && beside && drops > 0 && drops <= 1.03;
                 // the head has no cap: one drop in it is told by its force, uncut
                 var force = told.shot().hit();
                 double head = force == null ? 0 : told.mob() * NtmApi.drops(round.get()).damageMult / force.ntm() * force.hp() * 1.5;
