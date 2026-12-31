@@ -55,7 +55,12 @@ public final class RowLayer {
         });
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Pre.class, e -> {
             Minecraft mc = Minecraft.getInstance();
-            if (mc.player == null || mc.screen != null || !mc.options.keyShift.isDown() || !mayTurn(mc.player)) return;
+            //? if >=26 {
+            if (mc.gui.screen() != null) return;
+            //?} else {
+            /*if (mc.screen != null) return;
+            *///?}
+            if (mc.player == null || !mc.options.keyShift.isDown() || !mayTurn(mc.player)) return;
             while (mc.options.keySwapOffhand.consumeClick()) {
                 //? if >=26 {
                 ClientPacketDistributor.sendToServer(new RowTurnPayload());
