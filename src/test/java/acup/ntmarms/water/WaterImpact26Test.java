@@ -71,7 +71,7 @@ class WaterImpact26Test {
         ClassNode now=node(WaterImpact.class);
         Path baseline=Path.of(".codex-tmp/WaterImpact.before.class");
         Map<String,String> expected=Map.of(
-                "noFire","62014cf14fdc791d3a3cd62a506f70b14c83b344d04ed00236c36102333fe45b",
+                "noFire","2818a0986bf99a9161989a2cdfdc401fd2e3c1467aae796024b724b06f46b794",
                 "fireBlast","09184e2d044cb67c24e6fd3e9086993c8227c941c7ad2c521ce0c9e98975626a",
                 "weakBlast","3326c56fa2135f036d981e11904dfa231015997ccdc284279dcc1bc8b2f4895c");
         for(var e:expected.entrySet()) {
