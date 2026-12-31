@@ -35,14 +35,10 @@ public final class MobHealth {
     // those in the loaded world the balance has health for; the server's thread alone
     private static final Set<LivingEntity> KEPT = Collections.newSetFromMap(new WeakHashMap<>());
 
-    // the server's own numbers those in the world were looked up by
-    private static String tuned = "";
-
     static void register() {
         NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, e -> {
             if (!(e.getLevel() instanceof ServerLevel) || !(e.getEntity() instanceof LivingEntity mob) || mob instanceof Player) return;
-            String type = MobHurts.type(mob);
-            if (!MobHurtRule.keeps(HurtNumbers.get(), type)) return;
+            if (!MobHurtsBase.keeps(MobHurts.type(mob))) return;
             KEPT.add(mob);
             refresh(mob);
         });
@@ -52,11 +48,9 @@ public final class MobHealth {
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, e -> {
             if (e.getServer().getTickCount() % EVERY != 0) return;
             // the server's files gave the balance other numbers: those already in the world too
-            String now = HurtNumbers.tuned();
-            if (!now.equals(tuned)) {
-                tuned = now;
+            if (MobHurtsBase.retuned()) {
                 for (ServerLevel level : e.getServer().getAllLevels()) for (var in : level.getAllEntities())
-                    if (in instanceof LivingEntity mob && !(mob instanceof Player) && MobHurtRule.keeps(HurtNumbers.get(), MobHurts.type(mob))) KEPT.add(mob);
+                    if (in instanceof LivingEntity mob && !(mob instanceof Player) && MobHurtsBase.keeps(MobHurts.type(mob))) KEPT.add(mob);
             }
             if (!KEPT.isEmpty()) new ArrayList<>(KEPT).forEach(MobHealth::refresh);
         });
@@ -73,8 +67,8 @@ public final class MobHealth {
         AttributeInstance health = mob.getAttribute(Attributes.MAX_HEALTH);
         if (health == null || !mob.isAlive()) return;
         AttributeModifier had = health.getModifier(HEALTH);
-        double more = (HurtDoorBase.on() ? MobHurtRule.health(HurtNumbers.get(), MobHurts.type(mob), near(mob)) : 1) - 1;
-        if (had == null ? more == 0 : had.amount() == more) return;
+        double more = MobHurtsBase.more(MobHurts.type(mob), () -> near(mob));
+        if (!MobHurtsBase.changes(had == null ? null : had.amount(), more)) return;
         float share = mob.getHealth() / mob.getMaxHealth();
         health.removeModifier(HEALTH);
         if (more != 0) health.addPermanentModifier(new AttributeModifier(HEALTH, more, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
