@@ -1,9 +1,5 @@
 package acup.ntmarms.settings;
 
-import java.io.IOException;
-import java.util.List;
-
-import acup.ntmarms.ModLog;
 import acup.ntmarms.ServerSettingsPayload;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -20,8 +16,8 @@ import net.minecraft.server.permissions.Permissions;
  * chat, a value changed by an operator's screen (SettingChangePayload).
  */
 public final class SettingsServer {
-    // what the operators on the server have been told of its file
-    private static List<SettingsProblem> told = List.of();
+    // what is wrong in the file, to the operators on the server
+    private static final SettingsNews NEWS = new SettingsNews(GameSettings.SERVER);
     private static int ticks;
 
     private SettingsServer() {
@@ -55,20 +51,13 @@ public final class SettingsServer {
         if (++ticks < 40) return;
         ticks = 0;
         GameSettings.SERVER.poll();
-        List<SettingsProblem> now = GameSettings.SERVER.problems();
-        if (now.equals(told)) return;
-        List<ServerPlayer> players = server.getPlayerList().getPlayers();
-        // nobody to tell yet: whoever joins is told it all
-        if (!players.isEmpty()) for (SettingsProblem s : now) {
-            if (told.contains(s)) continue;
-            for (ServerPlayer p : players) if (mayChange(p)) p.sendSystemMessage(line(s));
-        }
-        told = now;
+        // with nobody to tell yet, whoever joins is told it all
+        for (SettingsProblem s : NEWS.next()) for (ServerPlayer p : server.getPlayerList().getPlayers()) if (mayChange(p)) p.sendSystemMessage(line(s));
     }
 
     /** a server's start: the first who joins is told by {@link #join}, not by the tick too */
     public static void started() {
-        told = GameSettings.SERVER.problems();
+        NEWS.heard();
     }
 
     static void change(ServerPlayer p, SettingChangePayload c) {
@@ -76,17 +65,6 @@ public final class SettingsServer {
             p.sendSystemMessage(Component.translatable("ntmarms.settings.operators").withStyle(ChatFormatting.RED));
             return;
         }
-        Setting s = SettingsTable.find(SettingsTable.SERVER, c.id());
-        String v = s == null || !s.screen ? null : s.parse(c.value());
-        // the screen of the same build sends no other
-        if (v == null) return;
-        try {
-            GameSettings.SERVER.set(s, v);
-            ModLog.LOGGER.info("{} set {} = {}", p.getName().getString(), s.id, v);
-        } catch (IOException | RuntimeException e) {
-            ModLog.LOGGER.warn("Could not write {}", GameSettings.SERVER.name, e);
-            p.sendSystemMessage(line(new SettingsProblem(SettingsProblem.Kind.FILE, GameSettings.SERVER.name, 0, s.id, String.valueOf(e), "", "")));
-        }
-        ServerSettingsPayload.soon();
+        if (GameSettings.ask(p.getName().getString(), c.id(), c.value(), s -> p.sendSystemMessage(line(s)))) ServerSettingsPayload.soon();
     }
 }

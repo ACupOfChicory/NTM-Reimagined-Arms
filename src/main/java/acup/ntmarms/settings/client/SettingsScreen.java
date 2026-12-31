@@ -1,23 +1,14 @@
 package acup.ntmarms.settings.client;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
-import acup.ntmarms.Config;
-import acup.ntmarms.ModLog;
-import acup.ntmarms.Quality;
-import acup.ntmarms.ReaimTimes;
-import acup.ntmarms.ServerSettings;
-import acup.ntmarms.settings.GameSettings;
 import acup.ntmarms.settings.Setting;
 import acup.ntmarms.settings.SettingChangePayload;
 import acup.ntmarms.settings.SettingsProblem;
 import acup.ntmarms.settings.SettingsServer;
-import acup.ntmarms.settings.SettingsStore;
-import acup.ntmarms.settings.SettingsTable;
+import acup.ntmarms.settings.SettingsView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -48,36 +39,23 @@ public final class SettingsScreen extends OptionsSubScreen {
         }
     }
 
-    /** whose the server's settings on the screen are */
-    private enum Side {
-        /** this game's: a world of one's own, or none yet */
-        OWN,
-        /** the server's, for an operator of it */
-        OPERATOR,
-        /** the server's, to look at */
-        GUEST
-    }
-
     private static final int HEADER = 53, HALF = 150, WHOLE = 310;
 
     private final Tab tab;
-    private final Side side;
-    // moved sliders, written when the hand rests: not at every pixel
-    private final Map<Setting, String> moved = new LinkedHashMap<>();
-    private int rest;
+    private final SettingsView view;
 
     public SettingsScreen(Screen parent, Tab tab) {
         super(parent, Minecraft.getInstance().options, Component.translatable("ntmarms.settings.title"));
         this.tab = tab;
-        this.side = side(Minecraft.getInstance());
+        this.view = new SettingsView(tab == Tab.SERVER, side(Minecraft.getInstance()), new InGame());
     }
 
-    private static Side side(Minecraft mc) {
-        if (mc.player == null || mc.hasSingleplayerServer()) return Side.OWN;
+    private static SettingsView.Side side(Minecraft mc) {
+        if (mc.player == null || mc.hasSingleplayerServer()) return SettingsView.Side.OWN;
         //? if >=26 {
-        return mc.player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER) ? Side.OPERATOR : Side.GUEST;
+        return mc.player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER) ? SettingsView.Side.OPERATOR : SettingsView.Side.GUEST;
         //?} else {
-        /*return mc.player.hasPermissions(2) ? Side.OPERATOR : Side.GUEST;
+        /*return mc.player.hasPermissions(2) ? SettingsView.Side.OPERATOR : SettingsView.Side.GUEST;
         *///?}
     }
 
@@ -107,10 +85,10 @@ public final class SettingsScreen extends OptionsSubScreen {
 
     @Override
     protected void addOptions() {
-        if (tab == Tab.SERVER) text(Component.translatable("ntmarms.settings.side." + side.name().toLowerCase(Locale.ROOT)));
+        if (tab == Tab.SERVER) text(Component.translatable("ntmarms.settings.side." + view.side.name().toLowerCase(Locale.ROOT)));
         List<AbstractWidget> row = new ArrayList<>();
         String group = null;
-        for (Setting s : SettingsTable.onScreen(store().table())) {
+        for (Setting s : view.rows()) {
             if (!s.group.equals(group)) {
                 list.addSmall(row);
                 row.clear();
@@ -126,25 +104,20 @@ public final class SettingsScreen extends OptionsSubScreen {
         list.addSmall(List.of(new StringWidget(WHOLE, 20, text, font)));
     }
 
-    private SettingsStore store() {
-        return tab == Tab.PLAYER ? GameSettings.PLAYER : GameSettings.SERVER;
-    }
-
     private AbstractWidget widget(Setting s) {
-        String now = value(s);
+        String now = view.value(s);
         AbstractWidget w = s.kind == Setting.Kind.NUMBER || s.slider ? new Slider(s, now) : button(s, now);
         w.setTooltip(Tooltip.create(Component.translatable(s.aboutKey()).append("\n").append(Component.translatable("ntmarms.settings.default", word(s, s.def)))));
-        w.active = tab == Tab.PLAYER || side != Side.GUEST;
+        w.active = view.mayChange();
         return w;
     }
 
     private Button button(Setting s, String now) {
-        int[] at = {s.values.indexOf(now)};
+        String[] at = {now};
         return Button.builder(label(s, now), b -> {
-            at[0] = (at[0] + 1) % s.values.size();
-            String v = s.values.get(at[0]);
-            b.setMessage(label(s, v));
-            change(s, v);
+            at[0] = SettingsView.after(s, at[0]);
+            b.setMessage(label(s, at[0]));
+            view.change(s, at[0]);
         }).size(HALF, 20).build();
     }
 
@@ -177,57 +150,39 @@ public final class SettingsScreen extends OptionsSubScreen {
             String v = setting.at((int) Math.round(value * setting.steps()));
             if (v.equals(now)) return;
             now = v;
-            moved.put(setting, v);
-            rest = 0;
+            view.slid(setting, v);
         }
     }
 
-    // ---- the values
+    // ---- the game round it
 
-    private String value(Setting s) {
-        if (tab == Tab.PLAYER || side == Side.OWN) return store().get(s);
-        ServerSettings.Snapshot remote = ServerSettings.remote();
-        String v = remote == null ? null : s.parse(remote.server().get(ReaimTimes.SETTING + s.id));
-        return v == null ? s.def : v;
-    }
-
-    private void change(Setting s, String value) {
-        if (tab == Tab.SERVER && side != Side.OWN) {
-            if (side == Side.GUEST || Minecraft.getInstance().getConnection() == null) return;
+    private static final class InGame implements SettingsView.Game {
+        @Override
+        public void send(String id, String value) {
+            if (Minecraft.getInstance().getConnection() == null) return;
             //? if >=26 {
-            ClientPacketDistributor.sendToServer(new SettingChangePayload(s.id, value));
+            ClientPacketDistributor.sendToServer(new SettingChangePayload(id, value));
             //?} else {
-            /*net.neoforged.neoforge.network.PacketDistributor.sendToServer(new SettingChangePayload(s.id, value));
+            /*net.neoforged.neoforge.network.PacketDistributor.sendToServer(new SettingChangePayload(id, value));
             *///?}
-            return;
         }
-        try {
-            // the quality has more to it than its word in the file
-            if (s.id.equals("quality")) Quality.choose(Quality.of(value));
-            else store().set(s, value);
-        } catch (java.io.IOException | RuntimeException e) {
-            // it counts till the game ends all the same
-            ModLog.LOGGER.warn("Could not write {}", store().name, e);
-            var player = Minecraft.getInstance().player;
-            if (player != null) player.sendSystemMessage(SettingsServer.line(new SettingsProblem(SettingsProblem.Kind.FILE, store().name, 0, s.id, String.valueOf(e), "", "")));
-        }
-        Config.soon();
-    }
 
-    private void write() {
-        for (Map.Entry<Setting, String> e : moved.entrySet()) change(e.getKey(), e.getValue());
-        moved.clear();
+        @Override
+        public void failed(SettingsProblem problem) {
+            var player = Minecraft.getInstance().player;
+            if (player != null) player.sendSystemMessage(SettingsServer.line(problem));
+        }
     }
 
     @Override
     public void tick() {
         super.tick();
-        if (!moved.isEmpty() && ++rest >= 5) write();
+        view.tick();
     }
 
     @Override
     public void removed() {
-        write();
+        view.close();
         super.removed();
     }
 }
