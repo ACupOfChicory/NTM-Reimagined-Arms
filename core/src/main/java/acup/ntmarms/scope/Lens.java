@@ -91,12 +91,23 @@ public record Lens(String model, String part, float turn, float x, float y, floa
         Vector3f eye = view.invert(new Matrix4f()).transformPosition(new Vector3f());
         float[][] rim = new float[POINTS][];
         for (int i = 0; i < POINTS; i++) {
-            float a = GameMath.TWO_PI * i / POINTS;
-            Vector3f v = place.transformPosition(x + GameMath.cos(a) * radius * open, y + GameMath.sin(a) * radius * open, z, new Vector3f());
+            Vector3f v = place.transformPosition(edge(i, open));
             if (view.transformPosition(v, new Vector3f()).z > -0.02F) return null;
             rim[i] = new float[] {v.x, v.y, v.z};
         }
         return new LensCut(new float[] {eye.x, eye.y, eye.z}, rim);
+    }
+
+    /** the corners round what is open of it, in its model's space, in order: a flat convex polygon */
+    public Vector3f[] edge(float open) {
+        Vector3f[] out = new Vector3f[POINTS];
+        for (int i = 0; i < POINTS; i++) out[i] = edge(i, open);
+        return out;
+    }
+
+    private Vector3f edge(int point, float open) {
+        float a = GameMath.TWO_PI * point / POINTS;
+        return new Vector3f(x + GameMath.cos(a) * radius * open, y + GameMath.sin(a) * radius * open, z);
     }
 
     /** where it is on the screen, null if nowhere; {@code screen}: from its model to the screen, {@code nearer}: than at rest, in blocks */
