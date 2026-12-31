@@ -1498,9 +1498,6 @@ MORE_GUNS field com/hbm/items/weapon/sedna/factory/XFactory44 scope_lilmac Lnet/
 MORE_GUNS field com/hbm/items/weapon/sedna/factory/XFactory556mm scope Lnet/minecraft/resources/ResourceLocation;
 MORE_GUNS field com/hbm/render/anim/AnimationEnums$GunAnimation ALT_CYCLE Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
 MORE_GUNS field com/hbm/render/anim/AnimationEnums$GunAnimation CYCLE Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
-MORE_GUNS field com/hbm/render/anim/AnimationEnums$GunAnimation CYCLE_DRY Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
-MORE_GUNS field com/hbm/render/anim/AnimationEnums$GunAnimation EQUIP Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
-MORE_GUNS field com/hbm/render/anim/AnimationEnums$GunAnimation JAMMED Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
 MORE_GUNS field com/hbm/render/anim/AnimationEnums$GunAnimation RELOAD Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
 MORE_GUNS field com/hbm/render/loader/GroupObject name Ljava/lang/String;
 MORE_GUNS field com/hbm/render/loader/HFRWavefrontObject groups [Lcom/hbm/render/loader/GroupObject;
@@ -1606,8 +1603,6 @@ MORE_GUNS method com/hbm/particle/helper/CasingCreator composeEffect (Lnet/minec
 MORE_GUNS method com/hbm/registration/NeoForgeRegistrar registerItem (Ljava/lang/String;Ljava/util/function/Function;Ljava/util/function/Supplier;)Lcom/hbm/registration/RegistryHandle;
 MORE_GUNS method com/hbm/registration/RegistryHandle get ()Ljava/lang/Object;
 MORE_GUNS method com/hbm/render/anim/AnimationEnums$GunAnimation name ()Ljava/lang/String;
-MORE_GUNS method com/hbm/render/anim/AnimationEnums$GunAnimation ordinal ()I
-MORE_GUNS method com/hbm/render/anim/AnimationEnums$GunAnimation values ()[Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
 MORE_GUNS method com/hbm/render/anim/HbmAnimations getRelevantTransformation (Ljava/lang/String;)[D
 MORE_GUNS method com/hbm/render/item/weapon/sedna/ItemRenderWeaponBase <init> ()V
 MORE_GUNS method com/hbm/render/item/weapon/sedna/ItemRenderWeaponBase register (Ljava/util/function/Supplier;Lcom/hbm/render/item/weapon/sedna/ItemRenderWeaponBase;)V

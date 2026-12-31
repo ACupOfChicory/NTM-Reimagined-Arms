@@ -37,11 +37,6 @@ import net.minecraft.world.phys.HitResult;
 
 /** The second key of the Mandrake and the Self-Charger, a blow with the butt and with the plasma bayonet, and the sounds and cases of all three guns. */
 public final class GunStrikes {
-    /** the balance's names of the two blows, and NTM's damage of them where its own numbers count */
-    public static final String BUTT = "mandrake_butt", BAYONET = "plasma_bayonet";
-    private static final float BUTT_DAMAGE = 10F, BAYONET_DAMAGE = 20F;
-    private static final double REACH = 3D;
-
     private GunStrikes() {
     }
 
@@ -51,12 +46,8 @@ public final class GunStrikes {
         if (GunBaseNTItem.getState(stack, i) != GunState.IDLE) return;
         GunBaseNTItem.setIsAiming(stack, false);
         GunBaseNTItem.setState(stack, i, GunState.DRAWING);
-        GunBaseNTItem.setTimer(stack, i, butt(stack) ? GunMoves.BUTT : GunMoves.STAB);
+        GunBaseNTItem.setTimer(stack, i, OwnGunCues.blow(OwnGuns.name(stack)));
         GunBaseNTItem.playAnimation(ctx.getPlayer(), stack, GunAnimation.ALT_CYCLE, i);
-    }
-
-    private static boolean butt(ItemStack stack) {
-        return GunMoves.MANDRAKE.equals(OwnGuns.name(stack));
     }
 
     private static void play(LivingEntity at, SoundEvent sound, float volume, float pitch) {
@@ -67,36 +58,30 @@ public final class GunStrikes {
         LivingEntity holder = ctx.entity();
         if (holder.level().isClientSide()) return;
         GunAnimation type = GunBaseNTItem.getLastAnim(stack, ctx.configIndex());
-        int timer = GunBaseNTItem.getAnimTimer(stack, ctx.configIndex());
-        boolean mandrake = gun.equals(GunMoves.MANDRAKE), lumps = gun.equals(GunMoves.NAUSEATOR);
-        switch (type) {
-            case EQUIP -> {
-                if (timer == 6) play(holder, ModSounds.GUN_LATCH_OPEN.get(), 1F, 1F);
-            }
-            case CYCLE -> {
-                if (timer == 0 && mandrake) flash(holder);
-                if (timer == 1 && mandrake) casing(stack, ctx);
-            }
-            case CYCLE_DRY -> {
-                if (timer == 0) play(holder, ModSounds.GUN_DRY_FIRE.get(), 1F, 1F);
-            }
-            case RELOAD -> {
-                if (mandrake) {
-                    if (timer == GunMoves.DRUM_OUT) play(holder, ModSounds.GUN_MAG_REMOVE.get(), 1F, 0.85F);
-                    if (timer == GunMoves.DRUM_IN - 4) play(holder, ModSounds.GUN_MAG_INSERT.get(), 1F, 0.85F);
-                    if (timer == GunMoves.BOLT_BACK) play(holder, ModSounds.GUN_RIFLE_COCK.get(), 1F, 0.95F);
-                } else if (lumps && timer == GunMoves.BIOMASS_IN) play(holder, SoundEvents.SLIME_BLOCK_PLACE, 1.5F, 0.7F);
-            }
-            case JAMMED -> {
-                if (timer == 11 || timer == 18) play(holder, ModSounds.GUN_PISTOL_COCK.get(), 1F, 0.9F);
-            }
-            case ALT_CYCLE -> {
-                if (timer == 3) play(holder, SoundEvents.PLAYER_ATTACK_SWEEP, 0.6F, mandrake ? 0.8F : 1.2F);
-                if (timer == (mandrake ? GunMoves.BUTT_HIT : GunMoves.STAB_HIT) && ctx.getPlayer() != null) land(ctx.getPlayer(), stack, mandrake);
-            }
-            default -> {
+        if (type == null) return;
+        OwnGunCues.Cue cue = OwnGunCues.at(gun, type.name(), GunBaseNTItem.getAnimTimer(stack, ctx.configIndex()));
+        if (cue == null) return;
+        if (cue.sound() != null) play(holder, sound(cue.sound()), cue.volume(), cue.pitch());
+        else switch (cue.act()) {
+            case FLASH -> flash(holder);
+            case CASE -> casing(stack, ctx);
+            case BLOW -> {
+                if (ctx.getPlayer() != null) land(ctx.getPlayer(), stack, gun.equals(GunMoves.MANDRAKE));
             }
         }
+    }
+
+    private static SoundEvent sound(OwnGunCues.Sound sound) {
+        return switch (sound) {
+            case LATCH -> ModSounds.GUN_LATCH_OPEN.get();
+            case DRY -> ModSounds.GUN_DRY_FIRE.get();
+            case DRUM_OUT -> ModSounds.GUN_MAG_REMOVE.get();
+            case DRUM_IN -> ModSounds.GUN_MAG_INSERT.get();
+            case BOLT -> ModSounds.GUN_RIFLE_COCK.get();
+            case BIOMASS -> SoundEvents.SLIME_BLOCK_PLACE;
+            case CLEAR -> ModSounds.GUN_PISTOL_COCK.get();
+            case SWING -> SoundEvents.PLAYER_ATTACK_SWEEP;
+        };
     }
 
     private static void flash(LivingEntity e) {
@@ -135,14 +120,14 @@ public final class GunStrikes {
 
     private static void land(Player holder, ItemStack stack, boolean butt) {
         //? if >=26 {
-        HitResult hit = EntityTargeting.getMouseOver(holder, REACH);
+        HitResult hit = EntityTargeting.getMouseOver(holder, OwnGunNumbers.REACH);
         //?} else {
-        /*HitResult hit = EntityDamageUtil.getMouseOver(holder, REACH);
+        /*HitResult hit = EntityDamageUtil.getMouseOver(holder, OwnGunNumbers.REACH);
         *///?}
         if (hit instanceof EntityHitResult struck) {
             Entity victim = struck.getEntity();
-            boolean hurt = MeleeHits.blow(butt ? BUTT : BAYONET, victim, () -> hurt(victim, holder, butt ? BUTT_DAMAGE : BAYONET_DAMAGE));
-            if (hurt && butt && GunParts.on(stack, GunParts.SHOCKER) && victim instanceof LivingEntity living) ShockServer.struck(living);
+            boolean hurt = MeleeHits.blow(butt ? OwnGunNumbers.BUTT : OwnGunNumbers.BAYONET, victim, () -> hurt(victim, holder, butt ? OwnGunNumbers.BUTT_DAMAGE : OwnGunNumbers.BAYONET_DAMAGE));
+            if (hurt && butt && GunParts.on(stack, OwnGunParts.SHOCKER) && victim instanceof LivingEntity living) ShockServer.struck(living);
             victim.level().playSound(null, victim.getX(), victim.getY(), victim.getZ(), butt ? SoundEvents.PLAYER_ATTACK_STRONG : ModSounds.GUN_STAB.get(), SoundSource.PLAYERS, 1F,
                     0.9F + holder.getRandom().nextFloat() * 0.2F);
         } else if (hit instanceof BlockHitResult block && hit.getType() == HitResult.Type.BLOCK) {

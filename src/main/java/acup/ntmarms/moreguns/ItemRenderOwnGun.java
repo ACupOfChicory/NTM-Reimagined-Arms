@@ -30,40 +30,24 @@ import net.minecraft.world.item.ItemStack;
  * (GunMoves), what is put on it when it is, the lump of biomass only as it is loaded.
  */
 public final class ItemRenderOwnGun extends WeaponItemRenderer {
-    /**
-     * Where a gun is held at the hip (before NTM's 0.8) and aimed, with a scope {@code scopeY} of it; {@code zoom}, {@code scoped}:
-     * how much of the view the aim takes off; the muzzle in the model and how big its flash is (0: none).
-     */
-    record Held(float size, float hipX, float hipY, float hipZ, float aimX, float aimY, float aimZ, float scopeY, float zoom, float scoped, float muzzleY, float muzzleZ, float flash) {
-    }
-
-    static final Held MANDRAKE = new Held(0.5F, -1.45F, -1.95F, 1.45F, 0F, -1.0F, 0.6F, -1.12F, 0.25F, 0.5F, 1.23F, 4.95F, 9F),
-            SELF_CHARGER = new Held(0.5F, -1.5F, -2.0F, 2.55F, 0F, -1.13F, 1.2F, -1.28F, 0.25F, 0.75F, 1.34F, 4.2F, 0F),
-            NAUSEATOR = new Held(0.42F, -1.75F, -1.85F, 2.6F, -1.0F, -1.15F, 1.7F, -1.15F, 0.2F, 0.2F, 1.39F, 4.0F, 0F);
-    private static final float HIP = 0.8F, AHEAD = 0.875F;
-    private static final String LUMP = "Ball";
-
     private static final java.util.Map<String, HFRWavefrontObject> MESHES = new java.util.HashMap<>();
 
-    private final Held held;
+    private final OwnGunHold held;
     private final HFRWavefrontObject mesh;
     private final Identifier texture;
     private final RenderType body;
     /** the attachment a part of the model is, or null */
     private final String[] attachment;
 
-    ItemRenderOwnGun(String gun, Held held) {
-        this.held = held;
+    ItemRenderOwnGun(String gun) {
+        held = OwnGunHold.of(gun);
         String file = GunMoves.NAMES.get(gun);
         mesh = Meshes.load(Identifier.fromNamespaceAndPath("ntmarms", "models/weapons/" + file + ".obj"));
         MESHES.put(gun, mesh);
         texture = Identifier.fromNamespaceAndPath("ntmarms", "textures/models/weapons/" + file + ".png");
         body = RenderTypes.entityCutout(texture);
         attachment = new String[mesh.groups.length];
-        for (String part : GunParts.NAMES) {
-            if (!part.startsWith(file)) continue;
-            for (int i = 0; i < attachment.length; i++) if (mesh.groups[i].name.equals(GunParts.DRAWN.get(part))) attachment[i] = part;
-        }
+        for (int i = 0; i < attachment.length; i++) attachment[i] = OwnGunParts.attachment(gun, mesh.groups[i].name);
         //? if >=26 {
         // NTM binds a clip's buses to the channels its renderer declares: the whole gun's, one for each part of the model,
         // and those of the clips, whose part another model (a resource pack's) may not have
@@ -101,20 +85,16 @@ public final class ItemRenderOwnGun extends WeaponItemRenderer {
     }
 
     private static boolean scoped(ItemStack stack) {
-        return GunParts.on(stack, GunParts.SCOPE_2X) || GunParts.on(stack, GunParts.SCOPE_4X);
+        return GunParts.on(stack, OwnGunParts.SCOPE_2X) || GunParts.on(stack, OwnGunParts.SCOPE_4X);
     }
 
     private boolean shown(ItemStack stack, int part, boolean loading) {
-        String name = mesh.groups[part].name;
-        if (name.equals(LUMP)) return GunMoves.lumpShown(loading);
-        // the scope stands where the gun's own sight is
-        if (name.equals("Sight") && scoped(stack)) return false;
-        return attachment[part] == null || GunParts.on(stack, attachment[part]);
+        return OwnGunParts.shown(mesh.groups[part].name, scoped(stack), loading, attachment[part] == null || GunParts.on(stack, attachment[part]));
     }
 
     @Override
     protected float aimZoom(ItemStack stack) {
-        return scoped(stack) ? held.scoped : held.zoom;
+        return held.aimZoom(scoped(stack));
     }
 
     @Override
@@ -124,14 +104,14 @@ public final class ItemRenderOwnGun extends WeaponItemRenderer {
     //?} else {
     /*public void setupFirstPerson(ItemStack stack, PoseStack pose) {
     *///?}
-        pose.translate(0F, 0F, AHEAD);
-        float x = held.hipX * HIP, y = held.hipY * HIP, z = held.hipZ * HIP, aimY = scoped(stack) ? held.scopeY : held.aimY;
+        pose.translate(0F, 0F, OwnGunHold.AHEAD);
+        float x = held.x(), y = held.y(), z = held.z(), aimY = held.aimY(scoped(stack));
         //? if >=26 {
         float aim = frame.aim();
-        if (!HipPlace.placed(stack, pose, x, y, z, held.aimX, aimY, held.aimZ))
-            pose.translate(x + (held.aimX - x) * aim, y + (aimY - y) * aim, z + (held.aimZ - z) * aim);
+        if (!HipPlace.placed(stack, pose, x, y, z, held.aimX(), aimY, held.aimZ()))
+            pose.translate(x + (held.aimX() - x) * aim, y + (aimY - y) * aim, z + (held.aimZ() - z) * aim);
         //?} else {
-        /*standardAimingTransform(stack, pose, x, y, z, held.aimX, aimY, held.aimZ);
+        /*standardAimingTransform(stack, pose, x, y, z, held.aimX(), aimY, held.aimZ());
         *///?}
     }
 
@@ -157,7 +137,7 @@ public final class ItemRenderOwnGun extends WeaponItemRenderer {
         // NTM's picture of a scope is over the whole screen then
         if (aimed && scoped(stack) && !acup.ntmarms.scope.ScopeGlass.on(stack)) return;
         GunBaseNTItem gun = (GunBaseNTItem) stack.getItem();
-        pose.scale(held.size, held.size, held.size);
+        pose.scale(held.size(), held.size(), held.size());
         boolean loading = NtmClient.playing() && NtmClient.lastAnimation(0) == GunAnimation.RELOAD;
         pose.pushPose();
         //? if >=26 {
@@ -187,7 +167,7 @@ public final class ItemRenderOwnGun extends WeaponItemRenderer {
             pose.popPose();
         }
         pose.pushPose();
-        pose.translate(0F, held.muzzleY, held.muzzleZ);
+        pose.translate(0F, held.muzzleY(), held.muzzleZ());
         pose.mulPose(Axis.YP.rotationDegrees(90F));
         pose.pushPose();
         pose.scale(0.25F, 0.25F, 0.25F);
@@ -199,10 +179,10 @@ public final class ItemRenderOwnGun extends WeaponItemRenderer {
         double roll = gun.shotRand;
         *///?}
         pose.popPose();
-        if (held.flash > 0F) {
+        if (held.flash() > 0F) {
             pose.mulPose(Axis.XP.rotationDegrees((float) (90 * roll)));
             pose.scale(0.5F, 0.5F, 0.5F);
-            renderMuzzleFlash(collector, pose, NtmClient.lastShot(gun, 0), 75, held.flash);
+            renderMuzzleFlash(collector, pose, NtmClient.lastShot(gun, 0), 75, held.flash());
         }
         pose.popPose();
         pose.popPose();
@@ -210,7 +190,7 @@ public final class ItemRenderOwnGun extends WeaponItemRenderer {
 
     @Override
     public void restBody(ItemStack stack, RestBody rest) {
-        Matrix4f m = new Matrix4f().translate(0F, 0F, AHEAD).translate(held.hipX * HIP, held.hipY * HIP, held.hipZ * HIP).scale(held.size);
+        Matrix4f m = new Matrix4f().translate(0F, 0F, OwnGunHold.AHEAD).translate(held.x(), held.y(), held.z()).scale(held.size());
         for (int i = 0; i < mesh.groups.length; i++) if (shown(stack, i, false)) rest.part(m, mesh, i, texture);
     }
 }

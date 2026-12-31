@@ -1,7 +1,5 @@
 package acup.ntmarms.moreguns;
 
-//? if <26
-/*import java.util.HashMap;*/
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -32,23 +30,6 @@ import net.minecraft.world.item.TooltipFlag;
 
 /** What the weapon table puts on the Mandrake and the Self-Charger: each an item of its own, for its gun alone. */
 public final class GunParts {
-    public static final String SCOPE_2X = "mandrake_scope", LASER = "mandrake_laser", GRAVITY = "mandrake_gravity", SHOCKER = "mandrake_shocker",
-            SCOPE_4X = "selfcharger_scope", COMPRESSOR = "selfcharger_compressor";
-    public static final List<String> NAMES = List.of(SCOPE_2X, LASER, GRAVITY, SHOCKER, SCOPE_4X, COMPRESSOR);
-    /** the part's group in the gun's model */
-    public static final Map<String, String> DRAWN = Map.of(SCOPE_2X, "Scope", LASER, "Laser", GRAVITY, "Gravity", SHOCKER, "Shocker", SCOPE_4X, "Scope", COMPRESSOR, "Compressor");
-
-    static final float LASER_SPREAD = 0.64F, GRAVITY_KICK = 0.55F, COMPRESSOR_DAMAGE = 1.25F;
-    //? if <26 {
-    /*// saved with the gun: never change one
-    private static final int FIRST_ID = 74500;
-    private static final Map<String, Integer> IDS = new HashMap<>();
-
-    static {
-        for (String name : NAMES) IDS.put(name, FIRST_ID + NAMES.indexOf(name));
-    }
-    *///?}
-
     private GunParts() {
     }
 
@@ -56,7 +37,7 @@ public final class GunParts {
         //? if >=26 {
         return XWeaponModManager.installed(gun, 0).contains(id(part));
         //?} else {
-        /*return XWeaponModManager.hasUpgrade(gun, 0, IDS.get(part));
+        /*return XWeaponModManager.hasUpgrade(gun, 0, OwnGunParts.id(part));
         *///?}
     }
 
@@ -91,10 +72,10 @@ public final class GunParts {
 
         Part(String name) {
             super(PRIORITY_MULTIPLICATIVE, switch (name) {
-                case LASER -> Slot.UNDERBARREL;
-                case GRAVITY -> Slot.RECEIVER;
-                case SHOCKER -> Slot.BAYONET;
-                case COMPRESSOR -> Slot.ENGINE;
+                case OwnGunParts.LASER -> Slot.UNDERBARREL;
+                case OwnGunParts.GRAVITY -> Slot.RECEIVER;
+                case OwnGunParts.SHOCKER -> Slot.BAYONET;
+                case OwnGunParts.COMPRESSOR -> Slot.ENGINE;
                 default -> Slot.SCOPE;
             });
             this.name = name;
@@ -103,10 +84,10 @@ public final class GunParts {
         @Override
         protected void operations(Operations ops) {
             switch (name) {
-                case LASER -> ops.scale(Receiver.SPREAD_INNATE, LASER_SPREAD).scale(Receiver.SPREAD_HIPFIRE, LASER_SPREAD);
-                case COMPRESSOR -> ops.scale(Receiver.BASE_DAMAGE, COMPRESSOR_DAMAGE);
-                case SCOPE_2X -> ops.set(GunConfig.SCOPE_TEXTURE, XFactory44.scope_lilmac);
-                case SCOPE_4X -> ops.set(GunConfig.SCOPE_TEXTURE, XFactory556mm.scope);
+                case OwnGunParts.LASER -> ops.scale(Receiver.SPREAD_INNATE, OwnGunParts.LASER_SPREAD).scale(Receiver.SPREAD_HIPFIRE, OwnGunParts.LASER_SPREAD);
+                case OwnGunParts.COMPRESSOR -> ops.scale(Receiver.BASE_DAMAGE, OwnGunParts.COMPRESSOR_DAMAGE);
+                case OwnGunParts.SCOPE_2X -> ops.set(GunConfig.SCOPE_TEXTURE, XFactory44.scope_lilmac);
+                case OwnGunParts.SCOPE_4X -> ops.set(GunConfig.SCOPE_TEXTURE, XFactory556mm.scope);
                 default -> {
                 }
             }
@@ -118,12 +99,12 @@ public final class GunParts {
      * part to vary once its own are all there, and is given a new one then.
      */
     static void register() {
-        for (String name : NAMES) XWeaponModManager.variant(RegistryHandle.of(id(name), () -> declare(name)), gun(name), ops -> {
+        for (String name : OwnGunParts.NAMES) XWeaponModManager.variant(RegistryHandle.of(id(name), () -> declare(name)), gun(name), ops -> {
         });
     }
 
     private static RegistryHandle<GunBaseNTItem> gun(String part) {
-        return OwnGuns.GUNS.get(part.startsWith("mandrake") ? GunMoves.MANDRAKE : GunMoves.SELF_CHARGER);
+        return OwnGuns.GUNS.get(OwnGunParts.gun(part));
     }
 
     @SuppressWarnings("unchecked")
@@ -149,16 +130,16 @@ public final class GunParts {
         private final String name;
 
         Part(String name) {
-            super(IDS.get(name), name.endsWith("scope") ? "SCOPE" : name.toUpperCase(java.util.Locale.ROOT));
+            super(OwnGunParts.id(name), OwnGunParts.place(name));
             this.name = name;
         }
 
         @Override
         public <T> T eval(T base, ItemStack gun, String key, Object parent) {
-            if (name.equals(LASER) && (key.equals(Receiver.F_SPREADINNATE) || key.equals(Receiver.F_SPREADHIPFIRE))) return cast((Float) base * LASER_SPREAD, base);
-            if (name.equals(COMPRESSOR) && key.equals(Receiver.F_BASEDAMAGE)) return cast((Float) base * COMPRESSOR_DAMAGE, base);
-            if (name.equals(SCOPE_2X) && key.equals(GunConfig.O_SCOPETEXTURE)) return cast(XFactory44.scope_lilmac, base);
-            if (name.equals(SCOPE_4X) && key.equals(GunConfig.O_SCOPETEXTURE)) return cast(XFactory556mm.scope, base);
+            if (name.equals(OwnGunParts.LASER) && (key.equals(Receiver.F_SPREADINNATE) || key.equals(Receiver.F_SPREADHIPFIRE))) return cast((Float) base * OwnGunParts.LASER_SPREAD, base);
+            if (name.equals(OwnGunParts.COMPRESSOR) && key.equals(Receiver.F_BASEDAMAGE)) return cast((Float) base * OwnGunParts.COMPRESSOR_DAMAGE, base);
+            if (name.equals(OwnGunParts.SCOPE_2X) && key.equals(GunConfig.O_SCOPETEXTURE)) return cast(XFactory44.scope_lilmac, base);
+            if (name.equals(OwnGunParts.SCOPE_4X) && key.equals(GunConfig.O_SCOPETEXTURE)) return cast(XFactory556mm.scope, base);
             return base;
         }
     }
@@ -166,8 +147,8 @@ public final class GunParts {
     static void register() {
         // NTM's own first: it makes none once any is there
         XWeaponModManager.init();
-        for (String name : NAMES) {
-            Item item = OwnGuns.PARTS.get(name).get(), gun = OwnGuns.GUNS.get(name.startsWith("mandrake") ? GunMoves.MANDRAKE : GunMoves.SELF_CHARGER).get();
+        for (String name : OwnGunParts.NAMES) {
+            Item item = OwnGuns.PARTS.get(name).get(), gun = OwnGuns.GUNS.get(OwnGunParts.gun(name)).get();
             new XWeaponModManager.WeaponModDefinition(() -> new ItemStack(item), item).addMod(gun, new Part(name));
         }
     }

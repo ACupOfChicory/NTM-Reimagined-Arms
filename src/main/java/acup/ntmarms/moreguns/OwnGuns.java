@@ -68,9 +68,7 @@ public final class OwnGuns {
     /** what is put on them, by the item's name */
     public static final Map<String, RegistryHandle<Item>> PARTS = new LinkedHashMap<>();
 
-    public static final float MANDRAKE_DAMAGE = 6F, SELF_CHARGER_DAMAGE = 17F, NAUSEATOR_DAMAGE = 10.5F;
-    private static final float LUMP_REACH = 2.5F;
-    private static final int SICK_TICKS = 120;
+    private static final float REACH = OwnGunNumbers.LUMP_REACH;
     //? if >=26 {
     private static final net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> SICK = MobEffects.NAUSEA;
     //?} else {
@@ -78,7 +76,7 @@ public final class OwnGuns {
     *///?}
 
     /** the plasma: no item stands for it */
-    public static final BulletConfig PLASMA = new BulletConfig().setVel(5F).setSpread(0F).setLife(40).setWear(1F).setKnockback(0F)
+    public static final BulletConfig PLASMA = new BulletConfig().setVel(OwnGunNumbers.PLASMA_SPEED).setSpread(0F).setLife(OwnGunNumbers.PLASMA_LIFE).setWear(1F).setKnockback(0F)
             //? if >=26 {
             .setupDamageClass(ModDamageTypes.PLASMA)
             //?} else {
@@ -86,7 +84,8 @@ public final class OwnGuns {
             *///?}
             .setRicochetAngle(0F);
     /** the lump of biomass */
-    public static final BulletConfig LUMP = new BulletConfig().setItem(() -> ModItems.BIOMASS_COMPRESSED.get()).setReloadCount(8).setVel(1.6F).setGrav(0.045D).setLife(200)
+    public static final BulletConfig LUMP = new BulletConfig().setItem(() -> ModItems.BIOMASS_COMPRESSED.get()).setReloadCount(OwnGunNumbers.LUMP_LOADS).setVel(OwnGunNumbers.LUMP_SPEED).setGrav(OwnGunNumbers.LUMP_FALL)
+            .setLife(OwnGunNumbers.LUMP_LIFE)
             .setSpread(0F).setKnockback(0F).setHeadshot(1F).setOnImpact(OwnGuns::splash);
 
     private OwnGuns() {
@@ -98,7 +97,7 @@ public final class OwnGuns {
         gun(GunMoves.MANDRAKE, OwnGuns::mandrake);
         gun(GunMoves.SELF_CHARGER, OwnGuns::selfCharger);
         gun(GunMoves.NAUSEATOR, OwnGuns::nauseator);
-        for (String part : GunParts.NAMES) PARTS.put(part, Registrar.registerItem(ModRegistrar.NAMESPACE + ":" + part, props -> new GunParts.PartItem(part, props), () -> new Item.Properties().stacksTo(16)));
+        for (String part : OwnGunParts.NAMES) PARTS.put(part, Registrar.registerItem(ModRegistrar.NAMESPACE + ":" + part, props -> new GunParts.PartItem(part, props), () -> new Item.Properties().stacksTo(16)));
         ResourceKey<CreativeModeTab> weapons = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.fromNamespaceAndPath("hbm", "weapons"));
         modBus.addListener(BuildCreativeModeTabContentsEvent.class, e -> {
             if (!e.getTabKey().equals(weapons) || !MoreGuns.on()) return;
@@ -155,10 +154,10 @@ public final class OwnGuns {
     //?} else {
     /*private static GunConfig mandrake() {
     *///?}
-        return base(GunMoves.MANDRAKE, 2000F, receiver().dmg(MANDRAKE_DAMAGE).delay(GunMoves.MANDRAKE_DELAY).auto(true).dryfireAfterAuto(true)
-                .spread(0.045F).spreadHipfire(0.03F).reload(GunMoves.MANDRAKE_RELOAD).jam(GunMoves.MANDRAKE_JAM)
+        return base(GunMoves.MANDRAKE, OwnGunNumbers.MANDRAKE_LASTS, receiver().dmg(OwnGunNumbers.MANDRAKE_DAMAGE).delay(GunMoves.MANDRAKE_DELAY).auto(true).dryfireAfterAuto(true)
+                .spread(OwnGunNumbers.MANDRAKE_SPREAD).spreadHipfire(OwnGunNumbers.MANDRAKE_HIP).reload(GunMoves.MANDRAKE_RELOAD).jam(GunMoves.MANDRAKE_JAM)
                 .sound(() -> (SoundEvent) ModSounds.GUN_GREASEGUN_FIRE.get(), 1F, 0.85F)
-                .mag(new MagazineFullReload(0, 28).addConfigs(XFactory44.m44_bp, XFactory44.m44_sp, XFactory44.m44_fmj, XFactory44.m44_jhp, XFactory44.m44_ap, XFactory44.m44_express))
+                .mag(new MagazineFullReload(0, OwnGunNumbers.MANDRAKE_HOLDS).addConfigs(XFactory44.m44_bp, XFactory44.m44_sp, XFactory44.m44_fmj, XFactory44.m44_jhp, XFactory44.m44_ap, XFactory44.m44_express))
                 .offset(1.0, -0.0625 * 2.5, -0.25D).setupStandardFire().recoil(recoil(1.4F, 0.9F)))
                 .ps(GunStrikes::strike);
     }
@@ -168,16 +167,15 @@ public final class OwnGuns {
     //?} else {
     /*private static GunConfig selfCharger() {
     *///?}
-        return base(GunMoves.SELF_CHARGER, 430F, receiver().dmg(SELF_CHARGER_DAMAGE).delay(GunMoves.SELF_CHARGER_DELAY).auto(true)
-                .spread(0.008F).spreadHipfire(0.015F).jam(GunMoves.SELF_CHARGER_JAM)
+        return base(GunMoves.SELF_CHARGER, OwnGunNumbers.SELF_CHARGER_LASTS, receiver().dmg(OwnGunNumbers.SELF_CHARGER_DAMAGE).delay(GunMoves.SELF_CHARGER_DELAY).auto(true)
+                .spread(OwnGunNumbers.SELF_CHARGER_SPREAD).spreadHipfire(OwnGunNumbers.SELF_CHARGER_HIP).jam(GunMoves.SELF_CHARGER_JAM)
                 .sound(() -> (SoundEvent) ModSounds.GUN_LASER_GATLING_FIRE.get(), 1F, 0.8F)
                 .mag(new MagazineInfinite(PLASMA))
                 .offset(1.0, -0.0625 * 2, -0.25D).setupStandardFire()
                 .fire((stack, ctx) -> {
                     Lego.LAMBDA_STANDARD_FIRE.accept(stack, ctx);
-                    // the compressor's stronger shot costs the gun as much again
-                    if (GunParts.on(stack, GunParts.COMPRESSOR)) GunBaseNTItem.setWear(stack, ctx.configIndex(),
-                            Math.min(GunBaseNTItem.getWear(stack, ctx.configIndex()) + PLASMA.wear, ctx.config().getDurability(stack)));
+                    if (GunParts.on(stack, OwnGunParts.COMPRESSOR)) GunBaseNTItem.setWear(stack, ctx.configIndex(),
+                            OwnGunNumbers.pressedWear(GunBaseNTItem.getWear(stack, ctx.configIndex()), PLASMA.wear, ctx.config().getDurability(stack)));
                 })
                 .recoil((stack, ctx) -> {
                     // plasma: nothing pushes back
@@ -190,10 +188,10 @@ public final class OwnGuns {
     //?} else {
     /*private static GunConfig nauseator() {
     *///?}
-        return base(GunMoves.NAUSEATOR, 1200F, receiver().dmg(NAUSEATOR_DAMAGE).delay(GunMoves.NAUSEATOR_DELAY).auto(true)
+        return base(GunMoves.NAUSEATOR, OwnGunNumbers.NAUSEATOR_LASTS, receiver().dmg(OwnGunNumbers.NAUSEATOR_DAMAGE).delay(GunMoves.NAUSEATOR_DELAY).auto(true)
                 .spreadHipfire(0F).reload(GunMoves.NAUSEATOR_RELOAD).jam(GunMoves.NAUSEATOR_JAM)
                 .sound(() -> (SoundEvent) ModSounds.GUN_CONGO_FIRE.get(), 1F, 0.65F)
-                .mag(new MagazineFullReload(0, 16).addConfigs(LUMP))
+                .mag(new MagazineFullReload(0, OwnGunNumbers.NAUSEATOR_HOLDS).addConfigs(LUMP))
                 .offset(1.0, -0.0625 * 2, -0.25D).setupStandardFire().recoil(recoil(2.5F, 0.6F)))
                 .hideCrosshair(false);
     }
@@ -201,29 +199,28 @@ public final class OwnGuns {
     // the camera's kick: less of it with the gravity unit
     private static BiConsumer<ItemStack, LambdaContext> recoil(float up, float side) {
         return (stack, ctx) -> {
-            float share = GunParts.on(stack, GunParts.GRAVITY) ? GunParts.GRAVITY_KICK : 1F;
-            var random = ctx.getPlayer().getRandom();
-            GunBaseNTItem.setupRecoil(share * up, share * side * (float) random.nextGaussian());
+            boolean gravity = GunParts.on(stack, OwnGunParts.GRAVITY);
+            GunBaseNTItem.setupRecoil(OwnGunNumbers.kick(up, gravity), OwnGunNumbers.kick(side, gravity) * (float) ctx.getPlayer().getRandom().nextGaussian());
         };
     }
 
     // the lump bursts: a blow to all near, that breaks no block, sickness, and acid on the armour of all it can reach
     private static void splash(BulletBaseMK4Entity bullet, HitResult hit) {
         if (!(bullet.level() instanceof ServerLevel level)) return;
-        if (hit instanceof net.minecraft.world.phys.EntityHitResult e && e.getEntity() == bullet.getThrower() && bullet.tickCount < 3) return;
+        if (hit instanceof net.minecraft.world.phys.EntityHitResult e && OwnGunNumbers.leaves(e.getEntity() == bullet.getThrower(), bullet.tickCount)) return;
         Vec3 at = hit.getLocation();
-        ComposableExplosion burst = new ComposableExplosion(level, at.x, at.y, at.z, LUMP_REACH, bullet.getThrower());
-        var blow = new WeaponExplosionEntityProcessor(0.5, bullet.damage);
+        ComposableExplosion burst = new ComposableExplosion(level, at.x, at.y, at.z, REACH, bullet.getThrower());
+        var blow = new WeaponExplosionEntityProcessor(OwnGunNumbers.LUMP_EDGE, bullet.damage);
         //? if >=26 {
-        blow.piercing(bullet.config.armorThresholdNegation, bullet.config.armorPiercingPercent).knockback(0.25D);
+        blow.piercing(bullet.config.armorThresholdNegation, bullet.config.armorPiercingPercent).knockback(OwnGunNumbers.LUMP_PUSH);
         //?} else {
-        /*blow.setupPiercing(bullet.config.armorThresholdNegation, bullet.config.armorPiercingPercent).setKnockback(0.25D);
+        /*blow.setupPiercing(bullet.config.armorThresholdNegation, bullet.config.armorPiercingPercent).setKnockback(OwnGunNumbers.LUMP_PUSH);
         *///?}
         NtmBlast.hurt(burst, blow);
         burst.explode();
-        for (LivingEntity near : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(LUMP_REACH), e -> e.isAlive() && !e.isSpectator()
-                && e.getBoundingBox().distanceToSqr(at) <= LUMP_REACH * LUMP_REACH)) {
-            near.addEffect(new MobEffectInstance(SICK, SICK_TICKS), bullet.getThrower());
+        for (LivingEntity near : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(REACH), e -> e.isAlive() && !e.isSpectator()
+                && e.getBoundingBox().distanceToSqr(at) <= REACH * REACH)) {
+            near.addEffect(new MobEffectInstance(SICK, OwnGunNumbers.SICK_TICKS), bullet.getThrower());
             boolean spared = near instanceof Player p && (p.getAbilities().invulnerable || bullet.getThrower() instanceof Player by && by != p && !p.canHarmPlayer(by));
             // after the blow: a lump does not make its own stronger; from a little before the wall it has struck
             if (!spared && seen(at.subtract(bullet.getDeltaMovement().normalize().scale(0.1)), near) > 0F) GasServer.lump(near);
