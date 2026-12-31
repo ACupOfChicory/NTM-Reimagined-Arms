@@ -2,12 +2,9 @@ package acup.ntmarms.ai;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
 
 import org.jspecify.annotations.Nullable;
 
-import acup.ntmarms.DebugLog;
 import acup.ntmarms.GameRandoms;
 import acup.ntmarms.McApi;
 import acup.ntmarms.ai.pack.BotGroup;
@@ -15,6 +12,7 @@ import acup.ntmarms.ai.pack.BotPack;
 import acup.ntmarms.ai.pack.BotTakeover;
 import acup.ntmarms.ai.pack.Facts;
 import acup.ntmarms.ai.pack.RaidRules;
+import acup.ntmarms.ai.pack.TakeoverCount;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -37,8 +35,8 @@ public final class AiTakeover {
     static final String MET_KEY = "armsaiMet";
 
     private static final List<Mob> NEW = new ArrayList<>();
-    /** since the server started, by takeover: how many were taken ("") and left, by why */
-    private static final Map<String, Map<String, Integer>> TOLD = new TreeMap<>();
+    /** what became of those met since the server started */
+    static final TakeoverCount COUNT = new TakeoverCount();
 
     private AiTakeover() {
     }
@@ -57,7 +55,7 @@ public final class AiTakeover {
         bus.addListener(ServerTickEvent.Post.class, e -> tick(e.getServer()));
         bus.addListener(ServerStoppedEvent.class, e -> {
             NEW.clear();
-            TOLD.clear();
+            COUNT.clear();
         });
     }
 
@@ -81,9 +79,7 @@ public final class AiTakeover {
             if (t.bot() == null) why = "it " + t.why();
             else if (by.hunt()) hunt(t.bot());
         }
-        mob.getPersistentData().putString(MET_KEY, by.id() + ": " + (why == null ? "taken" : why));
-        // (numbers of the moment left out: one line a reason)
-        TOLD.computeIfAbsent(by.id(), k -> new TreeMap<>()).merge(why == null ? "" : why.startsWith("there was no room") ? "there was no room" : why, 1, Integer::sum);
+        mob.getPersistentData().putString(MET_KEY, COUNT.met(by, why));
     }
 
     private static void hunt(AiBot b) {
@@ -101,22 +97,6 @@ public final class AiTakeover {
         return best;
     }
 
-    /** what became of the mobs met by this one since the server started: "took 5, left 3 (there was no room: 2, …)" */
-    static String told(BotTakeover t) {
-        Map<String, Integer> of = TOLD.getOrDefault(t.id(), Map.of());
-        int left = 0;
-        List<String> why = new ArrayList<>();
-        for (var e : of.entrySet()) if (!e.getKey().isEmpty()) {
-            left += e.getValue();
-            why.add(e.getKey() + ": " + e.getValue());
-        }
-        return "took " + of.getOrDefault("", 0) + (left == 0 ? "" : ", left " + left + " as they were (" + String.join(", ", why) + ")");
-    }
-
-    static int took(BotTakeover t) {
-        return TOLD.getOrDefault(t.id(), Map.of()).getOrDefault("", 0);
-    }
-
     /** what was decided of this mob as it appeared; null: it was not looked at */
     static @Nullable String met(Mob mob) {
         String met = McApi.stringOr(mob.getPersistentData(), MET_KEY, "");
@@ -126,11 +106,7 @@ public final class AiTakeover {
     /** the way it appeared in core's words */
     static String spawned(Mob mob) {
         var way = mob.getSpawnType();
-        if (way == null) return BotTakeover.UNKNOWN;
-        String name = way.name().toLowerCase(java.util.Locale.ROOT);
-        // (26.2's name of it)
-        if (name.equals("spawn_item_use")) name = "spawn_egg";
-        return BotTakeover.WAYS.contains(name) ? name : BotTakeover.UNKNOWN;
+        return BotTakeover.way(way == null ? null : way.name());
     }
 
     /** a mob for core's rules */
@@ -166,19 +142,19 @@ public final class AiTakeover {
         private RaidRules.Room asked() {
             if (room == null) {
                 MinecraftServer s = ((ServerLevel) mob.level()).getServer();
-                room = AiRaids.room(s, AiRaids.book(s), null);
+                room = AiRaids.run(s).room(null);
             }
             return room;
         }
 
         @Override
         public int room() {
-            return Math.max(0, asked().world() - asked().inWorld());
+            return asked().inWorldLeft();
         }
 
         @Override
         public String roomNow() {
-            return asked().inWorld() + " of " + asked().world() + " (" + AiRaids.WORLD_KEY + ")";
+            return asked().inWorldNow();
         }
     }
 }

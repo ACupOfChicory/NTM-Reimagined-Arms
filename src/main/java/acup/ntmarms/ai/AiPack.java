@@ -12,12 +12,11 @@ import com.hbm.items.weapon.sedna.GunBaseNTItem;
 
 import acup.ntmarms.DebugLog;
 import acup.ntmarms.GameDirs;
-import acup.ntmarms.HurtNumbers;
 import acup.ntmarms.McApi;
-import acup.ntmarms.ai.pack.BalancePack;
 import acup.ntmarms.ai.pack.BotPack;
 import acup.ntmarms.ai.pack.PackFiles;
 import acup.ntmarms.ai.pack.PackKnown;
+import acup.ntmarms.ai.pack.PackLoad;
 import acup.ntmarms.ai.pack.PackProblem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -49,12 +48,6 @@ import net.neoforged.neoforge.common.conditions.ICondition;
  * it again.
  */
 public final class AiPack {
-    /** the problems told in the chat at once; the rest are in the log */
-    private static final int TOLD = 5;
-
-    /** taken in and not yet read */
-    private static volatile @Nullable PackFiles files;
-
     private AiPack() {
     }
 
@@ -66,7 +59,7 @@ public final class AiPack {
         /*NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.AddReloadListenerEvent.class, e -> e.addListener(new Loader()));
         *///?}
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, false, net.neoforged.neoforge.event.tick.ServerTickEvent.Pre.class, e -> {
-            if (files == null) return;
+            if (!PackLoad.fresh()) return;
             BotPack pack = current();
             for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) tell(p, pack, true);
         });
@@ -77,18 +70,7 @@ public final class AiPack {
 
     /** the author's records as the last load left them; server thread */
     public static BotPack current() {
-        PackFiles f = files;
-        if (f != null) {
-            files = null;
-            BotPack pack = BotPack.read(f, KNOWN);
-            BotPack.set(pack);
-            for (PackProblem p : pack.problems) {
-                if (p.error()) DebugLog.LOGGER.error("pack: {}", p);
-                else DebugLog.LOGGER.warn("pack: {}", p);
-            }
-            DebugLog.LOGGER.info("pack: {}", pack.counts());
-        }
-        return BotPack.current();
+        return PackLoad.current(KNOWN);
     }
 
     static boolean operator(ServerPlayer p) {
@@ -97,14 +79,13 @@ public final class AiPack {
 
     /** an operator's word of what is wrong; warnings too: as the files were just loaded */
     private static void tell(ServerPlayer p, BotPack pack, boolean warnings) {
-        List<PackProblem> of = pack.problems.stream().filter(x -> warnings || x.error()).toList();
-        if (of.isEmpty() || !operator(p)) return;
-        for (int i = 0; i < Math.min(TOLD, of.size()); i++) p.sendSystemMessage(line(of.get(i)));
-        if (of.size() > TOLD) p.sendSystemMessage(Component.literal((of.size() - TOLD) + " more: /armsai pack check").withStyle(ChatFormatting.GRAY));
+        List<PackLoad.Line> lines = PackLoad.told(pack, warnings);
+        if (lines.isEmpty() || !operator(p)) return;
+        for (PackLoad.Line l : lines) p.sendSystemMessage(l.of() == null ? Component.literal(l.text()).withStyle(ChatFormatting.GRAY) : line(l.of()));
     }
 
     static Component line(PackProblem p) {
-        return Component.literal("Arms pack: " + p).withStyle(p.error() ? ChatFormatting.RED : ChatFormatting.YELLOW);
+        return Component.literal(PackLoad.line(p)).withStyle(p.error() ? ChatFormatting.RED : ChatFormatting.YELLOW);
     }
 
     private static final class Loader extends SimplePreparableReloadListener<PackFiles> {
@@ -137,10 +118,7 @@ public final class AiPack {
     }
 
     private static void take(PackFiles found) {
-        BalancePack balance = BalancePack.read(found, HurtNumbers.table(), id -> type(id) != null);
-        HurtNumbers.tune(balance.lines);
-        if (!balance.changed.isEmpty()) DebugLog.LOGGER.info("pack: {} lines of the balance changed", balance.changed.size());
-        files = found;
+        PackLoad.take(found, id -> type(id) != null);
     }
 
     /** the stands: these files, as a load would have left them */

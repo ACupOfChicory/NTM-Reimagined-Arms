@@ -305,6 +305,22 @@ public final class RaidBook {
         return o.toString();
     }
 
+    /** letters in a piece: three bytes each at the most */
+    private static final int PIECE = 16384;
+
+    /** {@link #write} in pieces: the game writes a string of 64 KB or more as an empty one, or not at all */
+    public List<String> pieces() {
+        String all = write();
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < all.length(); i += PIECE) out.add(all.substring(i, Math.min(all.length(), i + PIECE)));
+        return out;
+    }
+
+    /** the pieces as they were saved, by the mod's older name too */
+    public static RaidBook read(Iterable<String> pieces) {
+        return read(acup.ntmarms.OldName.text(String.join("", pieces)));
+    }
+
     /** a book that cannot be read is an empty one: the raids' cooldowns start over, the world loads all the same */
     public static RaidBook read(String text) {
         RaidBook b = new RaidBook();

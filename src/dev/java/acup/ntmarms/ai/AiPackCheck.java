@@ -24,6 +24,7 @@ import acup.ntmarms.ai.pack.BotRaid;
 import acup.ntmarms.ai.pack.PackFiles;
 import acup.ntmarms.ai.pack.PackProblem;
 import acup.ntmarms.ai.pack.RaidBook;
+import acup.ntmarms.ai.pack.RaidRunner;
 import acup.ntmarms.ai.pack.When;
 import acup.ntmarms.mixin.mc.MobGoalsAccess;
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -70,7 +71,7 @@ public final class AiPackCheck {
     public static final String JUMPS = "ntmarms.checkAiPackJumps";
     private static final String WHO = "packstand", RAID = "example:steel_hunters";
     /** ticks in which a raid that may come by itself has come: two looks and a little */
-    private static final int LOOKS = 2 * AiRaids.LOOK + 20;
+    private static final int LOOKS = 2 * RaidRunner.LOOK + 20;
 
     private final MinecraftServer server;
     private final Path file;
@@ -133,7 +134,7 @@ public final class AiPackCheck {
     /** ticks that only have to pass: as fast as they go */
     private void rest(int ticks) {
         steps.add(new Step("rest", () -> {
-            if (ticks >= AiRaids.LOOK) server.tickRateManager().requestGameToSprint(ticks);
+            if (ticks >= RaidRunner.LOOK) server.tickRateManager().requestGameToSprint(ticks);
         }, ticks, null, false));
     }
 
@@ -455,7 +456,7 @@ public final class AiPackCheck {
                             && AiBots.get(m).mark.raid() == 0 && AiPose.bot(m)) && book().active().isEmpty());
             check("with the guns and the armour NTM gave them", gears().equals(gear) && all.stream().allMatch(m -> held(m).equals("hbm:gun_heavy_revolver") || held(m).equals("hbm:gun_spas12")));
             check("enemies of the player's, not of each other", all.stream().allMatch(m -> AiTeams.enemy(m, player)) && !AiTeams.enemy(all.get(0), all.get(1)));
-            check("/armsai takeover list counts them: " + AiTakeover.told(AiPack.current().takeovers.get(TAKEOVER)), run("armsai takeover list") == all.size());
+            check("/armsai takeover list counts them: " + AiTakeover.COUNT.told(AiPack.current().takeovers.get(TAKEOVER)), run("armsai takeover list") == all.size());
             before = all.size();
             // (NTM's drones bomb the player, and whoever is near)
             run("kill @e[type=hbm:entity_fbi_drone]");
@@ -479,7 +480,7 @@ public final class AiPackCheck {
         until("the player gone and back: the same agents, the AI's", 5000, () -> agents().size() == before && agents().stream().allMatch(m -> AiBots.get(m) != null));
         then("back in", () -> {
             check("of the same side, with their guns; it was decided once", agents().stream().allMatch(m -> "example:fbi".equals(AiBots.get(m).side) && (TAKEOVER + ": taken").equals(AiTakeover.met(m)))
-                    && gears().equals(gear) && AiTakeover.took(AiPack.current().takeovers.get(TAKEOVER)) == before);
+                    && gears().equals(gear) && AiTakeover.COUNT.took(AiPack.current().takeovers.get(TAKEOVER)) == before);
             run("gamemode creative " + WHO);
             check("/armsai release gives NTM its agents back", run("armsai release @e[type=" + AGENT + "]") == before);
         });
@@ -512,8 +513,8 @@ public final class AiPackCheck {
         });
         rest(3);
         then("a full world", () -> {
-            String told = AiTakeover.told(AiPack.current().takeovers.get(TAKEOVER));
-            check("over the limit of " + AiRaids.WORLD + " the agents stay NTM's, and it is told: " + told, before == AiRaids.WORLD && bots().size() == before && agents().size() == RAID_AMOUNT.get()
+            String told = AiTakeover.COUNT.told(AiPack.current().takeovers.get(TAKEOVER));
+            check("over the limit of " + RaidRunner.WORLD + " the agents stay NTM's, and it is told: " + told, before == RaidRunner.WORLD && bots().size() == before && agents().size() == RAID_AMOUNT.get()
                     && agents().stream().allMatch(m -> AiBots.get(m) == null) && told.contains("there was no room: " + agents().size()));
             clear();
         });
@@ -536,7 +537,7 @@ public final class AiPackCheck {
 
     private void theExampleSwitchedOn() {
         then("the example", () -> {
-            check("/armsai pack example writes its 10 files", run("armsai pack example") == 10);
+            check("/armsai pack example writes its 11 files", run("armsai pack example") == 11);
             check("and not over them", run("armsai pack example") == 0);
             Path raid = pack("example/ntmarms/bot_raid/steel_hunters");
             try {
@@ -665,11 +666,11 @@ public final class AiPackCheck {
                 b.append(' ').append(last = run("armsai raid start " + RAID + " " + WHO));
                 all += last;
             }
-            check("started by hand over and over: no more than " + AiRaids.PLAYER + " at one player:" + b, all == AiRaids.PLAYER && last == 0 && book().mobs(player.getStringUUID()) == AiRaids.PLAYER);
+            check("started by hand over and over: no more than " + RaidRunner.PLAYER + " at one player:" + b, all == RaidRunner.PLAYER && last == 0 && book().mobs(player.getStringUUID()) == RaidRunner.PLAYER);
             int group = run("execute positioned 40 -60 40 run armsai spawn group example:zombie_guard");
             int more = 0;
             for (int i = 0; i < 8; i++) more += run("execute positioned " + (40 - 8 * i) + " -60 50 run armsai spawn group example:zombie_guard");
-            check("groups by hand up to " + AiRaids.WORLD + " in the world: " + group + " and " + more, group >= 4 && group <= 6 && all + group + more == AiRaids.WORLD);
+            check("groups by hand up to " + RaidRunner.WORLD + " in the world: " + group + " and " + more, group >= 4 && group <= 6 && all + group + more == RaidRunner.WORLD);
             before = came(RAID);
             clear();
         });
@@ -1272,7 +1273,7 @@ public final class AiPackCheck {
             clear();
             before = came("stand:" + raid);
         });
-        rest(AiRaids.LOOK + 10);
+        rest(RaidRunner.LOOK + 10);
         then(what, does);
         until("the raid that waits for it comes: " + what, 1400, () -> came("stand:" + raid) == before + 1);
     }

@@ -273,20 +273,10 @@ public final class AiRecruit {
      * No more than most of them.
      */
     static List<AiBot> spawn(ServerLevel level, Vec3 at, BotGroup group, int raid, int most, List<String> why) {
-        RandomSource rng = level.getRandom();
-        int[] counts = new int[group.members().size()];
-        int all = 0;
-        for (int i = 0; i < counts.length; i++) all += counts[i] = group.members().get(i).count().roll(GameRandoms.of(rng));
-        List<AiBot> out = new ArrayList<>();
-        for (int i = 0; i < counts.length; i++) {
-            BotGroup.Member member = group.members().get(i);
-            for (int k = 0; k < counts[i] && out.size() < most; k++) {
-                Taken t = make(level, at, group, member, raid, Math.max(1, Math.min(all, most)));
-                if (t.bot != null) out.add(t.bot);
-                else if (!why.contains(member.entity() + " " + t.why)) why.add(member.entity() + " " + t.why);
-            }
-        }
-        return out;
+        return group.make(GameRandoms.of(level.getRandom()), most, (member, count) -> {
+            Taken t = make(level, at, group, member, raid, count);
+            return new BotGroup.Made<>(t.bot, t.why);
+        }, why);
     }
 
     private static Taken make(ServerLevel level, Vec3 at, BotGroup group, BotGroup.Member member, int raid, int count) {
@@ -324,8 +314,6 @@ public final class AiRecruit {
 
     /** the line of the group a mob of this kind is taken by: the first of its kind, else null (its own tier's alone) */
     static BotGroup.@Nullable Member line(BotGroup group, Mob mob) {
-        String kind = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).toString();
-        for (BotGroup.Member m : group.members()) if (m.entity().equals(kind)) return m;
-        return null;
+        return group.line(BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).toString());
     }
 }
