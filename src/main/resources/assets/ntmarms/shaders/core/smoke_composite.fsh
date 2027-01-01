@@ -61,6 +61,7 @@ void main() {
         // the chain lays front-over-glass over this: so this is the smoke behind the glass over the world, the share
         // the smoke in front lets through taken out again
         vec4 front = frontAt(texCoord);
+        full = fullBehind(texCoord, texelFetch(Depth0, px, 0).r, texelFetch(Depth1, px, 0).r, front);
         float left = 1.0 - front.a;
         rgb = left < 1e-3 ? world : ((full.rgb - front.rgb) + (1.0 - full.a) * world) / left;
     }
@@ -80,6 +81,7 @@ void main() {
         // glass over (smoke behind it over the world), then the smoke in front of it over all: the frame is
         // T * world + glass, so the smoke behind the glass is taken off the world's share of it
         vec4 front = frontAt(texCoord);
+        full = fullBehind(texCoord, texelFetch(Depth0, px, 0).r, texelFetch(Depth1, px, 0).r, front);
         vec3 world = texelFetch(FrameOpaque, px, 0).rgb;
         float t = 1.0 - p.a;
         rgb = front.rgb + (1.0 - front.a) * p.rgb + t * ((full.rgb - front.rgb) - (full.a - front.a) * world);

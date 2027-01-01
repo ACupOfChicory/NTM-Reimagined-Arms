@@ -12,9 +12,11 @@ bool nearer(float d1, float d0) {
 
 #ifndef PACK
 // SmokeFront filtered as texture() would, but a texel whose own pixel has no glass (the march skipped it, so it is
-// empty) is taken from SmokeFull: there the two marches end at the same surface. Else the empty texels next to a pane
-// thin the smoke in front of its edge. So is a texel whose glass lies beyond all the smoke (smokeEndsBefore, with a
-// smaller margin than the march's: what it left out is taken here).
+// empty) is left out: the smoke there ends at what is behind the glass, and taken for the smoke in front it covered the
+// edges of a pane and much of what is thin (a hole's cracks, a tracer). Where none of the four has any (the march is up to
+// five times coarser than the screen, a small hole lies between its points) it is the share of SmokeFull that is before
+// this pixel's own glass (smokeBefore). A texel whose glass lies beyond all the smoke (smokeEndsBefore, with a smaller margin
+// than the march's: what it left out is taken here) has it in SmokeFull too, and there it is right.
 vec4 frontAt(vec2 uv) {
     ivec2 low = textureSize(SmokeFront, 0);
     vec2 size = vec2(textureSize(Depth0, 0));
@@ -23,7 +25,8 @@ vec4 frontAt(vec2 uv) {
     vec2 c = uv * vec2(low) - 0.5;
     ivec2 i0 = ivec2(floor(c));
     vec2 f = c - vec2(i0);
-    vec4 sum = vec4(0.0);
+    vec4 sum = vec4(0.0), other = vec4(0.0);
+    float own = 0.0;
     for (int k = 0; k < 4; k++) {
         ivec2 o = ivec2(k & 1, k >> 1);
         ivec2 t = clamp(i0 + o, ivec2(0), low - 1);
@@ -31,12 +34,68 @@ vec4 frontAt(vec2 uv) {
         vec2 at = (vec2(t) + 0.5) * scale;
         ivec2 dpx = ivec2(at);
         float d1 = texelFetch(Depth1, dpx, 0).r;
-        bool g = nearer(d1, texelFetch(Depth0, dpx, 0).r) && !smokeEndsBefore(at, size, d1, 0.15, pv);
-        vec4 v = g ? texelFetch(SmokeFront, t, 0) : texelFetch(SmokeFull, t, 0);
-        vec2 w = mix(1.0 - f, f, vec2(o));
-        sum += v * (w.x * w.y);
+        vec2 w2 = mix(1.0 - f, f, vec2(o));
+        float w = w2.x * w2.y;
+        vec4 full = texelFetch(SmokeFull, t, 0);
+        if (!nearer(d1, texelFetch(Depth0, dpx, 0).r)) {
+            other += full * w;
+            continue;
+        }
+        sum += (smokeEndsBefore(at, size, d1, 0.15, pv) ? full : texelFetch(SmokeFront, t, 0)) * w;
+        own += w;
     }
-    return sum;
+    if (own > 0.0) return sum / own;
+    if (other.a < 1e-4) return vec4(0.0);
+    vec2 pos = uv * size;
+    float part = smokeBefore(pos, size, texelFetch(Depth1, ivec2(pos), 0).r, pv);
+    return other * ((1.0 - pow(max(1.0 - other.a, 1e-6), part)) / other.a);
+}
+
+// SmokeFull for a pixel seen through glass, whose opaque surface is at depth here, the glass at depth d1 and the smoke
+// before it front. The march may have read the depth beside a small thing behind the glass (a bullet hole on its far side):
+// its smoke goes on past that thing and covered it. Of the smoke such a texel has behind the glass only the share of the
+// way up to here is taken. A texel whose own surface is nearer counts for little: its smoke ended there.
+vec4 fullBehind(vec2 uv, float here, float d1, vec4 front) {
+    ivec2 low = textureSize(SmokeFull, 0);
+    vec2 size = vec2(textureSize(Depth0, 0));
+    vec2 scale = size / vec2(low);
+    vec2 c = uv * vec2(low) - 0.5;
+    ivec2 i0 = ivec2(floor(c));
+    vec2 f = c - vec2(i0);
+    float zh = 1.0 / max(here, 1e-7);
+    float through = max(1.0 - front.a, 1e-4);
+    vec2 pos = uv * size;
+    mat4 pv = ProjMat * View;
+    float toGlass = -1.0;
+    float toHere = 0.0;
+    vec4 sum = vec4(0.0);
+    float wsum = 0.0;
+    for (int k = 0; k < 4; k++) {
+        ivec2 o = ivec2(k & 1, k >> 1);
+        ivec2 t = clamp(i0 + o, ivec2(0), low - 1);
+        float raw = texelFetch(Depth0, ivec2((vec2(t) + 0.5) * scale), 0).r;
+        float zt = 1.0 / max(raw, 1e-7);
+        vec2 w2 = mix(1.0 - f, f, vec2(o));
+        float w = w2.x * w2.y;
+        vec4 full = texelFetch(SmokeFull, t, 0);
+        if (zt < zh) {
+            float rel = (zh - zt) / zt;
+            w /= 1.0 + rel * rel * 400.0;
+        } else if (zt > zh * 1.02 && full.a > front.a) {
+            if (toGlass < 0.0) {
+                toGlass = smokeBefore(pos, size, d1, pv);
+                toHere = smokeBefore(pos, size, here, pv);
+            }
+            float way = smokeBefore(pos, size, raw, pv) - toGlass;
+            float part = way > 1e-4 ? clamp((toHere - toGlass) / way, 0.0, 1.0) : 1.0;
+            // what the smoke behind the glass hides by itself, and what its share up to here does
+            float all = clamp((full.a - front.a) / through, 0.0, 1.0);
+            if (all > 1e-4) full = front + (full - front) * ((1.0 - pow(max(1.0 - all, 1e-6), part)) / all);
+        }
+        sum += full * w;
+        wsum += w;
+    }
+    return wsum > 0.0 ? sum / wsum : texture(SmokeFull, uv);
 }
 #endif
 

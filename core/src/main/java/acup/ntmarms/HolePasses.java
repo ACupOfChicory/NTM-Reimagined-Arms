@@ -6,7 +6,14 @@ package acup.ntmarms;
 // the glass's near face writes depth, which hides a late hole on its far face, so the hole is seen from behind
 // only through the glass laid over its early copy. That copy is the hole's back only (the camera behind it): from in
 // front the late hole is enough, and the two laid on each other would darken its half-clear edges twice.
+//
+// That copy writes no depth with its colour, as no hole does (holes over each other in one plane would hide each other's
+// soft edges and flicker). So what is drawn later behind it lay over it: water, another pane, the game's particles, the
+// smoke. Where the version draws it (HoleDecals.Host.underStops), its depth goes in once every early hole has its
+// colour: where the hole hides at least half of what is behind it (STOPS).
 final class HolePasses {
+    static final float STOPS = 0.5F;
+
     private HolePasses() {
     }
 
