@@ -174,16 +174,16 @@ public final class WalkSprint {
                 "aiming", aiming, "busy", busy, "calm", WALKER.calm, "firing", firing, "sprinting", running, "pistol", pistol, "down", down,
                 "walkTurn", new Vector3f(w.pitch(), w.yaw(), w.roll()), "walkPos", new Vector3f(w.x(), w.y(), w.z()),
                 "sprintTurn", new Vector3f(s.pitch(), s.yaw(), s.roll()), "sprintPos", new Vector3f(s.x(), s.y(), s.z()),
-                "pivot", FRAME.PIVOT, "length", FRAME.length, "state", state.name(), "ground", ground, "dist", WALKER.groundDist, "jump", jumpL,
+                "pivot", FRAME.PIVOT, "length", FRAME.length, "runPivot", FRAME.RUN_PIVOT, "runLength", FRAME.runLength, "state", state.name(), "ground", ground, "dist", WALKER.groundDist, "jump", jumpL,
                 "idle", IDLE.share(), "idleTime", IDLE.time(), "idleTurn", new Vector3f(i.pitch(), i.yaw(), i.roll()), "idlePos", new Vector3f(i.x(), i.y(), i.z()));
         // the shifts are in the gun's length
-        WALKER.shift(down, jumpL, a.z(), FRAME.length);
+        WALKER.shift(down, jumpL, a.z(), FRAME.length, FRAME.runLength);
         pose.translate(WALKER.x + i.x() * FRAME.length, WALKER.y + i.y() * down * FRAME.length, WALKER.z + i.z() * FRAME.length);
         // all turn around the gun's middle, as the measurements turn it
-        turn(pose, a.pitch(), a.yaw(), a.roll());
-        turn(pose, s.pitch(), s.yaw(), s.roll());
-        turn(pose, w.pitch(), w.yaw(), w.roll());
-        turn(pose, i.pitch(), i.yaw(), i.roll());
+        turn(pose, FRAME.PIVOT, a.pitch(), a.yaw(), a.roll());
+        turn(pose, FRAME.RUN_PIVOT, s.pitch(), s.yaw(), s.roll());
+        turn(pose, FRAME.PIVOT, w.pitch(), w.yaw(), w.roll());
+        turn(pose, FRAME.PIVOT, i.pitch(), i.yaw(), i.roll());
         applied(pose, item);
     }
 
@@ -221,10 +221,10 @@ public final class WalkSprint {
                 || NtmApi.held(props, com.hbm.handler.KeybindType.GUN_SECONDARY);
     }
 
-    // a pose's turn around the gun's middle (PIVOT): roll, then yaw, then pitch, outermost first
-    private static void turn(PoseStack pose, float pitch, float yaw, float roll) {
+    // a pose's turn around the gun's middle: roll, then yaw, then pitch, outermost first
+    private static void turn(PoseStack pose, Vector3f middle, float pitch, float yaw, float roll) {
         if (pitch == 0F && yaw == 0F && roll == 0F) return;
-        float px = FRAME.PIVOT.x, py = FRAME.PIVOT.y, pz = FRAME.PIVOT.z;
+        float px = middle.x, py = middle.y, pz = middle.z;
         pose.translate(px, py, pz);
         pose.mulPose(Axis.ZP.rotationDegrees(roll));
         pose.mulPose(Axis.YP.rotationDegrees(yaw));

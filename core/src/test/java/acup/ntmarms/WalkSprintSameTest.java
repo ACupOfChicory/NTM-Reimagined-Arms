@@ -96,7 +96,7 @@ class WalkSprintSameTest {
             this.down = down;
             float jumpL = WalkSprintBase.Walker.jumpL(pistol, js);
             this.jumpL = jumpL;
-            walker.shift(down, jumpL, a.z(), length);
+            walker.shift(down, jumpL, a.z(), length, length);
             ops.add(new float[] {'T', walker.x, walker.y, walker.z});
             turn(ops, a.pitch(), a.yaw(), a.roll());
             turn(ops, s.pitch(), s.yaw(), s.roll());

@@ -200,6 +200,27 @@ public final class WalkSprintBase {
         return Float.isFinite(len) && len >= 1e-3F && len <= MAX_LENGTH && mid.isFinite() && mid.lengthSquared() <= MAX_MIDDLE * MAX_MIDDLE;
     }
 
+    /**
+     * The run swings a gun by its length, as it was measured on guns held well before the eye. One held close, with half of
+     * it behind the eye (a carbine 8 long, its middle 1.7 off), would be thrown to the edge of the screen: the run counts
+     * no more of its length than this many distances from the eye to its middle. Most of NTM's guns are shorter.
+     */
+    public static final float RUN_LENGTH = 2.2F;
+
+    /** The length the run's shifts are in: the gun's, its middle (runMiddle) at mid. */
+    public static float runLength(float length, Vector3f mid) {
+        return Math.min(length, RUN_LENGTH * mid.length());
+    }
+
+    /**
+     * What the run turns the gun around: its middle mid. One behind the eye (a Stinger on the shoulder, 30 long) would take
+     * the muzzle off the screen: then the middle of the part before the eye. front: the muzzle.
+     */
+    public static Vector3f runMiddle(Vector3f mid, Vector3f front, Vector3f out) {
+        if (mid.z < 0F || front.z >= 0F) return out.set(mid);
+        return mid.lerp(front, (front.z / 2F - mid.z) / (front.z - mid.z), out);
+    }
+
     /** The frame's step, seconds since the last frame (none at the first), at most 0.1 (Frames gives both). */
     public static float dt(long now, long last) {
         return last == 0 ? 0F : Math.clamp((now - last) / 1e9F, 0F, 0.1F);
@@ -330,13 +351,14 @@ public final class WalkSprintBase {
         }
 
         /**
-         * The frame's shift in view space: the poses' shifts in the gun's length, the drop and push by down (DROP, or the
-         * full 1), the jump's dip and the gun at a wall's draw back wallZ (in L).
+         * The frame's shift in view space: the poses' shifts in the gun's length, the run's in run (runLength), the drop and
+         * push by down (DROP, or the full 1), the jump's dip and the gun at a wall's draw back wallZ (in L).
          */
-        public void shift(float down, float jumpL, float wallZ, float length) {
-            x = (w.x() + s.x()) * length;
-            y = ((w.y() + s.y()) * down + jumpL) * length;
-            z = ((w.z() + s.z()) * down + wallZ) * length;
+        public void shift(float down, float jumpL, float wallZ, float length, float run) {
+            float share = run / length;
+            x = (w.x() + s.x() * share) * length;
+            y = ((w.y() + s.y() * share) * down + jumpL) * length;
+            z = ((w.z() + s.z() * share) * down + wallZ) * length;
         }
     }
 }

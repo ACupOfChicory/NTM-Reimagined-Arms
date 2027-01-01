@@ -19,6 +19,8 @@
   gun itself is lost, so fire it or take it out before you update. Minecraft 26.2 and 1.21.1.
 - A shot on a gas mask, goggles or another of NTM's own pieces of head gear is a shot in the head: on 1.21.1 it counted as the
   body. The head's box in F3+B is no wider than what is drawn. Minecraft 26.2 and 1.21.1.
+- Long guns held close to the eye (the carbine, the Fat Man, the G3, the Tesla Cannon, the Folly and others) no longer
+  swing off to the left of the screen on the run, and the Stinger and the Fliegerfaust no longer leave it.
 - The GL-54's rangefinder laser is always on while the gun is in hand, not only when it aims; others see it too.
 - The GL-54 fires on the run: a shot no longer stops the sprint, so the view does not jump with each click. Aiming stops it as before.
 - Each of the GL-54's nine grenades has an item picture of its own.

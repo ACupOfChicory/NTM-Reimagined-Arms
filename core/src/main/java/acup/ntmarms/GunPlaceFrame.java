@@ -15,6 +15,9 @@ public final class GunPlaceFrame<I> {
     final Vector3f PIVOT = new Vector3f(0.35F, -0.45F, -0.7F);
     // the gun's length in the view space, from the last frame: the L the shifts are measured in
     float length = 1F;
+    // the same for the run's pose alone (WalkSprintBase.runMiddle, runLength)
+    final Vector3f RUN_PIVOT = new Vector3f(PIVOT);
+    float runLength = 1F;
     final Matrix4f APPLIED = new Matrix4f();
     // this frame's move in view space from the start of NTM's first-person transform to its setupFirstPerson: the
     // turn's sway (WeaponSway), WalkSprint and NTM's own bob, all but NTM's half turn about y (identity at rest).
@@ -91,6 +94,8 @@ public final class GunPlaceFrame<I> {
         }
         PIVOT.set(mid);
         length = len;
+        // front has come out of the pose with back and mid
+        runLength = WalkSprintBase.runLength(len, WalkSprintBase.runMiddle(mid, front, RUN_PIVOT));
         measuredItem = item;
     }
 }
