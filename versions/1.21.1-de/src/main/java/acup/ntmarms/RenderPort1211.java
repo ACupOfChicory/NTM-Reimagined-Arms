@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
+import org.joml.FrustumIntersection;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.lwjgl.opengl.GL15;
@@ -57,6 +58,8 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 //   AFTER_OPAQUE        AFTER_BLOCK_ENTITIES (afterOpaque), before what was queued
 //   QUEUE               queued at submit, drawn right before the fire (beforeFire, MixinFireStage): after all that is
 //                       not translucent and before NTM's clouds and the translucent terrain, as the game's queue on 26.2
+//   UNDER_GLASS         before the fire, after what was queued and     not drawn (a pack: neither)
+//                       before the ribbons, behind water and glass (GlassAhead)
 //   OVER_GLASS          AFTER_WEATHER, a pass of its own               queued, drawn at AFTER_TRANSLUCENT_BLOCKS
 //   AFTER_TERRAIN       queued, drawn at AFTER_PARTICLES: after the translucent terrain in both (26.2: before its
 //                       particles), its material's target the particles' (Fabulous) or the main one
@@ -66,7 +69,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame {
     public static final RenderPort1211 INSTANCE = new RenderPort1211();
 
-    private static final int SUBMIT = 1, AFTER_OPAQUE = 2, AFTER_WEATHER = 3, AFTER_OPAQUE_SOLID = 4, LOCAL = 5;
+    private static final int SUBMIT = 1, AFTER_OPAQUE = 2, AFTER_WEATHER = 3, AFTER_OPAQUE_SOLID = 4, LOCAL = 5, UNDER_GLASS = 6;
     // the lists of what was queued: drawn before the fire, at AFTER_TRANSLUCENT_BLOCKS, at AFTER_PARTICLES
     private static final int NOW = 0, LATE = 1, TERRAIN = 2;
     private static final int GL_ARRAY_BUFFER = 34962, GL_UNIFORM_BUFFER = 35345, GL_DYNAMIC_DRAW = 35048, GL_TEXTURE_2D = 3553;
@@ -77,7 +80,7 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
     private final Map<MaterialSpec, Integer> materialOf = new HashMap<>();
     private final List<Kept> buffers = new ArrayList<>();
     private final List<Part> parts = new ArrayList<>();
-    private final Drawer[][] drawers = new Drawer[Intent.AFTER_TERRAIN + 1][0];
+    private final Drawer[][] drawers = new Drawer[Intent.UNDER_GLASS + 1][0];
     private final List<Instanced> instanced = new ArrayList<>();
     private final Map<String, Instanced> instancedSources = new HashMap<>();
     // params buffers: handles from PARAMS on, their GL buffer (0: none yet), its size, a mapped one's memory
@@ -282,6 +285,21 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
     /** MixinFireStage: what was queued for the game's queue */
     public static void beforeFire() {
         INSTANCE.drawQueued(NOW);
+    }
+
+    // all that is not translucent is drawn: the holes behind water and glass, which are drawn next
+    private void underGlass() {
+        if (!HoleDecals.any() || !GlassAhead.on()) return;
+        Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        Matrix4f worldView = new Matrix4f(RenderSystem.getModelViewMatrix()), projection = new Matrix4f(RenderSystem.getProjectionMatrix());
+        if (!HoleDecals.underInView(new FrustumIntersection(new Matrix4f(projection).mul(worldView)), cam.x, cam.y, cam.z)) return;
+        if (!GlassAhead.draw(cam, worldView, projection)) return;
+        at(UNDER_GLASS, cam, 0, worldView);
+        try {
+            run(Intent.UNDER_GLASS);
+        } finally {
+            place = 0;
+        }
     }
 
     private void at(int where, Vec3 cam, long now, Matrix4f modelView) {
@@ -618,9 +636,9 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
     // shader is shared with what is drawn through a buffer source, which does not set it: set back to 0)
     @Override
     public void drawAt(int material, int buffer, int first, int count, double ox, double oy, double oz, float pull) {
-        if (place != AFTER_OPAQUE && place != AFTER_WEATHER) throw new IllegalStateException("drawAt only in a pass of the mod's own");
+        if (place != AFTER_OPAQUE && place != AFTER_WEATHER && place != UNDER_GLASS) throw new IllegalStateException("drawAt only in a pass of the mod's own");
         Kept k = buffers.get(buffer);
-        RenderType type = materials.get(material);
+        RenderType type = placed(materials.get(material));
         if (count <= 0 || k.vao == 0) return;
         float x = (float) (ox - camX), y = (float) (oy - camY), z = (float) (oz - camZ);
         drawKept(type, k, first, count, x, y, z, view(pull));
@@ -628,6 +646,10 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
             Matrix4f from = new Matrix4f(view(pull));
             HoleDepths.hold(type, depth -> drawKept(depth, k, first, count, x, y, z, from));
         }
+    }
+
+    private RenderType placed(RenderType type) {
+        return place == UNDER_GLASS ? HoleRender.under(type) : type;
     }
 
     private static void drawKept(RenderType type, Kept k, int first, int count, float x, float y, float z, Matrix4f view) {
@@ -652,7 +674,7 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
 
     @Override
     public void queue(int material, int part, int room) {
-        RenderType type = materials.get(material);
+        RenderType type = placed(materials.get(material));
         if (place == LOCAL && localCollector != null) {
             localCollector.submitCustomGeometry(localPose, type, partRenderers.get(part));
             return;
@@ -676,7 +698,7 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
             queued[list] = n + 1;
             return;
         }
-        if (place != AFTER_WEATHER) throw new IllegalStateException("queue only into the game's queue or a pass of the mod's own");
+        if (place != AFTER_WEATHER && place != UNDER_GLASS) throw new IllegalStateException("queue only into the game's queue or a pass of the mod's own");
         VertexConsumer over = HolesOverPack.instead(type);
         if (over != null) {
             write(part, over);
@@ -711,7 +733,10 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
     // a list of what was queued written into the port's buffer source in its order and drawn
     private void drawQueued(int list) {
         int n = queued[list];
-        if (n == 0) return;
+        if (n == 0) {
+            if (list == NOW) underGlass();
+            return;
+        }
         queued[list] = 0;
         int[] material = queuedMaterial[list], part = queuedPart[list];
         // the ribbons, which write no depth, after all else; in one pass they are the game's own, depth and all
@@ -733,6 +758,8 @@ public final class RenderPort1211 implements RenderPort, RenderSink, CameraFrame
                         list == NOW ? acup.ntmarms.smoke.client.SmokeLights.ribbons() : null);
             }
             queueBuffers.endBatch();
+            // before the ribbons: their depth hides those behind them
+            if (list == NOW) underGlass();
             if (twice && any) RibbonPasses.draw(mesh -> {
                 queueWriter.vc = mesh;
                 for (int i = 0; i < n; i++) if (materials.get(material[i]) == ribbons) parts.get(part[i]).write(queueWriter);

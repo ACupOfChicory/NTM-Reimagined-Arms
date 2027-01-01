@@ -48,6 +48,13 @@ final class HoleDecals {
             return false;
         }
 
+        // with underStops: whether the copies under the glass are drawn apart from the other early holes, their colour too
+        // in Intent.UNDER_GLASS. So the version can keep them to where something see-through is before them, and the late
+        // holes are the rest: then a hole may be under on any glass (asked each frame)
+        default boolean underApart() {
+            return false;
+        }
+
         // a batch drawn (the client check counts them)
         void batchDrawn();
 
@@ -171,7 +178,7 @@ final class HoleDecals {
             // a late hole drawn early too: a copy under the translucent glass (HolePasses), as the batches have it,
             // when the camera is behind it
             if (h.late && HolePasses.underCopy(host.under(h), towardCamera(h, camX, camY, camZ))) {
-                QUEUED[h.kind + KINDS * (h.cull ? 2 : 0)].add(h);
+                if (!apart()) QUEUED[h.kind + KINDS * (h.cull ? 2 : 0)].add(h);
                 if (stops) STOPPING[h.kind + (h.cull ? KINDS : 0)].add(h);
             }
         }
@@ -187,9 +194,18 @@ final class HoleDecals {
     // whether a hole on glass is in the view ({@code view}: the projection times the view, from the camera): the version may
     // have to make ready what hides it (glassHides)
     static boolean lateInView(FrustumIntersection view, double camX, double camY, double camZ) {
+        return lateInView(view, camX, camY, camZ, false);
+    }
+
+    // the same of those seen from behind, which have a copy under the glass
+    static boolean underInView(FrustumIntersection view, double camX, double camY, double camZ) {
+        return lateInView(view, camX, camY, camZ, true);
+    }
+
+    private static boolean lateInView(FrustumIntersection view, double camX, double camY, double camZ, boolean under) {
         if (!Config.bulletHoles) return false;
         for (HoleDecal h : HOLES) {
-            if (!h.late) continue;
+            if (!h.late || under && !HolePasses.underCopy(host.under(h), towardCamera(h, camX, camY, camZ))) continue;
             double x = h.moving ? h.mx : h.x, y = h.moving ? h.my : h.y, z = h.moving ? h.mz : h.z;
             if (view.testSphere((float) (x - camX), (float) (y - camY), (float) (z - camZ), h.size)) return true;
         }
@@ -577,13 +593,26 @@ final class HoleDecals {
         Perf.add(Perf.HOLE_DRAW, pd);
     }
 
-    // the depth of the copies under the glass, every early hole's colour drawn: the batches' backs and those sent this frame
+    private static boolean apart() {
+        return stops && host.underApart();
+    }
+
+    // the copies under the glass, every other early hole drawn: the batches' backs and those sent this frame. Their colour
+    // where they are drawn apart, then their depth
     private static void underGlass(RenderSink sink) {
         if (HOLES.isEmpty() || !Config.bulletHoles) return;
+        if (apart()) copies(sink, false);
+        copies(sink, true);
+    }
+
+    private static void copies(RenderSink sink, boolean depth) {
         for (Batch b : BATCHES) {
-            if (b.late && b.under && b.backCount > 0) sink.drawAt(STOPS[b.kind + KINDS], b.back, 0, b.backCount, b.ox, b.oy, b.oz, pull(b));
+            if (!b.late || !b.under || b.backCount == 0) continue;
+            sink.drawAt(depth ? STOPS[b.kind + KINDS] : MATERIALS[b.kind + 3 * KINDS], b.back, 0, b.backCount, b.ox, b.oy, b.oz, pull(b));
+            if (!depth) host.batchDrawn();
         }
-        for (int g = 0; g < 2 * KINDS; g++) if (!STOPPING[g].isEmpty()) sink.queue(STOPS[g], STOP_PARTS[g], 0);
+        for (int g = 0; g < 2 * KINDS; g++)
+            if (!STOPPING[g].isEmpty()) sink.queue(depth ? STOPS[g] : MATERIALS[g < KINDS ? g : g + KINDS], STOP_PARTS[g], 0);
     }
 
     // cut holes pulled towards the camera by a tenth of a percent of the distance, as meshQuads() does
@@ -604,6 +633,7 @@ final class HoleDecals {
             // under the glass only the holes' backs: from in front the late copy is enough, and the two laid on each
             // other darken its half-clear edges twice
             boolean back = !late && b.late;
+            if (back && apart()) continue;
             // over a glass that hides nothing only their fronts: the backs are seen through it already
             boolean front = late && b.under && !host.glassHides();
             if (front && b.front == RenderPort.NONE) {

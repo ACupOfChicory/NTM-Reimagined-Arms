@@ -19,7 +19,7 @@ import net.minecraft.client.Minecraft;
 public final class CoverDepths {
     private static final int FRAMEBUFFER = GL30.GL_FRAMEBUFFER, TEXTURE = GL11.GL_TEXTURE_2D;
 
-    private static final Depth BEFORE = new Depth(), CLOUD = new Depth(), AFTER = new Depth(), WATER = new Depth();
+    private static final Depth BEFORE = new Depth(), CLOUD = new Depth(), AFTER = new Depth(), WATER = new Depth(), GLASS = new Depth();
     // this frame: the depth is copied; NTM's clouds have left their near edge
     private static boolean copied, clouds;
     // the main target's depth and no colour
@@ -90,6 +90,18 @@ public final class CoverDepths {
     static int beforeWater() {
         copy(WATER);
         return WATER.texture;
+    }
+
+    /** the depth as it is now and, by {@code glass}, what it will be with water and glass in it: the frame keeps its own */
+    static int withGlass(Runnable glass) {
+        copy(GLASS);
+        GlStateManager._glBindFramebuffer(FRAMEBUFFER, GLASS.buffer);
+        try {
+            glass.run();
+        } finally {
+            Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
+        }
+        return GLASS.texture;
     }
 
     private static void copy(Depth to) {
@@ -190,6 +202,7 @@ public final class CoverDepths {
         CLOUD.close();
         AFTER.close();
         WATER.close();
+        GLASS.close();
         if (depthAlone != 0) GlStateManager._glDeleteFramebuffers(depthAlone);
         depthAlone = 0;
     }

@@ -1436,8 +1436,12 @@ public final class Tracers {
         *///?}
     }
 
-    // a late hole on a block of the translucent terrain: drawn under the glass as well (HolePasses)
+    // a late hole on a block of the translucent terrain: drawn under the glass as well (HolePasses). 1.21.1: on plain glass
+    // too, solid terrain there, when such copies are drawn only behind water and glass
     private static boolean under(Hole h) {
+        //? if <26 {
+        /*if (h.late() && h.block() != null && GlassAhead.on()) return true;
+        *///?}
         return h.late() && h.block() != null && translucent(h.state());
     }
 
@@ -1476,6 +1480,16 @@ public final class Tracers {
             /*@Override
             public boolean batches() {
                 return !RenderPort1211.irisPack();
+            }
+
+            @Override
+            public boolean underStops() {
+                return true;
+            }
+
+            @Override
+            public boolean underApart() {
+                return GlassAhead.on();
             }
             *///?}
 

@@ -11,6 +11,9 @@ package acup.ntmarms;
 // soft edges and flicker). So what is drawn later behind it lay over it: water, another pane, the game's particles, the
 // smoke. Where the version draws it (HoleDecals.Host.underStops), its depth goes in once every early hole has its
 // colour: where the hole hides at least half of what is behind it (STOPS).
+// Plain glass may be solid terrain with clear pixels: nothing of its own hides the late hole on its far face, but water or
+// coloured glass before the whole pane does. There a version can have the copies apart (HoleDecals.Host.underApart), each
+// only where something see-through is before it. Drawn everywhere, the water behind the hole would lie over its soft edges.
 final class HolePasses {
     static final float STOPS = 0.5F;
 

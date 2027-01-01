@@ -74,6 +74,7 @@
   ],
   "client": [
     "mc.GuiLayerManagerAccess",
+    "mc.LevelRendererAccess",
     "mc.MixinBlendCover",
     "mc.MixinFireEntityLight",
     "mc.MixinFireGpuLightShaders",
@@ -84,6 +85,7 @@
     "mc.MixinGasRegenerationClient",
     "mc.MixinGasSprint",
     "mc.MixinLavaTrail",
+    "mc.MixinLayerStage",
     "mc.MixinMouseTurn",
     "mc.MixinNtmCloudsComposite",
     "mc.MixinNtmCloudsIndirect",
