@@ -54,6 +54,6 @@ class Gl54InspectTest {
 
     @Test
     void theGrenadeIsSeenWhileTheMagazineIsOut() {
-        for (int t = 0; t <= Gl54Inspect.MS; t += 10) assertEquals(t >= 1690 && t < 2840, Gl54Inspect.grenadeShown(t), "at " + t);
+        for (int t = 0; t <= Gl54Inspect.MS; t += 10) assertEquals(t >= 1690 && t < 2840, Gl54Inspect.grenadesShown(t), "at " + t);
     }
 }

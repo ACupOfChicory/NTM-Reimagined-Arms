@@ -26,7 +26,7 @@ public final class Gl54CaseModel {
     private record Body(PoseStack.Pose pose, int light) {
     }
 
-    private static HFRWavefrontObject mesh;
+    static HFRWavefrontObject mesh;
     private static List<Body> frame = new ArrayList<>();
 
     private Gl54CaseModel() {

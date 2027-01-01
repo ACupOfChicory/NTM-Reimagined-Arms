@@ -11,7 +11,7 @@ import acup.ntmarms.gl54.Gl54Reload.Track;
 // hands' ways are the gun's settings' (armLeftPath, armRightPath), made with these keys: a change here has to go there too.
 public final class Gl54Inspect {
     public static final int MS = 3980, TICKS = (MS + 49) / 50;
-    // the magazine is out of the gun between these, and the grenade on top of it is seen
+    // the magazine is out of the gun between these, and the grenades in it are seen
     static final int OUT = 1690, HOME = 2840;
     // the handle is home
     static final int SHUT = 3590;
@@ -55,8 +55,8 @@ public final class Gl54Inspect {
         return TRACKS;
     }
 
-    /** The grenade left in the magazine is seen on top of it now. */
-    public static boolean grenadeShown(float millis) {
+    /** The magazine is out of the gun and the grenades in it are seen. */
+    public static boolean grenadesShown(float millis) {
         return millis >= OUT && millis < HOME;
     }
 

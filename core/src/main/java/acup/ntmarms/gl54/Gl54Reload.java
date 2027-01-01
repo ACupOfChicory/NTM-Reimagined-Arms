@@ -107,10 +107,14 @@ public final class Gl54Reload {
         return wasEmpty ? END_EMPTY : END;
     }
 
-    /** The kind of the grenade seen at the open top of the magazine out of the gun, null = none: what was left in it, then what it is filled with (each null for none). */
-    public static String grenadeShown(boolean begin, float millis, String left, String next) {
-        if (!begin || millis < GRAB || millis >= HOME) return null;
-        return millis < CHANGED ? left : next;
+    /** The magazine is out of the gun and the grenades in it are seen: what was left in it, and once it is {@link #swapped} what it is filled with. */
+    public static boolean grenadesShown(boolean begin, float millis) {
+        return begin && millis >= GRAB && millis < HOME;
+    }
+
+    /** The magazine, gone below the screen, comes back filled. */
+    public static boolean swapped(float millis) {
+        return millis >= CHANGED;
     }
 
     private static int tick(int millis) {

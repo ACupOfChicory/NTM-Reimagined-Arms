@@ -4,7 +4,6 @@ import com.hbm.client.model.Meshes;
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase;
-import com.hbm.main.ResourceManager;
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
 //? if >=26 {
 import com.hbm.render.anim.BusAnimation;
@@ -56,13 +55,6 @@ public final class ItemRenderGl54 extends WeaponItemRenderer {
     private final Gl54Selector selector = new Gl54Selector();
     final String[] names;
     private final RenderType body = RenderTypes.entityCutout(TEXTURE);
-    // the grenade seen in the magazine out of the gun: the round NTM's Congo Lake is loaded with, put into the top of the well
-    // of the magazine (GRENADE_AT, in the model) from where it lies in its own model (SHELL_AT)
-    private static final float[] SHELL_AT = {0F, 1.7459F, 1.365F}, GRENADE_AT = {0F, 0.47F, -1.92F};
-    private static final float GRENADE_SCALE = 0.92F;
-    private static final int CASE_COLOR = 0xFF000000 | Gl54Grenade.CASE_COLOR;
-    private final RenderType casings = RenderTypes.entityCutout(ResourceManager.casings_tex);
-    private final int shell = group(ResourceManager.congolake, "Shell"), shellFore = group(ResourceManager.congolake, "ShellFore");
     // the muzzle in the model
     final float muzzleY, muzzleZ;
 
@@ -128,11 +120,6 @@ public final class ItemRenderGl54 extends WeaponItemRenderer {
     }
     *///?}
 
-    private static int group(HFRWavefrontObject mesh, String name) {
-        for (int i = 0; i < mesh.groups.length; i++) if (mesh.groups[i].name.equals(name)) return i;
-        return -1;
-    }
-
     @Override
     //? if >=26 {
     public void setupFirstPerson(GunRenderState frame, PoseStack pose) {
@@ -176,7 +163,7 @@ public final class ItemRenderGl54 extends WeaponItemRenderer {
             if (names[i].equals(Gl54Selector.PART)) pose.rotateAround(Axis.XP.rotationDegrees(selector.turned(Gl54Range.smart(stack), acup.ntmarms.GunClock.nanos())),
                     0F, Gl54Selector.PIN_Y, Gl54Selector.PIN_Z);
             submitPart(collector, pose, body, mesh, i, light);
-            if (names[i].equals(MAGAZINE)) grenade(stack, pose, collector, light);
+            if (names[i].equals(MAGAZINE)) grenades(stack, pose, collector, light);
             if (names[i].equals(Gl54Screen.PART)) screen(ReflexDraw.number(stack), pose, collector, light);
             pose.popPose();
         }
@@ -213,22 +200,41 @@ public final class ItemRenderGl54 extends WeaponItemRenderer {
         pose.popPose();
     }
 
-    // in the magazine's place: the grenade on top of it, while it is out of the gun (core: Gl54Reload, Gl54Inspect)
-    private void grenade(ItemStack stack, PoseStack pose, SubmitNodeCollector collector, int light) {
-        if (!NtmClient.playing() || shell < 0) return;
+    // in the magazine's place: the grenades in it, while it is out of the gun (core: Gl54Reload, Gl54Inspect, Gl54Rounds)
+    private void grenades(ItemStack stack, PoseStack pose, SubmitNodeCollector collector, int light) {
+        if (!NtmClient.playing() || Gl54ShellModel.mesh == null) return;
         boolean inspect = NtmClient.lastAnimation(0) == GunAnimation.INSPECT;
         if (!inspect && NtmClient.lastAnimation(0) != GunAnimation.RELOAD) return;
         if (!(AmmoLock.primary(stack) instanceof MagazineSingleTypeBase mag)) return;
         var inv = Minecraft.getInstance().player.getInventory();
+        float millis = NtmClient.writtenMillis();
+        int amount = mag.getAmount(stack, inv);
         // a magazine not fired out goes on with what is in it
-        String left = mag.getAmount(stack, inv) > 0 ? kind(mag.getType(stack, inv)) : null;
-        String kind = inspect ? Gl54Inspect.grenadeShown(NtmClient.writtenMillis()) ? left : null : Gl54Reload.grenadeShown(true, NtmClient.writtenMillis(), left, left != null ? left : kind(mag.getFirstConfig(stack, inv)));
+        BulletConfig left = amount > 0 ? mag.getType(stack, inv) : null, round = left;
+        if (inspect) {
+            if (!Gl54Inspect.grenadesShown(millis)) return;
+        } else if (!Gl54Reload.grenadesShown(true, millis)) return;
+        else if (Gl54Reload.swapped(millis)) {
+            if (round == null) round = mag.getFirstConfig(stack, inv);
+            if (round != null) amount = Gl54Rounds.filled(amount, AmmoLock.count(round, inv));
+        }
+        String kind = kind(round);
         if (kind == null) return;
-        pose.translate(GRENADE_AT[0], GRENADE_AT[1], GRENADE_AT[2]);
-        pose.scale(GRENADE_SCALE, GRENADE_SCALE, GRENADE_SCALE);
-        pose.translate(-SHELL_AT[0], -SHELL_AT[1], -SHELL_AT[2]);
-        submitPart(collector, pose, casings, ResourceManager.congolake, shell, light, CASE_COLOR);
-        if (shellFore >= 0) submitPart(collector, pose, casings, ResourceManager.congolake, shellFore, light, GrenadeKind.argbOf(kind));
+        HFRWavefrontObject shells = Gl54ShellModel.mesh, cases = Gl54CaseModel.mesh;
+        int part = shells.partId(kind);
+        float half = shells.boundsOfParts(new int[] {part})[5];
+        for (int i = Math.min(amount, Gl54Hud.CAPACITY) - 1; i >= 0; i--) {
+            pose.pushPose();
+            pose.translate(Gl54Rounds.x(i), Gl54Rounds.y(i), Gl54Rounds.shellZ(half));
+            pose.scale(Gl54Rounds.SHELL_SIZE, Gl54Rounds.SHELL_SIZE, Gl54Rounds.SHELL_SIZE);
+            submitPart(collector, pose, Gl54ShellModel.type, shells, part, light);
+            pose.popPose();
+            pose.pushPose();
+            pose.translate(Gl54Rounds.x(i), Gl54Rounds.y(i), Gl54Rounds.caseZ(half));
+            pose.scale(Gl54Rounds.CASE_SIZE, Gl54Rounds.CASE_SIZE, Gl54Rounds.CASE_SIZE);
+            submitPart(collector, pose, Gl54CaseModel.TYPE, cases, 0, light);
+            pose.popPose();
+        }
     }
 
     private static String kind(BulletConfig round) {

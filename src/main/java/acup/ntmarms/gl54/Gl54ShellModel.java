@@ -10,7 +10,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 
 /**
- * The GL-54's grenades in flight, without their case: models/weapons/gl54_shell.hbm_mesh has a part for each kind, named by
+ * The GL-54's grenades without their case, in flight and in the magazine: models/weapons/gl54_shell.hbm_mesh has a part for each kind, named by
  * its key, one wide, its nose to +z. NTM draws only the rounds a tracer is set for (BulletMK4Renderer.setRenderer).
  */
 final class Gl54ShellModel {
@@ -19,13 +19,17 @@ final class Gl54ShellModel {
     // blocks across: as wide as NTM's 40 mm grenade flies
     private static final float SIZE = 0.0625F;
 
+    // as the GL-54's own renderer needs them for the grenades in its magazine
+    static RenderType type;
+    static HFRWavefrontObject mesh;
+
     private Gl54ShellModel() {
     }
 
     // the models are loaded anew (Gl54Client.setup)
     static void setup() {
-        HFRWavefrontObject mesh = Meshes.load(MESH);
-        RenderType type = RenderTypes.entityCutoutCull(TEXTURE);
+        HFRWavefrontObject mesh = Gl54ShellModel.mesh = Meshes.load(MESH);
+        RenderType type = Gl54ShellModel.type = RenderTypes.entityCutoutCull(TEXTURE);
         for (GrenadeKind kind : GrenadeKind.values()) {
             int part = mesh.partId(kind.key);
             BulletMK4Renderer.setRenderer(Gl54Ammo.type(kind.key), (state, pose, collector) -> {

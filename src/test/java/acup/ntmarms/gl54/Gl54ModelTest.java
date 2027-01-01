@@ -68,6 +68,20 @@ class Gl54ModelTest {
         }
     }
 
+    // all the grenades it holds lie within the magazine, the top one at its open top and the last one on its floor
+    @Test
+    void theMagazineHoldsAllItsGrenades() throws IOException {
+        float[] b = part("Magazine").bounds();
+        for (int i = 0; i < Gl54Hud.CAPACITY; i++) {
+            float x = Gl54Rounds.x(i), y = Gl54Rounds.y(i);
+            assertTrue(b[0] < x - 0.11F && x + 0.11F < b[3], "across " + i);
+            assertTrue(b[1] < y - 0.11F && y + 0.11F < b[4], "down " + i);
+        }
+        assertEquals(b[4], Gl54Rounds.y(0) + 0.11F, 0.03F);
+        assertEquals(b[1], Gl54Rounds.y(Gl54Hud.CAPACITY - 1) - 0.11F, 0.08F);
+        for (float half : new float[] {0.937F, 1.124F}) assertTrue(Gl54Rounds.length(half) < b[5] - b[2] - 0.05F, "along");
+    }
+
     // the lever lies round its pin, on the right side, and points ahead
     @Test
     void theLeverTurnsAboutItsPin() throws IOException {

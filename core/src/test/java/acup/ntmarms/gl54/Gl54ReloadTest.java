@@ -2,7 +2,6 @@ package acup.ntmarms.gl54;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -63,15 +62,14 @@ class Gl54ReloadTest {
     }
 
     @Test
-    void theGrenadeOnTopIsWhatWasLeftThenWhatIsLoaded() {
-        assertEquals("ap", Gl54Reload.grenadeShown(true, 500, "ap", "smoke"));
-        assertNull(Gl54Reload.grenadeShown(true, 500, null, "smoke"), "an empty magazine is seen empty");
-        assertEquals("smoke", Gl54Reload.grenadeShown(true, 1100, "ap", "smoke"));
-        assertEquals("smoke", Gl54Reload.grenadeShown(true, 1100, null, "smoke"));
-        assertNull(Gl54Reload.grenadeShown(true, 1100, "ap", null));
-        assertNull(Gl54Reload.grenadeShown(true, 100, "ap", "smoke"), "in the gun it is not seen");
-        assertNull(Gl54Reload.grenadeShown(true, 1350, "ap", "smoke"));
-        assertNull(Gl54Reload.grenadeShown(false, 1100, "ap", "smoke"));
+    void theGrenadesAreSeenWhileTheMagazineIsOut() {
+        assertTrue(Gl54Reload.grenadesShown(true, 500));
+        assertFalse(Gl54Reload.swapped(500), "what was left");
+        assertTrue(Gl54Reload.grenadesShown(true, 1100));
+        assertTrue(Gl54Reload.swapped(1100), "what is loaded");
+        assertFalse(Gl54Reload.grenadesShown(true, 100), "in the gun they are not seen");
+        assertFalse(Gl54Reload.grenadesShown(true, 1350));
+        assertFalse(Gl54Reload.grenadesShown(false, 1100));
         // the change is while the magazine is away below
         for (Key k : track(Gl54Reload.begin(), "Magazine").keys())
             if (k.at() == Gl54Reload.AWAY || k.at() == Gl54Reload.AWAY_TO) assertEquals(-3.4, k.y());
