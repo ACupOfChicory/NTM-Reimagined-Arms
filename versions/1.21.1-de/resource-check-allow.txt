@@ -10,3 +10,4 @@ minecraft:armor.helmet	not a sound: the name of the attribute modifier vanilla g
 minecraft:armor.chestplate	not a sound: the name of the attribute modifier vanilla gives the armour points of this place (BalanceKit)
 minecraft:armor.leggings	not a sound: the name of the attribute modifier vanilla gives the armour points of this place (BalanceKit)
 minecraft:armor.boots	not a sound: the name of the attribute modifier vanilla gives the armour points of this place (BalanceKit)
+jar:ntmarms-rows.tsv	the plain form of ntmarms-rows.bin: the jar carries the packed one, and RowFile reads that when this is missing
