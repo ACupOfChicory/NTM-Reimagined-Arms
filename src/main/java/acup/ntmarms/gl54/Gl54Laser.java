@@ -2,13 +2,11 @@ package acup.ntmarms.gl54;
 
 import org.joml.Vector3f;
 
-import com.hbm.items.weapon.sedna.GunBaseNTItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.world.item.ItemStack;
 
-// The GL-54's laser (design.md): while the gun is aimed, a thin red beam leaves the rangefinder's lens (the point the model
+// The GL-54's laser (design.md): a thin red beam always leaves the rangefinder's lens (the point the model
 // gives, Gl54Reflex.laser) and goes forward along the barrel, fading out over a couple of blocks. Two crossed ribbons so it
 // shows from any side, full bright and clipped by nothing; the same in the hand and on the gun the player carries in the
 // world. The idea is the laser module of TaCZ (GPL), written again here: nothing of its code or assets is used.
@@ -34,10 +32,10 @@ public final class Gl54Laser {
         *///?}
     }
 
-    // The version keeps the aim, lens and model pose; core writes into the same deferred queue.
-    public static void render(SubmitNodeCollector collector, PoseStack pose, ItemStack stack) {
+    // The version keeps the lens and the model pose; core writes into the same deferred queue.
+    public static void render(SubmitNodeCollector collector, PoseStack pose) {
         Gl54Reflex r = Gl54Reflex.get();
-        if (!ON || !r.present() || !GunBaseNTItem.getIsAiming(stack)) return;
+        if (!ON || !r.present()) return;
         float scale = pose.last().pose().transformDirection(new Vector3f(0, 0, 1)).length();
         if (!Gl54LaserGeometry.visibleScale(scale)) return;
         double[] e = r.laser();

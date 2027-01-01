@@ -1,6 +1,5 @@
 package acup.ntmarms.gl54;
 
-import com.hbm.items.weapon.sedna.GunBaseNTItem;
 //? if >=26 {
 import acup.ntmarms.RenderPort26;
 //?} else {
@@ -22,11 +21,11 @@ import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 *///?}
 
 // The GL-54's laser as other eyes see it (design.md): a thin red beam in the world from the gun of every player who holds the
-// GL-54 aimed, the local one too when the camera is behind them (the hand's beam is Gl54Laser). NTM draws a gun in the world
+// GL-54, the local one too when the camera is behind them (the hand's beam is Gl54Laser). NTM draws a gun in the world
 // from a baked model whose draws know nothing of the stack, so the beam is not part of it: it is put in the level after
 // the rest, from where the gun's lens is about: the player's eye, so many blocks to the right, down and forward along the
-// look. The beam is the same as in the hand (width, fade, colour) and goes along the look. Whether another player aims is the
-// aim flag on the stack NTM already syncs with the held item. Nothing is done unless a GL-54 in a nearby player's hand is aimed.
+// look. The beam is the same as in the hand (width, fade, colour) and goes along the look. NTM's
+// pose holds the gun up at the look whether it aims or not. Nothing is done unless a nearby player has a GL-54 in hand.
 public final class Gl54LaserWorld {
     // the lens against the shoulder, in blocks: to the body's right, down, forward (along the look); tuned by the stand
     public static double right = 0.14, down = 0.039, forward = 0.5;
@@ -67,7 +66,7 @@ public final class Gl54LaserWorld {
         for (AbstractClientPlayer p : players) {
             if (p == mc.player && firstPerson) continue;
             ItemStack stack = p.getMainHandItem();
-            if (stack.getItem() != gun || !GunBaseNTItem.getIsAiming(stack)) continue;
+            if (stack.getItem() != gun || p.isSpectator() || !p.isAlive()) continue;
             if (!Gl54LaserGeometry.inRange(p.distanceToSqr(cam))) continue;
             beam(event, p, partial, cam);
         }

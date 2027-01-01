@@ -50,7 +50,7 @@ class Gl54LaserPorts26Test {
     }
 
     @Test void bothItemCallSitesAndIndependentWorldListenerRemain() throws java.io.IOException {
-        String render = "render(Lnet/minecraft/client/renderer/SubmitNodeCollector;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/world/item/ItemStack;)V";
+        String render = "render(Lnet/minecraft/client/renderer/SubmitNodeCollector;Lcom/mojang/blaze3d/vertex/PoseStack;)V";
         for (String name : List.of("renderFirstPerson", "submitRestBody"))
             assertEquals(List.of(render), calls(method("acup/ntmarms/gl54/ItemRenderGl54", name), "acup/ntmarms/gl54/Gl54Laser"));
         List<String> listener = new ArrayList<>();

@@ -9,22 +9,18 @@ import java.util.Random;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.world.item.ItemStack;
 import org.junit.jupiter.api.Test;
-import org.objectweb.asm.ClassWriter;
-import org.objectweb.asm.Opcodes;
 
 import acup.ntmarms.gl54.Gl54LaserRenderer;
 import acup.ntmarms.gl54.Gl54Reflex;
 
-/** Execute the compiled 26.2 adapter unchanged; only NTM's registry-backed aim input is substituted. */
+/** Execute the compiled 26.2 adapter unchanged. */
 class Gl54LaserAdapterTest {
     private static final String LASER = "acup.ntmarms.gl54.Gl54Laser";
-    private static final String AIM = "com.hbm.items.weapon.sedna.GunBaseNTItem";
 
     private static final class Adapter implements AutoCloseable {
         final Method render, beginFrame;
-        final Field on, aiming, reflex;
+        final Field on, reflex;
         final Object previousReflex;
         final Gl54LaserRenderer renderer;
 
@@ -32,14 +28,13 @@ class Gl54LaserAdapterTest {
             // Loading these exact main-output bytes also exercises production mutations. No adapter instructions change.
             ClassLoader loader = new ClassLoader(Gl54LaserAdapterTest.class.getClassLoader()) {
                 @Override protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
-                    if (!name.equals(LASER) && !name.equals(LASER + "$Drawing") && !name.equals(AIM))
+                    if (!name.equals(LASER) && !name.equals(LASER + "$Drawing"))
                         return super.loadClass(name, resolve);
                     synchronized (getClassLoadingLock(name)) {
                         Class<?> c = findLoadedClass(name);
                         if (c == null) {
                             byte[] bytes;
-                            if (name.equals(AIM)) bytes = aimInput();
-                            else try (var in = getResourceAsStream(name.replace('.', '/') + ".class")) {
+                            try (var in = getResourceAsStream(name.replace('.', '/') + ".class")) {
                                 if (in == null) throw new ClassNotFoundException(name);
                                 bytes = in.readAllBytes();
                             } catch (IOException e) { throw new ClassNotFoundException(name, e); }
@@ -51,10 +46,9 @@ class Gl54LaserAdapterTest {
                 }
             };
             Class<?> laser = loader.loadClass(LASER);
-            render = laser.getMethod("render", SubmitNodeCollector.class, PoseStack.class, ItemStack.class);
+            render = laser.getMethod("render", SubmitNodeCollector.class, PoseStack.class);
             beginFrame = laser.getMethod("beginFrame");
             on = laser.getField("ON");
-            aiming = loader.loadClass(AIM).getField("aiming");
             Field drawing = loader.loadClass(LASER + "$Drawing").getDeclaredField("RENDERER");
             drawing.setAccessible(true);
             renderer = (Gl54LaserRenderer) drawing.get(null);
@@ -63,23 +57,8 @@ class Gl54LaserAdapterTest {
             previousReflex = reflex.get(null);
         }
 
-        private static byte[] aimInput() {
-            ClassWriter out = new ClassWriter(0);
-            String owner = AIM.replace('.', '/');
-            out.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, owner, null, "java/lang/Object", null);
-            out.visitField(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "aiming", "Z", null, null).visitEnd();
-            var m = out.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "getIsAiming",
-                    "(Lnet/minecraft/world/item/ItemStack;)Z", null, null);
-            m.visitCode();
-            m.visitFieldInsn(Opcodes.GETSTATIC, owner, "aiming", "Z");
-            m.visitInsn(Opcodes.IRETURN); m.visitMaxs(1, 1); m.visitEnd();
-            out.visitEnd();
-            return out.toByteArray();
-        }
-
-        void inputs(boolean enabled, boolean present, boolean aimed, double[] lens) throws IllegalAccessException {
+        void inputs(boolean enabled, boolean present, double[] lens) throws IllegalAccessException {
             on.setBoolean(null, enabled);
-            aiming.setBoolean(null, aimed);
             reflex.set(null, new Gl54Reflex(present, null, null, null, null, 0, null, 0, null, lens));
         }
 
@@ -89,7 +68,7 @@ class Gl54LaserAdapterTest {
             collect();
         }
         void submit(TracersBitTest.Queue queue, PoseStack pose) throws ReflectiveOperationException {
-            render.invoke(null, queue.collector, pose, null);
+            render.invoke(null, queue.collector, pose);
         }
         @Override public void close() throws IllegalAccessException {
             RenderFrames.beginFrame(null);
@@ -115,7 +94,7 @@ class Gl54LaserAdapterTest {
                     expected[submit] = new TracersBitTest.Queue(); actual[submit] = new TracersBitTest.Queue();
                     PoseStack pose = new PoseStack();
                     double[] lens = {submit + 1, submit + 2, submit + 3};
-                    adapter.inputs(true, true, true, lens);
+                    adapter.inputs(true, true, lens);
                     Gl54LaserBitTest.oldItem(expected[submit], pose, lens);
                     adapter.submit(actual[submit], pose);
                     var player = Gl54LaserBitTest.player(new Random(100 + submit));
@@ -146,7 +125,7 @@ class Gl54LaserAdapterTest {
                 for (int submission = 0; submission < 2; submission++) {
                     PoseStack pose = Gl54LaserBitTest.pose(r);
                     double[] lens = Gl54LaserBitTest.lens(r);
-                    adapter.inputs(true, true, true, lens);
+                    adapter.inputs(true, true, lens);
                     Gl54LaserBitTest.oldItem(old, pose, lens); adapter.submit(actual, pose);
                     Gl54LaserBitTest.oldItem(oldBytes, pose, lens); adapter.submit(actualBytes, pose);
                     // Inputs and poses of earlier submissions survive later calls until the deferred draw.
@@ -170,19 +149,18 @@ class Gl54LaserAdapterTest {
         try (var adapter = new Adapter()) {
             for (boolean enabled : new boolean[] {false, true})
                 for (boolean present : new boolean[] {false, true})
-                    for (boolean aimed : new boolean[] {false, true})
                         for (float scale : new float[] {0, Math.nextDown(1e-6F), 1e-6F, Math.nextUp(1e-6F),
                                 .125F, -2, Float.NaN}) {
                             adapter.frame();
                             double[] lens = {1, -0.0, 3};
-                            adapter.inputs(enabled, present, aimed, lens);
+                            adapter.inputs(enabled, present, lens);
                             OldGl54Laser4.Gl54Laser.ON = enabled;
                             OldGl54Laser4.Gl54Reflex.current = new OldGl54Laser4.Gl54Reflex(present, lens);
                             PoseStack pose = new PoseStack(); pose.scale(scale, scale, scale);
                             var old = new TracersBitTest.Queue(); var actual = new TracersBitTest.Queue();
-                            OldGl54Laser4.Gl54Laser.render(old.collector, pose, new OldGl54Laser4.ItemStack(aimed));
+                            OldGl54Laser4.Gl54Laser.render(old.collector, pose, new OldGl54Laser4.ItemStack(true));
                             adapter.submit(actual, pose);
-                            assertEquals(enabled && present && aimed && Math.abs(scale) > 1e-6F ? 1 : 0,
+                            assertEquals(enabled && present && Math.abs(scale) > 1e-6F ? 1 : 0,
                                     actual.submissions.size());
                             Gl54LaserBitTest.compare(old, actual, "real adapter gates/scale " + scale);
                         }
@@ -195,7 +173,7 @@ class Gl54LaserAdapterTest {
     @Test void acceptedButDiscardedItemAndWorldPartsReturnNextFrame() throws ReflectiveOperationException {
         try (var adapter = new Adapter()) {
             var queue = new TracersBitTest.Queue(); PoseStack pose = new PoseStack();
-            adapter.inputs(true, true, true, new double[] {1, 2, 3});
+            adapter.inputs(true, true, new double[] {1, 2, 3});
             Field slots = Gl54LaserRenderer.class.getDeclaredField("slots"); slots.setAccessible(true);
             Field lens = Gl54LaserRenderer.Batch.class.getDeclaredField("lens"); lens.setAccessible(true);
             Gl54LaserRenderer.Batch first = null;

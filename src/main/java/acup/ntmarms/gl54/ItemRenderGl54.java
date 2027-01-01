@@ -176,7 +176,7 @@ public final class ItemRenderGl54 extends WeaponItemRenderer {
             pose.popPose();
         }
         ReflexDraw.render(collector, pose, stack);
-        Gl54Laser.render(collector, pose, stack);
+        Gl54Laser.render(collector, pose);
         double smokeScale = 0.25;
         pose.pushPose();
         pose.translate(0.0, muzzleY, muzzleZ);
@@ -241,7 +241,7 @@ public final class ItemRenderGl54 extends WeaponItemRenderer {
         if (!GunBaseNTItem.getIsAiming(stack)) return;
         pose.pushPose();
         pose.mulPose(rest());
-        Gl54Laser.render(collector, pose, stack);
+        Gl54Laser.render(collector, pose);
         pose.popPose();
     }
 
