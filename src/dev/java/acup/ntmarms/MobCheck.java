@@ -1066,7 +1066,8 @@ public final class MobCheck {
         beside("an explosive shell", gun(ModItems.GUN_MARESLEG::get, () -> XFactory12ga.g12_explosive), false, 0.45, 0.9);
         beside("a 40 mm shell", SHELL, true, 0.45, 0.95);
         beside("a rocket", gun(ModItems.GUN_PANZERSCHRECK::get, () -> XFactoryRocket.rocket_rpzb[0]), true, 0.45, 0.95);
-        beside("the GL-54's grenade", gun(acup.ntmarms.gl54.Gl54Items.GUN::get, acup.ntmarms.gl54.Gl54Ammo::he), true, 0.45, 0.95);
+        // it drops on its way and lands 1.8 blocks off: 45 x (1 - 1.8 / 3), where the strike itself is 52
+        beside("the GL-54's grenade", gun(acup.ntmarms.gl54.Gl54Items.GUN::get, acup.ntmarms.gl54.Gl54Ammo::he), true, 0.3, 0.95);
         boost("arms", "dns", HurtNumbers.get().set("dns", null).apex().hit());
         ufo("laserAttack");
         ufo("rocketAttack");
