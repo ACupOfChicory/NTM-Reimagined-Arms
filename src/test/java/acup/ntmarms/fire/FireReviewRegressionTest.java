@@ -26,7 +26,7 @@ class FireReviewRegressionTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    void packetsAreKeptOnlyWithoutIris(boolean iris) throws Exception {
+    void packetsAreKeptWithAPackToo(boolean iris) throws Exception {
         Field pack = field(SmokeRender.class, "irisPack"), checked = field(SmokeRender.class, "irisChecked");
         boolean previousPack = pack.getBoolean(null);
         long previousChecked = checked.getLong(null);
@@ -38,7 +38,7 @@ class FireReviewRegressionTest {
             for (int id = 100; id < 200; id++)
                 VoxelFire.stuck(new StickyFuelPayload(id, new byte[StickyFuelPayload.BYTES], List.of()));
             var stuck = (Int2ObjectOpenHashMap<?>) field(VoxelFire.class, "STUCK").get(null);
-            assertEquals(iris ? 0 : 100, stuck.size(), "с Iris записи не копятся, без Iris комки сохраняются");
+            assertEquals(100, stuck.size(), "огонь рисуется и с паком Iris: комки сохраняются");
             for (int id = 100; id < 200; id++) VoxelFire.stuck(new StickyFuelPayload(id, new byte[0], List.of()));
             assertEquals(0, stuck.size(), "сообщения об исчезновении комков по-прежнему удаляют записи");
         } finally {
