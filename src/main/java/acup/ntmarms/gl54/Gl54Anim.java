@@ -110,7 +110,7 @@ public final class Gl54Anim {
     // the gun comes up from below, muzzle first, in the 7 ticks of the draw
     static BusAnimation equip() {
         AnimationSequence seq = new AnimationSequence();
-        key(seq, Y, new BusAnimationKeyframe(-2.5, 0, IType.LINEAR));
+        key(seq, Y, new BusAnimationKeyframe(-2.92, 0, IType.LINEAR));
         key(seq, Y, new BusAnimationKeyframe(0, 350, IType.SIN_DOWN));
         key(seq, Z, new BusAnimationKeyframe(-1.5, 0, IType.LINEAR));
         key(seq, Z, new BusAnimationKeyframe(0, 350, IType.SIN_DOWN));

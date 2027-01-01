@@ -65,12 +65,12 @@ public final class Gl54Reload {
 
     // the gun laid on its side a little ahead, for the magazine to be seen
     private static Key laid(int at, Ease ease, double dy, double drx, double drz) {
-        return key(at, ease, 0.3, 1.4 + dy, 1.7, -6 + drx, -4, 52 + drz);
+        return key(at, ease, 0.06, 0.98 + dy, 1.43, -6 + drx, -4, 52 + drz);
     }
 
     // half back from there: its left side with the handle is to the eye
     private static Key cocking(int at, Ease ease, double dz, double drx) {
-        return key(at, ease, 0.1, 0.55, 0.5 + dz, -7 + drx, -5, 18);
+        return key(at, ease, -0.14, 0.13, 0.23 + dz, -7 + drx, -5, 18);
     }
 
     // over; a tug as the magazine comes out; the gun sinks in the one hand left on it and comes back; a knock as the new one is home

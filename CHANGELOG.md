@@ -11,7 +11,8 @@
   `/gunfeel shapes` is `/ntmarms shapes`. Minecraft 26.2 and 1.21.1.
 - The GL-54 has a new model and texture, made from nothing in the style of NTM's guns, with a fifth of the old one's
   polygons. It is reloaded low: the gun is laid on its side and the magazine behind the grip comes into view, in place of the
-  whole gun being lifted to the middle of the screen. Minecraft 26.2 and 1.21.1.
+  whole gun being lifted to the middle of the screen. It is held higher and farther from the eye, as NTM holds its rifles.
+  Minecraft 26.2 and 1.21.1.
 - Scopes are to be looked through. The gun stays before the eye, the world is seen in the glass,
   enlarged, in place of a picture over the whole screen. The gun comes up, the view is enlarged and the mouse slows down
   smoothly, by TaCZ's code. The glass bends and darkens at its edge; a shot only pushes the scope back a little, and what
