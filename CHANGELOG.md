@@ -25,7 +25,8 @@
 - The GL-54 can be looked over: its bolt, the grenade on top of its magazine, the handle. Minecraft 26.2 and 1.21.1.
 - The GL-54's rangefinder can be switched off: the key that measures in the sight does it from the hip (the middle button by
   default), with a click. Off, the sight has only its dot, the screen on the gun's side is dark and a grenade goes off where it
-  hits; airburst and incendiary ones still go off by an enemy. Measuring switches it on again. Minecraft 26.2 and 1.21.1.
+  hits; airburst and incendiary ones still go off by an enemy. Measuring switches it on again. The lever on the gun's right
+  side is turned down while it is off. Minecraft 26.2 and 1.21.1.
 - The little screen on the GL-54's side shows the distance the sight shows, in place of a painted 128. Minecraft 26.2 and 1.21.1.
 - The GL-54's rangefinder laser is always on while the gun is in hand, not only when it aims; others see it too.
 - The GL-54 fires on the run: a shot no longer stops the sprint, so the view does not jump with each click. Aiming stops it as before.

@@ -53,6 +53,7 @@ public final class ItemRenderGl54 extends WeaponItemRenderer {
     public static float aimX = 0.0F, aimY = -1.05F, aimZ = 0.3373F;
 
     final HFRWavefrontObject mesh;
+    private final Gl54Selector selector = new Gl54Selector();
     final String[] names;
     private final RenderType body = RenderTypes.entityCutout(TEXTURE);
     // the grenade seen in the magazine out of the gun: the round NTM's Congo Lake is loaded with, put into the top of the well
@@ -172,6 +173,8 @@ public final class ItemRenderGl54 extends WeaponItemRenderer {
             //?} else {
             /*move(pose, names[i]);
             *///?}
+            if (names[i].equals(Gl54Selector.PART)) pose.rotateAround(Axis.XP.rotationDegrees(selector.turned(Gl54Range.smart(stack), acup.ntmarms.GunClock.nanos())),
+                    0F, Gl54Selector.PIN_Y, Gl54Selector.PIN_Z);
             submitPart(collector, pose, body, mesh, i, light);
             if (names[i].equals(MAGAZINE)) grenade(stack, pose, collector, light);
             if (names[i].equals(Gl54Screen.PART)) screen(ReflexDraw.number(stack), pose, collector, light);
@@ -238,6 +241,11 @@ public final class ItemRenderGl54 extends WeaponItemRenderer {
         return new Matrix4f().translate(0F, 0F, 0.875F).translate(hipX * offset, hipY * offset, hipZ * offset).scale(0.5F);
     }
 
+    // the rangefinder's lever on its pin
+    private static Matrix4f selector(Matrix4f gun, boolean on) {
+        return new Matrix4f(gun).rotateAround(Axis.XP.rotationDegrees(Gl54Selector.turned(on)), 0F, Gl54Selector.PIN_Y, Gl54Selector.PIN_Z);
+    }
+
     // the number on the little screen of the gun's side, in the gun's own render type: lit as the gun, with shader packs too
     private void screen(String text, PoseStack pose, SubmitNodeCollector collector, int light) {
         var strips = Gl54Screen.strips(text);
@@ -287,7 +295,7 @@ public final class ItemRenderGl54 extends WeaponItemRenderer {
     @Override
     public void restBody(ItemStack stack, RestBody body) {
         Matrix4f m = rest();
-        for (int i = 0; i < names.length; i++) body.part(m, mesh, i, TEXTURE);
+        for (int i = 0; i < names.length; i++) body.part(names[i].equals(Gl54Selector.PART) ? selector(m, Gl54Range.smart(stack)) : m, mesh, i, TEXTURE);
         if (submitting) return;
         float x = Gl54Screen.X;
         for (Gl54Screen.Strip s : Gl54Screen.strips(Gl54Range.number(stack))) {

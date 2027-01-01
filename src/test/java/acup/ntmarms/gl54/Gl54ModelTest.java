@@ -44,11 +44,21 @@ class Gl54ModelTest {
         List<String> names = new ArrayList<>();
         for (GroupObject g : mesh()) names.add(g.name);
         assertEquals(Set.of("Body", "TitaniumBarrel", "Magazine", "Trigger", "ReflexSight", "StockButtpad",
-                "LaserRangefinder", "BoltCarrier", "ChargingHandle"), Set.copyOf(names));
+                "LaserRangefinder", "BoltCarrier", "ChargingHandle", Gl54Selector.PART), Set.copyOf(names));
         JsonArray parts = json("/assets/ntmarms/items/gun_gl54.json").getAsJsonObject("model").getAsJsonArray("parts");
         List<String> listed = new ArrayList<>();
         parts.forEach(e -> listed.add(e.getAsString()));
         assertEquals(Set.copyOf(names), Set.copyOf(listed));
+    }
+
+    // the lever lies round its pin, on the right side, and points ahead
+    @Test
+    void theLeverTurnsAboutItsPin() throws IOException {
+        float[] b = part(Gl54Selector.PART).bounds();
+        assertTrue(b[3] < 0F, "on the right: " + b[3]);
+        assertTrue(b[1] < Gl54Selector.PIN_Y && Gl54Selector.PIN_Y < b[4]);
+        assertEquals(0.114F, Gl54Selector.PIN_Z - b[2], 0.002F, "the pin's radius behind it");
+        assertTrue(b[5] - Gl54Selector.PIN_Z > 0.5F, "ahead");
     }
 
     @Test
