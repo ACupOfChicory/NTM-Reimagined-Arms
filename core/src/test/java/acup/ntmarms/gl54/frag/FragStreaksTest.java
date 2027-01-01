@@ -67,7 +67,7 @@ class FragStreaksTest {
             FragStreaks s = new FragStreaks();
             burst(s, spec, 24, 300, 0, new World(N, 3));
             double most = 0;
-            for (double age = 0.001; age < 0.3; age += 0.001) for (float[] k : trails(s, age)) for (int o = 0; o < 6; o += 3) {
+            for (double age = 0.001; age < 0.6; age += 0.001) for (float[] k : trails(s, age)) for (int o = 0; o < 6; o += 3) {
                 double far = Math.sqrt(k[o] * k[o] + k[o + 1] * k[o + 1] + k[o + 2] * k[o + 2]);
                 assertTrue(far <= 3 + 1e-4, spec.kind() + " " + far);
                 most = Math.max(most, far);
@@ -76,13 +76,8 @@ class FragStreaksTest {
         }
     }
 
-    // the trails and sparks of a frame, without the splinters; and the splinters
     private static List<float[]> trails(FragStreaks s, double age) {
-        return s.frame(0, age, 0, 0, 0, 0.001F).stream().filter(k -> k.length == 12).toList();
-    }
-
-    private static List<float[]> splinters(FragStreaks s, double age) {
-        return s.frame(0, age, 0, 0, 0, 0.001F).stream().filter(k -> k.length == 14).toList();
+        return s.frame(0, age, 0, 0, 0, 0.001F);
     }
 
     private static double far(float[] k) {
@@ -98,49 +93,21 @@ class FragStreaksTest {
             List<float[]> a = trails(s, 0.02), b = trails(s, 0.04), c = trails(s, 0.07);
             assertEquals(200, a.size());
             assertEquals(200, c.size());
-            assertEquals(200, splinters(s, 0.04).size());
             for (int i = 0; i < 200; i++) {
                 double early = far(b.get(i)) - far(a.get(i)), late = (far(c.get(i)) - far(b.get(i))) / 1.5;
-                assertTrue(early > 0.9, "a block in a fiftieth of a second: " + early);
+                assertTrue(early > 0.4, "over twenty blocks a second: " + early);
                 assertTrue(late < early && late > 0.95 * early, early + " then " + late);
                 for (int o = 0; o < 3; o++) assertEquals(a.get(i)[o] / far(a.get(i)), c.get(i)[o] / far(c.get(i)), 1e-4, "straight");
-                assertTrue(a.get(i)[10] > 0 && a.get(i)[10] < 1 && a.get(i)[11] == 0);
+                assertTrue(a.get(i)[10] > 0 && a.get(i)[10] <= 1 && a.get(i)[11] < a.get(i)[10]);
                 // the head is a colour and no more: with the strength in it, it could be no number
                 assertFalse(Float.isNaN(a.get(i)[6]) || Float.isNaN(a.get(i)[7]));
             }
             double most = 0;
-            for (double age = 0.05; age < 0.3; age += 0.001) for (float[] k : trails(s, age)) most = Math.max(most, far(k));
+            for (double age = 0.05; age < 0.7; age += 0.001) for (float[] k : trails(s, age)) most = Math.max(most, far(k));
             assertEquals(FragStreaks.REACH, most, 0.2);
-            assertTrue(s.frame(0, 0.3, 0, 0, 0, 0.001F).isEmpty(), "out");
+            assertTrue(s.frame(0, 0.7, 0, 0, 0, 0.001F).isEmpty(), "out");
             assertTrue(s.frame(0, 0.05, 0, 0, 0, 0.001F).isEmpty(), "and gone");
         }
-    }
-
-    // a splinter is a small flat piece about the head of its trail, and it turns
-    @Test
-    void theSplintersTurn() {
-        FragStreaks s = new FragStreaks();
-        burst(s, FragSpec.AIRBURST, 24, 200, 0, new World(0, 0));
-        List<float[]> heads = trails(s, 0.05), a = splinters(s, 0.05), b = splinters(s, 0.06);
-        int turned = 0;
-        for (int i = 0; i < 200; i++) {
-            float[] k = a.get(i), h = heads.get(i), n = b.get(i);
-            for (int c = 0; c < 4; c++) for (int o = 0; o < 3; o++) assertEquals(h[o], k[c * 3 + o], 0.13);
-            double dot = 0, la = 0, lb = 0;
-            for (int o = 0; o < 3; o++) {
-                double x = k[o] - k[6 + o], y = n[o] - n[6 + o];
-                dot += x * y;
-                la += x * x;
-                lb += y * y;
-            }
-            assertTrue(la > 0.0009 && Math.abs(Math.sqrt(la) - Math.sqrt(lb)) < 1e-3, "its own size");
-            if (dot < 0.98 * Math.sqrt(la * lb)) turned++;
-            List<Integer> at = new ArrayList<>();
-            FragStreaks.streak(k, (x, y, z, argb) -> at.add(argb));
-            assertEquals(8, at.size());
-            assertEquals(255, at.getFirst() >>> 24);
-        }
-        assertTrue(turned > 150, turned + " turned");
     }
 
     @Test

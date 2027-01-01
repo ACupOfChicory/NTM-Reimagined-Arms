@@ -11,10 +11,9 @@ import acup.ntmarms.gl54.GrenadeKind;
  * The client's side of the fragment bursts, without the game. The burst's rays are the server's own, from its seed
  * (FragPattern): each is looked for in the blocks, some leave a hole, and sparks jump where one strikes. Round them fly
  * many more that are only for the eye: each goes as far as the ray nearest to it, so none of them costs a look at the
- * blocks. A fragment is a splinter of metal turning over as it flies, a short trail behind it: fast, straight and hardly
- * slowed until a block stops it or it is REACH away. Only the sparks where one strikes slow down, fall and redden. The
- * host clips the rays, makes the holes and draws the quads. One per client; the packets' and the
- * frame's thread may differ.
+ * blocks. A fragment is a bright streak that reddens as it goes out; it flies straight and hardly slows until a block stops
+ * it or it is REACH away. Only the sparks where one strikes slow down and fall. The host clips the rays, makes the holes
+ * and draws the quads. One per client; the packets' and the frame's thread may differ.
  */
 public final class FragStreaks {
     /**
@@ -28,26 +27,19 @@ public final class FragStreaks {
     public static final int PUFFS = 10;
     /** how far they are seen to fly, in blocks, whatever the kind; what they hurt ends sooner (FragSpec.range) */
     public static final double REACH = 12.0;
-    // the seed of those for the eye only, of the sparks and of the splinters' turning
-    private static final long EYE = 0x3C6E_F372_FE94_F82AL, SPARK = 0x510E_527F_ADE6_82D1L, TURN = 0x1F83_D9AB_FB41_BD6BL;
-    // the air's hold on a fragment: a tenth of its speed or less over the whole way
-    private static final double DRAG = 0.6;
-    // a splinter: its corners along and across it, as shares of its size
-    private static final float[] SPLINTER = {1F, 0.1F, 0.15F, 0.5F, -0.9F, 0.2F, -0.3F, -0.45F};
+    // the seed of those for the eye only, and of the sparks
+    private static final long EYE = 0x3C6E_F372_FE94_F82AL, SPARK = 0x510E_527F_ADE6_82D1L;
+    // the air's hold on a fragment: a seventh of its speed or less over the whole way
+    private static final double DRAG = 0.25;
     private static final double SPARK_FALL = 18.0;
 
-    /** the trail's colours from hot to cold */
-    private record Glow(int hot, int warm, int cold) {
+    /** How a kind's fragments look: three colours from hot to cold, the speed (blocks a second) from and to, the trail's length in seconds. */
+    private record Look(int hot, int warm, int cold, double slow, double fast, double trail) {
     }
 
-    /** How a kind's fragments look: the trail, the splinter's sides in shade and in light, the speed (blocks a second) from and to, the trail's length in seconds. */
-    private record Look(Glow trail, int shade, int light, double slow, double fast, double seconds) {
-    }
-
-    private static final Glow SPARKS = new Glow(0xFFF8E0, 0xFFB848, 0xC83408);
-    private static final Look STEEL = new Look(new Glow(0xFFF0D0, 0xD2CDC2, 0x94949A), 0x3E3E42, 0xDAD6CC, 70, 110, 0.009),
-            AP = new Look(new Glow(0xF4F9FF, 0xB8C8DC, 0x7A889E), 0x343C48, 0xD2DEEC, 110, 150, 0.009),
-            FIRE = new Look(new Glow(0xFFE8A8, 0xFF9A30, 0xC84A10), 0x8A2A08, 0xFFC458, 50, 80, 0.014);
+    private static final Look STEEL = new Look(0xFFF8E0, 0xFFB848, 0xC83408, 36, 64, 0.038),
+            AP = new Look(0xF4F9FF, 0x9CC8FF, 0x3450D8, 56, 84, 0.046),
+            FIRE = new Look(0xFFEFB0, 0xFF8A18, 0xB01800, 22, 38, 0.044);
 
     /** the game's side of a burst */
     public interface Host {
@@ -66,12 +58,9 @@ public final class FragStreaks {
         void vertex(float x, float y, float z, int argb);
     }
 
-    /**
-     * A flying thing from (x, y, z) along (dx, dy, dz): stop, how far off a block ends its way, infinite for none; size,
-     * the splinter's, 0 for a spark; (ax, ay, az) the axis it turns about, turns a second.
-     */
+    /** A flying bright thing from (x, y, z) along (dx, dy, dz): stop, how far off a block ends its way, infinite for none. */
     private record Bit(double x, double y, double z, float dx, float dy, float dz, double stop, double speed, double drag, double fall, double born,
-            double life, double trail, float width, float size, float ax, float ay, float az, float turns) {
+            double life, double trail, float width) {
         // how far along its way at that age
         double way(double age) {
             return age <= 0 ? 0 : Math.min(stop, speed / drag * (1 - Math.exp(-drag * age)));
@@ -123,7 +112,7 @@ public final class FragStreaks {
         Look look = look(spec.kind());
         List<Bit> bits = new ArrayList<>();
         for (int i = 0; i < n; i++) {
-            Bit b = bit(look, seed, i, px, py, pz, dir, i * 3, stop[i], 0.010F, 0.075F);
+            Bit b = bit(look, seed, i, px, py, pz, dir, i * 3, stop[i], 0.016F);
             bits.add(b);
             if (b.stop == Double.POSITIVE_INFINITY) continue;
             double hit = when(b.stop, b.speed);
@@ -132,7 +121,7 @@ public final class FragStreaks {
         int eye = Math.max(0, streaks - n);
         for (int i = 0; i < eye; i++) {
             FragPattern.direction(spec, seed ^ EYE, i, eye, dx, dy, dz, d);
-            bits.add(bit(look, seed ^ EYE, i, px, py, pz, d, 0, stop[nearest(dir, d)], 0.006F, 0.045F));
+            bits.add(bit(look, seed ^ EYE, i, px, py, pz, d, 0, stop[nearest(dir, d)], 0.010F));
         }
         double ends = 0;
         for (Bit b : bits) ends = Math.max(ends, b.born + b.life);
@@ -160,13 +149,9 @@ public final class FragStreaks {
         return -Math.log(1 - way * DRAG / speed) / DRAG;
     }
 
-    private static Bit bit(Look look, long seed, int i, double x, double y, double z, double[] dir, int o, double stop, float width, float size) {
+    private static Bit bit(Look look, long seed, int i, double x, double y, double z, double[] dir, int o, double stop, float width) {
         double v = look.slow + (look.fast - look.slow) * FragPattern.unit(seed, i, 2);
-        // any axis, and no two turn alike
-        double c = 2 * FragPattern.unit(seed ^ TURN, i, 0) - 1, a = 2 * Math.PI * FragPattern.unit(seed ^ TURN, i, 1), s = Math.sqrt(1 - c * c);
-        return new Bit(x, y, z, (float) dir[o], (float) dir[o + 1], (float) dir[o + 2], stop, v, DRAG, 0, 0, when(REACH, v), look.seconds, width,
-                size * (float) (0.6 + 0.8 * FragPattern.unit(seed, i, 3)), (float) (s * Math.cos(a)), (float) c, (float) (s * Math.sin(a)),
-                (float) (8 + 14 * FragPattern.unit(seed ^ TURN, i, 2)));
+        return new Bit(x, y, z, (float) dir[o], (float) dir[o + 1], (float) dir[o + 2], stop, v, DRAG, 0, 0, when(REACH, v), look.trail, width);
     }
 
     // a spark off the block the fragment strikes: back the way it came and to any side
@@ -175,7 +160,7 @@ public final class FragStreaks {
         double x = s * Math.cos(a) - 0.7 * from.dx, y = c - 0.7 * from.dy, z = s * Math.sin(a) - 0.7 * from.dz, l = Math.max(1e-6, Math.sqrt(x * x + y * y + z * z));
         double at = Math.max(0, from.stop - 0.03);
         return new Bit(from.x + from.dx * at, from.y + from.dy * at, from.z + from.dz * at, (float) (x / l), (float) (y / l), (float) (z / l),
-                Double.POSITIVE_INFINITY, 3 + 5 * FragPattern.unit(seed ^ SPARK, i, 2), 3, SPARK_FALL, born, 0.14 + 0.22 * FragPattern.unit(seed ^ SPARK, i, 3), 0.035, 0.007F, 0, 0, 0, 0, 0);
+                Double.POSITIVE_INFINITY, 3 + 5 * FragPattern.unit(seed ^ SPARK, i, 2), 3, SPARK_FALL, born, 0.14 + 0.22 * FragPattern.unit(seed ^ SPARK, i, 3), 0.035, 0.007F);
     }
 
     /**
@@ -217,14 +202,10 @@ public final class FragStreaks {
     }
 
     // the colour (RGB) of one that has lived the share u of its life, 0..1
-    private static int glow(Glow look, double u) {
+    private static int glow(Look look, double u) {
         boolean early = u < 0.4;
         int a = early ? look.hot : look.warm, b = early ? look.warm : look.cold;
         double f = early ? u / 0.4 : (u - 0.4) / 0.6;
-        return mix(a, b, f);
-    }
-
-    private static int mix(int a, int b, double f) {
         int rgb = 0;
         for (int s = 0; s <= 16; s += 8) {
             int from = a >> s & 0xFF, to = b >> s & 0xFF;
@@ -234,7 +215,7 @@ public final class FragStreaks {
     }
 
     /**
-     * The trails, sparks and splinters of this frame seen from (cx, cy, cz), for {@link #streak}; a burst that has gone out is dropped. held:
+     * The streaks of this frame seen from (cx, cy, cz), for {@link #streak}; a burst that has gone out is dropped. held:
      * the age of every burst in seconds, NaN for the real one; pixel: a screen pixel's size a block away.
      */
     public List<float[]> frame(long now, double held, double cx, double cy, double cz, float pixel) {
@@ -254,57 +235,17 @@ public final class FragStreaks {
                     if (age <= 0 || u >= 1 || bit.way(age - bit.trail) >= bit.stop) continue;
                     bit.at(age, h);
                     bit.at(age - bit.trail, t);
-                    boolean spark = bit.size == 0;
-                    Glow glow = spark ? SPARKS : b.look.trail;
-                    // a fragment's trail is the fainter thing: the splinter is what is seen
-                    float seen = strength(u), head = spark ? seen : 0.6F * seen;
                     out.add(new float[] {(float) (h[0] - cx), (float) (h[1] - cy), (float) (h[2] - cz), (float) (t[0] - cx), (float) (t[1] - cy), (float) (t[2] - cz),
-                            Float.intBitsToFloat(glow(glow, u)), Float.intBitsToFloat(glow(glow, Math.min(1, u + 0.3))), pixel, bit.width,
-                            head, spark ? 0.15F * seen : 0});
-                    if (!spark && bit.way(age) < bit.stop) out.add(splinter(b.look, bit, age, h, cx, cy, cz, seen));
+                            Float.intBitsToFloat(glow(b.look, u)), Float.intBitsToFloat(glow(b.look, Math.min(1, u + 0.3))), pixel, bit.width,
+                            strength(u), 0.15F * strength(u)});
                 }
             }
         }
         return out;
     }
 
-    // the splinter of a bit at h: its four corners from the camera, the colour, how solid. Its light is the sky's: bright
-    // as its flat side turns up or down, dark edge on, so it glints as it turns
-    private static float[] splinter(Look look, Bit b, double age, double[] h, double cx, double cy, double cz, float seen) {
-        // u and v across the axis, turned by the angle; the plate lies along u and the axis
-        float ux = Math.abs(b.ay) < 0.9F ? -b.az : 0, uy = Math.abs(b.ay) < 0.9F ? 0 : b.az, uz = Math.abs(b.ay) < 0.9F ? b.ax : -b.ay;
-        float l = (float) Math.sqrt(ux * ux + uy * uy + uz * uz);
-        ux /= l;
-        uy /= l;
-        uz /= l;
-        float vx = b.ay * uz - b.az * uy, vy = b.az * ux - b.ax * uz, vz = b.ax * uy - b.ay * ux;
-        float c = (float) Math.cos(2 * Math.PI * b.turns * age), s = (float) Math.sin(2 * Math.PI * b.turns * age);
-        float lx = ux * c + vx * s, ly = uy * c + vy * s, lz = uz * c + vz * s;
-        float[] k = new float[14];
-        for (int i = 0; i < 4; i++) {
-            float along = SPLINTER[i * 2] * b.size, across = SPLINTER[i * 2 + 1] * b.size;
-            k[i * 3] = (float) (h[0] - cx) + lx * along + b.ax * across;
-            k[i * 3 + 1] = (float) (h[1] - cy) + ly * along + b.ay * across;
-            k[i * 3 + 2] = (float) (h[2] - cz) + lz * along + b.az * across;
-        }
-        k[12] = Float.intBitsToFloat(mix(look.shade, look.light, Math.abs(vy * c - uy * s)));
-        k[13] = seen;
-        return k;
-    }
-
-    /**
-     * One of {@link #frame}'s, eight vertices (two quads, both windings): a splinter as it lies, a trail or a spark as a
-     * flat strip facing the camera, of its own width; where that is less than a pixel, a pixel wide and as much fainter.
-     */
+    /** one streak as a flat strip facing the camera (two quads, both windings), of its own width; where that is less than a pixel, a pixel wide and as much fainter */
     public static void streak(float[] k, Out out) {
-        if (k.length == 14) {
-            int argb = Float.floatToRawIntBits(k[12]) | Math.round(255 * k[13]) << 24;
-            for (int j = 0; j < 8; j++) {
-                int at = 3 * (j < 4 ? j : 7 - j);
-                out.vertex(k[at], k[at + 1], k[at + 2], argb);
-            }
-            return;
-        }
         float ax = k[0] - k[3], ay = k[1] - k[4], az = k[2] - k[5];
         if (ax * ax + ay * ay + az * az < 1e-8F) return;
         // side = along x head
