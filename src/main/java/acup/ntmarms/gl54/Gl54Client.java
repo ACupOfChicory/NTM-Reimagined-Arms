@@ -65,6 +65,8 @@ public final class Gl54Client {
         var key = swapped ? com.hbm.client.Keybinds.GUN_TERTIARY : com.hbm.client.Keybinds.GUN_SECONDARY;
         acup.ntmarms.BalanceTips.addOfGun(e.getToolTip(), net.minecraft.network.chat.Component.translatable("ntmarms.gl54.range_tooltip", key.getTranslatedKeyMessage()));
         acup.ntmarms.BalanceTips.addOfGun(e.getToolTip(), net.minecraft.network.chat.Component.translatable("ntmarms.gl54.offset_tooltip", wheelName()));
+        acup.ntmarms.BalanceTips.addOfGun(e.getToolTip(), net.minecraft.network.chat.Component.translatable(
+                Gl54Range.smart(e.getItemStack()) ? "ntmarms.gl54.on_tooltip" : "ntmarms.gl54.off_tooltip", key.getTranslatedKeyMessage()));
     }
 
     // the wheel's name: the game has no key for it, so the word, as the player's language has it
@@ -73,7 +75,7 @@ public final class Gl54Client {
     }
 
     // The mouse wheel while the held GL-54 is aimed shifts the burst instead of the hotbar: the scroll is taken (cancelled) and the
-    // change goes to the server. Outside the sight, or with a screen open, it is the game's.
+    // change goes to the server. Outside the sight, with a screen open or the rangefinder off, it is the game's.
     static void wheel(net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent e) {
         var mc = net.minecraft.client.Minecraft.getInstance();
         //? if >=26 {
@@ -82,7 +84,7 @@ public final class Gl54Client {
         /*if (Gl54Items.GUN == null || mc.player == null || mc.screen != null) return;
         *///?}
         var stack = mc.player.getMainHandItem();
-        if (stack.getItem() != Gl54Items.GUN.get() || !com.hbm.items.weapon.sedna.GunBaseNTItem.getIsAiming(stack)) return;
+        if (stack.getItem() != Gl54Items.GUN.get() || !com.hbm.items.weapon.sedna.GunBaseNTItem.getIsAiming(stack) || !Gl54Range.smart(stack)) return;
         double dy = e.getScrollDeltaY();
         if (dy == 0.0) return;
         e.setCanceled(true);

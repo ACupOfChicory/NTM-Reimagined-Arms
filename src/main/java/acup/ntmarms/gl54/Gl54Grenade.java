@@ -150,6 +150,7 @@ public final class Gl54Grenade {
             if (e instanceof OwnableEntity pet && pet.getOwner() != null && (pet.getOwner() == by || by.isAlliedTo(pet.getOwner()))) return false;
             return e instanceof Enemy || e instanceof Mob m && m.getTarget() == by;
         }
+        @Override public boolean smart(Object stack) { return Gl54Range.smart((ItemStack) stack); }
         @Override public @Nullable Object target(Object stack) { return Gl54Range.target((ItemStack) stack); }
         @Override public float range(Object stack) { return Gl54Range.get((ItemStack) stack); }
         @Override public int offset(Object stack) { return Gl54Range.offset((ItemStack) stack); }

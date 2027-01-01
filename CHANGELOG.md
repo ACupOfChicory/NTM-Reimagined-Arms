@@ -21,6 +21,9 @@
   body. The head's box in F3+B is no wider than what is drawn. Minecraft 26.2 and 1.21.1.
 - Long guns held close to the eye (the carbine, the Fat Man, the G3, the Tesla Cannon, the Folly and others) no longer
   swing off to the left of the screen on the run, and the Stinger and the Fliegerfaust no longer leave it.
+- The GL-54's rangefinder can be switched off: the key that measures in the sight does it from the hip (the middle button by
+  default), with a click. Off, the sight has only its dot, the screen on the gun's side is dark and a grenade goes off where it
+  hits; airburst and incendiary ones still go off by an enemy. Measuring switches it on again. Minecraft 26.2 and 1.21.1.
 - The little screen on the GL-54's side shows the distance the sight shows, in place of a painted 128. Minecraft 26.2 and 1.21.1.
 - The GL-54's rangefinder laser is always on while the gun is in hand, not only when it aims; others see it too.
 - The GL-54 fires on the run: a shot no longer stops the sprint, so the view does not jump with each click. Aiming stops it as before.

@@ -52,6 +52,8 @@
   "ntmarms.feature.prone": "Lying down",
   "ntmarms.gl54.range_tooltip": "Rangefinder: %s while aiming",
   "ntmarms.gl54.offset_tooltip": "Burst offset: %s while aiming",
+  "ntmarms.gl54.on_tooltip": "Rangefinder on, switch off: %s from the hip",
+  "ntmarms.gl54.off_tooltip": "Rangefinder off, switch on: %s from the hip",
   "ntmarms.gl54.wheel": "Wheel",
   "ntmarms.feature.suppression": "Suppression under fire",
   "ntmarms.feature.casings": "Fewer spent casings drawn, lying ones asleep",

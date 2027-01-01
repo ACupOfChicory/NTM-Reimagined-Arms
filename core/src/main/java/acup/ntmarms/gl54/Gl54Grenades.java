@@ -84,7 +84,7 @@ public final class Gl54Grenades {
     private static double fuse(Object bullet, Object start, Gl54World p) {
         if (!Gl54Server.enabled()) return Double.NaN;
         Object stack = p.hand(bullet);
-        if (stack == null) return Double.NaN;
+        if (stack == null || !p.smart(stack)) return Double.NaN;
         Object target = p.target(stack);
         return target != null ? Gl54Flight.fuse(p.px(target), p.pz(target), p.px(start), p.pz(start), p.offset(stack))
                 : Gl54Flight.fuse(p.range(stack), p.offset(stack));

@@ -32,6 +32,9 @@ public final class Gl54Items {
     // the point the rangefinder last found, in the world (the range is its distance, kept for the digits where this is missing)
     public static RegistryHandle<DataComponentType<net.minecraft.world.phys.Vec3>> TARGET;
 
+    // true: the rangefinder is switched off (Gl54Range.smart)
+    public static RegistryHandle<DataComponentType<Boolean>> OFF;
+
     private Gl54Items() {
     }
 
@@ -42,6 +45,7 @@ public final class Gl54Items {
         RANGE = Registrar.registerDataComponent(NAMESPACE + ":" + Gl54Components.RANGE, Gl54Components.range());
         OFFSET = Registrar.registerDataComponent(NAMESPACE + ":" + Gl54Components.OFFSET, Gl54Components.offset());
         TARGET = Registrar.registerDataComponent(NAMESPACE + ":" + Gl54Components.TARGET, Gl54Components.target());
+        OFF = Registrar.registerDataComponent(NAMESPACE + ":" + Gl54Components.OFF, Gl54Components.off());
         MAG = Registrar.registerItem(NAMESPACE + ":gl54_mag", OldMagazine::new, () -> new Item.Properties().stacksTo(4));
         MAG_EMPTY = Registrar.registerItem(NAMESPACE + ":gl54_mag_empty", OldMagazine::new, () -> new Item.Properties().stacksTo(4));
         for (GrenadeKind k : GrenadeKind.values()) {

@@ -247,6 +247,8 @@ class Gl54GrenadesSameTest {
             String n = m.getName();
             // newer than the old body: no kind that goes off by itself near an enemy, and the blow on the one struck (Gl54FuseStepTest's)
             if (n.equals("kind") || n.equals("strike")) return null;
+            // newer too: the rangefinder could not be switched off
+            if (n.equals("smart")) return true;
             // Keep the count, identity, component and result bits, independent of evaluation order.
             if (List.of("px", "py", "pz").contains(n)) {
                 Vec3 v = (Vec3) a[0];

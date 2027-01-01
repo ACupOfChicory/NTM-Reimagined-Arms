@@ -13,7 +13,7 @@ import net.minecraft.world.phys.Vec3;
  * stand-ins of the GL-54's items (StandIns) keep the same on theirs where the GL-54 is off for an NTM it does not fit.
  */
 public final class Gl54Components {
-    public static final String MAG = "gl54_mag", GUN = "gl54_gun", RANGE = "gl54_range", OFFSET = "gl54_offset", TARGET = "gl54_target";
+    public static final String MAG = "gl54_mag", GUN = "gl54_gun", RANGE = "gl54_range", OFFSET = "gl54_offset", TARGET = "gl54_target", OFF = "gl54_off";
 
     private Gl54Components() {
     }
@@ -44,6 +44,10 @@ public final class Gl54Components {
 
     public static DataComponentType<Integer> offset() {
         return quiet(DataComponentType.<Integer>builder().persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    }
+
+    public static DataComponentType<Boolean> off() {
+        return quiet(DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
     }
 
     public static DataComponentType<Vec3> target() {

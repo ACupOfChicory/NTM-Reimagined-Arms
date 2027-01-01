@@ -61,6 +61,9 @@ public interface Gl54World {
     /** The gun in its shooter's main hand: null when the thrower is not a living one (26.2: getThrower() instanceof LivingEntity s ? s.getMainHandItem() : null). */
     @Nullable Object hand(Object bullet);
 
+    /** The gun's rangefinder sets the fuse: false while its shooter has it switched off (Gl54Range.smart, the OFF component). */
+    default boolean smart(Object stack) { return true; }
+
     /** The point the rangefinder found, kept on the gun; null for none (26.2: Gl54Range.target, the TARGET component). */
     @Nullable Object target(Object stack);
 

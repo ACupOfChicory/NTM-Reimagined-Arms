@@ -45,7 +45,7 @@ class StandInsTest {
             "{\"id\":\"ntmarms:gl54_mag\",\"count\":3,\"components\":{\"ntmarms:gl54_mag\":[\"airburst\",\"he\",\"he\",\"smoke\"]}}",
             "{\"id\":\"ntmarms:gl54_mag_empty\",\"count\":4}",
             "{\"id\":\"ntmarms:gun_gl54\",\"count\":1,\"components\":{\"minecraft:custom_name\":\"mine\",\"ntmarms:gl54_gun\":{\"mag\":[\"he\",\"inc\"],"
-                    + "\"chamber\":\"he\",\"want\":[\"he\"],\"inserted\":1},\"ntmarms:gl54_offset\":2,\"ntmarms:gl54_range\":41.5,"
+                    + "\"chamber\":\"he\",\"want\":[\"he\"],\"inserted\":1},\"ntmarms:gl54_off\":true,\"ntmarms:gl54_offset\":2,\"ntmarms:gl54_range\":41.5,"
                     + "\"ntmarms:gl54_target\":[1.5,64.0,-3.25]}}",
             "{\"id\":\"ntmarms:gl54_grenade_mustard\",\"count\":64}",
             "{\"id\":\"ntmarms:ammo_g12_shock\",\"count\":64}",

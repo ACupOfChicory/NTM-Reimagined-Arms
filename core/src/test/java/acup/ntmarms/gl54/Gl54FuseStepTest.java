@@ -38,7 +38,7 @@ class Gl54FuseStepTest {
 
     GrenadeKind kind;
     int struck;
-    boolean forward;
+    boolean forward, smart = true;
     List<double[]> foes = List.of();
     double wallZ = Double.NaN;
     final Map<Object, Object> starts = new HashMap<>();
@@ -62,6 +62,7 @@ class Gl54FuseStepTest {
         case "removed" -> ((Grenade) a[0]).removed;
         // the gun is the grenade itself here
         case "hand" -> a[0];
+        case "smart" -> smart;
         case "target" -> null;
         case "kind" -> kind;
         case "foes" -> {
@@ -190,6 +191,20 @@ class Gl54FuseStepTest {
     void withNoMeasurementItGoesOffWhereItHits() {
         fly(Float.NaN, 12, false, 0);
         assertEquals(List.of(new Hit(new P(12, 70, 0.5), false)), bursts);
+    }
+
+    // the rangefinder switched off: the range on the gun sets no fuse, on the first step neither
+    @Test
+    void switchedOffItGoesOffWhereItHitsOrByAnEnemy() {
+        smart = false;
+        fly(10F, 12, false, 0);
+        assertEquals(List.of(new Hit(new P(12, 70, 0.5), false)), bursts);
+        fly(3.5F, 4.2, false, 0);
+        assertEquals(List.of(new Hit(new P(4.2, 70, 0.5), false)), bursts);
+        past(GrenadeKind.AIRBURST, 10F, 45, man(20, 2));
+        assertEquals(20, bursts.get(0).at().x(), 0.31);
+        past(GrenadeKind.AIRBURST, 10F, 45);
+        assertEquals(45, bursts.get(0).at().x(), 1e-6);
     }
 
     // ---- by an enemy

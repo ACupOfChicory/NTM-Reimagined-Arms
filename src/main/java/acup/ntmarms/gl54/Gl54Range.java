@@ -14,6 +14,8 @@ import net.minecraft.world.phys.Vec3;
 // distance to what the grenade would hit along the look direction, and the number stays on the gun (a data component, set on
 // the server, synced) until the next measurement. A grenade then bursts after flying that far (Gl54Fuse), and the sight shows
 // the range and the holdover mark (ReflexDraw). A try that hits nothing clears the number.
+// The same key from the hip switches all this off and on again: off, the sight has its dot alone, the screen on the gun's side is
+// dark and a grenade goes off where it hits, or by an enemy as ever. Measuring switches it on.
 public final class Gl54Range {
     // how far the ray reaches, blocks
     public static final double REACH = Gl54Flight.REACH;
@@ -23,6 +25,21 @@ public final class Gl54Range {
     public static final int OFFSET_MAX = Gl54Flight.OFFSET_MAX, OFFSET_BLOCK = Gl54Flight.OFFSET_BLOCK, OFFSET_ENTITY = Gl54Flight.OFFSET_ENTITY;
     // dev (Gl54ReflexStand): off, the measure is exact
     public static volatile boolean noiseOn = true;
+
+    // the rangefinder is on: it sets the fuse and the sight shows what it found
+    public static boolean smart(ItemStack stack) {
+        return Gl54Items.OFF == null || !Boolean.TRUE.equals(stack.get(Gl54Items.OFF.get()));
+    }
+
+    public static void smart(ItemStack stack, boolean on) {
+        if (on) stack.remove(Gl54Items.OFF.get());
+        else stack.set(Gl54Items.OFF.get(), true);
+    }
+
+    // what the screen on the gun's side says for a gun in nobody's sight: the range as it was measured; nothing while off
+    public static String number(ItemStack stack) {
+        return smart(stack) ? ReflexMarks.number(get(stack)) : "";
+    }
 
     // the point found, in the world; null when there is none (a gun measured before the point was kept has a range only)
     public static Vec3 target(ItemStack stack) {
@@ -85,14 +102,23 @@ public final class Gl54Range {
     public static void shift(net.minecraft.server.level.ServerPlayer player, int delta) {
         ItemStack stack = player.getMainHandItem();
         if (Gl54Items.GUN == null || stack.getItem() != Gl54Items.GUN.get() || !Gl54Server.enabled() || !GunBaseNTItem.getIsAiming(stack)) return;
-        if (Float.isNaN(get(stack))) return;
+        if (!smart(stack) || Float.isNaN(get(stack))) return;
         stack.set(Gl54Items.OFFSET.get(), clamp(offset(stack) + Integer.signum(delta)));
     }
 
-    // the gun's second key went down (server): measures if the gun is aimed, does nothing otherwise
+    // the gun's second key went down (server): measures if the gun is aimed, switches the rangefinder off or on from the hip
     static void onKey(ItemStack stack, GunBaseNTItem.LambdaContext ctx) {
         Player player = ctx.getPlayer();
-        if (player == null || player.level().isClientSide() || !Gl54Server.enabled() || !GunBaseNTItem.getIsAiming(stack)) return;
+        if (player == null || player.level().isClientSide() || !Gl54Server.enabled()) return;
+        if (!GunBaseNTItem.getIsAiming(stack)) {
+            boolean on = !smart(stack);
+            smart(stack, on);
+            player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                    (net.minecraft.sounds.SoundEvent) (on ? com.hbm.sound.ModSounds.WEAPON_SWITCH_MODE_1 : com.hbm.sound.ModSounds.WEAPON_SWITCH_MODE_2).get(),
+                    net.minecraft.sounds.SoundSource.PLAYERS, 0.5F, 1F);
+            return;
+        }
+        smart(stack, true);
         Hit hit = measure(player.level(), player);
         // thick smoke on the ray (gl54.rangeSmoke; Fable №2, 2.5): the laser ends where it goes in, the range stays as it was
         if (hit != null && smoked(player.level(), player.getEyePosition(), hit.point())) return;

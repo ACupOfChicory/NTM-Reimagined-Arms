@@ -90,7 +90,7 @@ public final class ReflexDraw {
         //?} else {
         /*Matrix4f m = new Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()).mul(pose.last().pose());
         *///?}
-        ReflexMarks.Hints hints = GunBaseNTItem.getIsAiming(stack) && acup.ntmarms.NtmClient.aim() >= ReflexMarks.SETTLED ? hints(stack, camera) : null;
+        ReflexMarks.Hints hints = GunBaseNTItem.getIsAiming(stack) && acup.ntmarms.NtmClient.aim() >= ReflexMarks.SETTLED && Gl54Range.smart(stack) ? hints(stack, camera) : null;
         float projection = (height / 2F) / (float) Math.tan(Math.toRadians(hud * 0.5));
         Map<String, float[]> probe = PROBE ? new LinkedHashMap<>() : null;
         ReflexMarks marks = new ReflexMarks(r, m, world, hud, hints, probe == null ? null : new ReflexMarks.Probe() {
@@ -131,8 +131,10 @@ public final class ReflexDraw {
                 net.minecraft.util.Util.getMillis());
     }
 
-    /** the distance the sight shows now, or would if the gun in the hands were aimed, without the burst's shift */
+    /** the distance the sight shows now, or would if the gun in the hands were aimed, without the burst's shift;
+     * nothing with the rangefinder off */
     public static String number(ItemStack stack) {
+        if (!Gl54Range.smart(stack)) return "";
         //? if >=26 {
         return ReflexMarks.number(hints(stack, Minecraft.getInstance().gameRenderer.mainCamera()));
         //?} else {

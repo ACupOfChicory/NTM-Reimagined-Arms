@@ -876,6 +876,8 @@ GL54 field com/hbm/sound/ModSounds GUN_CONGO_FIRE Lcom/hbm/registration/Registry
 GL54 field com/hbm/sound/ModSounds GUN_MAG_INSERT Lcom/hbm/registration/RegistryHandle;
 GL54 field com/hbm/sound/ModSounds GUN_MAG_REMOVE Lcom/hbm/registration/RegistryHandle;
 GL54 field com/hbm/sound/ModSounds GUN_RIFLE_COCK Lcom/hbm/registration/RegistryHandle;
+GL54 field com/hbm/sound/ModSounds WEAPON_SWITCH_MODE_1 Lcom/hbm/registration/RegistryHandle;
+GL54 field com/hbm/sound/ModSounds WEAPON_SWITCH_MODE_2 Lcom/hbm/registration/RegistryHandle;
 GL54 method com/hbm/client/Keybinds$GameplayKey getTranslatedKeyMessage ()Lnet/minecraft/network/chat/Component;
 GL54 method com/hbm/client/model/Meshes load (Lnet/minecraft/resources/Identifier;)Lcom/hbm/render/loader/HFRWavefrontObject;
 GL54 method com/hbm/client/weapon/GunClientProperties register (Lcom/hbm/items/weapon/sedna/GunBaseNTItem;[Ljava/util/List;)V

@@ -52,6 +52,8 @@
   "ntmarms.feature.prone": "Лёжа",
   "ntmarms.gl54.range_tooltip": "Дальномер: %s в прицеле",
   "ntmarms.gl54.offset_tooltip": "Сдвиг разрыва: %s в прицеле",
+  "ntmarms.gl54.on_tooltip": "Дальномер включён, выключить: %s от бедра",
+  "ntmarms.gl54.off_tooltip": "Дальномер выключен, включить: %s от бедра",
   "ntmarms.gl54.wheel": "Колесо",
   "ntmarms.feature.suppression": "Подавление огнём",
   "ntmarms.feature.casings": "Отрисовка гильз и сон лежащих",

@@ -50,6 +50,7 @@ public final class StandIns {
         component(to, Gl54Components.RANGE, Gl54Components.range());
         component(to, Gl54Components.OFFSET, Gl54Components.offset());
         component(to, Gl54Components.TARGET, Gl54Components.target());
+        component(to, Gl54Components.OFF, Gl54Components.off());
     }
 
     private static void component(Registry<DataComponentType<?>> to, String name, DataComponentType<?> type) {
