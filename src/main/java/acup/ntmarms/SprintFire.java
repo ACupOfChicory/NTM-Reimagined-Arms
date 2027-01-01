@@ -21,7 +21,7 @@ import net.minecraft.world.item.ItemStack;
  * "<gun>.sprintFireTime"), and after it shrinks back at the same rate; the gun does not fire while it is above zero.
  *
  * <p>The client stops the sprint while a fire key is held or the gun aims (TaCZ does the same), otherwise a sprinting
- * player could never shoot. A click the delay holds back is kept while its key is held and fires once the time runs
+ * player could never shoot. A gun whose own delay is off (the GL-54) fires on the run: only aiming stops the sprint. A click the delay holds back is kept while its key is held and fires once the time runs
  * out; a held burst waits in NTM's cooldown and goes on by itself (MixinSprintFire*). A key's own action that fires
  * past NTM's click (KeyShots) is held back and done again the same way.
  */
@@ -146,13 +146,18 @@ public final class SprintFire {
 
     // ---- client
 
-    /** The local player may not sprint: an NTM gun with the delay, a fire key held or aiming (MixinSprintStop). */
+    /** The gun fires on the run ("<gun>.sprintFireDelay = false"): it stays up a while after a shot (WalkSprint). */
+    static boolean fromTheRun(ItemStack stack) {
+        return stack.getItem() instanceof GunBaseNTItem && Feature.SPRINT_FIRE.on() && SprintHold.fromTheRun(id(stack.getItem()));
+    }
+
+    /** The local player may not sprint: an NTM gun aims, or its fire key is held and it has the delay (MixinSprintStop). */
     public static boolean stopsSprint(Player player) {
         // the server's rule, not the player's settings: kept with the mod's own effects switched off too
         ItemStack stack = player.getMainHandItem();
-        if (!(stack.getItem() instanceof GunBaseNTItem) || !on(stack.getItem())) return false;
-        if (GunBaseNTItem.getIsAiming(stack)) return true;
+        if (!(stack.getItem() instanceof GunBaseNTItem) || !Feature.SPRINT_FIRE.on()) return false;
         PlayerState props = NtmApi.player(player);
-        return NtmApi.held(props, KeybindType.GUN_PRIMARY) || NtmApi.held(props, KeybindType.GUN_SECONDARY);
+        return SprintHold.stops(id(stack.getItem()), GunBaseNTItem.getIsAiming(stack),
+                NtmApi.held(props, KeybindType.GUN_PRIMARY) || NtmApi.held(props, KeybindType.GUN_SECONDARY));
     }
 }

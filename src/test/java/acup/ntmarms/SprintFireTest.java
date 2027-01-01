@@ -28,7 +28,7 @@ class SprintFireTest {
         assertEquals(0.05F, SprintFire.step(0F, true, 0.15F, 0.05F), 1e-6F);
     }
 
-    // the mod ships the delay switched on for every gun: a server turns it off with sprintFireDelay = false
+    // the mod ships the delay switched on for every gun but the GL-54, which fires on the run: a server turns it off with sprintFireDelay = false
     @Test
     void onByDefault() throws Exception {
         Properties p = new Properties();
@@ -37,7 +37,8 @@ class SprintFireTest {
         }
         assertEquals("true", p.getProperty("sprintFireDelay"));
         for (String key : p.stringPropertyNames())
-            if (key.endsWith(".sprintFireDelay")) throw new AssertionError("a gun has its own delay switch in the mod: " + key);
+            if (key.endsWith(".sprintFireDelay") && !key.equals("ntmarms:gun_gl54.sprintFireDelay")) throw new AssertionError("a gun has its own delay switch in the mod: " + key);
+        assertEquals("false", p.getProperty("ntmarms:gun_gl54.sprintFireDelay"));
         assertEquals(0.08F, Float.parseFloat(p.getProperty("hbm:gun_light_revolver.sprintFireTime")));
         assertEquals(0.19F, Float.parseFloat(p.getProperty("hbm:gun_m2.sprintFireTime")));
     }

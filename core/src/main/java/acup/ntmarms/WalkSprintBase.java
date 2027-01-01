@@ -116,6 +116,8 @@ public final class WalkSprintBase {
     public static final float FLY_IN = 0.25F;
     // after a shot the walking bob calms down for a moment
     public static final float SHOT_CALM = 0.3F;
+    // a gun that fires on the run stays out of the sprint pose this long after a shot, not to swing there and back between two
+    public static final float RUN_READY = 1F;
 
     private WalkSprintBase() {
     }
@@ -246,6 +248,9 @@ public final class WalkSprintBase {
         // the player on the ground at the last frame (a step counts between two frames on the ground)
         public boolean lastGround;
         public boolean shot;
+        // the gun in hand fires on the run (the version says so before weights), and how long it still stays up after a shot
+        public boolean fromTheRun;
+        public float ready;
         // the frame's phases, weights, poses and shift (frame, shift)
         public float uw, us, ws, ss;
         public Pose w, s;
@@ -278,11 +283,13 @@ public final class WalkSprintBase {
             if (shot) {
                 shot = false;
                 calm = SHOT_CALM;
+                ready = fromTheRun ? RUN_READY : 0F;
             } else {
                 calm = Math.max(0F, calm - dt);
+                ready = fromTheRun ? Math.max(0F, ready - dt) : 0F;
             }
             boolean walkOn = Config.walkSway > 0F && moving && ground && calm <= 0F;
-            boolean sprintKeys = Config.sprintPose > 0F && running && !busy && aiming < 0.05F && calm <= 0F && !firing;
+            boolean sprintKeys = Config.sprintPose > 0F && running && !busy && aiming < 0.05F && calm <= 0F && ready <= 0F && !firing;
             sprintHeld = sprintKeys ? sprintHeld + dt : 0F;
             boolean sprintOn = sprintKeys && (sprint > 0F || sprintHeld >= SPRINT_DELAY);
             // a walk or a run coming in from rest counts its cycle from where the player last stood
@@ -290,7 +297,7 @@ public final class WalkSprintBase {
             if (sprint <= 0F && sprintOn) sprintFrom = restDist;
             walk = approach(walk, walkOn, dt, WALK_IN, WALK_OUT);
             // a shot, aiming or an NTM animation take the gun out of the sprint pose quickly
-            boolean drop = calm > 0F || aiming >= 0.05F || busy || firing;
+            boolean drop = calm > 0F || ready > 0F || aiming >= 0.05F || busy || firing;
             sprint = approach(sprint, sprintOn, dt, SPRINT_IN, drop ? SPRINT_DROP : SPRINT_OUT);
             // flying (creative flight, gliding) the sprint pose stands without its swing
             fly = approach(fly, flying, dt, FLY_IN, FLY_IN);

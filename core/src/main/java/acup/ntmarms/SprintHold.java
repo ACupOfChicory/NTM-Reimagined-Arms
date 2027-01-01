@@ -75,7 +75,22 @@ public final class SprintHold<G, K> {
         click.fire(stack, player, gun, index, receiver, s);
     }
     public static boolean on(String id) {
-        return ReaimTimes.flag(id + ".sprintFireDelay", ReaimTimes.flag("sprintFireDelay", true));
+        return ReaimTimes.flag(id + ".sprintFireDelay", on());
+    }
+    private static boolean on() {
+        return ReaimTimes.flag("sprintFireDelay", true);
+    }
+    /** A gun that fires on the run: its own delay is off while the others have theirs. */
+    public static boolean fromTheRun(String id) {
+        return on() && !on(id);
+    }
+    /** Whether the gun in hand ends its holder's sprint now: aiming, or a fire key held. */
+    public static boolean stops(String id, boolean aiming, boolean firing) {
+        return stops(on(), on(id), aiming, firing);
+    }
+    // all: the delay of guns in general; own: this gun's. A gun that fires on the run ends it only to aim
+    static boolean stops(boolean all, boolean own, boolean aiming, boolean firing) {
+        return aiming && (all || own) || firing && own;
     }
     public static float time(String id) {
         return Math.max(0F, ReaimTimes.number(id + ".sprintFireTime", ReaimTimes.number("sprintFireTime", DEFAULT_TIME)));

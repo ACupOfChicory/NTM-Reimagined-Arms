@@ -132,6 +132,7 @@ public final class WalkSprint {
         float jump = Config.walkSway > 0F ? jumpingSway(partial) : 0F;
         // a fire key held brings the gun up at once, as a shot does (a sprint may go on: NTM fires while sprinting)
         boolean firing = firing(player);
+        WALKER.fromTheRun = SprintFire.fromTheRun(player.getMainHandItem());
         WALKER.weights(dt, aiming, busy, ground, moving, running, firing, player.getAbilities().flying || player.isFallFlying());
         // the gun at a wall comes in by how far into it the gun would go, its muzzle lowered while firing or aiming; an
         // NTM animation other than a shot's takes it out while it plays (the animation shows whole, nothing held back)
