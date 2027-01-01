@@ -13,8 +13,9 @@ bool nearer(float d1, float d0) {
 #ifndef PACK
 // SmokeFront filtered as texture() would, but a texel whose own pixel has no glass (the march skipped it, so it is
 // empty) is left out: the smoke there ends at what is behind the glass, and taken for the smoke in front it covered the
-// edges of a pane and much of what is thin (a hole's cracks, a tracer). Only where none of the four has any is it
-// taken after all, from SmokeFull. A texel whose glass lies beyond all the smoke (smokeEndsBefore, with a smaller margin
+// edges of a pane and much of what is thin (a hole's cracks, a tracer). Where none of the four has any (the march is up to
+// five times coarser than the screen, a small hole lies between its points) it is the share of SmokeFull that is before
+// this pixel's own glass (smokeBefore). A texel whose glass lies beyond all the smoke (smokeEndsBefore, with a smaller margin
 // than the march's: what it left out is taken here) has it in SmokeFull too, and there it is right.
 vec4 frontAt(vec2 uv) {
     ivec2 low = textureSize(SmokeFront, 0);
@@ -43,7 +44,11 @@ vec4 frontAt(vec2 uv) {
         sum += (smokeEndsBefore(at, size, d1, 0.15, pv) ? full : texelFetch(SmokeFront, t, 0)) * w;
         own += w;
     }
-    return own > 0.0 ? sum / own : other;
+    if (own > 0.0) return sum / own;
+    if (other.a < 1e-4) return vec4(0.0);
+    vec2 pos = uv * size;
+    float part = smokeBefore(pos, size, texelFetch(Depth1, ivec2(pos), 0).r, pv);
+    return other * ((1.0 - pow(max(1.0 - other.a, 1e-6), part)) / other.a);
 }
 #endif
 
