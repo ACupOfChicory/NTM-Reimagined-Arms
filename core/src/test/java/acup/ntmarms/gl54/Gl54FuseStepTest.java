@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 import acup.ntmarms.host.BulletBlocks;
 import acup.ntmarms.host.Gl54World;
+import acup.ntmarms.host.RayHit;
 import acup.ntmarms.host.WorldView;
 
 // The range fuse against what stands behind its point, in the order NTM runs a grenade's tick: the whole step (4.7 blocks)
@@ -34,6 +35,10 @@ class Gl54FuseStepTest {
         }
     }
 
+    GrenadeKind kind;
+    int struck;
+    List<double[]> foes = List.of();
+    double wallZ = Double.NaN;
     final Map<Object, Object> starts = new HashMap<>();
     final Map<Object, Double> fuses = new HashMap<>();
     // where a grenade went off, what a dud hit
@@ -56,6 +61,12 @@ class Gl54FuseStepTest {
         // the gun is the grenade itself here
         case "hand" -> a[0];
         case "target" -> null;
+        case "kind" -> kind;
+        case "foes" -> {
+            List<double[]> in = new ArrayList<>();
+            for (double[] f : foes) if (f[0] <= (double) a[4] && f[3] >= (double) a[1] && f[1] <= (double) a[5] && f[4] >= (double) a[2] && f[2] <= (double) a[6] && f[5] >= (double) a[3]) in.add(f);
+            yield in;
+        }
         case "range" -> ((Grenade) a[0]).range;
         case "offset" -> 0;
         case "fuseHit" -> new Hit(new P((double) a[0], (double) a[1], (double) a[2]), false);
@@ -70,6 +81,10 @@ class Gl54FuseStepTest {
         }
         case "entityHit" -> ((Hit) a[0]).mob();
         case "dud" -> null;
+        case "strike" -> {
+            if (((Hit) a[1]).mob()) struck++;
+            yield null;
+        }
         case "discard" -> {
             ((Grenade) a[0]).removed = true;
             yield null;
@@ -83,6 +98,12 @@ class Gl54FuseStepTest {
     final WorldView air = proxy(WorldView.class, (name, a) -> switch (name) {
         case "state" -> 0;
         case "air" -> true;
+        // a wall along the flight at z = wallZ
+        case "clip" -> {
+            RayHit out = (RayHit) a[9];
+            out.block = ((double) a[2] - wallZ) * ((double) a[5] - wallZ) < 0;
+            yield out.block;
+        }
         default -> throw new AssertionError(name);
     });
     final BulletBlocks blocks = proxy(BulletBlocks.class, (name, a) -> {
@@ -149,9 +170,90 @@ class Gl54FuseStepTest {
     }
 
     @Test
+    void theOneItStrikesTakesItsBlowToo() {
+        fly(Float.NaN, 12, true, 0);
+        assertEquals(1, struck);
+        // not one the fuse spared, nor a wall
+        fly(10F, 12, true, 0);
+        fly(Float.NaN, 12, false, 0);
+        assertEquals(1, struck);
+    }
+
+    @Test
     void withNoMeasurementItGoesOffWhereItHits() {
         fly(Float.NaN, 12, false, 0);
         assertEquals(List.of(new Hit(new P(12, 70, 0.5), false)), bursts);
+    }
+
+    // ---- by an enemy
+
+    // a man whose middle stands at (x, z), the flight goes at the height of his chest along z = 0.5
+    static double[] man(double x, double z) {
+        return new double[] {x - 0.3, 68.8, z - 0.3, x + 0.3, 70.6, z + 0.3};
+    }
+
+    void past(GrenadeKind what, float range, double wall, double[]... men) {
+        kind = what;
+        foes = List.of(men);
+        fly(range, wall, false, 0);
+    }
+
+    @Test
+    void itGoesOffNearestToOneItGoesPast() {
+        for (double x : new double[] {9, 12, 14.1, 20.5, 31}) for (double aside : new double[] {-2, 1, 2.7}) {
+            past(GrenadeKind.AIRBURST, Float.NaN, 45, man(x, 0.5 + aside));
+            assertEquals(1, bursts.size());
+            assertEquals(x, bursts.get(0).at().x(), 0.31, "at " + x + " aside " + aside);
+        }
+        // past the range's point he is too far for it, and before it he is first
+        past(GrenadeKind.AIRBURST, 15F, 45, man(25, 2));
+        assertEquals(15, bursts.get(0).at().x(), 1e-6);
+        past(GrenadeKind.AIRBURST, 25F, 45, man(15, 2));
+        assertEquals(15, bursts.get(0).at().x(), 0.31);
+        // a wall behind him does not take it
+        past(GrenadeKind.INCENDIARY, Float.NaN, 16, man(15, 2));
+        assertEquals(15, bursts.get(0).at().x(), 0.31);
+    }
+
+    @Test
+    void theFirstOfSeveral() {
+        past(GrenadeKind.AIRBURST, Float.NaN, 45, man(22, 2), man(20, 2), man(21, -1));
+        assertEquals(20, bursts.get(0).at().x(), 0.31);
+    }
+
+    @Test
+    void notFarOffNorBehindAWallNorTooNearItsShooter() {
+        past(GrenadeKind.AIRBURST, Float.NaN, 45, man(15, 3.4));
+        assertEquals(45, bursts.get(0).at().x(), 1e-6);
+        wallZ = 1.2;
+        past(GrenadeKind.AIRBURST, Float.NaN, 45, man(15, 2));
+        assertEquals(45, bursts.get(0).at().x(), 1e-6);
+        wallZ = Double.NaN;
+        past(GrenadeKind.AIRBURST, Float.NaN, 45, man(5, 2));
+        assertEquals(45, bursts.get(0).at().x(), 1e-6);
+    }
+
+    @Test
+    void theOtherKindsDoNot() {
+        for (GrenadeKind k : GrenadeKind.values()) if (k != GrenadeKind.AIRBURST && k != GrenadeKind.INCENDIARY) {
+            past(k, Float.NaN, 45, man(15, 2));
+            assertEquals(45, bursts.get(0).at().x(), 1e-6, k.key);
+        }
+    }
+
+    @Test
+    void oneItHitsIsHit() {
+        past(GrenadeKind.AIRBURST, Float.NaN, 14.7, man(15, 0.5));
+        assertEquals(List.of(new Hit(new P(14.7, 70, 0.5), false)), bursts);
+    }
+
+    @Test
+    void thePiercingOneBurstsShortOfItsTarget() {
+        assertEquals(-2, Gl54Flight.defaultOffset(true, GrenadeKind.AP));
+        assertEquals(-2, Gl54Flight.defaultOffset(false, GrenadeKind.AP));
+        for (GrenadeKind k : GrenadeKind.values()) if (k != GrenadeKind.AP) for (boolean e : new boolean[] {false, true})
+            assertEquals(Gl54Flight.defaultOffset(e), Gl54Flight.defaultOffset(e, k), k.key);
+        assertEquals(1, Gl54Flight.defaultOffset(false, null));
     }
 
     // on the first step the fuse is not lit yet: NTM's impact comes before the first update

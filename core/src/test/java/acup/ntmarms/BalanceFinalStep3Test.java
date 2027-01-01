@@ -230,8 +230,7 @@ class BalanceFinalStep3Test {
             double role = s.params().roles().getOrDefault("airburst", 1.2);
             double click = s.cache().computeIfAbsent(new CacheKey("frag " + id, armor), k -> BalanceBlastRule.fragClick(l, f, tier, armor, s.params(), role));
             if (log && live.logOn()) live.logBlastHit(target, source, projectile, id, tier, false);
-            // the click is a burst whose cone all hits (the ring's fragments are the side spray, each the same)
-            return (float) (click / Math.max(1, spec.cone()));
+            return (float) click;
         }
     }
 

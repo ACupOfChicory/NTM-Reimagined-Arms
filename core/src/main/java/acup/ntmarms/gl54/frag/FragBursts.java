@@ -6,7 +6,6 @@ import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
 import acup.ntmarms.CoreServices;
-import acup.ntmarms.HurtBurst;
 import acup.ntmarms.gl54.GrenadeKind;
 import acup.ntmarms.host.ExplosiveShots;
 import acup.ntmarms.host.FragWorld;
@@ -15,15 +14,15 @@ import acup.ntmarms.host.WorldView;
 import acup.ntmarms.host.Worlds;
 
 /**
- * The server's side of a fragment burst (what it is and why: 26.2's {@code FragBurst}): instant rays from the burst
- * point ({@link FragPattern} gives their directions). A ray goes through creatures (each creature hit once per ray,
- * damage per hit, by NTM's damage with the grenade's threshold negation and armour piercing), through leaves and what
- * bullets fly through, wears the glass and other breakable blocks it meets by the bullet rules (a fragment is a bullet
- * of its damage) and stops on the first block it does not pass. The incendiary lays fire on the floor under it. And the
- * way in from a grenade that goes off (26.2's {@code Frag}). The game is reached through {@link FragWorld}, the floor's
- * blocks and the dice through the level's {@link WorldView}, the hurt through {@link ExplosiveShots}; the vector
- * arithmetic is the game's Vec3's, written out (the same operations in the same order, so the same bits). Server
- * thread only.
+ * The server's side of a fragment burst (what it is and why: 26.2's {@code FragBurst}). Whom it hurts is counted, not
+ * flown: every creature near stops as many fragments as come its way past the blocks ({@link FragSpread}) and takes them
+ * as one hurt, by NTM's damage with the grenade's threshold negation and armour piercing. {@link FragSpec#RAYS} of the
+ * fragments fly for the blocks ({@link FragPattern} gives their directions, the client draws the same): a ray goes
+ * through creatures, through leaves and what bullets fly through, wears the glass and other breakable blocks it meets by
+ * the bullet rules and stops on the first block it does not pass. They fly first, so a pane they break covers nobody.
+ * The incendiary lays fire on the floor under it. And the way in from a grenade that goes off (26.2's {@code Frag}). The
+ * game is reached through {@link FragWorld}, the floor's blocks and the dice through the level's {@link WorldView}, the
+ * hurt through {@link ExplosiveShots}; the vector arithmetic is the game's Vec3's, written out. Server thread only.
  */
 public final class FragBursts {
     private static final class Ports {
@@ -93,7 +92,6 @@ public final class FragBursts {
     static void burst(FragSpec spec, Object level, @Nullable Object owner, @Nullable Object projectile, double px, double py, double pz,
             double dx, double dy, double dz, long seed, FragWorld p, ExplosiveShots s, Function<Object, WorldView> worlds) {
         long t0 = System.nanoTime();
-        int rays = Math.min(spec.rays(), FragSpec.MAX_RAYS);
         double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (len < 1e-9) {
             dx = 0;
@@ -106,7 +104,7 @@ public final class FragBursts {
             dz = (float) (dz / len);
         }
         // the creatures near, once: their boxes as numbers
-        double r = FragSpec.RANGE + 0.5;
+        double r = spec.range() + 0.5;
         List<?> near = p.near(level, px - r, py - r, pz - r, px + r, py + r, pz + r);
         int n = near.size();
         double[] box = new double[n * 6];
@@ -114,52 +112,50 @@ public final class FragBursts {
         int[] hits = new int[n];
         Object source = p.source(level, projectile, owner);
         int id = projectile != null ? p.id(projectile) : -1;
-        // for the lambda
-        double ux = dx, uy = dy, uz = dz;
-        HurtBurst.of(() -> fly(spec, level, owner, source, id, px, py, pz, ux, uy, uz, seed, rays, near, box, hits, p, s));
+        double[] d = new double[3], at = new double[3];
+        for (int ray = 0; ray < FragSpec.RAYS; ray++) {
+            FragPattern.direction(spec, seed, ray, FragSpec.RAYS, dx, dy, dz, d);
+            fly(level, owner, spec, id, px, py, pz, d, at, p);
+        }
+        FragSpread.Sight sight = (x, y, z) -> p.miss(p.clip(level, px, py, pz, x, y, z));
+        for (int i = 0; i < n; i++) {
+            hits[i] = FragSpread.thrown(FragSpread.expected(spec, px, py, pz, dx, dy, dz, box, i * 6, sight), seed, i);
+            // it burst on them: that is the whole of it
+            if (inside(px, py, pz, box, i * 6)) hits[i] = Math.max(hits[i], spec.full());
+        }
+        for (int i = 0; i < n; i++) {
+            Object target = near.get(i);
+            if (hits[i] == 0 || !s.alive(target)) continue;
+            s.attack(target, source, spec.damage(hits[i]), true, true, 0.0, spec.threshold(), spec.piercing());
+            if (spec.igniteTicks() > 0 && s.alive(target)) p.ignite(target, spec.igniteTicks() / 20F);
+        }
         if (spec.igniteTicks() > 0) ground(level, owner, px, py, pz, p, worlds);
         p.sound(level, px, py, pz);
         p.send(level, spec.kind(), px, py, pz, dx, dy, dz, seed);
-        p.watch(spec.kind(), px, py, pz, t0, near, hits, rays);
+        p.watch(spec.kind(), px, py, pz, t0, near, hits, spec.fragments());
     }
 
-    // the rays, one after another, and what each of them meets
-    private static void fly(FragSpec spec, Object level, @Nullable Object owner, Object source, int id, double px, double py, double pz,
-            double dx, double dy, double dz, long seed, int rays, List<?> near, double[] box, int[] hits, FragWorld p, ExplosiveShots s) {
-        double[] d = new double[3];
-        double[] at = new double[3];
-        for (int ray = 0; ray < rays; ray++) {
-            FragPattern.direction(spec, seed, ray, dx, dy, dz, d);
-            double reach = reach(level, owner, spec, id, px, py, pz, d, at, p);
-            for (int i = 0; i < hits.length; i++) {
-                if (!crosses(px, py, pz, d[0], d[1], d[2], box, i * 6, reach)) continue;
-                Object target = near.get(i);
-                if (!s.alive(target)) continue;
-                hits[i]++;
-                s.attack(target, source, spec.damage(), true, true, 0.0, spec.threshold(), spec.piercing());
-                if (spec.igniteTicks() > 0 && s.alive(target)) p.ignite(target, spec.igniteTicks() / 20F);
-            }
-        }
+    // the burst is at the box's skin or in it
+    private static boolean inside(double x, double y, double z, double[] box, int o) {
+        double e = 0.05;
+        return x > box[o] - e && x < box[o + 3] + e && y > box[o + 1] - e && y < box[o + 4] + e && z > box[o + 2] - e && z < box[o + 5] + e;
     }
 
-    // how far the ray flies: to the first block it does not pass, else the whole range. Blocks it meets are worn by the
-    // bullet rules; the ones that break and let a shot on (blockHit 2) it goes through
-    private static double reach(Object level, @Nullable Object owner, FragSpec spec, int id, double px, double py, double pz, double[] d,
+    // one fragment to the first block it does not pass. Blocks it meets are worn by the bullet rules; the ones that break
+    // and let a shot on (blockHit 2) it goes through
+    private static void fly(Object level, @Nullable Object owner, FragSpec spec, int id, double px, double py, double pz, double[] d,
             double[] at, FragWorld p) {
         double fx = px, fy = py, fz = pz;
         for (int step = 0; step < 4; step++) {
-            double left = FragSpec.RANGE - distance(fx, fy, fz, px, py, pz);
-            if (left <= 1e-3) return FragSpec.RANGE;
+            double left = spec.range() - distance(fx, fy, fz, px, py, pz);
+            if (left <= 1e-3) return;
             Object hit = p.clip(level, fx, fy, fz, fx + d[0] * left, fy + d[1] * left, fz + d[2] * left);
-            if (p.miss(hit)) return FragSpec.RANGE;
-            int got = p.blockHit(level, id, owner, spec.damage(), hit);
+            if (p.miss(hit) || p.blockHit(level, id, owner, spec.wear(), hit) != 2) return;
             p.location(hit, at);
-            if (got != 2) return distance(at[0], at[1], at[2], px, py, pz);
             fx = at[0] + d[0] * 1e-3;
             fy = at[1] + d[1] * 1e-3;
             fz = at[2] + d[2] * 1e-3;
         }
-        return distance(fx, fy, fz, px, py, pz);
     }
 
     /** Does the ray (origin, unit direction) cross the box (6 numbers at {@code o}) within {@code max}: the slab test. */

@@ -7,12 +7,11 @@ import java.util.List;
 // of the grenade's tip and the order in the wheel. No game classes here, so the numbers are tested without the game.
 // They all fly as HE (Gl54Grenade).
 public enum GrenadeKind {
-    // the damage line of the wheel ("per shot" to compare kinds by); the numbers of design.md and of the first mock-up, null
-    // = none yet. Only HE's are in force so far; the others are the design's, for stage 3
-    AIRBURST("airburst", "AB", 0x4FA3F7, "1.3 \u00D740+120", 200F),
-    AP("ap", "AP", 0x9B5CF6, "1.3 \u00D720+60", 100F),
+    // the damage line of the wheel ("per shot" to compare kinds by), null = none; a fragment kind's is FragSpec's whole burst
+    AIRBURST("airburst", "AB", 0x4FA3F7, "23", 23F),
+    AP("ap", "AP", 0x9B5CF6, "60", 60F),
     HE("he", "HE", 0xE5483C, "18", 18F),
-    INCENDIARY("inc", "INC", 0xFF9A2E, "0.8 \u00D720+60", 60F),
+    INCENDIARY("inc", "INC", 0xFF9A2E, "15", 15F),
     SMOKE("smoke", "SMK", 0xC4C6C8, null, 0F),
     CHLORINE("chlorine", "CL", 0xC8E03C, null, 0F),
     PHOSGENE("phosgene", "PH", 0x8FD6A0, null, 0F),

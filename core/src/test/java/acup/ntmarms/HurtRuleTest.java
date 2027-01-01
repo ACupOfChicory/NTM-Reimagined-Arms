@@ -356,14 +356,18 @@ class HurtRuleTest {
         }
     }
 
-    /** a fragment grenade has no blast, its line stands for the fragments that meet a body: the piercing one's all, in the body itself; the others' few, a block away */
+    /** a fragment grenade's line stands for all that one creature may take of a burst; against armour its steel balls bite no more than they cost, the piercing one's do */
     @Test
     void theFragmentsOfAGrenade() {
-        for (FragSpec f : List.of(FragSpec.AIRBURST, FragSpec.AP, FragSpec.INCENDIARY)) {
-            String round = "gl54_grenade_" + (f == FragSpec.AIRBURST ? "airburst" : f == FragSpec.AP ? "ap" : "inc");
-            double all = f.rays() * (double) f.damage(), line = N.shot("gl54", round, null).blast().ntm();
-            if (f == FragSpec.AP) assertEquals(all, line, 1e-3, round);
-            else assertTrue(line > 0.08 * all && line < 0.16 * all, round + " " + line + " of " + all);
+        for (FragSpec f : List.of(FragSpec.AIRBURST, FragSpec.AP, FragSpec.INCENDIARY))
+            assertEquals(f.damage(), N.shot("gl54", "gl54_grenade_" + f.kind().key, null).blast().ntm(), 1e-3, f.kind().key);
+        for (String set : List.of("t51", "ajr", "bismuth", "bj", "dns")) {
+            double[] hp = new double[4];
+            String[] kinds = {"he", "airburst", "inc", "ap"};
+            for (int i = 0; i < 4; i++) hp[i] = HurtRule.hurt(N, N.shot("gl54", "gl54_grenade_" + kinds[i], null).blast(), 1, N.set(set, null), true, false, false, 1);
+            assertTrue(hp[1] < 0.75 * hp[0], set + ": HE is the better against armour, " + hp[1] + " of " + hp[0]);
+            assertEquals(hp[1], hp[2], 1e-3, set);
+            assertTrue(hp[3] > 2 * hp[1], set + ": the piercing one is for armour");
         }
     }
 

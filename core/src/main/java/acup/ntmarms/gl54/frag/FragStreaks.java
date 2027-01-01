@@ -8,16 +8,14 @@ import acup.ntmarms.QualityTable;
 import acup.ntmarms.gl54.GrenadeKind;
 
 /**
- * The client's side of the fragment bursts, without the game: a burst's rays from its seed (FragPattern, the server's own),
- * how far each goes, which of them leave a hole, and the bright streaks flying out along them. The host clips the rays
- * against its blocks, makes the holes and draws the quads. One per client; the packets' and the frame's thread may differ.
+ * The client's side of the fragment bursts, without the game. The burst's rays are the server's own, from its seed
+ * (FragPattern): each is looked for in the blocks, some leave a hole, and sparks jump where one strikes. Round them fly
+ * many more that are only for the eye: each goes as far as the ray nearest to it, so none of them costs a look at the
+ * blocks. A fragment starts at its own speed, is slowed by the air, falls if nothing stops it, and cools from white to
+ * red as it goes out. The host clips the rays, makes the holes and draws the quads. One per client; the packets' and the
+ * frame's thread may differ.
  */
 public final class FragStreaks {
-    /** streak speed and length, blocks per second and blocks */
-    static final double SPEED = 30.0, TAIL = 2.5;
-    // the colours of the streak's head and tail (RGB) per kind, by the grenade's tint
-    private static final int[] PLAIN = {0xFFF0B0, 0xFF9020}, AP = {0xCFE0FF, 0x4468FF}, INCENDIARY = {0xFFC060, 0xFF3000};
-
     /**
      * most stops of one burst taken for holes, and every how-many-th of them has the hit's particles and sound; how many
      * are made of those taken is the quality's (QualityTable.FRAG_HOLES: a burst costs its holes)
@@ -25,6 +23,19 @@ public final class FragStreaks {
     static final int MAX_HOLES = 24, FX_EVERY = 8;
     /** the scale of a bullet's hole they are made at */
     public static final float HOLE_SCALE = 0.4F;
+    /** puffs of dark smoke a burst leaves: the same at every quality, smoke hides */
+    public static final int PUFFS = 10;
+    // the seed of those for the eye only, and of the sparks
+    private static final long EYE = 0x3C6E_F372_FE94_F82AL, SPARK = 0x510E_527F_ADE6_82D1L;
+    private static final double SPARK_FALL = 18.0;
+
+    /** How a kind's fragments look: three colours from hot to cold, the speed (blocks a second) from and to, the air's hold, the fall, the life in seconds from and to, the trail's. */
+    private record Look(int hot, int warm, int cold, double slow, double fast, double drag, double fall, double least, double most, double trail) {
+    }
+
+    private static final Look STEEL = new Look(0xFFF8E0, 0xFFB848, 0xC83408, 22, 46, 4.0, 10, 0.28, 0.60, 0.055),
+            AP = new Look(0xF4F9FF, 0x9CC8FF, 0x3450D8, 44, 66, 3.6, 4, 0.24, 0.42, 0.060),
+            FIRE = new Look(0xFFEFB0, 0xFF8A18, 0xB01800, 9, 20, 1.6, 13, 0.60, 1.30, 0.090);
 
     /** the game's side of a burst */
     public interface Host {
@@ -43,46 +54,110 @@ public final class FragStreaks {
         void vertex(float x, float y, float z, int argb);
     }
 
-    private record Burst(int[] colors, long born, float[] dir, float[] len, double px, double py, double pz) {
+    /** A flying bright thing from (x, y, z) along (dx, dy, dz): stop, how far off a block ends its way, infinite for none. */
+    private record Bit(double x, double y, double z, float dx, float dy, float dz, double stop, double speed, double drag, double fall, double born,
+            double life, double trail, float width) {
+        // how far along its way at that age
+        double way(double age) {
+            return age <= 0 ? 0 : Math.min(stop, speed / drag * (1 - Math.exp(-drag * age)));
+        }
+
+        // where it is then
+        void at(double age, double[] out) {
+            double s = way(age), t = Math.max(0, age);
+            out[0] = x + dx * s;
+            out[1] = y + dy * s - fall * t * t / 2;
+            out[2] = z + dz * s;
+        }
+    }
+
+    private record Burst(Look look, long born, double ends, Bit[] bits) {
     }
 
     private final List<Burst> live = new ArrayList<>();
 
     /** a burst at (px, py, pz) of a grenade flying along (dx, dy, dz); the holes handed over */
     public int burst(FragSpec spec, long seed, double px, double py, double pz, double dx, double dy, double dz, long now, Host host) {
-        return burst(spec, seed, px, py, pz, dx, dy, dz, now, QualityTable.FRAG_HOLES.count(), host);
+        return burst(spec, seed, px, py, pz, dx, dy, dz, now, QualityTable.FRAG_HOLES.count(), QualityTable.FRAG_STREAKS.count(),
+                QualityTable.FRAG_SPARKS.count(), host);
     }
 
-    int burst(FragSpec spec, long seed, double px, double py, double pz, double dx, double dy, double dz, long now, int most, Host host) {
-        int n = Math.min(spec.rays(), FragSpec.MAX_RAYS), stopped = 0;
-        float[] dir = new float[n * 3], len = new float[n];
-        boolean[] stops = new boolean[n];
-        double[] d = new double[3];
+    int burst(FragSpec spec, long seed, double px, double py, double pz, double dx, double dy, double dz, long now, int most, int streaks, int sparks, Host host) {
+        int n = FragSpec.RAYS, stopped = 0;
+        double[] dir = new double[n * 3], d = new double[3], stop = new double[n];
         for (int i = 0; i < n; i++) {
-            FragPattern.direction(spec, seed, i, dx, dy, dz, d);
-            for (int a = 0; a < 3; a++) dir[i * 3 + a] = (float) d[a];
-            double far = host.clip(i, px + d[0] * FragSpec.RANGE, py + d[1] * FragSpec.RANGE, pz + d[2] * FragSpec.RANGE);
-            stops[i] = far >= 0;
-            len[i] = (float) (stops[i] ? far : FragSpec.RANGE);
-            if (stops[i]) stopped++;
+            FragPattern.direction(spec, seed, i, n, dx, dy, dz, d);
+            System.arraycopy(d, 0, dir, i * 3, 3);
+            double far = host.clip(i, px + d[0] * spec.range(), py + d[1] * spec.range(), pz + d[2] * spec.range());
+            stop[i] = far >= 0 ? far : Double.POSITIVE_INFINITY;
+            if (far >= 0) stopped++;
         }
         int made = 0;
         if (stopped > 0 && host.holes()) {
-            // more stops than MAX_HOLES: every k-th, so cone and ring both leave marks
+            // more stops than MAX_HOLES: every k-th, so all sides have marks
             int every = (stopped + MAX_HOLES - 1) / MAX_HOLES, seen = 0, taken = 0;
             int all = (stopped + every - 1) / every;
             for (int i = 0; i < n; i++) {
-                if (!stops[i] || seen++ % every != 0) continue;
+                if (stop[i] == Double.POSITIVE_INFINITY || seen++ % every != 0) continue;
                 int at = taken++;
                 if (!made(at, all, most)) continue;
                 host.hole(i, dir[i * 3], dir[i * 3 + 1], dir[i * 3 + 2], at % FX_EVERY == 0);
                 made++;
             }
         }
+        Look look = look(spec.kind());
+        List<Bit> bits = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            Bit b = bit(look, seed, i, px, py, pz, dir, i * 3, stop[i], 0.030F);
+            bits.add(b);
+            if (b.stop == Double.POSITIVE_INFINITY) continue;
+            // when it strikes: its way turned round
+            double hit = -Math.log(1 - b.stop * b.drag / b.speed) / b.drag;
+            for (int k = 0; k < sparks; k++) bits.add(spark(seed, i * 8 + k, b, hit));
+        }
+        int eye = Math.max(0, streaks - n);
+        for (int i = 0; i < eye; i++) {
+            FragPattern.direction(spec, seed ^ EYE, i, eye, dx, dy, dz, d);
+            bits.add(bit(look, seed ^ EYE, i, px, py, pz, d, 0, stop[nearest(dir, d)], 0.020F));
+        }
+        double ends = 0;
+        for (Bit b : bits) ends = Math.max(ends, b.born + b.life);
         synchronized (live) {
-            live.add(new Burst(colors(spec.kind()), now, dir, len, px, py, pz));
+            live.add(new Burst(look, now, ends, bits.toArray(new Bit[0])));
         }
         return made;
+    }
+
+    private static int nearest(double[] dir, double[] d) {
+        int best = 0;
+        double most = -2;
+        for (int i = 0; i < dir.length / 3; i++) {
+            double c = dir[i * 3] * d[0] + dir[i * 3 + 1] * d[1] + dir[i * 3 + 2] * d[2];
+            if (c > most) {
+                most = c;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    private static Bit bit(Look look, long seed, int i, double x, double y, double z, double[] dir, int o, double stop, float width) {
+        double v = look.slow + (look.fast - look.slow) * FragPattern.unit(seed, i, 2), life = look.least + (look.most - look.least) * FragPattern.unit(seed, i, 3);
+        boolean free = stop == Double.POSITIVE_INFINITY;
+        if (!free) {
+            // one that strikes flies straight to its hole, fast enough to get there while it glows
+            v = Math.max(v, 1.15 * stop * look.drag / (1 - Math.exp(-look.drag * life * 0.8)));
+        }
+        return new Bit(x, y, z, (float) dir[o], (float) dir[o + 1], (float) dir[o + 2], stop, v, look.drag, free ? look.fall : 0, 0, life, look.trail, width);
+    }
+
+    // a spark off the block the fragment strikes: back the way it came and to any side
+    private static Bit spark(long seed, int i, Bit from, double born) {
+        double c = 2 * FragPattern.unit(seed ^ SPARK, i, 0) - 1, a = 2 * Math.PI * FragPattern.unit(seed ^ SPARK, i, 1), s = Math.sqrt(1 - c * c);
+        double x = s * Math.cos(a) - 0.7 * from.dx, y = c - 0.7 * from.dy, z = s * Math.sin(a) - 0.7 * from.dz, l = Math.max(1e-6, Math.sqrt(x * x + y * y + z * z));
+        double at = Math.max(0, from.stop - 0.03);
+        return new Bit(from.x + from.dx * at, from.y + from.dy * at, from.z + from.dz * at, (float) (x / l), (float) (y / l), (float) (z / l),
+                Double.POSITIVE_INFINITY, 3 + 5 * FragPattern.unit(seed ^ SPARK, i, 2), 3, SPARK_FALL, born, 0.14 + 0.22 * FragPattern.unit(seed ^ SPARK, i, 3), 0.035, 0.011F);
     }
 
     /**
@@ -96,42 +171,70 @@ public final class FragStreaks {
         return (k + 1) * left / quiet > k * left / quiet;
     }
 
+    /** Puff {@code i} of the burst's smoke, of {@link #PUFFS}: its speed, blocks a tick, out every way and a little up. */
+    public static void puff(long seed, int i, double[] out) {
+        FragPattern.turned(seed ^ EYE, i, i, PUFFS, -1, 3, 0, 1, 0, out);
+        double v = 0.05 + 0.06 * FragPattern.unit(seed ^ EYE, i, 2);
+        for (int a = 0; a < 3; a++) out[a] *= v;
+        out[1] += 0.03;
+    }
+
     public void clear() {
         synchronized (live) {
             live.clear();
         }
     }
 
-    private static int[] colors(GrenadeKind kind) {
+    private static Look look(GrenadeKind kind) {
         return switch (kind) {
             case AP -> AP;
-            case INCENDIARY -> INCENDIARY;
-            default -> PLAIN;
+            case INCENDIARY -> FIRE;
+            default -> STEEL;
         };
     }
 
+    // how strongly one that has lived the share u of its life still glows: it goes out over the last third
+    private static float strength(double u) {
+        return (float) Math.min(1, (1 - u) / 0.35);
+    }
+
+    // the colour (RGB) of one that has lived the share u of its life, 0..1
+    private static int glow(Look look, double u) {
+        boolean early = u < 0.4;
+        int a = early ? look.hot : look.warm, b = early ? look.warm : look.cold;
+        double f = early ? u / 0.4 : (u - 0.4) / 0.6;
+        int rgb = 0;
+        for (int s = 0; s <= 16; s += 8) {
+            int from = a >> s & 0xFF, to = b >> s & 0xFF;
+            rgb |= (int) Math.round(from + (to - from) * f) << s;
+        }
+        return rgb;
+    }
+
     /**
-     * The streaks of this frame seen from (cx, cy, cz), for {@link #streak}; a burst whose streaks are past the range is
-     * dropped. held: the age of every burst in seconds, NaN for the real one; pixel: a screen pixel's size a block away.
+     * The streaks of this frame seen from (cx, cy, cz), for {@link #streak}; a burst that has gone out is dropped. held:
+     * the age of every burst in seconds, NaN for the real one; pixel: a screen pixel's size a block away.
      */
     public List<float[]> frame(long now, double held, double cx, double cy, double cz, float pixel) {
         List<float[]> out = new ArrayList<>();
+        double[] h = new double[3], t = new double[3];
         synchronized (live) {
             for (Iterator<Burst> it = live.iterator(); it.hasNext();) {
                 Burst b = it.next();
-                double age = Double.isNaN(held) ? (now - b.born) / 1e9 : held;
-                double flown = SPEED * age, tail = Math.max(0, flown - TAIL);
-                if (tail > FragSpec.RANGE) {
+                double all = Double.isNaN(held) ? (now - b.born) / 1e9 : held;
+                if (all >= b.ends) {
                     it.remove();
                     continue;
                 }
-                for (int i = 0; i < b.len.length; i++) {
-                    double head = Math.min(b.len[i], flown), back = Math.min(head, tail);
-                    if (head - back < 1e-3) continue;
-                    float dx = b.dir[i * 3], dy = b.dir[i * 3 + 1], dz = b.dir[i * 3 + 2];
-                    out.add(new float[] {(float) (b.px + dx * head - cx), (float) (b.py + dy * head - cy), (float) (b.pz + dz * head - cz),
-                            (float) (b.px + dx * back - cx), (float) (b.py + dy * back - cy), (float) (b.pz + dz * back - cz),
-                            Float.intBitsToFloat(b.colors[0]), Float.intBitsToFloat(b.colors[1]), pixel});
+                for (Bit bit : b.bits) {
+                    double age = all - bit.born, u = age / bit.life;
+                    // it has struck and its trail has come up to the block
+                    if (age <= 0 || u >= 1 || bit.way(age - bit.trail) >= bit.stop) continue;
+                    bit.at(age, h);
+                    bit.at(age - bit.trail, t);
+                    out.add(new float[] {(float) (h[0] - cx), (float) (h[1] - cy), (float) (h[2] - cz), (float) (t[0] - cx), (float) (t[1] - cy), (float) (t[2] - cz),
+                            Float.intBitsToFloat(glow(b.look, u)), Float.intBitsToFloat(glow(b.look, Math.min(1, u + 0.3))), pixel, bit.width,
+                            strength(u), 0.15F * strength(u)});
                 }
             }
         }
@@ -150,8 +253,8 @@ public final class FragStreaks {
         sy /= sl;
         sz /= sl;
         float hd = (float) Math.sqrt(k[0] * k[0] + k[1] * k[1] + k[2] * k[2]), td = (float) Math.sqrt(k[3] * k[3] + k[4] * k[4] + k[5] * k[5]);
-        float wh = Math.max(0.025F, 1.5F * k[8] * hd), wt = Math.max(0.0125F, 1.5F * k[8] * td);
-        int light = Float.floatToRawIntBits(k[6]) | 0xFF000000, dark = (Float.floatToRawIntBits(k[7]) & 0x00FFFFFF) | 0x30000000;
+        float wh = Math.max(k[9], 1.5F * k[8] * hd), wt = Math.max(k[9] / 2, 1.5F * k[8] * td);
+        int light = Float.floatToRawIntBits(k[6]) | Math.round(255 * k[10]) << 24, dark = Float.floatToRawIntBits(k[7]) | Math.round(255 * k[11]) << 24;
         for (int j = 0; j < 8; j++) {
             int i = j < 4 ? j : 7 - j;
             boolean head = i < 2;

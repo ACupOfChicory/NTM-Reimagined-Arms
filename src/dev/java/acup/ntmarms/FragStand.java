@@ -236,8 +236,8 @@ final class FragStand {
                 NANOS_BY.computeIfAbsent(spec.kind().key + tag(spec).substring(spec.kind().code.length()), k -> new ArrayList<>()).add(ns);
             }
             Arrays.sort(damages);
-            line(name, "kind", spec.kind().key, "cone", spec.cone(), "ring", spec.ring(), "bursts", N, "hits/burst", hitsSum / (double) N,
-                    "share%", 100.0 * hitsSum / N / Math.max(1, spec.rays()), "damage/burst", damageSum / N, "median", damages[N / 2],
+            line(name, "kind", spec.kind().key, "even", spec.even(), "ahead", spec.ahead(), "bursts", N, "hits/burst", hitsSum / (double) N,
+                    "share%", 100.0 * hitsSum / N / Math.max(1, spec.fragments()), "damage/burst", damageSum / N, "median", damages[N / 2],
                     "no-hit bursts%", 100.0 * zero / N, "kills(20hp)%", 100.0 * kills / N);
             clearHusks(level);
         }));
@@ -246,14 +246,15 @@ final class FragStand {
     private static final Vec3 B = new Vec3(O.getX() + 0.5, O.getY() + 1.0, O.getZ() + 0.5);
     private static final Vec3 AHEAD = new Vec3(0, 0, 1);
 
-    // the spec with only its cone (or only its ring)
+    // the spec with only what it throws ahead (or only what goes every way)
     private static FragSpec part(FragSpec s, boolean cone) {
-        return new FragSpec(s.kind(), s.coneDegrees(), cone ? s.cone() : 0, cone ? 0 : s.ring(), s.damage(), s.threshold(), s.piercing(), s.igniteTicks());
+        return new FragSpec(s.kind(), cone ? 0 : s.even(), cone ? s.ahead() : 0, s.aheadDegrees(), s.range(), s.full(), s.damage(), s.threshold(), s.piercing(), s.igniteTicks(),
+                s.near(), s.shiftBlock(), s.shiftEntity());
     }
 
     private static String tag(FragSpec s) {
         FragSpec full = FragSpec.of(s.kind());
-        return s.kind().code + (full == null || s.equals(full) ? "" : s.ring() == 0 ? "-cone" : "-ring");
+        return s.kind().code + (full == null || s.equals(full) ? "" : s.even() == 0 ? "-ahead" : "-even");
     }
 
     private static void cases(Minecraft mc) {
@@ -325,7 +326,7 @@ final class FragStand {
                 clearHusks(level);
                 Vec3 at = new Vec3(B.x, O.getY() + 1.5, B.z);
                 burning = husk(level, B.x + pl[0], O.getY(), B.z + pl[1], false);
-                FragBurst.burst(new FragSpec(GrenadeKind.INCENDIARY, 65, 0, 0, 0.75F, 0F, 0F, 80), level, null, null, at, AHEAD, 1L);
+                FragBurst.burst(new FragSpec(GrenadeKind.INCENDIARY, 0, 0, 90, 6, 12, 15F, 0F, 0F, 80, 0, 0, 0), level, null, null, at, AHEAD, 1L);
                 t0 = level.getGameTime();
             }));
             TODO.add(() -> {
@@ -345,7 +346,7 @@ final class FragStand {
             level.setBlock(c.offset(1, 0, 0), Blocks.OAK_PLANKS.defaultBlockState(), 3);
             level.setBlock(c.offset(3, 0, 0), Blocks.OAK_PLANKS.defaultBlockState(), 3);
             level.setBlock(c.offset(-1, -1, 0), Blocks.OAK_PLANKS.defaultBlockState(), 3);
-            FragBurst.burst(new FragSpec(GrenadeKind.INCENDIARY, 65, 0, 0, 0.75F, 0F, 0F, 80), level, null, null, new Vec3(B.x, O.getY() + 1.5, B.z), AHEAD, 2L);
+            FragBurst.burst(new FragSpec(GrenadeKind.INCENDIARY, 0, 0, 90, 6, 12, 15F, 0F, 0F, 80, 0, 0, 0), level, null, null, new Vec3(B.x, O.getY() + 1.5, B.z), AHEAD, 2L);
             List<String> fires = new ArrayList<>();
             for (BlockPos p : BlockPos.betweenClosed(c.offset(-4, -2, -4), c.offset(4, 3, 4)))
                 if (level.getBlockState(p).is(Blocks.FIRE)) fires.add((p.getX() - c.getX()) + "," + (p.getY() - c.getY()) + "," + (p.getZ() - c.getZ()));
@@ -368,13 +369,61 @@ final class FragStand {
         }));
     }
 
-    // 7: the tracers on a frame. The player stands 5 blocks behind the burst looking at it; the frame before the burst and
-    // the frame with the streaks held at 0.1 s of age are compared by Python
+    // 9: a grenade in flight past someone, the player its shooter: does it go off by them, and what they lose
+    private static void past(Minecraft mc, String name, GrenadeKind kind, double aside, boolean wall, boolean pet, boolean bursts) {
+        Husk[] h = new Husk[1];
+        net.minecraft.world.entity.LivingEntity[] who = new net.minecraft.world.entity.LivingEntity[1];
+        run(() -> onServer(mc, () -> {
+            ServerLevel level = mc.getSingleplayerServer().overworld();
+            clearHusks(level);
+            ServerPlayer p = mc.getSingleplayerServer().getPlayerList().getPlayers().getFirst();
+            if (pet) {
+                var wolf = EntityTypes.WOLF.create(level, EntitySpawnReason.COMMAND);
+                wolf.setNoAi(true);
+                wolf.tame(p);
+                wolf.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+                wolf.setHealth(1000);
+                wolf.snapTo(B.x, O.getY(), B.z + 12, 0F, 0F);
+                level.addFreshEntity(wolf);
+                who[0] = wolf;
+            } else who[0] = h[0] = husk(level, B.x, O.getY(), B.z + 12, false);
+            for (int y = 0; y < 4; y++) for (int z = 9; z <= 15; z++) level.setBlock(O.offset(1, y, z), (wall ? Blocks.STONE_BRICKS : Blocks.AIR).defaultBlockState(), 3);
+            last = null;
+            var grenade = new com.hbm.entity.projectile.BulletBaseMK4Entity(level, p, acup.ntmarms.gl54.Gl54Ammo.type(kind.key), 45F, 0F, B.x + aside, O.getY() + 1.3, B.z - 4, 0, 0, 1);
+            level.addFreshEntity(grenade);
+            t0 = level.getGameTime();
+        }));
+        TODO.add(() -> gameTime(mc) - t0 > 12);
+        run(() -> {
+            Object[] w = last;
+            double lost = 1000 - who[0].getHealth();
+            boolean by = w != null && ((Vec3) w[1]).distanceTo(new Vec3(B.x, O.getY() + 1, B.z + 12)) < 3;
+            line("9 past", name, "kind", kind.key, "aside", aside, "burst at z", w == null ? "none" : ((Vec3) w[1]).z - B.z, "lost", lost);
+            ClientSmoke.check(by == bursts && lost > 0 == bursts, "frag: мимо, " + name + ", " + kind.key + ": " + (bursts ? "рвётся рядом" : "летит дальше") + ", снято " + lost);
+            onServer(mc, () -> {
+                who[0].discard();
+                for (int y = 0; y < 4; y++) for (int z = 9; z <= 15; z++) mc.getSingleplayerServer().overworld().setBlock(O.offset(1, y, z), Blocks.AIR.defaultBlockState(), 3);
+            });
+        });
+    }
+
+    private static void flights(Minecraft mc) {
+        past(mc, "хаск в 2 блоках", GrenadeKind.AIRBURST, 2, false, false, true);
+        past(mc, "хаск в 2 блоках", GrenadeKind.INCENDIARY, 2, false, false, true);
+        past(mc, "хаск в 2 блоках", GrenadeKind.AP, 2, false, false, false);
+        past(mc, "хаск в 4 блоках", GrenadeKind.AIRBURST, 4, false, false, false);
+        past(mc, "хаск за стеной", GrenadeKind.AIRBURST, 2.2, true, false, false);
+        past(mc, "свой волк", GrenadeKind.AIRBURST, 2, false, true, false);
+    }
+
+    // 7: the burst on frames. The player stands 5 blocks behind it looking at it: a frame before it and four of its life
+    private static final double[] AGES = {0.04, 0.12, 0.25, 0.45};
+
     private static void tracers(Minecraft mc) {
         for (GrenadeKind kind : new GrenadeKind[] {GrenadeKind.AIRBURST, GrenadeKind.AP, GrenadeKind.INCENDIARY}) {
             FragSpec s = FragSpec.of(kind);
             run(() -> {
-                FragFx.puffs = false;
+                FragFx.puffs = true;
                 FragFx.holdAge = Double.NaN;
                 var server = mc.getSingleplayerServer();
                 view = new float[] {0F, 0F};
@@ -387,7 +436,7 @@ final class FragStand {
             run(() -> shot("trace-" + kind.key + "-before.png"));
             TODO.add(() -> pending == 0);
             run(() -> {
-                FragFx.holdAge = 0.2;
+                FragFx.holdAge = AGES[0];
                 onServer(mc, () -> {
                     ServerLevel level = mc.getSingleplayerServer().overworld();
                     // the eye is at 1.62 over the floor: the burst is at the eye's height, 4 blocks ahead of the player
@@ -395,12 +444,15 @@ final class FragStand {
                 });
             });
             TODO.add(() -> FragFx.drawn > 0);
-            sleep(6);
-            run(() -> {
-                line("7 tracers", "kind", kind.key, "streaks drawn in the frame", FragFx.drawn);
-                shot("trace-" + kind.key + "-after.png");
-            });
-            TODO.add(() -> pending == 0);
+            for (double age : AGES) {
+                run(() -> FragFx.holdAge = age);
+                sleep(3);
+                run(() -> {
+                    line("7 tracers", "kind", kind.key, "age", age, "streaks drawn in the frame", FragFx.drawn);
+                    shot("trace-" + kind.key + "-" + Math.round(age * 1000) + ".png");
+                });
+                TODO.add(() -> pending == 0);
+            }
             run(() -> FragFx.holdAge = Double.NaN);
             sleep(30);
         }
@@ -442,7 +494,7 @@ final class FragStand {
             });
             TODO.add(() -> Tracers.holesMadeTotal() > holesBefore + 5 || waited++ > 1500);
             sleep(30);
-            run(() -> line("8 holes", "kind", kind.key, "rays", s.rays(), "holes made", Tracers.holesMadeTotal() - holesBefore, "still queued", Tracers.pendingFragmentHits(),
+            run(() -> line("8 holes", "kind", kind.key, "rays", FragSpec.RAYS, "holes made", Tracers.holesMadeTotal() - holesBefore, "still queued", Tracers.pendingFragmentHits(),
                     "client packet ms", FragFx.lastHandleNanos / 1e6, "handed over", FragFx.lastHoles, "holes in total", Tracers.holeCount()));
         }
     }
@@ -451,6 +503,7 @@ final class FragStand {
         run(() -> arena(mc));
         sleep(40);
         cases(mc);
+        flights(mc);
         incendiary(mc);
         holes(mc);
         run(() -> park(mc));

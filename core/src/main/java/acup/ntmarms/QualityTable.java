@@ -64,6 +64,9 @@ public final class QualityTable {
     public static final Row WP_SPARKS = row("wpSparks",          1,      1,      2,      3,      3);
     /** holes from the fragments of one GL-54 blast, at most; they last as HOLE_LIFE says */
     public static final Row FRAG_HOLES = row("fragHoles",        8,     12,     18,     24,     24);
+    /** its glowing fragments in flight, and the sparks where one of them strikes a block */
+    public static final Row FRAG_STREAKS = row("fragStreaks",   48,     80,    130,    200,    300);
+    public static final Row FRAG_SPARKS = row("fragSparks",      1,      1,      2,      3,      4);
 
     // ----
 

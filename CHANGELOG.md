@@ -19,8 +19,17 @@
   gun itself is lost, so fire it or take it out before you update. Minecraft 26.2 and 1.21.1.
 - A shot on a gas mask, goggles or another of NTM's own pieces of head gear is a shot in the head: on 1.21.1 it counted as the
   body. The head's box in F3+B is no wider than what is drawn. Minecraft 26.2 and 1.21.1.
-- The GL-54 fires a shot every 0.4 seconds in place of 0.7, still one for each click, and kicks the view half as much. Its
-  damage is what it was. Minecraft 26.2 and 1.21.1.
+- The GL-54 fires a shot every 0.4 seconds in place of 0.7, still one for each click, and kicks the view half as much.
+  Minecraft 26.2 and 1.21.1.
+- The GL-54's fragment grenades hit. The airburst and the incendiary throw their fragments every way, thicker ahead,
+  with no empty side, and go off by themselves within 2.5 blocks of an enemy they fly past, once they are 6 blocks from
+  you: never at you, your team or your pets. Two blocks from the burst a player takes nearly all of its damage, at three
+  half, behind a wall none. The armour-piercing airburst is a narrow sheaf that kills to 8 blocks ahead: aim it at the
+  target, it bursts two blocks short of the point you measured. The most one grenade takes off a player without armour
+  is what it was. The high-explosive one does a quarter more to the one it strikes. Against power armour the airburst
+  and the incendiary are weaker than the high-explosive one now, and the armour-piercing one is the strongest. A burst
+  has a flash, dark smoke, fragments that slow down, fall and cool, and sparks where they strike. Minecraft 26.2 and
+  1.21.1.
 - Scopes are to be looked through. The gun stays before the eye, the world is seen in the glass,
   enlarged, in place of a picture over the whole screen. The gun comes up, the view is enlarged and the mouse slows down
   smoothly, by TaCZ's code. The glass bends and darkens at its edge; a shot only pushes the scope back a little, and what

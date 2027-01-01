@@ -22,6 +22,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -102,8 +106,8 @@ public final class Gl54Grenade {
         Gl54Grenades.impact(bullet, hit);
     }
 
-    // before NTM's impact of any bullet (MixinWaterImpact): a grenade whose range fuse lies nearer than what it hit bursts there
-    // instead, as from its update: nothing was struck. True: no impact
+    // before NTM's impact of any bullet (MixinWaterImpact): a grenade whose range fuse or an enemy it goes past lies nearer than
+    // what it hit bursts there instead, as from its update: nothing was struck. True: no impact
     public static boolean burstBefore(BulletBaseMK4Entity bullet, HitResult hit) {
         if (!(bullet.config instanceof GrenadeType)) return false;
         boolean[] burst = new boolean[1];
@@ -132,6 +136,25 @@ public final class Gl54Grenade {
         @Override public @Nullable Object hand(Object bullet) {
             return ((BulletBaseMK4Entity) bullet).getThrower() instanceof LivingEntity s ? s.getMainHandItem() : null;
         }
+        @Override public @Nullable GrenadeKind kind(Object bullet) {
+            return ((BulletBaseMK4Entity) bullet).config instanceof GrenadeType t ? t.grenade() : null;
+        }
+        @Override public List<double[]> foes(Object bullet, double x0, double y0, double z0, double x1, double y1, double z1) {
+            var grenade = (BulletBaseMK4Entity) bullet;
+            if (!(grenade.getThrower() instanceof LivingEntity by)) return List.of();
+            return grenade.level().getEntitiesOfClass(LivingEntity.class, new AABB(x0, y0, z0, x1, y1, z1), e -> foe(by, e)).stream().map(e -> {
+                AABB b = e.getBoundingBox();
+                return new double[] {b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ};
+            }).toList();
+        }
+        // an enemy of the shooter's: a player they may harm, a monster or who is after them; a mob's own are its side's
+        private static boolean foe(LivingEntity by, LivingEntity e) {
+            if (e == by || !e.isAlive() || e.isSpectator() || e.isInvulnerable() || e.isPassengerOfSameVehicle(by) || by.isAlliedTo(e)) return false;
+            if (by instanceof Mob shooter) return shooter.getTarget() == e || acup.ntmarms.ai.AiTeams.enemy(shooter, e);
+            if (e instanceof Player p) return !p.getAbilities().invulnerable && (!(by instanceof Player shooter) || shooter.canHarmPlayer(p));
+            if (e instanceof OwnableEntity pet && pet.getOwner() != null && (pet.getOwner() == by || by.isAlliedTo(pet.getOwner()))) return false;
+            return e instanceof Enemy || e instanceof Mob m && m.getTarget() == by;
+        }
         @Override public @Nullable Object target(Object stack) { return Gl54Range.target((ItemStack) stack); }
         @Override public float range(Object stack) { return Gl54Range.get((ItemStack) stack); }
         @Override public int offset(Object stack) { return Gl54Range.offset((ItemStack) stack); }
@@ -158,6 +181,11 @@ public final class Gl54Grenade {
         @Override public void discard(Object entity) { ((Entity) entity).discard(); }
         @Override public boolean gas(Object level, Object bullet, Object hit) {
             return acup.ntmarms.gas.GasGrenades.burst((ServerLevel) level, (BulletBaseMK4Entity) bullet, (HitResult) hit);
+        }
+        @Override public void strike(Object bullet, Object hit, float damage) {
+            var b = (BulletBaseMK4Entity) bullet;
+            if (hit instanceof EntityHitResult e && e.getEntity() instanceof LivingEntity struck)
+                ExplosiveDamage.attack(struck, NtmApi.source(b, b.getThrower(), b.config), damage, true, true, 0, b.config.armorThresholdNegation, b.config.armorPiercingPercent);
         }
         @Override public void explode(Object bullet, Object hit, float size) {
             Lego.standardExplode((BulletBaseMK4Entity) bullet, (HitResult) hit, size);

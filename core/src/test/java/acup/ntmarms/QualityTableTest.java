@@ -26,11 +26,13 @@ class QualityTableTest {
             "wpSparks", 3F, "fragHoles", 24F));
 
     static {
-        BEFORE.putAll(Map.of("casingFar", 48F, "splashBits", 1F, "fireFar", 1F, "fireSparks", 1F));
+        BEFORE.putAll(Map.of("casingFar", 48F, "splashBits", 1F, "fireFar", 1F, "fireSparks", 1F,
+                // the fragments fly as they do since there are these rows
+                "fragStreaks", 200F, "fragSparks", 3F));
     }
 
     /** the only rows whose realism is more than high */
-    static final Map<String, Float> REALISM = Map.of("holeMax", 2500F, "holeMaxMachines", 750F, "holeLife", 150F);
+    static final Map<String, Float> REALISM = Map.of("holeMax", 2500F, "holeMaxMachines", 750F, "holeLife", 150F, "fragStreaks", 300F, "fragSparks", 4F);
     /** the steps there were before minimal */
     static final Map<String, Map<String, Float>> OLD_STEPS = Map.of(
             "low", Map.of("holeMax", 100F, "holeMaxMachines", 30F, "holeLife", 10F, "particleScale", 0.25F),

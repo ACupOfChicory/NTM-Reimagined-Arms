@@ -847,6 +847,8 @@ GL54 field com/hbm/client/Keybinds GUN_TERTIARY Lcom/hbm/client/Keybinds$Gamepla
 GL54 field com/hbm/client/render/RenderTextures WHITE Lnet/minecraft/resources/Identifier;
 GL54 field com/hbm/entity/projectile/BulletBaseMK4Entity config Lcom/hbm/items/weapon/sedna/BulletConfig;
 GL54 field com/hbm/entity/projectile/BulletBaseMK4Entity damage F
+GL54 field com/hbm/items/weapon/sedna/BulletConfig armorPiercingPercent F
+GL54 field com/hbm/items/weapon/sedna/BulletConfig armorThresholdNegation F
 GL54 field com/hbm/items/weapon/sedna/Crosshair L_CIRCUMFLEX Lcom/hbm/items/weapon/sedna/Crosshair;
 GL54 field com/hbm/items/weapon/sedna/GunBaseNTItem$GunState DRAWING Lcom/hbm/items/weapon/sedna/GunBaseNTItem$GunState;
 GL54 field com/hbm/items/weapon/sedna/GunBaseNTItem$GunState RELOADING Lcom/hbm/items/weapon/sedna/GunBaseNTItem$GunState;
@@ -884,6 +886,7 @@ GL54 method com/hbm/entity/effect/FireLingeringEntity setPos (DDD)V
 GL54 method com/hbm/entity/effect/FireLingeringEntity setType (I)Lcom/hbm/entity/effect/FireLingeringEntity;
 GL54 method com/hbm/entity/projectile/BulletBaseMK4Entity getOwner ()Lnet/minecraft/world/entity/Entity;
 GL54 method com/hbm/entity/projectile/BulletBaseMK4Entity getThrower ()Lnet/minecraft/world/entity/LivingEntity;
+GL54 method com/hbm/entity/projectile/BulletBaseMK4Entity level ()Lnet/minecraft/world/level/Level;
 GL54 method com/hbm/handler/threading/TargetPoint <init> (Lnet/minecraft/server/level/ServerLevel;DDDD)V
 GL54 method com/hbm/items/weapon/sedna/BulletConfig <init> ()V
 GL54 method com/hbm/items/weapon/sedna/BulletConfig setArmorPiercing (F)Lcom/hbm/items/weapon/sedna/BulletConfig;
@@ -931,6 +934,7 @@ GL54 method com/hbm/items/weapon/sedna/Receiver$Builder sound (Ljava/util/functi
 GL54 method com/hbm/items/weapon/sedna/factory/Lego standardExplode (Lcom/hbm/entity/projectile/BulletBaseMK4Entity;Lnet/minecraft/world/phys/HitResult;F)V
 GL54 method com/hbm/items/weapon/sedna/mags/Magazine getAmountBeforeReload (Lnet/minecraft/world/item/ItemStack;)I
 GL54 method com/hbm/items/weapon/sedna/mags/Magazine getCasing (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/Container;)Lcom/hbm/particle/casing/Casing;
+GL54 method com/hbm/items/weapon/sedna/mags/Magazine getType (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/Container;)Ljava/lang/Object;
 GL54 method com/hbm/items/weapon/sedna/mags/MagazineFullReload <init> (II)V
 GL54 method com/hbm/items/weapon/sedna/mags/MagazineFullReload addConfigs ([Lcom/hbm/items/weapon/sedna/BulletConfig;)Lcom/hbm/items/weapon/sedna/mags/MagazineFullReload;
 GL54 method com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase getAmount (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/Container;)I

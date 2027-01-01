@@ -105,7 +105,13 @@ public final class Gl54Range {
         double along = hit.point().distanceTo(eye);
         double shift = noiseOn ? noisy(along, player.getRandom().nextDouble()) - along : 0.0;
         Vec3 point = hit.point().add(player.getLookAngle().normalize().scale(shift));
-        setTarget(stack, point, horizontal(eye, point), defaultOffset(hit.entity()));
+        setTarget(stack, point, horizontal(eye, point), Gl54Flight.defaultOffset(hit.entity(), loaded(stack, player)));
+    }
+
+    // the kind of the grenades in the gun, null for none
+    private static GrenadeKind loaded(ItemStack stack, Player player) {
+        var mag = acup.ntmarms.NtmApi.receivers(((GunBaseNTItem) stack.getItem()).getConfig(stack, 0), stack)[0].getMagazine(stack);
+        return mag.getType(stack, player.getInventory()) instanceof GrenadeType t ? t.grenade() : null;
     }
 
     // what the ray found: the point, and whether it was a creature

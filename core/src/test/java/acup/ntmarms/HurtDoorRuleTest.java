@@ -226,6 +226,9 @@ class HurtDoorRuleTest {
         near(JET, hp(shot("panzerschreck.rocket_heat", false), 37.5, Part.BODY, null));
         near(BURST, hp(shot("gl54.airburst", true), 23));
         near(BURST / 2, hp(shot("gl54.airburst", false), 11.5));
+        // the high-explosive one's blast, and its own blow on the one it has struck: a quarter of it more
+        near(BURST, hp(shot("gl54.he", true), 45));
+        near(BURST / 4, hp(shot("gl54.he", false), acup.ntmarms.gl54.Gl54Flight.STRIKE_DAMAGE));
         // the Tesla Cannon's bolt: a blast by its shape, weaker with the distance to its owner
         Told tesla = shot("tesla_cannon.capacitor", true);
         near(22.99, hp(tesla, 35));
@@ -235,33 +238,6 @@ class HurtDoorRuleTest {
         // the infrared one's bolt to the next target
         near(24.6199, hp(shot("tesla_cannon.capacitor_ir", false), 28));
         assertEquals(0, hp(shot("congolake.g40_he", false), 35), "its hit is in its blast");
-    }
-
-    /** however many of a grenade's fragments meet a person, together they are its line, and each burst for itself */
-    @Test
-    void aBurstTakesNoMoreThanItsLine() {
-        Told fragment = shot("gl54.airburst", false);
-        double[] sum = {0, 0};
-        Runnable burst = () -> {
-            for (int i = 0; i < 156; i++) sum[0] += hp(fragment, 1.25);
-        };
-        HurtBurst.of(burst);
-        near(BURST, sum[0]);
-        HurtBurst.of(burst);
-        near(BURST * 2, sum[0]);
-        // few of them: only what they bring
-        HurtBurst.of(() -> {
-            for (int i = 0; i < 10; i++) sum[1] += hp(fragment, 1.25);
-        });
-        near(BURST * 12.5 / 23, sum[1]);
-        // in armour the whole line in that armour, and no other gun's is held
-        worn.put(target, ntm("t51", true));
-        double whole = hp(fragment, 23);
-        sum[0] = 0;
-        HurtBurst.of(burst);
-        near(whole, sum[0]);
-        worn.clear();
-        HurtBurst.of(() -> near(4.79869 * 2, hp(shot("g3.r556_ap", false), 12.5)));
     }
 
     /** the Shredder's beam and the shells it lets out: together no more of one person than the line, whatever each brings */

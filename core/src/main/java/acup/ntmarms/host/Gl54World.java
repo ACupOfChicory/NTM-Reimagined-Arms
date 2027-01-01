@@ -4,6 +4,8 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
+import acup.ntmarms.gl54.GrenadeKind;
+
 /**
  * The GL-54's grenade in flight and its rangefinder in the game, as {@code gl54.Gl54Grenades} and {@code gl54.RangeFinder}
  * ask for them. Each method is one thing the 26.2 {@code Gl54Grenade}, {@code Gl54Fuse} and {@code Gl54Range.measure}
@@ -71,6 +73,15 @@ public interface Gl54World {
     /** The fuse's burst as a hit at that point (26.2: new BlockHitResult(at, UP, BlockPos.containing(at), false)). */
     Object fuseHit(double x, double y, double z);
 
+    /** Its grenade's kind, null for another round (26.2: bullet.config instanceof GrenadeType t ? t.grenade() : null). */
+    default @Nullable GrenadeKind kind(Object bullet) { return null; }
+
+    /**
+     * The living in that box it may go off at by itself, each as its box (min x, y, z, max x, y, z): its shooter's
+     * enemies, never the shooter, who rides with them, their side or pets, nor one they may not harm.
+     */
+    default List<double[]> foes(Object bullet, double x0, double y0, double z0, double x1, double y1, double z1) { return List.of(); }
+
     // ---- the impact
 
     /** Its level when that is a server's, else null (26.2: entity.level() instanceof ServerLevel). */
@@ -96,6 +107,9 @@ public interface Gl54World {
 
     /** A smoke or gas grenade lets its cloud out: true if it was one (26.2: GasGrenades.burst(level, bullet, hit)). */
     boolean gas(Object level, Object bullet, Object hit);
+
+    /** The living creature the grenade struck, if the hit is one, takes its blow of this damage as of NTM's bullet (26.2: ExplosiveDamage.attack). */
+    default void strike(Object bullet, Object hit, float damage) { }
 
     /** NTM's blast of that size (26.2: Lego.standardExplode(bullet, hit, size)). */
     void explode(Object bullet, Object hit, float size);

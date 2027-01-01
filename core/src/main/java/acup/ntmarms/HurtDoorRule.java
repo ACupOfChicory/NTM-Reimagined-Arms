@@ -164,7 +164,6 @@ final class HurtDoorRule implements HurtDoorBase.Rule {
             case SHOT -> {
                 Shot shot = n.shot(what.name(), what.ammo(), facts);
                 double share = shotShare(shot, what, arrived, reads.blocks(target, hurt), n.part(part));
-                if (!what.blast() && what.name().equals("gl54")) share = HurtBurst.left(target, share);
                 // the line is a hit in the body: the part a shell has met counts on what is left of it
                 if (what.name().equals(SHEDS)) {
                     double body = shotShare(shot, what, arrived, reads.blocks(target, hurt), 1);

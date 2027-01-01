@@ -1045,7 +1045,7 @@ public class BalanceFinalBase {
         return frag(target, source, true, reads, enabled, now);
     }
 
-    /** One fragment's share of a full cone burst, without a head multiplier. */
+    /** A burst's fragments in the target, one hurt together, without a head multiplier. */
     private static float frag(Body target, Object source, boolean log, FinalShots reads, BooleanSupplier enabled, HurtNow now) {
         if (reads.client(target) || !enabled.getAsBoolean()) return Float.NaN;
         String cat = reads.category(source);
@@ -1067,8 +1067,7 @@ public class BalanceFinalBase {
         double role = s.params().roles().getOrDefault("airburst", 1.2);
         double click = s.cache().computeIfAbsent(new CacheKey("frag " + id, armor), k -> BalanceBlastRule.fragClick(l, f, tier, armor, s.params(), role));
         if (log && reads.logOn()) reads.logBlastHit(target, source, projectile, id, tier, false);
-        // the click is a burst whose cone all hits (the ring's fragments are the side spray, each the same)
-        return (float) (click / Math.max(1, spec.cone()));
+        return (float) click;
     }
 
     // ---------------------------------------------------------------- the flamers' burning

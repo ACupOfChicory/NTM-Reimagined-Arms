@@ -496,6 +496,9 @@ neoForge {
                 providers.gradleProperty(key).orNull?.let { systemProperty("ntmarms.$key", it) }
             // -Pgl54CaseStand: the GL-54's spent case against the gun's ejection port (Gl54CaseStand)
             if (providers.gradleProperty("gl54CaseStand").isPresent) systemProperty("ntmarms.gl54CaseStand", "true")
+            // -PfragStand=<dir>: the GL-54's fragment grenades in numbers and frames (FragStand)
+            systemProperty("ntmarms.fragStand", providers.gradleProperty("fragStand").isPresent.toString())
+            providers.gradleProperty("fragStand").orNull?.let { systemProperty("ntmarms.fragStandDir", it) }
             // -PbagStand=<dir>: the universal ammo bag, every gun with every round it takes, five guns played, frames (UniversalBagStand)
             providers.gradleProperty("bagStand").orNull?.let { systemProperty("ntmarms.bagStand", it) }
             // -PstillItems=<dir>: no thing in the inventory or in JEI's list flickers (StillItemsStand); -PstillItemsPages=<n>: the first n pages alone

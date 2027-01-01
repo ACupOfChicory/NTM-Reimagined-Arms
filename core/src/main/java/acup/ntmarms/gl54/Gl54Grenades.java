@@ -11,6 +11,7 @@ import org.jspecify.annotations.Nullable;
 import acup.ntmarms.BulletRuleText;
 import acup.ntmarms.CoreServices;
 import acup.ntmarms.gl54.frag.FragBursts;
+import acup.ntmarms.gl54.frag.FragSpec;
 import acup.ntmarms.host.BulletBlocks;
 import acup.ntmarms.host.Gl54World;
 import acup.ntmarms.host.RayHit;
@@ -81,14 +82,53 @@ public final class Gl54Grenades {
                 : Gl54Flight.fuse(p.range(stack), p.offset(stack));
     }
 
-    // every tick after the grenade moved: bursts it at the fuse's distance (start = where it was fired)
+    // the sooner of two points of a step, NaN for none
+    private static double sooner(double a, double b) {
+        return Double.isNaN(a) ? b : Double.isNaN(b) ? a : Math.min(a, b);
+    }
+
+    // how near an enemy this grenade goes off by itself, blocks (FragSpec.near); 0: it does not
+    private static double near(Object bullet, Gl54World p) {
+        FragSpec spec = FragSpec.of(p.kind(bullet));
+        return spec == null || !Gl54Server.enabled() ? 0 : spec.near();
+    }
+
+    // where in the step from its old place to (x, y, z) the grenade goes by an enemy within r, NaN for nowhere: nearest to
+    // them, no wall between, far enough from its shooter
+    private static double passes(Object bullet, Object start, double x, double y, double z, double r, Gl54World p, Function<Object, WorldView> worlds) {
+        double xo = p.xo(bullet), yo = p.yo(bullet), zo = p.zo(bullet), first = Double.NaN;
+        if (distance(p.px(start), p.py(start), p.pz(start), x, y, z) < Gl54Flight.NEAR_DISTANCE) return Double.NaN;
+        WorldView w = null;
+        for (double[] box : p.foes(bullet, Math.min(xo, x) - r, Math.min(yo, y) - r, Math.min(zo, z) - r, Math.max(xo, x) + r, Math.max(yo, y) + r, Math.max(zo, z) + r)) {
+            double t = Gl54Flight.passes(xo, yo, zo, x, y, z, box, r);
+            if (Double.isNaN(t) || t >= first) continue;
+            double ax = xo + t * (x - xo), ay = yo + t * (y - yo), az = zo + t * (z - zo);
+            if (distance(p.px(start), p.py(start), p.pz(start), ax, ay, az) < Gl54Flight.NEAR_DISTANCE) continue;
+            if (w == null) w = worlds.apply(p.serverLevel(bullet));
+            if (sees(w, ax, ay, az, box)) first = t;
+        }
+        return first;
+    }
+
+    // the head, the middle or the feet of the box are in sight of the point
+    private static boolean sees(WorldView w, double x, double y, double z, double[] box) {
+        RayHit ray = new RayHit();
+        for (int i = 2; i >= 0; i--) {
+            w.clip(x, y, z, (box[0] + box[3]) / 2, box[1] + (box[4] - box[1]) * (i * 2 + 1) / 6, (box[2] + box[5]) / 2, WorldView.COLLIDER, WorldView.FLUID_NONE, null, ray);
+            if (!ray.block) return true;
+        }
+        return false;
+    }
+
+    // every tick after the grenade moved: bursts it at the fuse's distance or by an enemy (start = where it was fired)
     static void step(Object bullet, Object start, Gl54World p, BulletBlocks b, Function<Object, WorldView> worlds, BiPredicate<Object, Object> frag,
             Map<Object, Object> starts, Map<Object, Double> fuses) {
         Double f = fuses.get(bullet);
-        if (f == null || p.removed(bullet)) return;
+        double near = near(bullet, p);
+        if (f == null && near <= 0 || p.removed(bullet)) return;
         double d0 = Math.hypot(p.xo(bullet) - p.px(start), p.zo(bullet) - p.pz(start));
         double d1 = Math.hypot(p.x(bullet) - p.px(start), p.z(bullet) - p.pz(start));
-        double t = Gl54Flight.crossing(d0, d1, f);
+        double t = sooner(f == null ? Double.NaN : Gl54Flight.crossing(d0, d1, f), near <= 0 ? Double.NaN : passes(bullet, start, p.x(bullet), p.y(bullet), p.z(bullet), near, p, worlds));
         if (Double.isNaN(t)) return;
         // Vec3.lerp: Mth.lerp(t, from, to) = from + t * (to - from), x, y, z
         double xo = p.xo(bullet), yo = p.yo(bullet), zo = p.zo(bullet);
@@ -101,7 +141,8 @@ public final class Gl54Grenades {
     /**
      * Asked before the game's impact of a grenade. The game looks for blocks and creatures along the whole step (4.7
      * blocks) before the flight's tick looks at the fuse, so what stands behind the fuse's point would take the blast.
-     * Bursts the grenade at the point if the hit lies behind it; true: done, the hit does not happen.
+     * Bursts the grenade at the point if the hit lies behind it, and by an enemy it goes past on its way to the hit;
+     * true: done, the hit does not happen.
      */
     public static boolean burstBefore(Object bullet, Object hit) {
         return burstBefore(bullet, hit, Ports.GL54, Ports.BLOCKS, WORLDS, FRAG, STARTS, FUSES);
@@ -115,14 +156,14 @@ public final class Gl54Grenades {
         boolean first = start == null;
         if (first) start = p.oldPos(bullet);
         Double lit = first ? (Double) fuse(bullet, start, p) : fuses.get(bullet);
-        if (lit == null || Double.isNaN(lit)) return false;
-        double f = lit;
+        double f = lit == null ? Double.NaN : lit, near = near(bullet, p);
+        if (Double.isNaN(f) && near <= 0) return false;
         double[] at = new double[3];
         p.location(hit, at);
         double xo = p.xo(bullet), yo = p.yo(bullet), zo = p.zo(bullet);
         double d0 = Math.hypot(xo - p.px(start), zo - p.pz(start)), d1 = Math.hypot(at[0] - p.px(start), at[2] - p.pz(start));
         // a hit at the very point is a hit
-        double t = d1 > f ? Gl54Flight.crossing(d0, d1, f) : Double.NaN;
+        double t = sooner(d1 > f ? Gl54Flight.crossing(d0, d1, f) : Double.NaN, near <= 0 ? Double.NaN : passes(bullet, start, at[0], at[1], at[2], near, p, worlds));
         if (Double.isNaN(t)) return false;
         // the blocks flown are counted from the start; without a burst here a hit on the first step stays the dud it is
         if (first) starts.put(bullet, start);
@@ -162,6 +203,7 @@ public final class Gl54Grenades {
         }
         // airburst, armour-piercing airburst and incendiary go off as fragments
         if (frag.test(bullet, hit)) return;
+        p.strike(bullet, hit, Gl54Flight.STRIKE_DAMAGE);
         p.explode(bullet, hit, Gl54Flight.RADIUS / 2F);
         p.location(hit, at);
         breakGlass(level, bullet, at[0], at[1], at[2], p, b, worlds);

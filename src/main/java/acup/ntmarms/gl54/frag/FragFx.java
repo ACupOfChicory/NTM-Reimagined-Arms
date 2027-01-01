@@ -45,7 +45,7 @@ public final class FragFx {
         ClientLevel level = Minecraft.getInstance().level;
         FragSpec spec = FragSpec.of(p.kind());
         if (level == null || spec == null) return;
-        var stops = new net.minecraft.world.phys.BlockHitResult[Math.min(spec.rays(), FragSpec.MAX_RAYS)];
+        var stops = new net.minecraft.world.phys.BlockHitResult[FragSpec.RAYS];
         var config = com.hbm.items.weapon.sedna.factory.XFactory9mm.p9_sp;
         long born = Tracers.fragmentBurstTime();
         Vec3 from = p.point();
@@ -69,7 +69,19 @@ public final class FragFx {
             }
         });
         lastHandleNanos = System.nanoTime() - t0;
-        if (puffs) level.addParticle(ParticleTypes.EXPLOSION, p.point().x, p.point().y, p.point().z, 0, 0, 0);
+        if (!puffs) return;
+        // the flash, and the dark smoke it leaves
+        //? if >=26 {
+        level.addParticle(net.minecraft.core.particles.ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFE8B8), from.x, from.y, from.z, 0, 0, 0);
+        //?} else {
+        /*level.addParticle(ParticleTypes.FLASH, from.x, from.y, from.z, 0, 0, 0);
+        *///?}
+        level.addParticle(ParticleTypes.EXPLOSION, from.x, from.y, from.z, 0, 0, 0);
+        double[] v = new double[3];
+        for (int i = 0; i < FragStreaks.PUFFS; i++) {
+            FragStreaks.puff(p.seed(), i, v);
+            level.addParticle(ParticleTypes.LARGE_SMOKE, from.x, from.y, from.z, v[0], v[1], v[2]);
+        }
     }
 
     public static void clear() {
