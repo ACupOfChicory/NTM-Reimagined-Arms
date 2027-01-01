@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -28,7 +29,7 @@ class HoleDecalsTest {
     private RecordingRenderPort port;
     private final Set<HoleDecal> under = new HashSet<>();
     private int drawn;
-    private boolean cache, holes, batches = true, hides = true, stops;
+    private boolean cache, holes, batches = true, hides = true, stops, apart;
     private float life;
 
     @BeforeEach
@@ -68,6 +69,11 @@ class HoleDecalsTest {
             @Override
             public boolean underStops() {
                 return stops;
+            }
+
+            @Override
+            public boolean underApart() {
+                return apart;
             }
 
             @Override
@@ -230,6 +236,39 @@ class HoleDecalsTest {
         assertEquals(List.of(), port.log);
     }
 
+    // copies drawn apart: none with the other early holes, their colour and then their depth under the glass, where the
+    // version cuts them; the late ones are whole, both sides of them
+    @Test
+    void theCopiesUnderTheGlassApart() {
+        stops = true;
+        port = new RecordingRenderPort();
+        init();
+        port.camX = 0.5;
+        port.camY = 0.5;
+        port.camZ = 5;
+        port.nanos = NOW;
+        under.add(hole(1, true, false, NOW - 10 * SECOND));
+        under.add(hole(1, true, false, NOW - 28 * SECOND));
+        hole(0, false, false, NOW - 10 * SECOND);
+        List<String> together = new ArrayList<>(frame(CameraFrame.PLAIN));
+        port.log.clear();
+        port.run(Intent.UNDER_GLASS);
+        List<String> depth = new ArrayList<>(port.log);
+        assertEquals(2, depth.size(), depth.toString());
+        apart = true;
+        List<String> early = new ArrayList<>(frame(CameraFrame.PLAIN));
+        port.log.clear();
+        port.run(Intent.UNDER_GLASS);
+        List<String> copies = new ArrayList<>(port.log);
+        assertEquals(depth, copies.subList(2, 4), "the depth as before, after the colour");
+        int kept = port.material(HoleDecals.material(1, false, true)), sent = port.material(HoleDecals.material(1, false, false));
+        assertTrue(copies.get(0).startsWith("drawAt " + kept + " "), copies.toString());
+        assertTrue(copies.get(1).startsWith("queue " + sent + " "), copies.toString());
+        // what was with the others is there and nowhere else
+        assertTrue(together.stream().anyMatch(l -> l.startsWith("drawAt " + kept + " ")) && together.stream().anyMatch(l -> l.startsWith("queue " + sent + " ")), together.toString());
+        assertTrue(early.stream().noneMatch(l -> l.startsWith("drawAt " + kept + " ") || l.startsWith("queue " + sent + " ")), early.toString());
+    }
+
     @Test
     void theStoppingDepthLiesWhereTheColourDoes() {
         for (boolean cull : new boolean[] {false, true}) {
@@ -253,6 +292,7 @@ class HoleDecalsTest {
         assertTrue(HoleDecals.lateInView(view, 0.5, 0.5, -5));
         assertFalse(HoleDecals.lateInView(view, 0.5, 0.5, 5), "behind the camera");
         assertFalse(HoleDecals.lateInView(view, 30, 0.5, -5), "beside the view");
+        assertFalse(HoleDecals.underInView(view, 0.5, 0.5, -5), "no copy under the glass");
         Config.bulletHoles = false;
         assertFalse(HoleDecals.lateInView(view, 0.5, 0.5, -5));
     }
