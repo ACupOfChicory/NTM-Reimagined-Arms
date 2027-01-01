@@ -73,11 +73,14 @@ final class ReflexMath {
         return text.isEmpty() ? 0 : text.length() * (GLYPH_W + GLYPH_GAP) - GLYPH_GAP;
     }
 
+    // three figures: the number grows as the shooter walks away from the point found, and stops here
+    static final int RANGE_MOST = 999;
+
     // the range as the pane shows it: whole blocks and the shift of the burst ("40+2", "40-1"; none when it is 0), "---" when
     // there is no range
     static String rangeText(float range, int offset) {
         if (Float.isNaN(range)) return "---";
-        return Math.round(range) + (offset > 0 ? "+" + offset : offset < 0 ? "-" + -offset : "");
+        return Math.min(Math.round(range), RANGE_MOST) + (offset > 0 ? "+" + offset : offset < 0 ? "-" + -offset : "");
     }
 
     // A slope in the world's picture (a direction's sideways or upward part over its depth) as the hand's picture has it. The hand is

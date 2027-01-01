@@ -46,6 +46,10 @@ class Gl54ScreenTest {
         String there = ReflexMarks.number(hints(target, new Vec3d(0, 64, 0))), nearer = ReflexMarks.number(hints(target, new Vec3d(0, 64, -20)));
         assertEquals("39", there);
         assertEquals("19", nearer);
+        // far away from it: three figures, in the sight too
+        assertEquals("999", ReflexMarks.number(hints(target, new Vec3d(0, 64, 5000))));
+        assertEquals("999+2", ReflexMath.rangeText(1000000F, 2));
+        assertEquals("999", ReflexMath.rangeText(999.4F, 0));
         assertEquals("40", ReflexMarks.number(hints(null, new Vec3d(0, 64, -20))));
     }
 
