@@ -74,7 +74,6 @@ public final class Wiring implements Ports {
         put(acup.ntmarms.host.NtmGunHud.class, new NtmGunHudPort());
         put(acup.ntmarms.host.NtmGrenades.class, new acup.ntmarms.ai.AiGunner.Grenades());
         put(acup.ntmarms.host.AmmoShelf.class, new AmmoLock.Shelf());
-        put(acup.ntmarms.host.MagShelf.class, new acup.ntmarms.gl54.GrenadeMagazine.Shelf());
         put(acup.ntmarms.host.FragWorld.class, new acup.ntmarms.gl54.frag.FragBurst.World());
         put(acup.ntmarms.host.Gl54World.class, new acup.ntmarms.gl54.Gl54Grenade.World());
         put(acup.ntmarms.host.ItemTable.class, new ItemNames());

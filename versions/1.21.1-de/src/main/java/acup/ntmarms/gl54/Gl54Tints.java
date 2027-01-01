@@ -21,7 +21,7 @@ import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 
 // 1.21.1's only (26.2 tints the layers by items/*.json's tint sources): the build turns those sources into a table
 // (assets/ntmarms/item_tints_1211.json: item -> the source of each tint index, null for none) and the item models into
-// 1.21.1's layered ones; here each tinted item gets an ItemColor that asks the same MagTint and GrenadeTint. Client only.
+// 1.21.1's layered ones; here each tinted item gets an ItemColor that asks the same GrenadeTint. Client only.
 public final class Gl54Tints {
     static final String TABLE = "/assets/ntmarms/item_tints_1211.json";
 
@@ -64,10 +64,6 @@ public final class Gl54Tints {
             }
             case "ntmarms:grenade_tint": {
                 GrenadeTint t = new GrenadeTint(o.get("kind").getAsString());
-                return s -> t.calculate(s, null, null);
-            }
-            case "ntmarms:mag_tint": {
-                MagTint t = new MagTint(o.get("index").getAsInt());
                 return s -> t.calculate(s, null, null);
             }
             default:

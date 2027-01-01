@@ -58,12 +58,12 @@ class FragWorldReads26Test {
     void eachMethodIsItsGameCall() throws Exception {
         Class<?> world = CoreServices.root().port(FragWorld.class).getClass();
         assertEquals("acup.ntmarms.gl54.frag.FragBurst$World", world.getName());
-        ClassNode n = MagShelfReads26Test.node(world);
+        ClassNode n = CompiledCalls.node(world);
         Map<String, List<String>> actual = new TreeMap<>();
-        for (String m : WANT.keySet()) actual.put(m, MagShelfReads26Test.code(MagShelfReads26Test.own(n, m)));
+        for (String m : WANT.keySet()) actual.put(m, CompiledCalls.code(CompiledCalls.own(n, m)));
         assertEquals(WANT, actual);
-        assertEquals(BLOCKS, MagShelfReads26Test.code(MagShelfReads26Test.desc(n, "lambda$clip$0", "(Ljava/lang/Object;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/BlockHitResult;")));
-        assertEquals(NEAR_FILTER, MagShelfReads26Test.code(MagShelfReads26Test.desc(n, "lambda$near$0", "(Lnet/minecraft/world/entity/LivingEntity;)Z")));
+        assertEquals(BLOCKS, CompiledCalls.code(CompiledCalls.desc(n, "lambda$clip$0", "(Ljava/lang/Object;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/BlockHitResult;")));
+        assertEquals(NEAR_FILTER, CompiledCalls.code(CompiledCalls.desc(n, "lambda$near$0", "(Lnet/minecraft/world/entity/LivingEntity;)Z")));
         for (var m : FragWorld.class.getDeclaredMethods()) if (!Modifier.isStatic(m.getModifiers())) assertTrue(WANT.containsKey(m.getName()), m.getName());
         assertEquals(FragWorld.class.getMethods().length, WANT.size());
     }
@@ -73,17 +73,17 @@ class FragWorldReads26Test {
     void theFacadesPassOn() throws Exception {
         List<String> vectors = List.of("net/minecraft/world/phys/Vec3.x:D", "net/minecraft/world/phys/Vec3.y:D", "net/minecraft/world/phys/Vec3.z:D",
                 "net/minecraft/world/phys/Vec3.x:D", "net/minecraft/world/phys/Vec3.y:D", "net/minecraft/world/phys/Vec3.z:D");
-        ClassNode burst = MagShelfReads26Test.node(FragBurst.class), frag = MagShelfReads26Test.node(Frag.class);
+        ClassNode burst = CompiledCalls.node(FragBurst.class), frag = CompiledCalls.node(Frag.class);
         List<String> b = new java.util.ArrayList<>(vectors);
         b.addAll(List.of("acup/ntmarms/gl54/frag/FragBursts.burst(Lacup/ntmarms/gl54/frag/FragSpec;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;DDDDDDJ)V", "RETURN"));
-        assertEquals(b, MagShelfReads26Test.code(MagShelfReads26Test.desc(burst, "burst",
+        assertEquals(b, CompiledCalls.code(CompiledCalls.desc(burst, "burst",
                 "(Lacup/ntmarms/gl54/frag/FragSpec;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;J)V")), "FragBurst.burst");
-        assertEquals(List.of("acup/ntmarms/gl54/frag/FragBursts.crosses(DDDDDD[DID)Z", "IRETURN"), MagShelfReads26Test.code(MagShelfReads26Test.desc(burst, "crosses", "(DDDDDD[DID)Z")), "FragBurst.crosses");
-        assertEquals(List.of("acup/ntmarms/gl54/frag/FragBursts.onImpact(Ljava/lang/Object;Ljava/lang/Object;)Z", "IRETURN"), MagShelfReads26Test.code(MagShelfReads26Test.desc(frag, "onImpact",
+        assertEquals(List.of("acup/ntmarms/gl54/frag/FragBursts.crosses(DDDDDD[DID)Z", "IRETURN"), CompiledCalls.code(CompiledCalls.desc(burst, "crosses", "(DDDDDD[DID)Z")), "FragBurst.crosses");
+        assertEquals(List.of("acup/ntmarms/gl54/frag/FragBursts.onImpact(Ljava/lang/Object;Ljava/lang/Object;)Z", "IRETURN"), CompiledCalls.code(CompiledCalls.desc(frag, "onImpact",
                 "(Lcom/hbm/entity/projectile/BulletBaseMK4Entity;Lnet/minecraft/world/phys/HitResult;)Z")), "Frag.onImpact");
         List<String> f = new java.util.ArrayList<>(vectors);
         f.addAll(List.of("acup/ntmarms/gl54/frag/FragBursts.burst(Lacup/ntmarms/gl54/GrenadeKind;Ljava/lang/Object;DDDDDD)Z", "IRETURN"));
-        assertEquals(f, MagShelfReads26Test.code(MagShelfReads26Test.desc(frag, "burst",
+        assertEquals(f, CompiledCalls.code(CompiledCalls.desc(frag, "burst",
                 "(Lacup/ntmarms/gl54/GrenadeKind;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)Z")), "Frag.burst");
         // the stand's hook stays where FragStand and BalanceCheck set it
         assertNotNull(FragBurst.class.getField("watch"));

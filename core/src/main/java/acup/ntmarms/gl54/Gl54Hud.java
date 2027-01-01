@@ -1,16 +1,17 @@
 package acup.ntmarms.gl54;
 
 // What the corner HUD shows for the GL-54 (Hud draws it in its own layout, the same block as the other guns'), worked out
-// from the gun's data, without drawing: the numbers, the colour of the number, the order dots, LOW AMMO, the reload bar
+// from the gun's data, without drawing: the numbers, the colour of the number, LOW AMMO, the reload bar
 // (how far the reload is: reloadFrac, from the game's animation and gun state).
-// Decided by the owner (2026-11-07, hud-live): the number is the barrel's grenade plus the magazine (009), in the colour of
-// the tip of the grenade that fires next; the icon is the magazine in the gun; the reserve is the grenades of the kind R
-// would load (0021); a mixed magazine has a strip of coloured dots of its order; reloading shows as a bar instead of the
-// durability; at 2 or fewer the number does not go red but LOW AMMO blinks under the silhouette (this gun only).
+// The number is the grenades in the gun (008), in the colour of their tip; the reserve is the grenades R would load (0021);
+// reloading shows as a bar instead of the durability; at 2 or fewer the number does not go red but LOW AMMO blinks under the
+// silhouette (this gun only).
 public final class Gl54Hud {
     public static final int BAR_COLOR = 0xFFFFB03E, LOW_COLOR = 0xFFFF5555;
     // LOW AMMO blinks: shown for 400 ms, hidden for 400 ms
     public static final int BLINK_MS = 400;
+    // the grenades the gun holds; LOW AMMO from a quarter of them on, as the other guns' red number
+    public static final int CAPACITY = 8, LOW = Math.max(1, CAPACITY / 4);
 
     // reloading takes RELOAD_BEGIN + RELOAD_END ticks; the magazine is swapped where begin ends. An empty gun is cocked at
     // the end: RELOAD_EMPTY_POST more (Gl54Gun's receiver has these)
@@ -38,28 +39,17 @@ public final class Gl54Hud {
     }
 
     // everything the HUD draws that depends on the gun: big = "009", small = "0021", number colour, whether the number is
-    // dimmed (a reload is on), the bar's fill (< 0 for the durability bar), the dots' colours (empty = none), LOW AMMO
-    public record Model(String big, String small, int color, boolean dim, float bar, int[] dots, boolean lowAmmo) {
+    // dimmed (a reload is on), the bar's fill (< 0 for the durability bar), LOW AMMO
+    public record Model(String big, String small, int color, boolean dim, float bar, boolean lowAmmo) {
     }
 
-    public static Model model(GunMag gun, int reserve, float reloadFrac) {
+    // count grenades of that kind in the gun, reserve of those R would load (NtmGunHud.INFINITE_ROUNDS: no end)
+    public static Model model(int count, String kind, int reserve, float reloadFrac) {
         boolean reloading = reloadFrac >= 0F;
-        int count = gun.count();
         String big = String.format("%03d", Math.min(count, 999));
-        String small = reserve == MagLogic.INFINITE ? acup.ntmarms.HudBase.INFINITE : String.format("%04d", Math.min(Math.max(reserve, 0), 9999));
-        return new Model(big, small, MagLogic.numberColor(gun), reloading, reloadFrac, dots(gun), MagLogic.low(count, reloading));
-    }
-
-    // the order of the grenades behind the barrel's, when the gun holds more than one colour (a mixed magazine, or a
-    // barrel left from another kind after a change); none for a single kind
-    public static int[] dots(GunMag gun) {
-        boolean differs = false;
-        String first = gun.hasChamber() ? gun.chamber() : gun.mag().isEmpty() ? "" : gun.mag().get(0);
-        for (String r : gun.mag()) if (!r.equals(first)) differs = true;
-        if (!differs) return new int[0];
-        int[] out = new int[gun.mag().size()];
-        for (int i = 0; i < out.length; i++) out[i] = GrenadeKind.argbOf(gun.mag().get(i));
-        return out;
+        String small = reserve == acup.ntmarms.host.NtmGunHud.INFINITE_ROUNDS ? acup.ntmarms.HudBase.INFINITE : String.format("%04d", Math.min(Math.max(reserve, 0), 9999));
+        // white with nothing to fire
+        return new Model(big, small, count > 0 ? GrenadeKind.argbOf(kind) : 0xFFFFFFFF, reloading, reloadFrac, !reloading && count <= LOW);
     }
 
     // no crosshair while the ammo menu is open: the menu stands round it and, in a low window, its caption right under it.

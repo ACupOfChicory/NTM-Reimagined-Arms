@@ -13,8 +13,8 @@ import net.neoforged.bus.api.IEventBus;
 
 /**
  * The universal ammo bag, for creative: while it lies in the inventory a gun finds every round it takes there, without
- * end, and nothing has to be put into it (AmmoLock's and GrenadeMagazine's shelves ask {@link #in}; the rules are
- * core's, AmmoLockBase and MagReload). It opens nothing. Looks as NTM's infinite ammo bag, with the enchantment glint;
+ * end, and nothing has to be put into it (AmmoLock's shelf asks {@link #in}; the rules are
+ * core's, AmmoLockBase). It opens nothing. Looks as NTM's infinite ammo bag, with the enchantment glint;
  * no recipe and no loot.
  */
 public final class UniversalBag {

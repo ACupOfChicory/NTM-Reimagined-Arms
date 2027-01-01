@@ -31,7 +31,6 @@ class AmmoSelectTest {
         @Override public List<?> accepted(Object mag) { log.add("accepted"); return accepted ? List.of(ROUNDS) : List.of(); }
         @Override public int count(Object target, Object player) { log.add(target); return read("count", reserve); }
         @Override public void next(Object stack, int id) { log.add("next " + id); next = id; }
-        @Override public boolean grenades(Object mag) { return kind == 0; }
         @Override public boolean belt(Object mag) { return kind == 1; }
         @Override public void beltType(Object stack, int id) { log.add("beltType " + id); beltType = id; }
         @Override public Object single(Object mag) { return kind == 2 ? MAG : null; }

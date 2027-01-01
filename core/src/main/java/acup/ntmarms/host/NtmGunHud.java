@@ -8,13 +8,9 @@ package acup.ntmarms.host;
 public interface NtmGunHud {
     /**
      * The ammo menu's {@link NtmGuns#rounds}, its own read (AMMO_CHOICE's; the kit's is MOB_AI's): the same rounds of the first
-     * magazine into {@code out}, how many; -1 with no gun or no magazine, {@link #ROUNDS_GL54} for the GL-54's (its
-     * magazines hold the grenades, the menu's entries for them are 26.2's). Not caught, as the menu never caught it.
+     * magazine into {@code out}, how many; -1 with no gun or no magazine. Not caught, as the menu never caught it.
      */
     int menuRounds(Body holder, int hand, int[] out);
-
-    /** {@link #menuRounds}'s answer for the GL-54's magazine */
-    int ROUNDS_GL54 = -2;
 
     /**
      * Rounds of this one ({@link RoundTable} number) the holder carries (its inventory and its ammo bags; 0 for a

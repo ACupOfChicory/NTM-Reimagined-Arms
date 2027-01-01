@@ -68,7 +68,7 @@ class Gl54GunTest {
         assertEquals(800F, c.getDurability(GUN));
         assertEquals(7, c.getDrawDuration(GUN));
         Receiver r = NtmApi.receivers(c, GUN)[0];
-        assertEquals(14, r.getDelayAfterFire(GUN));
+        assertEquals(8, r.getDelayAfterFire(GUN), "0.4 s");
         assertFalse(r.getRefireOnHold(GUN), "semi-automatic");
         assertEquals(45F, r.getBaseDamage(GUN));
     }
@@ -91,6 +91,10 @@ class Gl54GunTest {
         Magazine<?> mag = r.getMagazine(GUN);
         assertEquals(8, mag.getCapacity(GUN));
         assertEquals(8, Gl54Ammo.CAPACITY);
+        // NTM's own magazine, as its rifles have: every kind of grenade goes into it
+        assertEquals(com.hbm.items.weapon.sedna.mags.MagazineFullReload.class, mag.getClass());
+        assertEquals(java.util.Arrays.stream(GrenadeKind.values()).map(k -> k.key).toList(),
+                ((com.hbm.items.weapon.sedna.mags.MagazineFullReload) mag).acceptedBullets.stream().map(b -> ((GrenadeType) b).kind).toList());
         BulletConfig he = Gl54Ammo.he();
         assertSame(he, Gl54Ammo.he());
         assertEquals(Gl54Grenade.SPEED, he.velocity);
@@ -106,9 +110,9 @@ class Gl54GunTest {
     }
 
     @Test
-    void cameraKickIsNtmsFourDegrees() {
-        assertEquals(4F, Gl54Gun.KICK_UP);
-        assertEquals(0.5F, Gl54Gun.KICK_UP_SPREAD);
-        assertEquals(1F, Gl54Gun.KICK_SIDE_SPREAD);
+    void cameraKickIsHalfOfA40MmLaunchers() {
+        assertEquals(2F, Gl54Gun.KICK_UP);
+        assertEquals(0.25F, Gl54Gun.KICK_UP_SPREAD);
+        assertEquals(0.5F, Gl54Gun.KICK_SIDE_SPREAD);
     }
 }

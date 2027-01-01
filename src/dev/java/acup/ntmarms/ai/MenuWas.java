@@ -29,13 +29,6 @@ final class MenuWas {
         List<BulletConfig> out = new ArrayList<>();
         Magazine<?> mag = AmmoLock.primary(stack);
         if (mag == null || player == null) return out;
-        if (mag instanceof acup.ntmarms.gl54.GrenadeMagazine) {
-            var inv = player.getInventory();
-            for (var e : acup.ntmarms.gl54.MagLogic.entries(acup.ntmarms.gl54.GrenadeType.magazines(inv), acup.ntmarms.gl54.GrenadeType.counts(inv))) {
-                if (out.size() < 16) out.add(acup.ntmarms.gl54.GrenadeType.entry(e.contents(), e.magazines()));
-            }
-            return out;
-        }
         for (BulletConfig c : AmmoLock.accepted(mag)) {
             if (out.size() < 16 && !out.contains(c) && AmmoLock.count(c, player.getInventory()) != 0) out.add(c);
         }
@@ -65,10 +58,6 @@ final class MenuWas {
     static Object type(ItemStack stack, net.minecraft.world.entity.player.Player player) {
         Magazine<?> mag = AmmoLock.primary(stack);
         Object t = mag == null ? null : mag.getType(stack, player.getInventory());
-        if (mag instanceof acup.ntmarms.gl54.GrenadeMagazine grenades) {
-            var gm = acup.ntmarms.gl54.GrenadeMagazine.gun(stack);
-            t = acup.ntmarms.gl54.GrenadeType.entry(gm.mag().isEmpty() ? grenades.wanted(stack, player.getInventory()) : gm.mag(), 0);
-        }
         return t instanceof BulletConfig b ? b : null;
     }
 }

@@ -387,11 +387,6 @@ final class NameCheck {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static void load(Receiver receiver, ItemStack stack, BulletConfig round) {
         Magazine magazine = receiver.getMagazine(stack);
-        // each grenade is of its own kind: there is none to set
-        if (magazine instanceof acup.ntmarms.gl54.GrenadeMagazine && round instanceof acup.ntmarms.gl54.GrenadeType grenade) {
-            stack.set(acup.ntmarms.gl54.Gl54Items.GUN_MAG.get(), new acup.ntmarms.gl54.GunMag(List.of(grenade.kind, grenade.kind), grenade.kind, List.of(), true, false));
-            return;
-        }
         magazine.setType(stack, round);
         magazine.setAmount(stack, Math.max(1, magazine.getCapacity(stack)));
     }

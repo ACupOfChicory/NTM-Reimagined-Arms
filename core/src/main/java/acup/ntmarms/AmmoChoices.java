@@ -18,8 +18,7 @@ public final class AmmoChoices {
     }
 
     /**
-     * The choices ({@link acup.ntmarms.host.RoundTable} numbers) into {@code out}, whose length is the most: how many;
-     * {@link NtmGunHud#ROUNDS_GL54} for the GL-54's magazine (its entries are 26.2's)
+     * The choices ({@link acup.ntmarms.host.RoundTable} numbers) into {@code out}, whose length is the most: how many
      */
     public static int choices(Body holder, int[] out) {
         return choices(GUNS, holder, out);
@@ -31,7 +30,6 @@ public final class AmmoChoices {
             rounds = new int[n];
             n = guns.menuRounds(holder, Body.MAIN_HAND, rounds);
         }
-        if (n == NtmGunHud.ROUNDS_GL54) return n;
         int k = 0;
         for (int i = 0; i < n; i++) {
             int r = rounds[i];
@@ -47,7 +45,7 @@ public final class AmmoChoices {
 
     /**
      * The figures of each of the {@code n} choices from the gun in the main hand, null where the gun cannot tell; none
-     * for the GL-54's entries ({@code gl}: their figures are its own), its gun read all the same
+     * for the GL-54's grenades ({@code gl}: their figures are its own), its gun read all the same
      */
     public static AmmoStats[] stats(Body holder, int[] choices, int n, boolean gl) {
         return stats(GUNS, holder, choices, n, gl);

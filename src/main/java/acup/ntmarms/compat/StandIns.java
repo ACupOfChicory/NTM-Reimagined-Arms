@@ -6,8 +6,7 @@ import java.util.function.Consumer;
 
 import acup.ntmarms.gl54.Gl54Components;
 import acup.ntmarms.gl54.GrenadeKind;
-import acup.ntmarms.gl54.MagContents;
-import acup.ntmarms.gl54.MagItem;
+import acup.ntmarms.gl54.GrenadeItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
@@ -80,7 +79,7 @@ public final class StandIns {
 
     // the item model it is drawn by: its own, but where that needs the system or NTM's gun renderer
     static Identifier look(OwnItems.Own own) {
-        String model = own.name().startsWith("gun_") ? "gun_gl54_off" : own.name().equals(OwnItems.MAG) ? OwnItems.MAG_EMPTY
+        String model = own.name().startsWith("gun_") ? "gun_gl54_off" 
                 : own.name().startsWith(OwnItems.GRENADE) ? "gl54_grenade_off" : null;
         return model == null ? Identifier.parse(own.id()) : Identifier.fromNamespaceAndPath(Compat.MOD_ID, model);
     }
@@ -108,19 +107,12 @@ public final class StandIns {
             this.own = own;
         }
 
-        // as the real ones are called (MagItem, GrenadeItem)
+        // as the real ones are called (GrenadeItem, OldMagazine)
         @Override
         public Component getName(ItemStack stack) {
             String name = own.name();
-            if (name.startsWith(OwnItems.GRENADE)) return Component.translatable("item.ntmarms.gl54_grenade", MagItem.kindName(name.substring(OwnItems.GRENADE.length())));
-            if (name.equals(OwnItems.MAG_EMPTY)) return Component.translatable("item.ntmarms.gl54_mag", MagItem.kindName(GrenadeKind.EMPTY));
-            if (name.equals(OwnItems.MAG)) return Component.translatable("item.ntmarms.gl54_mag", MagItem.kindName(held(stack).kind()));
+            if (name.startsWith(OwnItems.GRENADE)) return Component.translatable("item.ntmarms.gl54_grenade", GrenadeItem.kindName(name.substring(OwnItems.GRENADE.length())));
             return super.getName(stack);
-        }
-
-        private static MagContents held(ItemStack stack) {
-            Object c = net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.getOptional(Identifier.fromNamespaceAndPath(Compat.MOD_ID, Gl54Components.MAG)).<Object>map(stack::get).orElse(null);
-            return c instanceof MagContents m ? m : MagContents.EMPTY;
         }
 
         @Override

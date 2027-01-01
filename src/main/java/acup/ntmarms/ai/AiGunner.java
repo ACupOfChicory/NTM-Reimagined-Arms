@@ -346,7 +346,7 @@ public final class AiGunner extends AiGunnerBase {
             } catch (RuntimeException e) {
                 return -1;
             }
-            if (mag == null || mag instanceof acup.ntmarms.gl54.GrenadeMagazine) return -1;
+            if (mag == null) return -1;
             java.util.List<BulletConfig> accepted = acup.ntmarms.AmmoLock.accepted(mag);
             int n = accepted.size();
             for (int i = 0; i < n && i < out.length; i++) out[i] = acup.ntmarms.RoundNumbers.number(accepted.get(i));

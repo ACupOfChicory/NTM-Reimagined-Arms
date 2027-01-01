@@ -70,21 +70,6 @@ class AmmoLockBaseTest {
         }
     }
 
-    // the GL-54's grenade type: counted its own way
-    static final class Grenade extends Round {
-        int held;
-
-        Grenade(Log log, String name, int kind, int held) {
-            super(log, name, kind, 1);
-            this.held = held;
-        }
-
-        int count(Inv inv) {
-            log.add("grenadeCount " + name);
-            return held;
-        }
-    }
-
     static final class Stack {
         final String id;
         final int kind;
@@ -335,7 +320,6 @@ class AmmoLockBaseTest {
         @Override public int capacity(Object mag) { return ((Mag) mag).capacityField(); }
         @Override public int ammoReloadCount(Object round) { return ((Round) round).ammoReloadCount(); }
         @Override public boolean matchesAmmo(Object round, Object stack) { return ((Round) round).matchesAmmo((Stack) stack); }
-        @Override public int ownCount(Object round, Object inv) { return round instanceof Grenade g ? g.count((Inv) inv) : NOT_OWN; }
         @Override public int getContainerSize(Object container) { return ((Inv) container).getContainerSize(); }
         @Override public Object getItem(Object container, int i) { return ((Inv) container).getItem(i); }
         @Override public void removeItem(Object container, int i, int n) { ((Inv) container).removeItem(i, n); }
@@ -363,7 +347,6 @@ class AmmoLockBaseTest {
 
         static int count(@Nullable Round type, @Nullable Inv inv) {
             if (type == null || inv == null) return 0;
-            if (type instanceof Grenade g) return g.count(inv);
             int n = 0;
             for (int i = 0; i < inv.getContainerSize(); i++) {
                 Stack s = inv.getItem(i);
@@ -526,7 +509,7 @@ class AmmoLockBaseTest {
             rounds.add(new Round(log, "r1", 1, r.nextBoolean() ? 1 : 3));
             rounds.add(new Round(log, "r2", 2, r.nextInt(3)));
             rounds.add(new Round(log, "r3", 2, 1));
-            rounds.add(new Grenade(log, "g4", 3, r.nextInt(3)));
+            rounds.add(new Round(log, "r4", 3, 1));
             List<Round> accepted = new ArrayList<>(rounds.subList(0, 4));
             java.util.Collections.shuffle(accepted, r);
             accepted = new ArrayList<>(accepted.subList(0, 1 + r.nextInt(4)));
@@ -698,7 +681,7 @@ class AmmoLockBaseTest {
                     int items = extra / 2 / Math.max(1, type.ammoReloadCount);
                     int given = b.finiteAndWorld(kind) - reachBefore[kind];
                     if (items <= 0 || type.proto != 0) assertEquals(0, given, where);
-                    else if (!(type instanceof Grenade) && b.infiniteHolds(kind)) {
+                    else if (b.infiniteHolds(kind)) {
                         unloadInfinite++;
                         assertEquals(0, given, where);
                     } else if (b.inv.creative) {
@@ -916,17 +899,6 @@ class AmmoLockBaseTest {
         assertEquals(List.of(a, b), AmmoLockBase.belt(List.of(a, b), null, SHELF));
     }
 
-    @Test
-    void theGl54sGrenadesAreCountedTheirOwnWay() {
-        Log log = new Log();
-        Grenade g = new Grenade(log, "g", 3, 7);
-        Stack s = new Stack(log, "s", 3, 5, null, false);
-        assertEquals(7, AmmoLockBase.count(g, invOf(log, s), SHELF));
-        assertEquals(List.of("grenadeCount g"), log.lines);
-        assertEquals(0, AmmoLockBase.count(null, invOf(log, s), SHELF));
-        assertEquals(0, AmmoLockBase.count(g, null, SHELF));
-    }
-
     // ---- the unload's cases (echo's H2b terms), each against the old code too
 
     // old and new on two copies of one setup: the same log and the same end
@@ -1072,7 +1044,7 @@ class AmmoLockBaseTest {
     void withoutAGameItThrows() {
         assertThrows(UnsupportedOperationException.class, () -> AmmoShelf.MISSING.locked(null));
         assertEquals(-1, AmmoLockBase.INFINITE);
-        assertEquals(34, AmmoShelf.class.getMethods().length);
+        assertEquals(33, AmmoShelf.class.getMethods().length);
         assertThrows(UnsupportedOperationException.class, () -> AmmoShelf.MISSING.inventory(new Object()));
     }
 }

@@ -114,7 +114,6 @@ public final class AmmoLock {
         @Override public List<?> accepted(Object mag) { return AmmoLock.accepted((Magazine<?>) mag); }
         @Override public int count(Object target, Object player) { return AmmoLock.count((BulletConfig) target, ((ServerPlayer) player).getInventory()); }
         @Override public void next(Object stack, int id) { GunBaseNTItem.setValueInt((ItemStack) stack, NEXT, id); }
-        @Override public boolean grenades(Object mag) { return mag instanceof acup.ntmarms.gl54.GrenadeMagazine; }
         @Override public boolean belt(Object mag) { return mag instanceof MagazineBelt; }
         @Override public void beltType(Object stack, int id) { MagazineBelt.setMagType((ItemStack) stack, id); }
         @Override public Object single(Object mag) { return mag instanceof MagazineSingleTypeBase ? mag : null; }
@@ -199,11 +198,6 @@ public final class AmmoLock {
         @Override public int ammoReloadCount(Object round) { return ((BulletConfig) round).ammoReloadCount; }
         @Override public boolean matchesAmmo(Object round, Object stack) { return ((BulletConfig) round).matchesAmmo((ItemStack) stack); }
 
-        @Override
-        public int ownCount(Object round, Object inv) {
-            return round instanceof acup.ntmarms.gl54.GrenadeType g ? g.count((Container) inv) : NOT_OWN;
-        }
-
         @Override public int getContainerSize(Object container) { return ((Container) container).getContainerSize(); }
         @Override public Object getItem(Object container, int i) { return ((Container) container).getItem(i); }
         @Override public void removeItem(Object container, int i, int n) { ((Container) container).removeItem(i, n); }
@@ -243,7 +237,6 @@ public final class AmmoLock {
         public static int menuRounds(acup.ntmarms.host.Body holder, int hand, int[] out) {
             Magazine<?> mag = primary(stack(holder, hand));
             if (mag == null) return -1;
-            if (mag instanceof acup.ntmarms.gl54.GrenadeMagazine) return acup.ntmarms.host.NtmGunHud.ROUNDS_GL54;
             List<BulletConfig> accepted = accepted(mag);
             int n = accepted.size();
             for (int i = 0; i < n && i < out.length; i++) out[i] = RoundNumbers.number(accepted.get(i));

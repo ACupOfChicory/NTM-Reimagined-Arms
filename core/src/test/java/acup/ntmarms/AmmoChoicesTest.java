@@ -78,7 +78,7 @@ class AmmoChoicesTest {
                 s[NtmGunHud.S_PROJECTILES_MIN] = r.nextInt(0, 30);
                 s[NtmGunHud.S_PROJECTILES_MAX] = r.nextInt(0, 30);
             }
-            Gun g = new Gun(rounds, t % 97 == 0 ? NtmGunHud.ROUNDS_GL54 : t % 89 == 0 ? -1 : 0, reserve, r.nextInt(8) != 0, gun, round);
+            Gun g = new Gun(rounds, t % 89 == 0 ? -1 : 0, reserve, r.nextInt(8) != 0, gun, round);
             int[] asked = {0};
             NtmGunHud port = port(g, asked);
 
@@ -88,17 +88,12 @@ class AmmoChoicesTest {
             int[] out = new int[MAX];
             int n = AmmoChoices.choices(port, null, out);
             String at = "case " + t;
-            if (g.gl == NtmGunHud.ROUNDS_GL54) {
-                assertEquals(NtmGunHud.ROUNDS_GL54, n, at);
-            } else {
-                List<Integer> got = new ArrayList<>();
-                for (int i = 0; i < n; i++) got.add(out[i]);
-                assertEquals(want, got, at);
-                assertEquals(oldAsked, asked[0], at);
-            }
-            boolean gl = g.gl == NtmGunHud.ROUNDS_GL54;
-            int count = gl ? r.nextInt(0, 5) : n;
-            assertArrayEquals(oldStatsFor(g, want, gl, count), AmmoChoices.stats(port, null, out, count, gl), at);
+            List<Integer> got = new ArrayList<>();
+            for (int i = 0; i < n; i++) got.add(out[i]);
+            assertEquals(want, got, at);
+            assertEquals(oldAsked, asked[0], at);
+            boolean gl = t % 97 == 0;
+            assertArrayEquals(oldStatsFor(g, want, gl, n), AmmoChoices.stats(port, null, out, n, gl), at);
         }
     }
 

@@ -150,9 +150,6 @@ neoForge {
             systemProperty("ntmarms.hudShots",providers.gradleProperty("hudShots").isPresent.toString())
             systemProperty("ntmarms.hudShotsDir",providers.gradleProperty("hudShotsDir").orElse(root.resolve("notes/hud-shots").path).get())
             providers.gradleProperty("hudShotsGl54").orNull?.let { systemProperty("ntmarms.hudShotsGl54",it) }
-            // -PpressShots (with -PstandSize=1920x1080): the ammo press's selector and the magazine window in frames (PressScreenShots)
-            systemProperty("ntmarms.pressShots",providers.gradleProperty("pressShots").isPresent.toString())
-            providers.gradleProperty("pressShotsDir").orNull?.let { systemProperty("ntmarms.pressShotsDir",it) }
             // -PshockShots (with -PstandSize=1920x1080): the shock's discharges and vignette at the screen's edges in frames (ShockArcsShots)
             systemProperty("ntmarms.shockShots",providers.gradleProperty("shockShots").isPresent.toString())
             providers.gradleProperty("shockShotsDir").orNull?.let { systemProperty("ntmarms.shockShotsDir",it) }
@@ -160,9 +157,6 @@ neoForge {
             // the case, the grenade (damage by distance, glass, the dud, leaves)
             systemProperty("ntmarms.gl54Stand",providers.gradleProperty("gl54Stand").isPresent.toString())
             providers.gradleProperty("gl54Stand").orNull?.let { systemProperty("ntmarms.gl54StandDir",it) }
-            // -Pgl54StandMag (with -Pgl54Stand=<dir>): only the magazines' plan: reloads with their ticks, the pour, a change of
-            // kind, a mixed magazine, the HUD's frames (with the block and without), the wheel and the turned camera
-            systemProperty("ntmarms.gl54StandMag",providers.gradleProperty("gl54StandMag").isPresent.toString())
             // -PfragStand=<dir>: the GL-54's fragment grenades in numbers and frames (FragStand): hits and damage at the
             // cases of the design, the cover, armour, the incendiary's fire, the tracers' pixels
             systemProperty("ntmarms.fragStand",providers.gradleProperty("fragStand").isPresent.toString())
@@ -299,7 +293,7 @@ neoForge {
             // -PgcLog=<file>: the collector's pauses with their times, to set against a long frame
             providers.gradleProperty("gcLog").orNull?.let { jvmArgument("-Xlog:gc*:file=$it:uptime,time") }
             systemProperty("ntmarms.checkClient", layout.buildDirectory.file("clientcheck/result.txt").get().asFile.path)
-            val size = providers.gradleProperty("standSize").orElse(if(providers.gradleProperty("hudShots").isPresent || providers.gradleProperty("gl54StandMag").isPresent) "1920x1080" else "854x480").get().split("x")
+            val size = providers.gradleProperty("standSize").orElse(if(providers.gradleProperty("hudShots").isPresent) "1920x1080" else "854x480").get().split("x")
             programArguments.addAll("--width", size[0], "--height", size[1])
             providers.gradleProperty("smokeBackend").orNull?.let { programArguments.addAll("--graphicsBackend", it) }
         }

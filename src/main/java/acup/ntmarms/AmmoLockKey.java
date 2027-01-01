@@ -75,9 +75,7 @@ public final class AmmoLockKey {
         BulletConfig c = RadialMenu.hovered();
         if (c == null) return;
         RadialMenu.close();
-        // the GL-54's wheel entries are magazines with some contents: those go as a list, not as a config's number
-        if (c instanceof acup.ntmarms.gl54.GrenadeType g && g.contents != null) send(new acup.ntmarms.gl54.Gl54SelectPayload(g.contents));
-        else send(new AmmoSelectPayload(c.id));
+        send(new AmmoSelectPayload(c.id));
     }
 
     private static void tick() {

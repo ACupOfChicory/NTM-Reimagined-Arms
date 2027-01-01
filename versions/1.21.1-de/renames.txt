@@ -65,9 +65,7 @@ net.minecraft.client.model.animal.golem.IronGolemModel -> net.minecraft.client.m
 net.minecraft.client.model.animal.goat.GoatModel -> net.minecraft.client.model.GoatModel
 net.minecraft.world.entity.npc.villager.VillagerData -> net.minecraft.world.entity.npc.VillagerData
 net.minecraft.world.entity.npc.villager.VillagerDataHolder -> net.minecraft.world.entity.npc.VillagerDataHolder
-# charlie: the container's click kind (MagMenu)
-net.minecraft.world.inventory.ContainerInput -> net.minecraft.world.inventory.ClickType
-# charlie: the item tints (MagTint, GrenadeTint): DE's has 26.2's shape; Gl54Tints calls them from an ItemColor
+# charlie: the item tints (GrenadeTint): DE's has 26.2's shape; Gl54Tints calls them from an ItemColor
 net.minecraft.client.color.item.ItemTintSource -> com.hbm.backport.client.itemmodel.ItemTintSource
 # charlie: the game's utilities (ReflexDraw; Hud too)
 net.minecraft.util.Util -> net.minecraft.Util
@@ -81,7 +79,6 @@ com.hbm.blockentity.door.BlastDoorBlockEntity -> com.hbm.blockentity.machine.Blo
 com.hbm.blockentity.door.DoorBlockEntity -> com.hbm.blockentity.BlockEntityDoorGeneric
 com.hbm.blockentity.machine.CargoElevatorBlockEntity -> com.hbm.blockentity.machine.BlockEntityCargoElevator
 com.hbm.blockentity.machine.TeslaCoilBlockEntity -> com.hbm.blockentity.machine.BlockEntityTesla
-com.hbm.blockentity.processing.AmmoPressBlockEntity -> com.hbm.blockentity.machine.BlockEntityMachineAmmoPress
 net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.AbstractWindCharge -> net.minecraft.world.entity.projectile.windcharge.AbstractWindCharge
 net.minecraft.util.TriState -> net.neoforged.neoforge.common.util.TriState
 com.hbm.inventory.material.MaterialTagRegistry -> com.hbm.inventory.OreDictManager
@@ -114,7 +111,6 @@ com.hbm.blocks.generic.WoodStructureBlock -> com.hbm.blocks.generic.BlockWoodStr
 com.hbm.blocks.machine.CargoElevatorBlock -> com.hbm.blocks.machine.BlockCargoElevator
 com.hbm.blocks.multiblock.MultiblockCellBlock -> com.hbm.blocks.multiblock.BlockMultiblockCell
 com.hbm.blocks.multiblock.MultiblockCoreBlock -> com.hbm.blocks.multiblock.BlockMultiblockCore
-com.hbm.client.gui.AmmoPressScreen -> com.hbm.client.gui.ScreenMachineAmmoPress
 com.hbm.client.particle.FlamethrowerParticle -> com.hbm.client.particle.ParticleFlamethrower
 com.hbm.client.render.BulletMK4Renderer -> com.hbm.client.render.RenderBulletMK4
 = com.hbm.client.render.HumanoidMobRenderer -> com.hbm.client.render.RenderHumanoidMob
@@ -176,7 +172,6 @@ com.hbm.handler.KeybindType -> com.hbm.handler.HbmKeybinds$EnumKeybind
 com.hbm.handler.resistance.DamageResistanceHandler -> com.hbm.util.DamageResistanceHandler
 com.hbm.hazard.Exposure -> com.hbm.hazard.HazardClass
 com.hbm.interfaces.injected.BufferBuilderExtension -> com.hbm.interfaces.injected.IBufferBuilderExtension
-com.hbm.inventory.container.AmmoPressMenu -> com.hbm.inventory.container.MenuMachineAmmoPress
 com.hbm.inventory.container.ItemBoxMenu -> com.hbm.inventory.container.MenuItemBox
 com.hbm.inventory.container.WeaponTableMenu -> com.hbm.inventory.container.MenuWeaponTable
 com.hbm.inventory.fluid.trait.RadiationReleaseTrait -> com.hbm.inventory.fluid.trait.FT_VentRadiation

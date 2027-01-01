@@ -2,10 +2,10 @@ package acup.ntmarms.gl54;
 
 import java.util.List;
 
-// The kinds of 20 mm grenade (and so of magazine) of the GL-54, with what the HUD and the wheel need of each: the key
-// kept in saved magazines (a string, never a number: the magazines live in worlds for years), the short code, the colour
+// The kinds of 20 mm grenade of the GL-54, with what the HUD and the wheel need of each: the key
+// its item is named by, the short code, the colour
 // of the grenade's tip and the order in the wheel. No game classes here, so the numbers are tested without the game.
-// Only HE has a flight of its own so far (Gl54Grenade); the others are kinds of magazine and fly as HE (stage 3).
+// They all fly as HE (Gl54Grenade).
 public enum GrenadeKind {
     // the damage line of the wheel ("per shot" to compare kinds by); the numbers of design.md and of the first mock-up, null
     // = none yet. Only HE's are in force so far; the others are the design's, for stage 3
@@ -20,11 +20,6 @@ public enum GrenadeKind {
     ACID("acid", "AC", 0x19C97A, null, 0F);
 
     private static final GrenadeKind[] VALUES = values();
-
-    // the kinds a magazine can be that no single grenade is: all kinds mixed, and nothing in it
-    public static final String MIXED = "mixed", EMPTY = "empty";
-    // a mixed magazine for the wheel's picture and the creative tab: pairs, in the order of the first design
-    public static final List<String> SAMPLE_MIX = List.of("airburst", "airburst", "he", "he", "inc", "inc", "smoke", "smoke");
 
     public final String key, code, damage;
     public final int rgb;
@@ -57,8 +52,8 @@ public enum GrenadeKind {
         };
     }
 
-    // the NTM round the grenade is like in water, where a round is known by its ammo's name (WaterClass): the magazine the
-    // GL-54 takes says nothing there. A 40 mm grenade: an impact fuze that goes off on the surface; the incendiary's sets
+    // the NTM round the grenade is like in water, where a round is known by its ammo's name (WaterClass): the
+    // grenade's says nothing there. A 40 mm grenade: an impact fuze that goes off on the surface; the incendiary's sets
     // alight
     public String waterAmmo() {
         return this == INCENDIARY ? "ammo_standard_g40_inc" : "ammo_standard_g40_he";
@@ -79,18 +74,6 @@ public enum GrenadeKind {
     public static int argbOf(String key) {
         GrenadeKind k = of(key);
         return k == null ? 0xFFFFFFFF : k.argb();
-    }
-
-    // the code on the screen: "HE", for a kind unknown "?"
-    public static String codeOf(String key) {
-        GrenadeKind k = of(key);
-        return k == null ? "?" : k.code;
-    }
-
-    // the position of a kind in the wheel's order, the mixed one last; unknown ones after
-    public static int order(String kind) {
-        GrenadeKind k = of(kind);
-        return k != null ? k.ordinal() : MIXED.equals(kind) ? VALUES.length : VALUES.length + 1;
     }
 
     // does the wheel have a damage figure for this kind (the gases and the smoke show a dash)

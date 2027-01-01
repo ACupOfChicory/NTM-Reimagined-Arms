@@ -77,8 +77,6 @@ final class HudPainterOld {
             g.fill(barL, heatY, barR, heatY + 2, 0x80000000);
             g.fill(barL, heatY, barL + Math.round((barR - barL) * heat), heatY + 2, HudColors.heatColor(heat));
         }
-        // a mixed magazine: its order behind the barrel's grenade as coloured dots (2 x 2, 3 px apart)
-        if (gl != null) for (int i = 0; i < gl.dots().length; i++) g.fill(bigX + i * 3, top + 21, bigX + i * 3 + 2, top + 23, gl.dots()[i]);
 
         // separator and gun icon
         int sepX = bigX - 6;

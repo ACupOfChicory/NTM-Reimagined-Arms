@@ -143,16 +143,7 @@ SPDX-License-Identifier = "GPL-3.0-only"
 path = [
     "src/main/resources/assets/ntmarms/textures/item/gl54_grenade_base.png",
     "src/main/resources/assets/ntmarms/textures/item/gl54_grenade_mask.png",
-    "src/main/resources/assets/ntmarms/textures/item/gl54_mag.png",
     "src/main/resources/assets/ntmarms/textures/item/gl54_mag_empty.png",
-    "src/main/resources/assets/ntmarms/textures/item/gl54_mag_mask_0.png",
-    "src/main/resources/assets/ntmarms/textures/item/gl54_mag_mask_1.png",
-    "src/main/resources/assets/ntmarms/textures/item/gl54_mag_mask_2.png",
-    "src/main/resources/assets/ntmarms/textures/item/gl54_mag_mask_3.png",
-    "src/main/resources/assets/ntmarms/textures/item/gl54_mag_mask_4.png",
-    "src/main/resources/assets/ntmarms/textures/item/gl54_mag_mask_5.png",
-    "src/main/resources/assets/ntmarms/textures/item/gl54_mag_mask_6.png",
-    "src/main/resources/assets/ntmarms/textures/item/gl54_mag_mask_7.png",
 ]
 precedence = "override"
 SPDX-FileCopyrightText = "Nuclear GrandFather"

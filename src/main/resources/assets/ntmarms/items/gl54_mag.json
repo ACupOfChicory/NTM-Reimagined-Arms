@@ -1,55 +1,6 @@
 {
   "model": {
-    "type": "minecraft:composite",
-    "models": [
-      {
-        "type": "minecraft:model",
-        "model": "ntmarms:item/gl54_mag_a",
-        "tints": [
-          {
-            "type": "minecraft:constant",
-            "value": 16777215
-          },
-          {
-            "type": "ntmarms:mag_tint",
-            "index": 0
-          },
-          {
-            "type": "ntmarms:mag_tint",
-            "index": 1
-          },
-          {
-            "type": "ntmarms:mag_tint",
-            "index": 2
-          },
-          {
-            "type": "ntmarms:mag_tint",
-            "index": 3
-          }
-        ]
-      },
-      {
-        "type": "minecraft:model",
-        "model": "ntmarms:item/gl54_mag_b",
-        "tints": [
-          {
-            "type": "ntmarms:mag_tint",
-            "index": 4
-          },
-          {
-            "type": "ntmarms:mag_tint",
-            "index": 5
-          },
-          {
-            "type": "ntmarms:mag_tint",
-            "index": 6
-          },
-          {
-            "type": "ntmarms:mag_tint",
-            "index": 7
-          }
-        ]
-      }
-    ]
+    "type": "minecraft:model",
+    "model": "ntmarms:item/gl54_mag_empty"
   }
 }

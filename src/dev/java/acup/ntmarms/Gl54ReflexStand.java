@@ -875,7 +875,7 @@ final class Gl54ReflexStand {
                 return;
             }
             ItemStack stack = new ItemStack(Gl54Items.GUN.get());
-            stack.set(Gl54Items.GUN_MAG.get(), new acup.ntmarms.gl54.GunMag(java.util.Collections.nCopies(7, "he"), "he", java.util.List.of(), true, false));
+            StandNtm.loaded(stack, acup.ntmarms.gl54.Gl54Ammo.he(), 8);
             GunBaseNTItem.setIsDrawn(stack, true);
             GunBaseNTItem.setIsEquipped(stack, true);
             GunBaseNTItem.setState(stack, 0, GunBaseNTItem.GunState.IDLE);

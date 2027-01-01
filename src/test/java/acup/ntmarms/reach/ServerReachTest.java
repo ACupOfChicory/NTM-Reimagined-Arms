@@ -85,8 +85,8 @@ class ServerReachTest {
         }
         start();
         while (!todo.isEmpty()) follow(todo.poll());
-        // the walk did walk: a drop of burning fuel on the server's tick, a click in the magazine's window
-        for (String m : List.of("fire/FireLumps.fall", "fire/FireLumpsMotion.step", "gl54/MagMenu.clicked", "gl54/MagSession.write"))
+        // the walk did walk: a drop of burning fuel on the server's tick, an old magazine in an inventory
+        for (String m : List.of("fire/FireLumps.fall", "fire/FireLumpsMotion.step", "gl54/OldMagazine.inventoryTick"))
             assertTrue(from.keySet().stream().anyMatch(c -> c.toString().equals(m)), "not reached: " + m);
         assertTrue(from.size() > 5000, "methods reached: " + from.size());
         assertEquals("", report(), "methods a dedicated server reaches that name classes it does not have");

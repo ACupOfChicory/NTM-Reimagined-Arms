@@ -182,7 +182,7 @@ class RadialLooksFitTest {
         }
     }
 
-    // 0: a cartridge, 1: a magazine of one kind, 2: a mixed one
+    // 0: a cartridge, 1: a grenade with figures, 2: one without
     private record Entries(int kind) implements RadialEntries {
         @Override
         public boolean hideCount() {
@@ -205,23 +205,8 @@ class RadialLooksFitTest {
         }
 
         @Override
-        public int magazines(int choice) {
-            return 1;
-        }
-
-        @Override
-        public List<String> contents(int choice) {
-            return kind == 0 ? null : kind == 1 ? List.of("he", "he") : GrenadeKind.SAMPLE_MIX;
-        }
-
-        @Override
-        public String contentsKind(int choice) {
-            return kind == 2 ? GrenadeKind.MIXED : "he";
-        }
-
-        @Override
         public GrenadeKind grenade(int choice) {
-            return kind == 1 ? GrenadeKind.HE : null;
+            return kind == 1 ? GrenadeKind.HE : GrenadeKind.SMOKE;
         }
     }
 }

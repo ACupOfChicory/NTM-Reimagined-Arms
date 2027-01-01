@@ -2,16 +2,14 @@ package acup.ntmarms.gl54;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.SplittableRandom;
 
 import org.junit.jupiter.api.Test;
 
 // 26.2's GL-54 decisions as they were (main b297018, word for word on stand-ins of NTM's animation cue and gun state):
 // Gl54Orchestra's flash and case at a tick of the animation and the case's place hip-fired or aimed,
-// Gl54Gun.reloadFrac's phase, GrenadeMagazine's HUD line, the wheel's choice and the server's check of its contents;
-// against core's Gl54Casing.cues, Gl54Hud.phase, GunMag.hudText and swapsFor, MagLogic.selectable.
+// Gl54Gun.reloadFrac's phase;
+// against core's Gl54Casing.cues, Gl54Hud.phase.
 // The one sound the reload began with is three now (Gl54Reload): their ticks are written out here.
 class Gl54CuesSameTest {
     enum GunAnimation { RELOAD, RELOAD_END, CYCLE, CYCLE_DRY, EQUIP, INSPECT, JAMMED }
@@ -36,19 +34,6 @@ class Gl54CuesSameTest {
             return cue == GunAnimation.RELOAD && state == GunState.RELOADING ? Gl54Hud.PHASE_BEGIN
                     : cue == GunAnimation.RELOAD_END && state == GunState.DRAWING ? Gl54Hud.PHASE_END : Gl54Hud.PHASE_NONE;
         }
-
-        static String hud(GunMag g, int capacity) {
-            return g.mag().size() + (g.hasChamber() ? "+1" : "") + " / " + capacity;
-        }
-
-        static boolean swaps(GunMag g, List<String> contents) {
-            return !g.mag().equals(contents);
-        }
-
-        // the server's select: false where it returned before the gun's state was read
-        static boolean selectable(List<String> contents) {
-            return !(contents.isEmpty() || contents.size() > MagContents.CAPACITY);
-        }
     }
 
     static String now(GunAnimation type, boolean wasEmpty, int timer, Gl54Casing casing) {
@@ -61,10 +46,6 @@ class Gl54CuesSameTest {
         if ((cues & Gl54Casing.CUE_MAG_IN) != 0) log.append('I');
         if ((cues & Gl54Casing.CUE_HANDLE) != 0) log.append('H');
         return log.toString();
-    }
-
-    static final class MagContents {
-        static final int CAPACITY = MagLogic.CAPACITY;
     }
 
     static Gl54Casing casing(boolean present, int tick, SplittableRandom r) {
@@ -98,27 +79,5 @@ class Gl54CuesSameTest {
             for (GunState state : GunState.values())
                 assertEquals(Old.phase(cue, state), Gl54Hud.phase(cue == GunAnimation.RELOAD, state == GunState.RELOADING,
                         cue == GunAnimation.RELOAD_END, state == GunState.DRAWING), cue + " " + state);
-    }
-
-    @Test
-    void magazineAsBefore() {
-        SplittableRandom r = new SplittableRandom(8);
-        String[] keys = {"he", "frag", "ap", "smoke", "inc"};
-        for (int i = 0; i < 20_000; i++) {
-            List<String> mag = rounds(r, keys, r.nextInt(0, 10)), want = rounds(r, keys, r.nextInt(0, 12));
-            String chamber = r.nextInt(3) == 0 ? "" : keys[r.nextInt(keys.length)];
-            GunMag g = new GunMag(mag, chamber, List.of(), r.nextBoolean(), r.nextBoolean());
-            int cap = r.nextInt(0, 12);
-            assertEquals(Old.hud(g, cap), g.hudText(cap));
-            List<String> contents = r.nextInt(4) == 0 ? List.copyOf(mag) : want;
-            assertEquals(Old.swaps(g, contents), g.swapsFor(contents));
-            assertEquals(Old.selectable(contents), MagLogic.selectable(contents), contents.toString());
-        }
-    }
-
-    static List<String> rounds(SplittableRandom r, String[] keys, int n) {
-        List<String> out = new ArrayList<>(n);
-        for (int i = 0; i < n; i++) out.add(keys[r.nextInt(keys.length)]);
-        return out;
     }
 }

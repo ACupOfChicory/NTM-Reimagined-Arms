@@ -5,10 +5,12 @@ import java.util.Map;
 
 import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.mags.Magazine;
+import com.hbm.items.weapon.sedna.mags.MagazineFullReload;
 
-// The GL-54's ammunition: a kind of grenade (GrenadeType) per GrenadeKind, made once in the wheel's order, and the magazine of the gun that takes them (GrenadeMagazine). Only HE has a flight of its own so far.
+// The GL-54's ammunition: a kind of grenade (GrenadeType) per GrenadeKind, made once in the ammo menu's order, and the
+// magazine of the gun: NTM's own, filled at once from the grenades in the inventory, as its rifles are.
 public final class Gl54Ammo {
-    public static final int CAPACITY = MagContents.CAPACITY;
+    public static final int CAPACITY = Gl54Hud.CAPACITY;
     private static Map<String, GrenadeType> types;
 
     private Gl54Ammo() {
@@ -29,19 +31,12 @@ public final class Gl54Ammo {
         return t != null ? t : types().get(GrenadeKind.HE.key);
     }
 
-    // the type of the kind or null (for "empty" and the like)
-    public static GrenadeType typeOrNull(String kind) {
-        return types().get(kind);
-    }
-
     // the high-explosive grenade
     public static BulletConfig he() {
         return type(GrenadeKind.HE.key);
     }
 
     public static Magazine<BulletConfig> magazine() {
-        GrenadeMagazine mag = new GrenadeMagazine();
-        mag.addConfigs(types().values().toArray(new BulletConfig[0]));
-        return mag;
+        return new MagazineFullReload(0, CAPACITY).addConfigs(types().values().toArray(new BulletConfig[0]));
     }
 }

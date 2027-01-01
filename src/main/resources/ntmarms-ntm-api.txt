@@ -469,7 +469,6 @@ CORE class com/hbm/items/weapon/sedna/mags/Magazine
 CORE class com/hbm/lib/ModifiedDamageSource
 CORE class com/hbm/particle/casing/Casing
 CORE class com/hbm/particle/casing/CasingShape
-CORE class com/hbm/registration/RegistryHandle
 CORE class com/hbm/render/anim/AnimationEnums$GunAnimation
 CORE class com/hbm/render/anim/AnimationSequence
 CORE class com/hbm/render/anim/BusAnimation
@@ -716,7 +715,6 @@ CORE method com/hbm/particle/casing/Casing$Template scale (F)Lcom/hbm/particle/c
 CORE method com/hbm/particle/casing/Casing$Template tints ([I)Lcom/hbm/particle/casing/Casing$Template;
 CORE method com/hbm/particle/casing/CasingShape name ()Ljava/lang/String;
 CORE method com/hbm/registration/Registrar subscribe (Ljava/lang/String;Lnet/neoforged/bus/api/IEventBus;)V
-CORE method com/hbm/registration/RegistryHandle get ()Ljava/lang/Object;
 CORE method com/hbm/render/anim/AnimationPlayback clip ()Lcom/hbm/render/anim/BusAnimation;
 CORE method com/hbm/render/anim/AnimationPlayback start ()J
 CORE method com/hbm/render/anim/AnimationPlayback timeScale ()D
@@ -814,13 +812,10 @@ FLAMER_ARC method com/hbm/entity/projectile/BulletBaseMK4Entity setDeltaMovement
 FLAMER_ARC method com/hbm/items/weapon/sedna/BulletConfig setGrav (D)Lcom/hbm/items/weapon/sedna/BulletConfig;
 FLAMER_ARC method com/hbm/items/weapon/sedna/BulletConfig setLife (I)Lcom/hbm/items/weapon/sedna/BulletConfig;
 FLAMER_ARC method com/hbm/items/weapon/sedna/BulletConfig setVel (F)Lcom/hbm/items/weapon/sedna/BulletConfig;
-GL54 class com/hbm/blockentity/processing/AmmoPressBlockEntity
 GL54 class com/hbm/entity/effect/FireLingeringEntity
 GL54 class com/hbm/entity/projectile/BulletBaseMK4Entity
 GL54 class com/hbm/handler/resistance/DamageResistanceProfile
 GL54 class com/hbm/handler/threading/TargetPoint
-GL54 class com/hbm/inventory/container/AmmoPressMenu
-GL54 class com/hbm/inventory/recipes/AmmoPressRecipe
 GL54 class com/hbm/items/weapon/sedna/BulletConfig
 GL54 class com/hbm/items/weapon/sedna/DamageSourceSedna
 GL54 class com/hbm/items/weapon/sedna/GunBaseNTItem
@@ -831,6 +826,7 @@ GL54 class com/hbm/items/weapon/sedna/GunConfig$Builder
 GL54 class com/hbm/items/weapon/sedna/Receiver
 GL54 class com/hbm/items/weapon/sedna/Receiver$Builder
 GL54 class com/hbm/items/weapon/sedna/mags/Magazine
+GL54 class com/hbm/items/weapon/sedna/mags/MagazineFullReload
 GL54 class com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase
 GL54 class com/hbm/particle/casing/Casing
 GL54 class com/hbm/particle/casing/CasingShape
@@ -845,20 +841,14 @@ GL54 class com/hbm/render/item/weapon/sedna/GunRenderState
 GL54 class com/hbm/render/item/weapon/sedna/RestBody
 GL54 class com/hbm/render/item/weapon/sedna/WeaponItemRenderer
 GL54 class com/hbm/render/loader/HFRWavefrontObject
-GL54 field com/hbm/blockentity/processing/AmmoPressBlockEntity selectedRecipe I
 GL54 field com/hbm/client/ClientRegistry GUN_CLIENT_SETUP_ID Lnet/minecraft/resources/Identifier;
 GL54 field com/hbm/client/Keybinds GUN_SECONDARY Lcom/hbm/client/Keybinds$GameplayKey;
 GL54 field com/hbm/client/Keybinds GUN_TERTIARY Lcom/hbm/client/Keybinds$GameplayKey;
 GL54 field com/hbm/client/render/RenderTextures WHITE Lnet/minecraft/resources/Identifier;
 GL54 field com/hbm/entity/projectile/BulletBaseMK4Entity config Lcom/hbm/items/weapon/sedna/BulletConfig;
 GL54 field com/hbm/entity/projectile/BulletBaseMK4Entity damage F
-GL54 field com/hbm/handler/KeybindType RELOAD Lcom/hbm/handler/KeybindType;
-GL54 field com/hbm/inventory/recipes/AmmoPressRecipes INSTANCE Lcom/hbm/inventory/recipes/AmmoPressRecipes;
-GL54 field com/hbm/items/weapon/sedna/BulletConfig casing Lcom/hbm/particle/casing/Casing;
-GL54 field com/hbm/items/weapon/sedna/BulletConfig configs Ljava/util/List;
 GL54 field com/hbm/items/weapon/sedna/Crosshair L_CIRCUMFLEX Lcom/hbm/items/weapon/sedna/Crosshair;
 GL54 field com/hbm/items/weapon/sedna/GunBaseNTItem$GunState DRAWING Lcom/hbm/items/weapon/sedna/GunBaseNTItem$GunState;
-GL54 field com/hbm/items/weapon/sedna/GunBaseNTItem$GunState IDLE Lcom/hbm/items/weapon/sedna/GunBaseNTItem$GunState;
 GL54 field com/hbm/items/weapon/sedna/GunBaseNTItem$GunState RELOADING Lcom/hbm/items/weapon/sedna/GunBaseNTItem$GunState;
 GL54 field com/hbm/items/weapon/sedna/GunBaseNTItem$WeaponQuality A_SIDE Lcom/hbm/items/weapon/sedna/GunBaseNTItem$WeaponQuality;
 GL54 field com/hbm/items/weapon/sedna/factory/Lego LAMBDA_STANDARD_CAN_FIRE Ljava/util/function/BiFunction;
@@ -884,9 +874,6 @@ GL54 field com/hbm/sound/ModSounds GUN_CONGO_FIRE Lcom/hbm/registration/Registry
 GL54 field com/hbm/sound/ModSounds GUN_MAG_INSERT Lcom/hbm/registration/RegistryHandle;
 GL54 field com/hbm/sound/ModSounds GUN_MAG_REMOVE Lcom/hbm/registration/RegistryHandle;
 GL54 field com/hbm/sound/ModSounds GUN_RIFLE_COCK Lcom/hbm/registration/RegistryHandle;
-GL54 method com/hbm/blockentity/processing/AmmoPressBlockEntity getBlockPos ()Lnet/minecraft/core/BlockPos;
-GL54 method com/hbm/blockentity/processing/AmmoPressBlockEntity getItem (I)Lnet/minecraft/world/item/ItemStack;
-GL54 method com/hbm/blockentity/processing/AmmoPressBlockEntity getLevel ()Lnet/minecraft/world/level/Level;
 GL54 method com/hbm/client/Keybinds$GameplayKey getTranslatedKeyMessage ()Lnet/minecraft/network/chat/Component;
 GL54 method com/hbm/client/model/Meshes load (Lnet/minecraft/resources/Identifier;)Lcom/hbm/render/loader/HFRWavefrontObject;
 GL54 method com/hbm/client/weapon/GunClientProperties register (Lcom/hbm/items/weapon/sedna/GunBaseNTItem;[Ljava/util/List;)V
@@ -898,10 +885,6 @@ GL54 method com/hbm/entity/effect/FireLingeringEntity setType (I)Lcom/hbm/entity
 GL54 method com/hbm/entity/projectile/BulletBaseMK4Entity getOwner ()Lnet/minecraft/world/entity/Entity;
 GL54 method com/hbm/entity/projectile/BulletBaseMK4Entity getThrower ()Lnet/minecraft/world/entity/LivingEntity;
 GL54 method com/hbm/handler/threading/TargetPoint <init> (Lnet/minecraft/server/level/ServerLevel;DDDD)V
-GL54 method com/hbm/inventory/container/AmmoPressMenu blockEntity ()Lnet/minecraft/world/level/block/entity/BlockEntity;
-GL54 method com/hbm/inventory/recipes/AmmoPressRecipe output ()Lnet/minecraft/world/item/ItemStack;
-GL54 method com/hbm/inventory/recipes/AmmoPressRecipes recipes ()Ljava/util/List;
-GL54 method com/hbm/items/armor/ArmorSuitEffects spendsRound (Lnet/minecraft/world/Container;)Z
 GL54 method com/hbm/items/weapon/sedna/BulletConfig <init> ()V
 GL54 method com/hbm/items/weapon/sedna/BulletConfig setArmorPiercing (F)Lcom/hbm/items/weapon/sedna/BulletConfig;
 GL54 method com/hbm/items/weapon/sedna/BulletConfig setCasing (Lcom/hbm/particle/casing/Casing;)Lcom/hbm/items/weapon/sedna/BulletConfig;
@@ -914,11 +897,8 @@ GL54 method com/hbm/items/weapon/sedna/DamageSourceSedna <init> (Lnet/minecraft/
 GL54 method com/hbm/items/weapon/sedna/GunBaseNTItem <init> (Lcom/hbm/items/weapon/sedna/GunBaseNTItem$WeaponQuality;Lnet/minecraft/world/item/Item$Properties;[Lcom/hbm/items/weapon/sedna/GunConfig$Builder;)V
 GL54 method com/hbm/items/weapon/sedna/GunBaseNTItem getAnimTimer (Lnet/minecraft/world/item/ItemStack;I)I
 GL54 method com/hbm/items/weapon/sedna/GunBaseNTItem getConfig (Lnet/minecraft/world/item/ItemStack;I)Lcom/hbm/items/weapon/sedna/GunConfig;
-GL54 method com/hbm/items/weapon/sedna/GunBaseNTItem getConfigCount ()I
 GL54 method com/hbm/items/weapon/sedna/GunBaseNTItem getIsAiming (Lnet/minecraft/world/item/ItemStack;)Z
 GL54 method com/hbm/items/weapon/sedna/GunBaseNTItem getLastAnim (Lnet/minecraft/world/item/ItemStack;I)Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
-GL54 method com/hbm/items/weapon/sedna/GunBaseNTItem getState (Lnet/minecraft/world/item/ItemStack;I)Lcom/hbm/items/weapon/sedna/GunBaseNTItem$GunState;
-GL54 method com/hbm/items/weapon/sedna/GunBaseNTItem handleKeybind (Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/Container;Lnet/minecraft/world/item/ItemStack;Lcom/hbm/handler/KeybindType;Z)V
 GL54 method com/hbm/items/weapon/sedna/GunBaseNTItem setupRecoil (FF)V
 GL54 method com/hbm/items/weapon/sedna/GunBaseNTItem$LambdaContext config ()Lcom/hbm/items/weapon/sedna/GunConfig;
 GL54 method com/hbm/items/weapon/sedna/GunBaseNTItem$LambdaContext configIndex ()I
@@ -951,16 +931,16 @@ GL54 method com/hbm/items/weapon/sedna/Receiver$Builder sound (Ljava/util/functi
 GL54 method com/hbm/items/weapon/sedna/factory/Lego standardExplode (Lcom/hbm/entity/projectile/BulletBaseMK4Entity;Lnet/minecraft/world/phys/HitResult;F)V
 GL54 method com/hbm/items/weapon/sedna/mags/Magazine getAmountBeforeReload (Lnet/minecraft/world/item/ItemStack;)I
 GL54 method com/hbm/items/weapon/sedna/mags/Magazine getCasing (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/Container;)Lcom/hbm/particle/casing/Casing;
-GL54 method com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase <init> (II)V
-GL54 method com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase setAmountAfterReload (Lnet/minecraft/world/item/ItemStack;I)V
+GL54 method com/hbm/items/weapon/sedna/mags/MagazineFullReload <init> (II)V
+GL54 method com/hbm/items/weapon/sedna/mags/MagazineFullReload addConfigs ([Lcom/hbm/items/weapon/sedna/BulletConfig;)Lcom/hbm/items/weapon/sedna/mags/MagazineFullReload;
+GL54 method com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase getAmount (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/Container;)I
+GL54 method com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase getFirstConfig (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/Container;)Lcom/hbm/items/weapon/sedna/BulletConfig;
+GL54 method com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase getType (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/Container;)Lcom/hbm/items/weapon/sedna/BulletConfig;
 GL54 method com/hbm/packet/PacketWire sendToAllAround (Lcom/hbm/packet/threading/ThreadedPayload;Lcom/hbm/handler/threading/TargetPoint;)V
-GL54 method com/hbm/packet/PacketWire sendToServer (Lcom/hbm/packet/threading/ThreadedPayload;)V
-GL54 method com/hbm/packet/layout/AmmoPressRecipeLayout encode (II)Lcom/hbm/packet/threading/EncodedPayload;
 GL54 method com/hbm/packet/layout/MuzzleFlashLayout encode (I)Lcom/hbm/packet/threading/EncodedPayload;
 GL54 method com/hbm/particle/casing/Casing name ()Ljava/lang/String;
 GL54 method com/hbm/registration/Registrar registerDataComponent (Ljava/lang/String;Lnet/minecraft/core/component/DataComponentType;)Lcom/hbm/registration/RegistryHandle;
 GL54 method com/hbm/registration/Registrar registerItem (Ljava/lang/String;Ljava/util/function/Function;Ljava/util/function/Supplier;)Lcom/hbm/registration/RegistryHandle;
-GL54 method com/hbm/registration/Registrar registerMenu (Ljava/lang/String;Lnet/minecraft/world/inventory/MenuType$MenuSupplier;)Lcom/hbm/registration/RegistryHandle;
 GL54 method com/hbm/registration/RegistryHandle get ()Ljava/lang/Object;
 GL54 method com/hbm/render/anim/AnimationEnums$GunAnimation ordinal ()I
 GL54 method com/hbm/render/anim/AnimationEnums$GunAnimation values ()[Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
@@ -1059,6 +1039,7 @@ HUD method com/hbm/items/weapon/sedna/GunConfig getDurability (Lnet/minecraft/wo
 HUD method com/hbm/items/weapon/sedna/Receiver getMagazine (Lnet/minecraft/world/item/ItemStack;)Lcom/hbm/items/weapon/sedna/mags/Magazine;
 HUD method com/hbm/items/weapon/sedna/mags/Magazine getAmount (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/Container;)I
 HUD method com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase getAmount (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/Container;)I
+HUD method com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase getAmountBeforeReload (Lnet/minecraft/world/item/ItemStack;)I
 HUD method com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase getCapacity (Lnet/minecraft/world/item/ItemStack;)I
 HUD method com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase getFirstConfig (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/Container;)Lcom/hbm/items/weapon/sedna/BulletConfig;
 HUD method com/hbm/items/weapon/sedna/mags/MagazineSingleTypeBase getType (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/Container;)Lcom/hbm/items/weapon/sedna/BulletConfig;

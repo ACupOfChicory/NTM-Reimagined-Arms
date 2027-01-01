@@ -79,7 +79,7 @@ public final class Gl54Anim {
             case EQUIP:
                 return equip();
             case RELOAD:
-                return bus(Gl54Reload.begin(GrenadeMagazine.gun(stack).inserted()));
+                return bus(Gl54Reload.begin());
             case RELOAD_END:
             case JAMMED:
                 return bus(Gl54Reload.end(Gl54Gun.wasEmpty(stack)));

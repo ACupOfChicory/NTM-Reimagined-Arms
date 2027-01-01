@@ -3,7 +3,7 @@ package acup.ntmarms.gl54;
 import java.util.List;
 
 // How the GL-54 is reloaded, as the hands and the parts go: the keys of each moving part (the version hands them to NTM's
-// animation buses), when a magazine and a grenade in it are seen and when each sound comes (Gl54Casing.cues). The gun stays as low as it is
+// animation buses), when a grenade in the magazine is seen and when each sound comes (Gl54Casing.cues). The gun stays as low as it is
 // held and is laid on its right side, its muzzle where it was: so the magazine, behind the grip, comes up into the picture. How long a reload takes is Gl54Hud's: the keys fill those times and do not set them.
 public final class Gl54Reload {
     /** How a value comes to a key; the names are those of NTM's {@code BusAnimationKeyframe.IType}. */
@@ -82,11 +82,7 @@ public final class Gl54Reload {
             key(BEGIN_MS, Ease.LINEAR, 0, 0, 0));
     private static final Track SWAPPED = new Track("Magazine", with(List.of(key(0, Ease.LINEAR, 0, 0, 0), key(GRAB, Ease.LINEAR, 0, 0, 0),
             key(OUT, Ease.SIN_UP, 0, -1.2, 0), key(AWAY, Ease.LINEAR, 0.2, -3.4, -2), key(AWAY_TO, Ease.LINEAR, 0.2, -3.4, -2)), BROUGHT));
-    // a gun with no magazine in it yet: the hand goes for the new one at once
-    private static final Track FIRST = new Track("Magazine", with(List.of(key(0, Ease.LINEAR, 0.2, -3.4, -2),
-            key(AWAY_TO, Ease.LINEAR, 0.2, -3.4, -2)), BROUGHT));
-
-    private static final List<Track> BEGIN = List.of(TURN, SWAPPED), BEGIN_FIRST = List.of(TURN, FIRST);
+    private static final List<Track> BEGIN = List.of(TURN, SWAPPED);
     private static final List<Track> END = List.of(new Track("Gun", List.of(laid(0, Ease.LINEAR, 0, 0, 0), key(END_MS, Ease.SIN_FULL, 0, 0, 0))));
     private static final List<Key> HANDLE = List.of(key(0, Ease.LINEAR, 0, 0, 0), key(PULL, Ease.LINEAR, 0, 0, 0),
             key(PULLED, Ease.SIN_FULL, 0, 0, STROKE), key(LET_GO, Ease.LINEAR, 0, 0, STROKE), key(SHUT, Ease.SIN_UP, 0, 0, 0));
@@ -101,9 +97,9 @@ public final class Gl54Reload {
         return List.copyOf(out);
     }
 
-    /** Till the swap: the old magazine out and the new one in, or only the new one in when there is none. */
-    public static List<Track> begin(boolean inserted) {
-        return inserted ? BEGIN : BEGIN_FIRST;
+    /** Till the swap: the magazine out and back in with the grenades. */
+    public static List<Track> begin() {
+        return BEGIN;
     }
 
     /** From the swap on, also when the worn gun jams there: down again, an empty gun is cocked first. */
@@ -111,16 +107,10 @@ public final class Gl54Reload {
         return wasEmpty ? END_EMPTY : END;
     }
 
-    /** Is a magazine seen: the one in the gun, and all through a reload the one in the hand (the gun's data has it only at the swap). */
-    public static boolean magazineShown(boolean inserted, boolean begin, boolean end) {
-        return inserted || begin || end;
-    }
-
-    /** The key of the grenade seen at the open top of the magazine out of the gun, null = none: the old one's first left, then the new one's. */
-    public static String grenadeShown(boolean begin, float millis, GunMag gun, List<String> next) {
+    /** The kind of the grenade seen at the open top of the magazine out of the gun, null = none: what was left in it, then what it is filled with (each null for none). */
+    public static String grenadeShown(boolean begin, float millis, String left, String next) {
         if (!begin || millis < GRAB || millis >= HOME) return null;
-        List<String> in = millis < CHANGED ? gun.mag() : next;
-        return in.isEmpty() ? null : in.get(0);
+        return millis < CHANGED ? left : next;
     }
 
     private static int tick(int millis) {

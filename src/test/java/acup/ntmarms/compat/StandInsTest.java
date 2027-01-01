@@ -45,7 +45,7 @@ class StandInsTest {
             "{\"id\":\"ntmarms:gl54_mag\",\"count\":3,\"components\":{\"ntmarms:gl54_mag\":[\"airburst\",\"he\",\"he\",\"smoke\"]}}",
             "{\"id\":\"ntmarms:gl54_mag_empty\",\"count\":4}",
             "{\"id\":\"ntmarms:gun_gl54\",\"count\":1,\"components\":{\"minecraft:custom_name\":\"mine\",\"ntmarms:gl54_gun\":{\"mag\":[\"he\",\"inc\"],"
-                    + "\"chamber\":\"he\",\"want\":[\"he\"],\"inserted\":true},\"ntmarms:gl54_offset\":2,\"ntmarms:gl54_range\":41.5,"
+                    + "\"chamber\":\"he\",\"want\":[\"he\"],\"inserted\":1},\"ntmarms:gl54_offset\":2,\"ntmarms:gl54_range\":41.5,"
                     + "\"ntmarms:gl54_target\":[1.5,64.0,-3.25]}}",
             "{\"id\":\"ntmarms:gl54_grenade_mustard\",\"count\":64}",
             "{\"id\":\"ntmarms:ammo_g12_shock\",\"count\":64}",
@@ -75,7 +75,7 @@ class StandInsTest {
             Map<String, String> got = (Map<String, String>) m.invoke(null, SAVED);
             for (String s : SAVED) assertEquals(JsonParser.parseString(s), JsonParser.parseString(got.get(s)), "saved again");
             assertEquals("true", got.get("lost without them"));
-            assertEquals("[mixed, he, empty]", got.get("names").replaceAll("item\\.ntmarms\\.gl54_kind\\.", ""));
+            assertEquals("[item.ntmarms.gl54_grenade, item.ntmarms.gl54_kind.mustard]", got.get("names"));
         } finally {
             t.setContextClassLoader(was);
         }
@@ -121,6 +121,7 @@ class StandInsTest {
         }
         TreeSet<String> want = new TreeSet<>(own.keySet());
         want.remove("ntmarms:universal_ammo_bag"); // creative only
+        want.removeAll(List.of("ntmarms:gl54_mag", "ntmarms:gl54_mag_empty")); // left from older worlds
         assertEquals(want, made, "the mod's items with a recipe");
     }
 
@@ -160,10 +161,10 @@ class StandInsTest {
                 if (stack != null) out.put(s, ItemStack.CODEC.encodeStart(ops(), stack).getOrThrow().toString());
             }
             List<String> names = new ArrayList<>();
-            for (String s : List.of(stacks.get(0), "{\"id\":\"ntmarms:gl54_mag\",\"count\":1,\"components\":{\"ntmarms:gl54_mag\":[\"he\"]}}", stacks.get(1))) {
-                var name = (net.minecraft.network.chat.contents.TranslatableContents) read(s).getItem().getName(read(s)).getContents();
-                names.add(((net.minecraft.network.chat.contents.TranslatableContents) ((net.minecraft.network.chat.Component) name.getArgs()[0]).getContents()).getKey());
-            }
+            // a grenade's name is its kind's in the one name
+            var name = (net.minecraft.network.chat.contents.TranslatableContents) read(stacks.get(3)).getItem().getName(read(stacks.get(3))).getContents();
+            names.add(name.getKey());
+            names.add(((net.minecraft.network.chat.contents.TranslatableContents) ((net.minecraft.network.chat.Component) name.getArgs()[0]).getContents()).getKey());
             out.put("names", names.toString());
             return out;
         }

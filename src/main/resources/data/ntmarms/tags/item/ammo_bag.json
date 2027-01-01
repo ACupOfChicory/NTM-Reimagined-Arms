@@ -5,6 +5,15 @@
     {"id": "ntmarms:ammo_r556_duplex", "required": false},
     {"id": "ntmarms:ammo_r762_duplex", "required": false},
     {"id": "ntmarms:ammo_bmg50_nuclear", "required": false},
+    {"id": "ntmarms:gl54_grenade_airburst", "required": false},
+    {"id": "ntmarms:gl54_grenade_ap", "required": false},
+    {"id": "ntmarms:gl54_grenade_he", "required": false},
+    {"id": "ntmarms:gl54_grenade_inc", "required": false},
+    {"id": "ntmarms:gl54_grenade_smoke", "required": false},
+    {"id": "ntmarms:gl54_grenade_chlorine", "required": false},
+    {"id": "ntmarms:gl54_grenade_phosgene", "required": false},
+    {"id": "ntmarms:gl54_grenade_mustard", "required": false},
+    {"id": "ntmarms:gl54_grenade_acid", "required": false},
     {"id": "#ntmgunfeel:ammo_bag", "required": false}
   ]
 }

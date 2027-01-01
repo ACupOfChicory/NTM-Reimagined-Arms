@@ -44,11 +44,9 @@ public final class Gl54Client {
                         //?} else {
                         /*Identifier.fromNamespaceAndPath("ntmarms", "gl54_low_ammo"), (g, delta) -> acup.ntmarms.Hud.lowAmmo(com.hbm.backport.client.gui.GuiGraphicsExtractor.of(g))));
                         *///?}
-        modBus.addListener(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent.class, e -> e.register(Gl54Items.MAG_MENU.get(), MagScreen::new));
         //? if >=26 {
         modBus.addListener(net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent.class, e -> e.registerPipeline(ReflexDraw.PIPELINE));
         modBus.addListener(RegisterColorHandlersEvent.ItemTintSources.class, e -> {
-            e.register(Identifier.fromNamespaceAndPath("ntmarms", "mag_tint"), MagTint.MAP_CODEC);
             e.register(Identifier.fromNamespaceAndPath("ntmarms", "grenade_tint"), GrenadeTint.MAP_CODEC);
         });
         modBus.addListener(AddClientReloadListenersEvent.class, e -> {

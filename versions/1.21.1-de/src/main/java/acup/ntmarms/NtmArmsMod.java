@@ -300,10 +300,6 @@ public final class NtmArmsMod {
                 toClient(r, done, acup.ntmarms.ammo.RubberDownPayload.TYPE, acup.ntmarms.ammo.RubberDownPayload.CODEC, (p, ctx) -> {
                     if (Feature.PRONE.on()) ctx.enqueueWork(ProneClient::serverThrew);
                 });
-                toClient(r, done, acup.ntmarms.gl54.PressLayoutsPayload.TYPE, acup.ntmarms.gl54.PressLayoutsPayload.CODEC,
-                        (p, ctx) -> ctx.enqueueWork(() -> {
-                            if (Feature.GL54.on()) acup.ntmarms.gl54.PressSync.receive(p);
-                        }));
                 acup.ntmarms.smoke.client.SmokeClientSetup.payloads(r);
                 acup.ntmarms.gas.GasSetup.payloads(r, true);
                 acup.ntmarms.gl54.frag.FragNet.payloads(r, true);
@@ -326,7 +322,6 @@ public final class NtmArmsMod {
             if (done.add(ProneStandPayload.TYPE)) r.playToClient(ProneStandPayload.TYPE, ProneStandPayload.CODEC, (p, ctx) -> { });
             if (!dist.isClient()) acup.ntmarms.gl54.frag.FragNet.payloads(r, false);
             if (done.add(acup.ntmarms.gl54.Gl54CasePayload.TYPE)) r.playToClient(acup.ntmarms.gl54.Gl54CasePayload.TYPE, acup.ntmarms.gl54.Gl54CasePayload.CODEC, (p, ctx) -> { });
-            if (done.add(acup.ntmarms.gl54.PressLayoutsPayload.TYPE)) r.playToClient(acup.ntmarms.gl54.PressLayoutsPayload.TYPE, acup.ntmarms.gl54.PressLayoutsPayload.CODEC, (p, ctx) -> { });
             if (done.add(acup.ntmarms.water.WaterBlastPayload.TYPE)) r.playToClient(acup.ntmarms.water.WaterBlastPayload.TYPE, acup.ntmarms.water.WaterBlastPayload.CODEC, (p, ctx) -> { });
             if (done.add(RowKeyPayload.TYPE)) r.playToClient(RowKeyPayload.TYPE, RowKeyPayload.CODEC, (p, ctx) -> { });
             if (done.add(RowSkinPayload.TYPE)) r.playToClient(RowSkinPayload.TYPE, RowSkinPayload.CODEC, (p, ctx) -> { });
@@ -354,10 +349,6 @@ public final class NtmArmsMod {
             }));
             r.playToServer(AmmoSelectPayload.TYPE, AmmoSelectPayload.CODEC, (p, ctx) -> {
                 if (Feature.AMMO_CHOICE.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp && !acup.ntmarms.SpectatorGuns.blocks(sp)) AmmoLock.select(sp, p.config());
-            });
-            r.playToServer(acup.ntmarms.gl54.Gl54SelectPayload.TYPE, acup.ntmarms.gl54.Gl54SelectPayload.CODEC, (p, ctx) -> {
-                if (Feature.GL54.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp && !acup.ntmarms.SpectatorGuns.blocks(sp))
-                    ctx.enqueueWork(() -> acup.ntmarms.gl54.GrenadeMagazine.select(sp, p.contents()));
             });
             r.playToServer(acup.ntmarms.gl54.Gl54OffsetPayload.TYPE, acup.ntmarms.gl54.Gl54OffsetPayload.CODEC, (p, ctx) -> {
                 if (Feature.GL54.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp && !acup.ntmarms.SpectatorGuns.blocks(sp))

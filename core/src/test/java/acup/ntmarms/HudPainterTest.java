@@ -74,7 +74,7 @@ class HudPainterTest {
                 b.drawGun = (flags & 2) != 0;
                 b.health = healths[random.nextInt(healths.length)];
                 if (kind == NtmGunHud.HUD_GL54) b.gl = new Gl54Hud.Model(b.big, b.small, b.color, false,
-                        bars[random.nextInt(bars.length)], (flags & 4) != 0 ? new int[] {0xFF123456, 0xFFABCDEF, 0} : new int[0], (flags & 8) != 0);
+                        bars[random.nextInt(bars.length)], (flags & 8) != 0);
                 Drawing a = new Drawing(), n = new Drawing();
                 a.skip = n.skip = skip;
                 a.heat = n.heat = heat;
@@ -113,7 +113,7 @@ class HudPainterTest {
     private static List<Object> low(int count, int skip, long clock, boolean block) {
         NtmGunHud port = (NtmGunHud) Proxy.newProxyInstance(NtmGunHud.class.getClassLoader(), new Class<?>[] {NtmGunHud.class}, (p, m, a) -> {
             ((int[]) a[2])[NtmGunHud.H_KIND] = NtmGunHud.HUD_GL54;
-            ((Object[]) a[4])[NtmGunHud.H_GL54] = new Gl54Hud.Model("00" + count, "0021", -1, false, -1F, new int[0], count <= 2);
+            ((Object[]) a[4])[NtmGunHud.H_GL54] = new Gl54Hud.Model("00" + count, "0021", -1, false, -1F, count <= 2);
             return 1;
         });
         Drawing d = new Drawing();

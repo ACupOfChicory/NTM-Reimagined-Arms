@@ -405,10 +405,10 @@ shot	fliegerfaust	rocket_micro	rocket	BLAST	BLAST	35.9014	3.71038	0	0	15.1482	15
 shot	henry_counter	bolt_steel	apex	BULLET	-	193.318	3.6	97.6051	50	0	0	0	1	64	160	0.7	0	17.7778	20
 shot	minigun_hell	nugget_lead	apex	SHOCK	-	193.318	3.3	17.3859	25	0	0	0	1	64	160	0.7	0	2	2
 shot	missile_launcher_laser	redstone	apex	BEAM	BEAM	193.318	2.7	0	0	81.3376	75	1.4	0.7	64	160	0.7	0	17.7778	20
-shot	gl54	gl54_grenade_he	launcher	BLAST	BLAST	30.1592	4.41684	0	0	24.2371	45	3	1	250	260	1	0	16.7164	14
-shot	gl54	gl54_grenade_airburst	launcher	BLAST	BLAST	30.1592	4.41684	0	0	24.2371	23	3	1	250	260	1	0	16.7164	14
-shot	gl54	gl54_grenade_ap	launcher	BLAST	BLAST	55.6014	2.39577	0	0	39.3852	100	3	1	250	260	1	0	16.7164	14
-shot	gl54	gl54_grenade_inc	launcher	BLAST	BLAST	52.8704	2.51952	0	0	24.2371	7	3	1	250	260	1	0	16.7164	14
+shot	gl54	gl54_grenade_he	launcher	BLAST	BLAST	30.1592	4.41684	0	0	24.2371	45	3	1	250	260	1	0	10	8
+shot	gl54	gl54_grenade_airburst	launcher	BLAST	BLAST	30.1592	4.41684	0	0	24.2371	23	3	1	250	260	1	0	10	8
+shot	gl54	gl54_grenade_ap	launcher	BLAST	BLAST	55.6014	2.39577	0	0	39.3852	100	3	1	250	260	1	0	10	8
+shot	gl54	gl54_grenade_inc	launcher	BLAST	BLAST	52.8704	2.51952	0	0	24.2371	7	3	1	250	260	1	0	10	8
 shot	mandrake	m44_bp	smg	BULLET	-	21.7899	0.56	4.98923	4.5	0	0	0	1	14	48	0.4	0	5.16129	3
 shot	mandrake	m44_sp	smg	BULLET	-	21.9947	0.63	5.0166	6	0	0	0	1	14	48	0.4	0	5.16129	3
 shot	mandrake	m44_fmj	smg	BULLET	-	21.4761	0.77	4.69972	4.8	0	0	0	1	14	48	0.4	0	5.16129	3

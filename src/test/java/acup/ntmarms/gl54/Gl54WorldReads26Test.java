@@ -60,28 +60,28 @@ class Gl54WorldReads26Test {
     void eachMethodIsItsGameCall() throws Exception {
         Class<?> world = CoreServices.root().port(Gl54World.class).getClass();
         assertEquals(Gl54Grenade.World.class, world);
-        ClassNode n = MagShelfReads26Test.node(world);
+        ClassNode n = CompiledCalls.node(world);
         Map<String, List<String>> actual = new TreeMap<>();
         for (var m : Gl54World.class.getDeclaredMethods()) {
-            if (!Modifier.isStatic(m.getModifiers())) actual.put(m.getName(), MagShelfReads26Test.code(MagShelfReads26Test.own(n, m.getName())));
+            if (!Modifier.isStatic(m.getModifiers())) actual.put(m.getName(), CompiledCalls.code(CompiledCalls.own(n, m.getName())));
         }
-        actual.put("lambda$pickable$0", MagShelfReads26Test.code(MagShelfReads26Test.desc(n, "lambda$pickable$0", "(Lnet/minecraft/world/entity/Entity;)Z")));
+        actual.put("lambda$pickable$0", CompiledCalls.code(CompiledCalls.desc(n, "lambda$pickable$0", "(Lnet/minecraft/world/entity/Entity;)Z")));
         assertEquals(WANT, actual);
         assertEquals(Gl54World.class.getMethods().length + 1, WANT.size());
     }
 
     @Test
     void facadesOnlyPassToCore() throws Exception {
-        ClassNode grenade = MagShelfReads26Test.node(Gl54Grenade.class), range = MagShelfReads26Test.node(Gl54Range.class);
+        ClassNode grenade = CompiledCalls.node(Gl54Grenade.class), range = CompiledCalls.node(Gl54Range.class);
         assertEquals(List.of("acup/ntmarms/gl54/Gl54Grenades.update(Ljava/lang/Object;)V", "RETURN"),
-                MagShelfReads26Test.code(MagShelfReads26Test.desc(grenade, "update", "(Lnet/minecraft/world/entity/Entity;)V")));
+                CompiledCalls.code(CompiledCalls.desc(grenade, "update", "(Lnet/minecraft/world/entity/Entity;)V")));
         assertEquals(List.of("acup/ntmarms/gl54/Gl54Grenades.impact(Ljava/lang/Object;Ljava/lang/Object;)V", "RETURN"),
-                MagShelfReads26Test.code(MagShelfReads26Test.desc(grenade, "impact", "(Lcom/hbm/entity/projectile/BulletBaseMK4Entity;Lnet/minecraft/world/phys/HitResult;)V")));
+                CompiledCalls.code(CompiledCalls.desc(grenade, "impact", "(Lcom/hbm/entity/projectile/BulletBaseMK4Entity;Lnet/minecraft/world/phys/HitResult;)V")));
         assertEquals(List.of("acup/ntmarms/gl54/RangeFinder.measure(Ljava/lang/Object;Ljava/lang/Object;)Lacup/ntmarms/gl54/RangeFinder$Found;", "IFNONNULL", "ACONST_NULL", "GOTO",
                 "NEW acup/ntmarms/gl54/Gl54Range$Hit", "DUP", "NEW net/minecraft/world/phys/Vec3", "DUP",
                 "acup/ntmarms/gl54/RangeFinder$Found.x()D", "acup/ntmarms/gl54/RangeFinder$Found.y()D", "acup/ntmarms/gl54/RangeFinder$Found.z()D",
                 "net/minecraft/world/phys/Vec3.<init>(DDD)V", "acup/ntmarms/gl54/RangeFinder$Found.entity()Z",
                 "acup/ntmarms/gl54/Gl54Range$Hit.<init>(Lnet/minecraft/world/phys/Vec3;Z)V", "ARETURN"),
-                MagShelfReads26Test.code(MagShelfReads26Test.desc(range, "measure", "(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;)Lacup/ntmarms/gl54/Gl54Range$Hit;")));
+                CompiledCalls.code(CompiledCalls.desc(range, "measure", "(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;)Lacup/ntmarms/gl54/Gl54Range$Hit;")));
     }
 }

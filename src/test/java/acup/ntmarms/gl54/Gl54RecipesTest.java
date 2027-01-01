@@ -1,6 +1,7 @@
 package acup.ntmarms.gl54;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -21,11 +22,10 @@ import org.junit.jupiter.api.Test;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.mojang.serialization.JsonOps;
 
 // The GL-54's recipes (data/ntmarms/recipe) are data: the game rejects one that does not load, so every file is read
 // here. The JSON is valid, each item and tag in it is in NTM's jar (or this mod's), the fluids are ones NTM's own recipes use,
-// a shaped pattern uses only its keys, and every magazine a recipe makes holds the grenades it should.
+// a shaped pattern uses only its keys.
 class Gl54RecipesTest {
     static final Path RECIPES = Path.of("src/main/resources/data/ntmarms/recipe");
     // of the loader's own data, in no jar here
@@ -129,43 +129,14 @@ class Gl54RecipesTest {
         }
     }
 
-    static MagContents made(JsonObject r) {
-        JsonObject out = r.getAsJsonArray("output_items").get(0).getAsJsonObject();
-        assertEquals("ntmarms:gl54_mag", out.get("id").getAsString());
-        return MagContents.CODEC.parse(JsonOps.INSTANCE, out.getAsJsonObject("components").get("ntmarms:gl54_mag")).getOrThrow();
+    // the GL-54 takes the grenades themselves: nothing makes or asks for a magazine any more
+    @Test
+    void noRecipeKnowsTheOldMagazines() throws IOException {
+        for (Path p : files()) assertFalse(Files.readString(p).contains("gl54_mag"), p.toString());
     }
 
     @Test
-    void presetsMakeEightOfTheirKindAndTheExampleItsOrder() throws IOException {
-        Set<String> kinds = new HashSet<>();
-        for (GrenadeKind k : GrenadeKind.values()) {
-            JsonObject r = read(RECIPES.resolve("ammo_press/gl54_preset_" + k.key + ".json"));
-            MagContents c = made(r);
-            assertEquals(8, c.size());
-            assertEquals(k.key, c.kind());
-            // eight grenades of the kind in cells 0..7, the empty magazine in cell 8
-            assertEquals(List.of("AAA", "AAA", "AAM"), List.of(r.getAsJsonArray("pattern").get(0).getAsString(), r.getAsJsonArray("pattern").get(1).getAsString(), r.getAsJsonArray("pattern").get(2).getAsString()));
-            assertEquals("ntmarms:gl54_grenade_" + k.key, r.getAsJsonObject("key").getAsJsonObject("A").get("ingredient").getAsString());
-            assertEquals("ntmarms:gl54_mag_empty", r.getAsJsonObject("key").getAsJsonObject("M").get("ingredient").getAsString());
-            kinds.add(k.key);
-        }
-        assertEquals(9, kinds.size());
-        JsonObject ex = read(RECIPES.resolve("ammo_press/gl54_preset_example.json"));
-        assertEquals(List.of("airburst", "airburst", "he", "he", "ap", "ap", "inc", "smoke"), made(ex).rounds());
-        // the pattern, cell by cell, gives that order
-        StringBuilder cells = new StringBuilder();
-        for (JsonElement row : ex.getAsJsonArray("pattern")) cells.append(row.getAsString());
-        List<String> order = new ArrayList<>();
-        for (int i = 0; i < 8; i++) {
-            String id = ex.getAsJsonObject("key").getAsJsonObject(String.valueOf(cells.charAt(i))).get("ingredient").getAsString();
-            order.add(id.substring("ntmarms:gl54_grenade_".length()));
-        }
-        assertEquals(made(ex).rounds(), order);
-        assertEquals('m', cells.charAt(8));
-    }
-
-    @Test
-    void everyKindHasARecipeMakingFourGrenadesAndTheGunAndTheEmptyMagazineAreThere() throws IOException {
+    void everyKindHasARecipeMakingFourGrenadesAndTheGunIsThere() throws IOException {
         Set<String> made = new HashSet<>();
         for (GrenadeKind k : GrenadeKind.values()) {
             String name = switch (k) {
@@ -181,9 +152,6 @@ class Gl54RecipesTest {
         }
         assertEquals(9, made.size());
         assertEquals("ntmarms:gun_gl54", read(RECIPES.resolve("gun_gl54.json")).getAsJsonObject("result").get("id").getAsString());
-        JsonObject empty = read(RECIPES.resolve("gl54_mag_empty.json"));
-        assertEquals("ntmarms:gl54_mag_empty", empty.getAsJsonObject("result").get("id").getAsString());
-        assertEquals(2, empty.getAsJsonObject("result").get("count").getAsInt());
     }
 
     // the gun's recipe: technetium steel's tier (the resistant alloy's barrel and receiver, the military grade board); its

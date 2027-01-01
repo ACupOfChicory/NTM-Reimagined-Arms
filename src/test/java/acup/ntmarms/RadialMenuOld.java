@@ -92,7 +92,6 @@ final class RadialMenuOld {
 
     private static String count(Frame f, int i) {
         if (f.hide) return "";
-        if (f.items.get(i) instanceof GrenadeAmmo g) return glCount(g);
         int c = f.items.get(i).count();
         return c == -1 ? "∞" : Integer.toString(c);
     }
@@ -102,26 +101,7 @@ final class RadialMenuOld {
         float a = f.ang(i), x = sx(r, a), y = sy(r, a);
         icon(f, i, x, y - 4 - 2 * h[i], 1 + grow * h[i]);
         text(f, count(f, i), x, y + 6 + 3 * h[i], rgb, alpha * f.in[i], 1);
-        glDots(f, i, x, y + 16 + 3 * h[i]);
         return new float[] {x, y};
-    }
-
-    // the GL-54's sector label: how many magazines of these contents there are, and under it a strip of dots of the grenades
-    private static String glCount(GrenadeAmmo g) {
-        return "\u00D7" + g.magazines;
-    }
-
-    // the strip of the entry's grenades in fire order: 2 x 2 dots, 3 px apart, centred under the count
-    private static void glDots(Frame f, int i, float x, float y) {
-        if (!(f.items.get(i) instanceof GrenadeAmmo g) || g.contents == null) return;
-        int n = g.contents.size();
-        float a = f.in[i] * f.open;
-        if (a < 0.03F) return;
-        int left = Math.round(x - (n * 3 - 1) / 2F), top = Math.round(y);
-        for (int k = 0; k < n; k++) {
-            int rgb = acup.ntmarms.gl54.GrenadeKind.argbOf(g.contents.get(k)) & 0xFFFFFF;
-            f.g.fill(left + k * 3, top, left + k * 3 + 2, top + 2, ShapeMesh.argb(rgb, a));
-        }
     }
 
     // the hovered ammo's name: "Патрон 12 калибра (Пуля)" as two lines
@@ -144,21 +124,8 @@ final class RadialMenuOld {
         stats(f, y + 24);
     }
 
-    // the GL-54's lines under the name: the numbers (a dash where the kind has none yet), or for the mixed magazine its
-    // order
+    // the GL-54's lines under the name: the numbers (a dash where the kind has none yet)
     private static void glStats(Frame f, GrenadeAmmo g, float y) {
-        if (g.contents != null && acup.ntmarms.gl54.GrenadeKind.MIXED.equals(g.contentsKind())) {
-            text(f, f.g.tr("ntmarms.gl54.order") + " ", 0, y + 24, LABEL, 1, 1);
-            StringBuilder codes = new StringBuilder();
-            for (int k = 0; k < g.contents.size(); k++) {
-                codes.append(k > 0 ? " " : "").append(acup.ntmarms.gl54.GrenadeKind.codeOf(g.contents.get(k)));
-                // the order as coloured squares (5 px apart), centred
-                float cx = -(g.contents.size() * 5 - 1) / 2F + k * 5, cy = y + 35;
-                f.g.fill(Math.round(cx), Math.round(cy), Math.round(cx) + 4, Math.round(cy) + 4, acup.ntmarms.gl54.GrenadeKind.argbOf(g.contents.get(k)));
-            }
-            text(f, codes.toString(), 0, y + 42, 0x9A9A9A, 1, 1);
-            return;
-        }
         var kind = g.grenade();
         var now = kind != null && kind.hasNumbers() ? kind : null;
         var cur = f.cur >= 0 && f.cur != f.hover && f.items.get(f.cur) instanceof GrenadeAmmo cg ? cg.grenade() : null;

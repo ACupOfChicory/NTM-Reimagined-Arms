@@ -1,46 +1,37 @@
 package acup.ntmarms.gl54;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
 import com.hbm.items.weapon.sedna.GunBaseNTItem.GunState;
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
 
-// The numbers of the GL-54's HUD (Gl54Hud): the number and its colour, LOW AMMO, the reserve, the dots, the reload bar.
+// The numbers of the GL-54's HUD (Gl54Hud): the number and its colour, LOW AMMO, the reserve, the reload bar.
 class Gl54HudTest {
-    // `count` grenades of `key` (MagLogicTest.n, in core's tests)
-    private static List<String> n(String key, int count) {
-        return java.util.Collections.nCopies(count, key);
-    }
-
     @Test
-    void numberIsBarrelPlusMagazineInTheNextGrenadesColour() {
-        GunMag g = new GunMag(n("he", 8), "airburst", List.of(), true, false);
-        Gl54Hud.Model m = Gl54Hud.model(g, 21, -1F);
-        assertEquals("009", m.big());
+    void numberIsTheGrenadesInTheGunInTheirColour() {
+        Gl54Hud.Model m = Gl54Hud.model(8, "airburst", 21, -1F);
+        assertEquals("008", m.big());
         assertEquals("0021", m.small());
-        assertEquals(GrenadeKind.AIRBURST.argb(), m.color(), "the barrel's grenade goes first");
+        assertEquals(GrenadeKind.AIRBURST.argb(), m.color());
         assertFalse(m.dim());
         assertFalse(m.lowAmmo());
+        assertEquals("\u221E", Gl54Hud.model(8, "he", acup.ntmarms.host.NtmGunHud.INFINITE_ROUNDS, -1F).small(), "the universal bag");
     }
 
     @Test
     void lowAmmoAtTwoNotRed() {
         for (int n = 0; n <= 2; n++) {
-            GunMag g = n == 0 ? new GunMag(List.of(), "", List.of(), true, false) : new GunMag(n("he", n - 1), "he", List.of(), true, false);
-            Gl54Hud.Model m = Gl54Hud.model(g, 5, -1F);
+            Gl54Hud.Model m = Gl54Hud.model(n, "he", 5, -1F);
             assertTrue(m.lowAmmo(), "count " + n);
             assertTrue(m.color() != Gl54Hud.LOW_COLOR);
         }
-        assertFalse(Gl54Hud.model(new GunMag(n("he", 2), "he", List.of(), true, false), 5, -1F).lowAmmo());
-        assertEquals(0xFFFFFFFF, Gl54Hud.model(GunMag.NONE, 5, -1F).color(), "nothing to fire: white");
-        assertFalse(Gl54Hud.model(GunMag.NONE, 5, 0.5F).lowAmmo(), "not while reloading");
+        assertFalse(Gl54Hud.model(3, "he", 5, -1F).lowAmmo());
+        assertEquals(0xFFFFFFFF, Gl54Hud.model(0, "he", 5, -1F).color(), "nothing to fire: white");
+        assertFalse(Gl54Hud.model(0, "he", 5, 0.5F).lowAmmo(), "not while reloading");
     }
 
     @Test
@@ -49,15 +40,6 @@ class Gl54HudTest {
         assertTrue(Gl54Hud.blinkOn(399));
         assertFalse(Gl54Hud.blinkOn(400));
         assertTrue(Gl54Hud.blinkOn(800));
-    }
-
-    @Test
-    void dotsOnlyForMoreThanOneColour() {
-        assertEquals(0, Gl54Hud.dots(new GunMag(n("he", 7), "he", List.of(), true, false)).length);
-        GunMag mixed = new GunMag(List.of("he", "inc", "smoke"), "airburst", List.of(), true, false);
-        assertArrayEquals(new int[] {GrenadeKind.HE.argb(), GrenadeKind.INCENDIARY.argb(), GrenadeKind.SMOKE.argb()}, Gl54Hud.dots(mixed));
-        // another kind's barrel grenade after a change shows the order too
-        assertEquals(7, Gl54Hud.dots(new GunMag(n("he", 7), "airburst", List.of(), true, false)).length);
     }
 
     @Test
@@ -78,7 +60,7 @@ class Gl54HudTest {
 
     @Test
     void reloadDimsTheNumberAndFillsTheBar() {
-        Gl54Hud.Model m = Gl54Hud.model(new GunMag(n("he", 8), "he", List.of(), true, false), 0, 0.5F);
+        Gl54Hud.Model m = Gl54Hud.model(8, "he", 0, 0.5F);
         assertTrue(m.dim());
         assertEquals(0.5F, m.bar());
         assertEquals("0000", m.small());

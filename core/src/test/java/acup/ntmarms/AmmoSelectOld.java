@@ -26,8 +26,6 @@ final class AmmoSelectOld {
         BulletConfig target = BulletConfig.configs.get(id);
         if (mag == null || !accepted(mag).contains(target) || count(target, player.getInventory()) == 0) return;
         ItemGunBaseNT.setValueInt(stack, NEXT, id + 1);
-        // the GL-54's wheel sends magazines' contents (Gl54SelectPayload), not a config
-        if (mag instanceof GrenadeMagazine) return;
         if (mag instanceof MagazineBelt) {
             MagazineBelt.setMagType(stack, id);
             return;
@@ -77,9 +75,6 @@ final class AmmoSelectOld {
         final Object value;
         IMagazine(Object value) { this.value = value; }
     }
-    private static final class GrenadeMagazine extends IMagazine<Object> {
-        GrenadeMagazine(Object value) { super(value); }
-    }
     private static final class MagazineBelt extends IMagazine<Object> {
         MagazineBelt(Object value) { super(value); }
         static void setMagType(ItemStack stack, int id) { p.beltType(stack.value, id); }
@@ -98,7 +93,6 @@ final class AmmoSelectOld {
         if (value == null) return null;
         // Runtime types in the old code were data, not calls of the game. The fixture supplies those same types.
         magazine = switch (((AmmoSelectTest.Shelf) p).kind) {
-            case 0 -> new GrenadeMagazine(value);
             case 1 -> new MagazineBelt(value);
             case 2 -> new MagazineSingleTypeBase(value);
             default -> new IMagazine<>(value);

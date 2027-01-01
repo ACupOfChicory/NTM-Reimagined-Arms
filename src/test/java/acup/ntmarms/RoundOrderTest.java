@@ -41,13 +41,12 @@ class RoundOrderTest {
             Map.entry("LegacyBullets", "id"),
             // a name for a round without an item, which no table has; a warning's text
             Map.entry("BalanceGuns$Reads", "id"),
-            // a line in the log; the GL-54's wheel entry takes itself out of the list
+            // a line in the log
             Map.entry("RadialMenu", "id"),
             Map.entry("ammo/Duplex", "id"),
             Map.entry("ammo/NuclearBmg", "id"),
             Map.entry("ammo/RubberSlug", "id"),
-            Map.entry("shock/ShockAmmo", "id"),
-            Map.entry("gl54/GrenadeType", "configs")));
+            Map.entry("shock/ShockAmmo", "id")));
 
     @Test
     void nobodyElseGoesByTheOrderOfNtmsRounds() throws Exception {

@@ -3,6 +3,7 @@ package acup.ntmarms.gl54;
 import com.mojang.serialization.Codec;
 
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.phys.Vec3;
@@ -27,14 +28,14 @@ public final class Gl54Components {
         *///?}
     }
 
-    /** the grenades of a magazine */
+    /** the grenades of a magazine of old (OldMagazine) */
     public static DataComponentType<MagContents> mag() {
         return DataComponentType.<MagContents>builder().persistent(MagContents.CODEC).networkSynchronized(MagContents.STREAM_CODEC).build();
     }
 
-    /** what the gun holds */
-    public static DataComponentType<GunMag> gun() {
-        return quiet(DataComponentType.<GunMag>builder().persistent(GunMagCodecs.CODEC).networkSynchronized(GunMagCodecs.STREAM_CODEC));
+    /** what a gun saved while it took magazines has on it: nothing reads it, but the game drops a stack with a component it does not know */
+    public static DataComponentType<CompoundTag> gun() {
+        return quiet(DataComponentType.<CompoundTag>builder().persistent(CompoundTag.CODEC).networkSynchronized(ByteBufCodecs.COMPOUND_TAG));
     }
 
     public static DataComponentType<Float> range() {

@@ -61,13 +61,7 @@ final class HudWas {
         boolean low;
         ItemStack icon = NtmApi.hudIcon(mag, stack, player);
         acup.ntmarms.gl54.Gl54Hud.Model gl = null;
-        if (mag instanceof acup.ntmarms.gl54.GrenadeMagazine grenades) {
-            gl = glModel(grenades, stack, player, inv);
-            big = gl.big();
-            small = gl.small();
-            low = false;
-            if (grenades.getAmount(stack, inv) == 0) icon = acup.ntmarms.gl54.Gl54Items.magazine(new acup.ntmarms.gl54.MagContents(grenades.wanted(stack, inv)));
-        } else if (mag instanceof MagazineSingleTypeBase single) {
+        if (mag instanceof MagazineSingleTypeBase single) {
             int amount = single.getAmount(stack, inv);
             int capacity = single.getCapacity(stack);
             big = String.format("%03d", Math.min(amount, 999));
@@ -93,14 +87,6 @@ final class HudWas {
             dim = HudColors.faint(dim);
         }
         return new Block(big, small, low, health, drawGun, lead, color, dim, locked, icon, gl);
-    }
-
-    private static acup.ntmarms.gl54.Gl54Hud.Model glModel(acup.ntmarms.gl54.GrenadeMagazine mag, ItemStack stack, Player player, Inventory inv) {
-        var gun = acup.ntmarms.gl54.GrenadeMagazine.gun(stack);
-        int reserve = acup.ntmarms.gl54.MagLogic.reserve(acup.ntmarms.gl54.GrenadeType.magazines(inv), acup.ntmarms.gl54.GrenadeType.counts(inv), mag.wanted(stack, inv));
-        float frac = acup.ntmarms.gl54.Gl54Gun.reloadFrac(acup.ntmarms.NtmClient.lastAnimation(0),
-                acup.ntmarms.NtmClient.animationAge(0), GunBaseNTItem.getState(stack, 0), mag.getAmountBeforeReload(stack) <= 0);
-        return acup.ntmarms.gl54.Gl54Hud.model(gun, reserve, frac);
     }
 
     private static BulletConfig reserveType(MagazineSingleTypeBase mag, ItemStack gun, Inventory inv) {

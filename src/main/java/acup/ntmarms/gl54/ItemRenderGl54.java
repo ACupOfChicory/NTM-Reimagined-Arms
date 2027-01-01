@@ -1,7 +1,9 @@
 package acup.ntmarms.gl54;
 
 import com.hbm.client.model.Meshes;
+import com.hbm.items.weapon.sedna.BulletConfig;
 import com.hbm.items.weapon.sedna.GunBaseNTItem;
+import com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase;
 import com.hbm.main.ResourceManager;
 import com.hbm.render.anim.AnimationEnums.GunAnimation;
 //? if >=26 {
@@ -19,6 +21,7 @@ import com.hbm.render.loader.HFRWavefrontObject;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
+import acup.ntmarms.AmmoLock;
 import acup.ntmarms.HipPlace;
 import acup.ntmarms.NtmApi;
 import acup.ntmarms.NtmClient;
@@ -160,11 +163,7 @@ public final class ItemRenderGl54 extends WeaponItemRenderer {
         *///?}
         acup.ntmarms.Wiring.checks().gl54Drawn(pose, mesh, names);
         Gl54CaseClient.drawn(pose);
-        GunAnimation playing = NtmClient.playing() ? NtmClient.lastAnimation(0) : null;
-        boolean magazine = Gl54Reload.magazineShown(GrenadeMagazine.gun(stack).inserted(), playing == GunAnimation.RELOAD,
-                playing == GunAnimation.RELOAD_END || playing == GunAnimation.JAMMED);
         for (int i = 0; i < names.length; i++) {
-            if (!magazine && names[i].equals(MAGAZINE)) continue;
             pose.pushPose();
             //? if >=26 {
             move(frame, pose, i);
@@ -211,14 +210,21 @@ public final class ItemRenderGl54 extends WeaponItemRenderer {
     // in the magazine's place: the grenade on top of it, while it is out of the gun (core: Gl54Reload.grenadeShown)
     private void grenade(ItemStack stack, PoseStack pose, SubmitNodeCollector collector, int light) {
         if (!NtmClient.playing() || NtmClient.lastAnimation(0) != GunAnimation.RELOAD || shell < 0) return;
-        String kind = Gl54Reload.grenadeShown(true, NtmClient.writtenMillis(), GrenadeMagazine.gun(stack),
-                MagReload.wanted(stack, Minecraft.getInstance().player.getInventory()));
+        if (!(AmmoLock.primary(stack) instanceof MagazineSingleTypeBase mag)) return;
+        var inv = Minecraft.getInstance().player.getInventory();
+        // a magazine not fired out goes on with what is in it
+        String left = mag.getAmount(stack, inv) > 0 ? kind(mag.getType(stack, inv)) : null;
+        String kind = Gl54Reload.grenadeShown(true, NtmClient.writtenMillis(), left, left != null ? left : kind(mag.getFirstConfig(stack, inv)));
         if (kind == null) return;
         pose.translate(GRENADE_AT[0], GRENADE_AT[1], GRENADE_AT[2]);
         pose.scale(GRENADE_SCALE, GRENADE_SCALE, GRENADE_SCALE);
         pose.translate(-SHELL_AT[0], -SHELL_AT[1], -SHELL_AT[2]);
         submitPart(collector, pose, casings, ResourceManager.congolake, shell, light, CASE_COLOR);
         if (shellFore >= 0) submitPart(collector, pose, casings, ResourceManager.congolake, shellFore, light, GrenadeKind.argbOf(kind));
+    }
+
+    private static String kind(BulletConfig round) {
+        return round instanceof GrenadeType g ? g.kind : null;
     }
 
     // the gun in the world (carried, on the ground, in a frame): the same, with the laser of an aimed gun added
@@ -241,7 +247,6 @@ public final class ItemRenderGl54 extends WeaponItemRenderer {
     @Override
     public void restBody(ItemStack stack, RestBody body) {
         Matrix4f m = rest();
-        boolean magazine = Gl54Reload.magazineShown(GrenadeMagazine.gun(stack).inserted(), false, false);
-        for (int i = 0; i < names.length; i++) if (magazine || !names[i].equals(MAGAZINE)) body.part(m, mesh, i, TEXTURE);
+        for (int i = 0; i < names.length; i++) body.part(m, mesh, i, TEXTURE);
     }
 }

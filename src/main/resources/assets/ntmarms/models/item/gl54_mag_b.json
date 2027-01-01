@@ -1,9 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "ntmarms:item/gl54_mag_mask_4",
-    "layer1": "ntmarms:item/gl54_mag_mask_5",
-    "layer2": "ntmarms:item/gl54_mag_mask_6",
-    "layer3": "ntmarms:item/gl54_mag_mask_7"
-  }
-}

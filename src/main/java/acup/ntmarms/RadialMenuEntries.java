@@ -34,21 +34,6 @@ final class RadialMenuEntries implements RadialEntries {
     }
 
     @Override
-    public int magazines(int choice) {
-        return ((GrenadeType) items.get(choice)).magazines;
-    }
-
-    @Override
-    public List<String> contents(int choice) {
-        return ((GrenadeType) items.get(choice)).contents;
-    }
-
-    @Override
-    public String contentsKind(int choice) {
-        return ((GrenadeType) items.get(choice)).contentsKind();
-    }
-
-    @Override
     public GrenadeKind grenade(int choice) {
         return ((GrenadeType) items.get(choice)).grenade();
     }

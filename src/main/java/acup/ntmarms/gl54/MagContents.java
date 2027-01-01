@@ -8,29 +8,21 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 
-// What a 20 mm magazine holds: the keys of its grenades (GrenadeKind.key) in the order they fire, the first one first. One
-// kind is the case where all are equal; a mixed magazine is any list. At most 8. The same list is kept on the gun for the
-// magazine in it (GunMag).
+// What a 20 mm magazine of old held (OldMagazine): the keys of its grenades (GrenadeKind.key), at most 8, as worlds have it saved.
 public record MagContents(List<String> rounds) {
-    public static final int CAPACITY = MagLogic.CAPACITY;
-    public static final MagContents EMPTY = new MagContents(List.of());
-    public static final Codec<MagContents> CODEC = Codec.STRING.listOf(0, CAPACITY).xmap(MagContents::new, MagContents::rounds);
+    private static final int MOST = 8;
+    public static final Codec<MagContents> CODEC = Codec.STRING.listOf(0, MOST).xmap(MagContents::new, MagContents::rounds);
     public static final StreamCodec<RegistryFriendlyByteBuf, MagContents> STREAM_CODEC =
-            ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list(CAPACITY)).map(MagContents::new, MagContents::rounds).cast();
+            ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list(MOST)).map(MagContents::new, MagContents::rounds).cast();
 
     public MagContents {
         rounds = List.copyOf(rounds);
     }
 
-    public static MagContents filled(String key, int n) {
-        return new MagContents(java.util.Collections.nCopies(n, key));
-    }
-
-    public int size() {
-        return rounds.size();
-    }
-
-    public String kind() {
-        return MagLogic.kind(rounds);
+    /** the grenades of so many magazines of these contents, by kind in the order they stood */
+    public java.util.Map<String, Integer> grenades(int magazines) {
+        var out = new java.util.LinkedHashMap<String, Integer>();
+        for (String kind : rounds) out.merge(kind, magazines, Integer::sum);
+        return out;
     }
 }

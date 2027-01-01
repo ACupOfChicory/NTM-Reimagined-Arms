@@ -38,7 +38,6 @@ public final class AmmoLockBase {
         List<?> accepted(Object mag);
         int count(Object target, Object player);
         void next(Object stack, int id);
-        boolean grenades(Object mag);
         boolean belt(Object mag);
         void beltType(Object stack, int id);
         Object single(Object mag);
@@ -102,8 +101,6 @@ public final class AmmoLockBase {
         Object target = p.round(id);
         if (mag == null || !p.accepted(mag).contains(target) || p.count(target, player) == 0) return;
         p.next(stack, id + 1);
-        // the GL-54's wheel sends magazines' contents (Gl54SelectPayload), not a config
-        if (p.grenades(mag)) return;
         if (p.belt(mag)) {
             p.beltType(stack, id);
             return;
@@ -150,9 +147,6 @@ public final class AmmoLockBase {
 
     static int count(@Nullable Object type, @Nullable Object inv, AmmoShelf p) {
         if (type == null || inv == null) return 0;
-        // the GL-54's grenades are counted, in the magazines of the inventory (not in ammo bags: those are not supported)
-        int own = p.ownCount(type, inv);
-        if (own != AmmoShelf.NOT_OWN) return own;
         if (!p.hasItem(type)) return 0;
         if (p.universal(inv)) return INFINITE;
         int n = 0;

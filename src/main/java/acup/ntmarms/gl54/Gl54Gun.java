@@ -20,16 +20,17 @@ import net.minecraft.world.item.ItemStack;
 // The GL-54's numbers (design.md, 2026-11-06; marked ones wait for the owner's word).
 public final class Gl54Gun {
     public static final float DURABILITY = 800F;
-    // a shot every 14 ticks (0.7 s), semi-automatic
-    public static final int DELAY = 14;
-    // reloading takes 40 ticks (2.0 s) = begin + end; the magazine is swapped where begin ends. An empty gun is cocked at the
+    // a shot every 8 ticks (0.4 s), semi-automatic
+    public static final int DELAY = 8;
+    // reloading takes 40 ticks (2.0 s) = begin + end; the magazine is filled where begin ends. An empty gun is cocked at the
     // end: the handle feeds the first grenade in (post), 10 ticks more, 50 (2.5 s)
     public static final int RELOAD_BEGIN = Gl54Hud.RELOAD_BEGIN, RELOAD_END = Gl54Hud.RELOAD_END,
             RELOAD_EMPTY_POST = Gl54Hud.RELOAD_EMPTY_POST;
     // TEMPORARY, waiting for the owner: the draw is Congo Lake's
     public static final int DRAW = 7;
-    // NTM's camera kick: 4 degrees up give or take 0.5, sideways give or take 1
-    public static final float KICK_UP = 4F, KICK_UP_SPREAD = 0.5F, KICK_SIDE_SPREAD = 1F;
+    // the camera's kick, degrees: 2 up give or take 0.25, sideways give or take 0.5. Half of a 40 mm launcher's: a 20 mm grenade,
+    // and shots that come one on another
+    public static final float KICK_UP = 2F, KICK_UP_SPREAD = 0.25F, KICK_SIDE_SPREAD = 0.5F;
     public static final float DAMAGE = Gl54Grenade.BASE_DAMAGE;
 
     private Gl54Gun() {
@@ -71,7 +72,7 @@ public final class Gl54Gun {
                 .orchestra(Gl54Orchestra.ORCHESTRA);
     }
 
-    // was the gun empty, barrel and all, as its last reload began: it is cocked at the end then
+    // was the gun empty as its last reload began: it is cocked at the end then
     static boolean wasEmpty(ItemStack stack) {
         return NtmApi.receivers(((GunBaseNTItem) stack.getItem()).getConfig(stack, 0), stack)[0].getMagazine(stack).getAmountBeforeReload(stack) <= 0;
     }

@@ -18,16 +18,15 @@ class GrenadeKindTest {
         for (int i = 0; i < keys.length; i++) {
             assertSame(kinds[i], GrenadeKind.of(keys[i]), keys[i]);
             assertEquals(colors[i], GrenadeKind.argbOf(keys[i]), keys[i]);
-            assertEquals(i, GrenadeKind.order(keys[i]), keys[i]);
+            assertSame(kinds[i], GrenadeKind.values()[i], "the menu's order");
         }
     }
 
     @Test
-    void mixedEmptyNullAndUnknownKeysKeepTheirFallbacks() {
-        for (String key : new String[] {GrenadeKind.MIXED, GrenadeKind.EMPTY, null, "unknown"}) {
+    void emptyNullAndUnknownKeysKeepTheirFallbacks() {
+        for (String key : new String[] {"", null, "unknown"}) {
             assertNull(GrenadeKind.of(key), key);
             assertEquals(0xFFFFFFFF, GrenadeKind.argbOf(key), key);
-            assertEquals(GrenadeKind.MIXED.equals(key) ? 9 : 10, GrenadeKind.order(key), key);
         }
     }
 }

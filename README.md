@@ -238,13 +238,14 @@ page. They are alphas: expect bugs and back up your world.
 ### GL-54 and gas
 
 - The GL-54 is a grenade launcher of the mod's own, with high-explosive,
-  fragment, smoke and gas grenades (mustard, chlorine, acid, phosgene).
+  fragment, smoke and gas grenades (mustard, chlorine, acid, phosgene). It
+  holds eight and is loaded with the grenades themselves.
 - Bullets that fly through a gas cloud thin it along their path, and a blast
   blows the gas around it away.
 - Gas that lies for long at one place poisons the ground for good: nothing
   grows there, grass and leaves turn a sick yellow-brown and mobs do not spawn
-  on it. A magazine of mustard fired at one place is enough; chlorine and acid
-  need two, phosgene three.
+  on it. Eight mustard grenades fired at one place are enough; chlorine and acid
+  need sixteen, phosgene twenty-four.
 
 ### Gun mechanisms
 

@@ -16,9 +16,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 
 import acup.ntmarms.gl54.Gl54Hud;
 import acup.ntmarms.gl54.Gl54Items;
-import acup.ntmarms.gl54.GunMag;
 import acup.ntmarms.gl54.LowAmmoPlace;
-import acup.ntmarms.gl54.MagContents;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
@@ -172,7 +170,7 @@ final class LowAmmoStand {
             p.setInvulnerable(true);
             p.getInventory().clearContent();
             ItemStack stack = new ItemStack(Gl54Items.GUN.get());
-            stack.set(Gl54Items.GUN_MAG.get(), new GunMag(Collections.nCopies(1, "he"), "he", List.of(), true, false));
+            StandNtm.loaded(stack, acup.ntmarms.gl54.Gl54Ammo.he(), 2);
             if (!name.isEmpty()) stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
             GunBaseNTItem.setIsDrawn(stack, true);
             GunBaseNTItem.setIsEquipped(stack, true);
@@ -245,12 +243,12 @@ final class LowAmmoStand {
 
     private static final String[] KINDS = {"he", "smoke", "inc", "ap", "airburst"};
 
-    // magazines of so many contents, a sector each
+    // grenades of so many kinds, a sector each
     private static void magazines() {
         var server = Minecraft.getInstance().getSingleplayerServer();
         server.submit(() -> {
             ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
-            for (int i = 0; i < KINDS.length; i++) p.getInventory().setItem(9 + i, Gl54Items.magazine(MagContents.filled(KINDS[i], 8)));
+            for (int i = 0; i < KINDS.length; i++) p.getInventory().setItem(9 + i, new ItemStack(Gl54Items.GRENADES.get(KINDS[i]).get(), 8));
         }).join();
     }
 

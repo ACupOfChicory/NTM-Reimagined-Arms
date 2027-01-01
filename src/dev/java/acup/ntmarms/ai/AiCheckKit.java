@@ -449,23 +449,12 @@ final class AiCheckKit {
                 player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, other);
                 stack = other;
                 int n = acup.ntmarms.AmmoChoices.choices(body, nums);
-                boolean gl = n == acup.ntmarms.host.NtmGunHud.ROUNDS_GL54;
                 List<BulletConfig> now = new ArrayList<>();
-                if (gl) {
-                    var inv = player.getInventory();
-                    for (var e : acup.ntmarms.gl54.MagLogic.entries(acup.ntmarms.gl54.GrenadeType.magazines(inv), acup.ntmarms.gl54.GrenadeType.counts(inv)))
-                        if (now.size() < 16) now.add(acup.ntmarms.gl54.GrenadeType.entry(e.contents(), e.magazines()));
-                } else for (int i = 0; i < n; i++) now.add(acup.ntmarms.RoundNumbers.round(nums[i]));
+                for (int i = 0; i < n; i++) now.add(acup.ntmarms.RoundNumbers.round(nums[i]));
+                boolean gl = !now.isEmpty() && now.get(0) instanceof acup.ntmarms.gl54.GrenadeType;
                 AmmoStats[] nowStats = was.isEmpty() ? wasStats : acup.ntmarms.AmmoChoices.stats(body, nums, now.size(), gl);
-                Object nowType;
-                if (gl) {
-                    var grenades = (acup.ntmarms.gl54.GrenadeMagazine) AmmoLock.primary(stack);
-                    var gm = acup.ntmarms.gl54.GrenadeMagazine.gun(stack);
-                    nowType = acup.ntmarms.gl54.GrenadeType.entry(gm.mag().isEmpty() ? grenades.wanted(stack, player.getInventory()) : gm.mag(), 0);
-                } else {
-                    int t = acup.ntmarms.AmmoChoices.current(body);
-                    nowType = t == 0 ? null : acup.ntmarms.RoundNumbers.round(t);
-                }
+                int t = acup.ntmarms.AmmoChoices.current(body);
+                Object nowType = t == 0 ? null : acup.ntmarms.RoundNumbers.round(t);
                 cases++;
                 entries += was.size();
                 if (wasType != null) typed++;
@@ -500,7 +489,7 @@ final class AiCheckKit {
             if (!(item instanceof GunBaseNTItem gun)) continue;
             // the GL-54's HUD reads NTM's animation (HbmAnimations), a class a server cannot load (it reads the client's
             // player): its gun left to the client, its arithmetic to core's HudBaseTest
-            if (AmmoLock.primary(new ItemStack(item)) instanceof acup.ntmarms.gl54.GrenadeMagazine) {
+            if (item == acup.ntmarms.gl54.Gl54Items.GUN.get()) {
                 gl54++;
                 continue;
             }
@@ -568,7 +557,7 @@ final class AiCheckKit {
     private static boolean sameGl(acup.ntmarms.gl54.Gl54Hud.Model a, acup.ntmarms.gl54.Gl54Hud.Model b) {
         if (a == null || b == null) return a == b;
         return a.big().equals(b.big()) && a.small().equals(b.small()) && a.color() == b.color() && a.dim() == b.dim()
-                && Float.floatToRawIntBits(a.bar()) == Float.floatToRawIntBits(b.bar()) && java.util.Arrays.equals(a.dots(), b.dots())
+                && Float.floatToRawIntBits(a.bar()) == Float.floatToRawIntBits(b.bar())
                 && a.lowAmmo() == b.lowAmmo();
     }
 
@@ -599,7 +588,7 @@ final class AiCheckKit {
         } catch (RuntimeException e) {
             return out;
         }
-        if (mag == null || mag instanceof acup.ntmarms.gl54.GrenadeMagazine) return out;
+        if (mag == null) return out;
         for (BulletConfig b : AmmoLock.accepted(mag)) out.putIfAbsent(BalanceGuns.ammoName(b), b);
         return out;
     }

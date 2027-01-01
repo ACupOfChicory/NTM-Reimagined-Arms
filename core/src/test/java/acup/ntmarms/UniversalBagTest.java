@@ -71,7 +71,6 @@ class UniversalBagTest {
         case "getCapacity", "capacity" -> CAPACITY;
         case "ammoReloadCount" -> ((Round) a[0]).per;
         case "matchesAmmo" -> ((Stack) a[1]).round == a[0];
-        case "ownCount" -> AmmoShelf.NOT_OWN;
         case "getContainerSize" -> inv.size();
         case "getItem" -> inv.get((int) a[1]);
         case "isEmpty" -> ((Stack) a[0]).count <= 0;

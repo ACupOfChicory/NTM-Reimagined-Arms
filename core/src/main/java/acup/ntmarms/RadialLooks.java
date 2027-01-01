@@ -28,10 +28,8 @@ final class RadialLooks {
         final int[] order = new int[RadialDial.MAX];
         final int[] counts = new int[RadialDial.MAX];
         final String[] countText = new String[RadialDial.MAX];
-        final boolean[] countGl = new boolean[RadialDial.MAX];
         // GL entries are snapshots taken on opening; counts are read on every draw.
         final GrenadeKind[] kinds = new GrenadeKind[RadialDial.MAX];
-        final String[] contentsKinds = new String[RadialDial.MAX];
         final boolean[] kindKnown = new boolean[RadialDial.MAX];
         final String[] labels = new String[3];
         final StatLine[] lines = {new StatLine(), new StatLine()};
@@ -42,7 +40,6 @@ final class RadialLooks {
             java.util.Arrays.fill(countText, null);
             java.util.Arrays.fill(labels, null);
             java.util.Arrays.fill(kindKnown, false);
-            java.util.Arrays.fill(contentsKinds, null);
             for (StatLine line : lines) line.line = null;
             captionIndex = -2;
         }
@@ -143,16 +140,14 @@ final class RadialLooks {
 
     private static String count(Frame f, int i) {
         if (f.entries.hideCount()) return "";
-        if (f.entries.grenades(i)) return glCount(f, i);
         int c = f.entries.count(i);
-        return countText(f, i, c, false);
+        return countText(f, i, c);
     }
 
-    private static String countText(Frame f, int i, int c, boolean gl) {
-        if (f.countText[i] == null || f.counts[i] != c || f.countGl[i] != gl) {
+    private static String countText(Frame f, int i, int c) {
+        if (f.countText[i] == null || f.counts[i] != c) {
             f.counts[i] = c;
-            f.countGl[i] = gl;
-            f.countText[i] = c == RadialEntries.INFINITE ? "∞" : gl ? "×" + c : Integer.toString(c);
+            f.countText[i] = c == RadialEntries.INFINITE ? "∞" : Integer.toString(c);
         }
         return f.countText[i];
     }
@@ -162,14 +157,8 @@ final class RadialLooks {
         float a = f.ang(i), x = sx(r, a), y = sy(r, a);
         icon(f, i, x, y - 4 - 2 * f.h[i], 1 + grow * f.h[i]);
         text(f, count(f, i), x, y + 6 + 3 * f.h[i], rgb, alpha * f.in[i], 1);
-        glDots(f, i, x, y + 16 + 3 * f.h[i]);
         f.ex = x;
         f.ey = y;
-    }
-
-    // the GL-54's sector label: how many magazines of these contents there are, and under it a strip of dots of the grenades
-    private static String glCount(Frame f, int i) {
-        return countText(f, i, f.entries.magazines(i), true);
     }
 
     private static GrenadeKind grenade(Frame f, int i) {
@@ -178,24 +167,6 @@ final class RadialLooks {
             f.kindKnown[i] = true;
         }
         return f.kinds[i];
-    }
-
-    private static String contentsKind(Frame f, int i) {
-        if (f.contentsKinds[i] == null) f.contentsKinds[i] = f.entries.contentsKind(i);
-        return f.contentsKinds[i];
-    }
-
-    // the strip of the entry's grenades in fire order: 2 x 2 dots, 3 px apart, centred under the count
-    private static void glDots(Frame f, int i, float x, float y) {
-        if (!f.entries.grenades(i) || f.entries.contents(i) == null) return;
-        int n = f.entries.contents(i).size();
-        float a = f.in[i] * f.open;
-        if (a < 0.03F) return;
-        int left = Math.round(x - (n * 3 - 1) / 2F), top = Math.round(y);
-        for (int k = 0; k < n; k++) {
-            int rgb = GrenadeKind.argbOf(f.entries.contents(i).get(k)) & 0xFFFFFF;
-            f.g.fill(left + k * 3, top, left + k * 3 + 2, top + 2, ShapeMesh.argb(rgb, a));
-        }
     }
 
     // the hovered ammo's name: "Патрон 12 калибра (Пуля)" as two lines
@@ -215,22 +186,8 @@ final class RadialLooks {
         stats(f, y + 24);
     }
 
-    // the GL-54's lines under the name: the numbers (a dash where the kind has none yet), or for the mixed magazine its
-    // order
+    // the GL-54's lines under the name: the numbers (a dash where the kind has none yet)
     private static void glStats(Frame f, int i, float y) {
-        if (f.entries.contents(i) != null && acup.ntmarms.gl54.GrenadeKind.MIXED.equals(contentsKind(f, i))) {
-            text(f, label(f, "ntmarms.gl54.order"), 0, y + 24, LABEL, 1, 1);
-            StringBuilder codes = f.captionCodes == null ? new StringBuilder() : null;
-            for (int k = 0; k < f.entries.contents(i).size(); k++) {
-                if (codes != null) codes.append(k > 0 ? " " : "").append(acup.ntmarms.gl54.GrenadeKind.codeOf(f.entries.contents(i).get(k)));
-                // the order as coloured squares (5 px apart), centred
-                float cx = -(f.entries.contents(i).size() * 5 - 1) / 2F + k * 5, cy = y + 35;
-                f.g.fill(Math.round(cx), Math.round(cy), Math.round(cx) + 4, Math.round(cy) + 4, GrenadeKind.argbOf(f.entries.contents(i).get(k)));
-            }
-            if (codes != null) f.captionCodes = codes.toString();
-            text(f, f.captionCodes, 0, y + 42, 0x9A9A9A, 1, 1);
-            return;
-        }
         var kind = grenade(f, i);
         var now = kind != null && kind.hasNumbers() ? kind : null;
         var cur = f.cur >= 0 && f.cur != f.hover && f.entries.grenades(f.cur) ? grenade(f, f.cur) : null;

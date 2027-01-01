@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import acup.ntmarms.gl54.GrenadeKind;
-import acup.ntmarms.gl54.MagLogic;
 import acup.ntmarms.host.render.GuiCanvas;
 import acup.ntmarms.host.render.RadialEntries;
 import org.junit.jupiter.api.DynamicTest;
@@ -34,19 +33,19 @@ class RadialLooksSameTest {
         return STYLES.stream().map(style -> DynamicTest.dynamicTest(style, () -> {
             int cases = 0;
             for (int n : new int[] {1, 3, 16}) for (int cur : new int[] {-1, 0}) {
-                for (int ammo = 0; ammo < 3; ammo++) for (int acc : new int[] {0xFF8C1A, 0x49A6E9}) {
+                for (int ammo = 0; ammo < 2; ammo++) for (int acc : new int[] {0xFF8C1A, 0x49A6E9}) {
                     sequence(new Case(style, n, 0, cur, 0, new float[n], 0, ammo, acc, false, 0, stats(n)));
                     cases++;
                 }
             }
-            assertEquals(36, cases);
+            assertEquals(24, cases);
         }));
     }
 
     @Test
     void hiddenCountsMissingIconsAndAbsentStats() {
         for (String style : STYLES) {
-            for (int ammo = 0; ammo < 3; ammo++) {
+            for (int ammo = 0; ammo < 2; ammo++) {
                 for (int missing = 0; missing < 3; missing++) {
                     for (AmmoStats[] stats : new AmmoStats[][] {null, new AmmoStats[0], new AmmoStats[3]}) {
                         sequence(new Case(style, 3, 0, -1, 1000, new float[] {1, .5F, 0}, .7F,
@@ -85,7 +84,7 @@ class RadialLooksSameTest {
 
     @TestFactory
     Stream<DynamicTest> changingCountsWithStationarySelection() {
-        return Stream.of(0, 1).map(ammo -> DynamicTest.dynamicTest(ammo == 0 ? "count" : "magazines", () -> {
+        return Stream.of(0, 1).map(ammo -> DynamicTest.dynamicTest(ammo == 0 ? "count" : "grenades", () -> {
             Case c = new Case("steel", 3, 1, 0, 1000, new float[] {0, 1, 0}, 1,
                     ammo, 0xFF8C1A, false, 0, stats(3));
             RecordingCanvas old = new RecordingCanvas(), now = new RecordingCanvas(true);
@@ -145,7 +144,6 @@ class RadialLooksSameTest {
         }
         assertEquals(old.calls.size(), now.calls.size(), () -> c + " call count");
         assertEquals(oldEntries.countCalls, entries.countCalls, () -> c + " count reads");
-        assertEquals(oldEntries.magazineCalls, entries.magazineCalls, () -> c + " magazine reads");
         assertTrue(entries.nameCalls <= oldEntries.nameCalls, () -> c + " name reads");
         assertTrue(entries.stackCalls <= oldEntries.stackCalls, () -> c + " ammoStack reads");
         assertTrue(now.trCalls <= old.trCalls, () -> c + " translations");
@@ -298,7 +296,6 @@ class RadialLooksSameTest {
             return translation + switch (key) {
                 case "ntmarms.ammo.damage" -> "Damage";
                 case "ntmarms.ammo.armor" -> "Armour";
-                case "ntmarms.gl54.order" -> "Order";
                 default -> throw new AssertionError(key);
             };
         }
@@ -354,54 +351,28 @@ class RadialLooksSameTest {
     }
 
     static final class GrenadeAmmo extends Ammo {
-        final List<String> contents;
         final String kind;
-        final MagazineCount magazines;
 
-        GrenadeAmmo(Entries owner, int index, List<String> contents, String kind, int missing) {
-            super(owner, index, 0, "Magazine (" + kind + ")", missing);
-            this.contents = contents;
+        GrenadeAmmo(Entries owner, int index, int reserve, String kind, int missing) {
+            super(owner, index, reserve, "Grenade (" + kind + ")", missing);
             this.kind = kind;
-            this.magazines = new MagazineCount(owner, index + 2);
-        }
-
-        String contentsKind() {
-            return contents == null ? kind : MagLogic.kind(contents);
         }
 
         GrenadeKind grenade() {
-            return GrenadeKind.of(contentsKind());
+            return GrenadeKind.of(kind);
         }
-    }
-
-    // The reference appends this field directly to a string. toString counts reads without changing the reference.
-    static final class MagazineCount {
-        final Entries owner;
-        int value;
-        String text;
-
-        MagazineCount(Entries owner, int value) { this.owner = owner; set(value); }
-
-        void set(int value) { this.value = value; text = Integer.toString(value); }
-
-        int read() { owner.magazineCalls++; return value; }
-
-        @Override public String toString() { read(); return text; }
     }
 
     static final class Entries implements RadialEntries {
         final Case c;
         final RecordingCanvas canvas;
         final List<Ammo> items = new ArrayList<>();
-        int countCalls, magazineCalls, nameCalls, stackCalls;
+        int countCalls, nameCalls, stackCalls;
 
-        void clearReads() { countCalls = magazineCalls = nameCalls = stackCalls = 0; }
+        void clearReads() { countCalls = nameCalls = stackCalls = 0; }
 
         void setCount(int value) {
-            for (Ammo ammo : items) {
-                if (ammo.index % 3 != 0) ammo.reserve = value;
-                if (ammo instanceof GrenadeAmmo grenade) grenade.magazines.set(value);
-            }
+            for (Ammo ammo : items) if (ammo.index % 3 != 0) ammo.reserve = value;
         }
 
         Entries(Case c, RecordingCanvas canvas) {
@@ -409,14 +380,12 @@ class RadialLooksSameTest {
             this.canvas = canvas;
             canvas.items = items;
             for (int i = 0; i < c.n; i++) {
+                int reserve = i % 3 == 0 ? -1 : i % 3 == 1 ? 0 : 125;
                 if (c.ammo == 0) {
-                    items.add(new Ammo(this, i, i % 3 == 0 ? -1 : i % 3 == 1 ? 0 : 125,
+                    items.add(new Ammo(this, i, reserve,
                             i % 2 == 0 ? "Shell 12 (Slug)" : "Cartridge", c.missing));
                 } else {
-                    String kind = i % 3 == 0 ? "he" : i % 3 == 1 ? "airburst" : "smoke";
-                    List<String> contents = c.ammo == 2 ? List.of("he", "airburst", "smoke", "unknown", "inc")
-                            : i % 5 == 4 ? null : i % 5 == 3 ? List.of() : List.of(kind, kind, kind);
-                    items.add(new GrenadeAmmo(this, i, contents, kind, c.missing));
+                    items.add(new GrenadeAmmo(this, i, reserve, i % 4 == 0 ? "he" : i % 4 == 1 ? "airburst" : i % 4 == 2 ? "smoke" : "unknown", c.missing));
                 }
             }
         }
@@ -440,21 +409,6 @@ class RadialLooksSameTest {
         @Override
         public boolean grenades(int choice) {
             return items.get(choice) instanceof GrenadeAmmo;
-        }
-
-        @Override
-        public int magazines(int choice) {
-            return ((GrenadeAmmo) items.get(choice)).magazines.read();
-        }
-
-        @Override
-        public List<String> contents(int choice) {
-            return ((GrenadeAmmo) items.get(choice)).contents;
-        }
-
-        @Override
-        public String contentsKind(int choice) {
-            return ((GrenadeAmmo) items.get(choice)).contentsKind();
         }
 
         @Override

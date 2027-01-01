@@ -101,19 +101,22 @@ public final class Hud {
             ItemStack icon = NtmApi.hudIcon(mag, stack, player);
             objects[o + H_GL54] = null;
             texts[n] = null;
-            if (mag instanceof acup.ntmarms.gl54.GrenadeMagazine grenades) {
-                // the GL-54: the number is the barrel and the magazine in the colour of the next grenade, the reserve the
-                // grenades R would load, a bar for a reload; no red (gl54/Gl54Hud)
-                ints[k + H_KIND] = acup.ntmarms.host.NtmGunHud.HUD_GL54;
-                objects[o + H_GL54] = glModel(grenades, stack, player, inv);
-                if (grenades.getAmount(stack, inv) == 0) icon = acup.ntmarms.gl54.Gl54Items.magazine(new acup.ntmarms.gl54.MagContents(grenades.wanted(stack, inv)));
-            } else if (mag instanceof MagazineSingleTypeBase single) {
+            if (mag instanceof MagazineSingleTypeBase single) {
                 ints[k + H_KIND] = acup.ntmarms.host.NtmGunHud.HUD_SINGLE;
                 int amount = single.getAmount(stack, inv);
                 ints[k + H_AMOUNT] = amount;
                 ints[k + H_CAPACITY] = single.getCapacity(stack);
                 BulletConfig type = reserveType(single, stack, inv);
-                ints[k + H_RESERVE] = AmmoLock.count(type, inv);
+                int reserve = AmmoLock.count(type, inv);
+                ints[k + H_RESERVE] = reserve;
+                if (type instanceof acup.ntmarms.gl54.GrenadeType grenade) {
+                    // the GL-54: the number in the grenades' colour, a bar for a reload; no red (gl54/Gl54Hud)
+                    ints[k + H_KIND] = acup.ntmarms.host.NtmGunHud.HUD_GL54;
+                    // the reload's bar from the client's animation; a server's check (AiCheckKit) reads the rest
+                    float frac = !player.level().isClientSide() ? -1F : acup.ntmarms.gl54.Gl54Gun.reloadFrac(NtmClient.lastAnimation(0),
+                            NtmClient.animationAge(0), GunBaseNTItem.getState(stack, 0), single.getAmountBeforeReload(stack) <= 0);
+                    objects[o + H_GL54] = acup.ntmarms.gl54.Gl54Hud.model(amount, grenade.kind, reserve, frac);
+                }
                 // an empty magazine, not locked, loads what is found first: its icon
                 if (type != null && amount == 0 && type.ammoStack() != null && !type.ammoStack().isEmpty()) icon = type.ammoStack();
             } else if (mag instanceof com.hbm.items.weapon.sedna.mags.MagazineBelt && mag.getAmount(stack, inv) >= 9999) {
@@ -125,16 +128,6 @@ public final class Hud {
             }
             objects[o + H_ICON] = icon;
             ints[k + H_LOCKED] = AmmoLock.locked(stack) ? 1 : 0;
-        }
-
-        // the GL-54's numbers from the gun in the hand and the inventory
-        private static acup.ntmarms.gl54.Gl54Hud.Model glModel(acup.ntmarms.gl54.GrenadeMagazine mag, ItemStack stack, net.minecraft.world.entity.player.Player player, Inventory inv) {
-            var gun = acup.ntmarms.gl54.GrenadeMagazine.gun(stack);
-            int reserve = acup.ntmarms.gl54.MagLogic.reserve(acup.ntmarms.gl54.GrenadeType.magazines(inv), acup.ntmarms.gl54.GrenadeType.counts(inv), mag.wanted(stack, inv));
-            // the reload's bar from the client's animation; a server's check (AiCheckKit) reads the rest
-            float frac = !player.level().isClientSide() ? -1F : acup.ntmarms.gl54.Gl54Gun.reloadFrac(NtmClient.lastAnimation(0),
-                    NtmClient.animationAge(0), GunBaseNTItem.getState(stack, 0), mag.getAmountBeforeReload(stack) <= 0);
-            return acup.ntmarms.gl54.Gl54Hud.model(gun, reserve, frac);
         }
 
         // the ammo the reserve counts: the magazine's type, or for an empty one not locked what a reload finds first

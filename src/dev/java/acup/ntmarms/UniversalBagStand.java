@@ -37,9 +37,8 @@ import net.minecraft.world.phys.AABB;
 
 import acup.ntmarms.gl54.Gl54Items;
 import acup.ntmarms.gl54.GrenadeKind;
-import acup.ntmarms.gl54.GrenadeMagazine;
+import acup.ntmarms.gl54.GrenadeType;
 import acup.ntmarms.gl54.MagContents;
-import acup.ntmarms.gl54.MagLogic;
 
 /**
  * runCheckClient -PbagStand=<dir>: the universal ammo bag in the game. First on the server every gun of the registry with
@@ -54,7 +53,6 @@ final class UniversalBagStand {
     private static final BlockPos O = new BlockPos(8, 100, 8);
     private static final int BAG_SLOT = 20;
     // what the GL-54 is asked for by hand: any but the first, which it would take unasked
-    private static final GrenadeKind GRENADE = GrenadeKind.values()[GrenadeKind.values().length - 1];
 
     /** A gun played by hand: the round it is asked for (the last one it takes, or the first whose item's name has this). */
     private record Play(String name, String gun, String round) {
@@ -101,6 +99,7 @@ final class UniversalBagStand {
         pause(3000);
         TODO.add(() -> {
             onServer(UniversalBagStand::everyGun);
+            onServer(UniversalBagStand::grenades);
             return true;
         });
         look();
@@ -137,10 +136,6 @@ final class UniversalBagStand {
                 continue;
             }
             guns++;
-            if (first instanceof GrenadeMagazine gl) {
-                grenades += everyMagazine(p, stack, gl, bag, wrong);
-                continue;
-            }
             List<BulletConfig> accepted = AmmoLock.accepted(first);
             if (accepted.isEmpty()) {
                 other.add(id + " (" + first.getClass().getSimpleName() + ")");
@@ -158,6 +153,7 @@ final class UniversalBagStand {
                     continue;
                 }
                 pairs++;
+                if (c instanceof GrenadeType) grenades++;
                 lay(p, stack, ItemStack.EMPTY);
                 empty(gun, stack);
                 if (AmmoLock.count(c, p.getInventory()) != 0) wrong.add(at + ": без сумки патроны есть");
@@ -231,46 +227,50 @@ final class UniversalBagStand {
         return mag.getAmount(stack, inv) == 9999 ? null : "в ленте " + mag.getAmount(stack, inv);
     }
 
-    // the GL-54: every kind's magazine; how many kinds it loaded
-    private static int everyMagazine(ServerPlayer p, ItemStack stack, GrenadeMagazine mag, ItemStack bag, List<String> wrong) {
-        int n = 0;
-        // the same choice from ordinary magazines, without the bag
-        for (GrenadeKind k : GrenadeKind.values()) {
-            lay(p, stack, ItemStack.EMPTY);
-            for (GrenadeKind o : GrenadeKind.values())
-                p.getInventory().setItem(9 + o.ordinal(), Gl54Items.magazine(new MagContents(java.util.Collections.nCopies(MagLogic.CAPACITY, o.key))));
-            swap(p, stack, mag, k);
-            if (!of(stack, k)) wrong.add("GL-54 / " + k.key + ", обычный магазин: в пушке " + GrenadeMagazine.gun(stack).mag());
-        }
+    // the GL-54 with the grenades themselves, no bag: it fills up from the stack, goes on with the kind in it, another kind is
+    // chosen; and the magazines of an older world turn into their grenades
+    private static Void grenades(ServerPlayer p) {
+        ItemStack stack = StandNtm.bound(new ItemStack(Gl54Items.GUN.get()));
+        lay(p, stack, ItemStack.EMPTY);
+        var inv = p.getInventory();
+        var mag = (MagazineSingleTypeBase) AmmoLock.primary(stack);
+        inv.setItem(9, new ItemStack(Gl54Items.GRENADES.get("he").get(), 20));
+        inv.setItem(10, new ItemStack(Gl54Items.GRENADES.get("smoke").get(), 5));
         mag.setAmount(stack, 0);
-        for (GrenadeKind k : GrenadeKind.values()) {
-            List<String> full = java.util.Collections.nCopies(MagLogic.CAPACITY, k.key);
-            lay(p, stack, ItemStack.EMPTY);
-            GunBaseNTItem.setState(stack, 0, GunBaseNTItem.GunState.IDLE);
-            GrenadeMagazine.select(p, full);
-            if (mag.canReload(stack, p.getInventory())) wrong.add("GL-54 / " + k.key + ": без сумки заряжается");
-            lay(p, stack, bag);
-            List<ItemStack> before = copy(p);
-            swap(p, stack, mag, k);
-            if (of(stack, k)) n++;
-            else wrong.add("GL-54 / " + k.key + ": в магазине " + GrenadeMagazine.gun(stack).mag());
-            if (!same(before, copy(p))) wrong.add("GL-54 / " + k.key + ": инвентарь изменился");
-        }
+        mag.reloadAction(stack, inv);
+        check(held(stack, mag, "he", 8) && inv.getItem(9).getCount() == 12, "GL-54: пустая берёт 8 гранат из стопки: " + told(stack, mag, inv));
+        mag.setAmount(stack, 3);
+        mag.reloadAction(stack, inv);
+        check(held(stack, mag, "he", 8) && inv.getItem(9).getCount() == 7, "GL-54: неполная дозаряжается: " + told(stack, mag, inv));
+        GunBaseNTItem.setState(stack, 0, GunBaseNTItem.GunState.IDLE);
+        AmmoLock.select(p, acup.ntmarms.gl54.Gl54Ammo.type("smoke").id);
+        mag.reloadAction(stack, inv);
+        check(held(stack, mag, "smoke", 5) && inv.getItem(10).isEmpty() && count(inv, "he") == 15, "GL-54: выбран дым, фугасные вернулись: " + told(stack, mag, inv));
+        lay(p, ItemStack.EMPTY, ItemStack.EMPTY);
+        ItemStack old = new ItemStack(Gl54Items.MAG.get(), 2);
+        old.set(Gl54Items.MAG_CONTENTS.get(), new MagContents(List.of("he", "ap", "he")));
+        inv.setItem(12, old);
+        inv.setItem(13, new ItemStack(Gl54Items.MAG_EMPTY.get(), 3));
+        inv.tick();
+        boolean gone = true;
+        for (int i = 0; i < inv.getContainerSize(); i++) gone &= !(inv.getItem(i).getItem() instanceof acup.ntmarms.gl54.OldMagazine);
+        check(gone && count(inv, "he") == 4 && count(inv, "ap") == 2, "GL-54: старые магазины стали гранатами: фугасных " + count(inv, "he") + ", бронебойных " + count(inv, "ap"));
+        lay(p, ItemStack.EMPTY, ItemStack.EMPTY);
+        return null;
+    }
+
+    private static boolean held(ItemStack stack, MagazineSingleTypeBase mag, String kind, int n) {
+        return mag.getAmount(stack, null) == n && mag.getType(stack, null) instanceof GrenadeType g && g.kind.equals(kind);
+    }
+
+    private static int count(net.minecraft.world.Container inv, String kind) {
+        int n = 0;
+        for (int i = 0; i < inv.getContainerSize(); i++) if (inv.getItem(i).getItem() == Gl54Items.GRENADES.get(kind).get()) n += inv.getItem(i).getCount();
         return n;
     }
 
-    // the kind chosen and loaded as NTM's reload does it: its last step tells the magazine that the swap is over
-    private static void swap(ServerPlayer p, ItemStack stack, GrenadeMagazine mag, GrenadeKind k) {
-        GunBaseNTItem.setState(stack, 0, GunBaseNTItem.GunState.IDLE);
-        GrenadeMagazine.select(p, java.util.Collections.nCopies(MagLogic.CAPACITY, k.key));
-        if (!mag.canReload(stack, p.getInventory())) return;
-        mag.reloadAction(stack, p.getInventory());
-        mag.setAmountAfterReload(stack, mag.getAmount(stack, p.getInventory()));
-    }
-
-    private static boolean of(ItemStack stack, GrenadeKind k) {
-        List<String> in = GrenadeMagazine.gun(stack).mag();
-        return in.size() >= MagLogic.CAPACITY - 1 && in.stream().allMatch(k.key::equals);
+    private static String told(ItemStack stack, MagazineSingleTypeBase mag, net.minecraft.world.Container inv) {
+        return mag.getAmount(stack, null) + " " + (mag.getType(stack, null) instanceof GrenadeType g ? g.kind : "?") + ", в инвентаре he " + count(inv, "he") + ", smoke " + count(inv, "smoke");
     }
 
     // the items lying around, each with its place
@@ -361,8 +361,7 @@ final class UniversalBagStand {
             ItemStack stack = mc.player.getMainHandItem();
             boolean open = RadialMenu.open(stack);
             int n = RadialMenu.choices().size();
-            boolean gl = AmmoLock.primary(stack) instanceof GrenadeMagazine;
-            long all = gl ? GrenadeKind.values().length : AmmoLock.accepted(AmmoLock.primary(stack)).stream().filter(c -> c.ammoItem != null).count();
+            long all = AmmoLock.accepted(AmmoLock.primary(stack)).stream().filter(c -> c.ammoItem != null).count();
             check(open && n == all, play.name + ": в колесе " + n + " из " + all);
             RadialMenu.move(0, -80);
             return true;
@@ -373,9 +372,7 @@ final class UniversalBagStand {
             RadialMenu.close();
             onServer(p -> {
                 ItemStack stack = p.getMainHandItem();
-                if (AmmoLock.primary(stack) instanceof GrenadeMagazine)
-                    GrenadeMagazine.select(p, java.util.Collections.nCopies(MagLogic.CAPACITY, GRENADE.key));
-                else AmmoLock.select(p, asked.id);
+                AmmoLock.select(p, asked.id);
                 return null;
             });
             return true;
@@ -464,10 +461,7 @@ final class UniversalBagStand {
                     Object type = m.getType(stack, p.getInventory());
                     state[0] += " " + n + "/" + capacity(stack, i++) + (type instanceof BulletConfig c && c.ammoItem != null ? " " + name(c) : "");
                     full &= m instanceof MagazineBelt ? n == 9999 : n >= m.getCapacity(stack);
-                    if (m instanceof GrenadeMagazine) {
-                        full &= of(stack, GRENADE);
-                        state[0] += " " + GrenadeMagazine.gun(stack).mag();
-                    } else full &= type == asked;
+                    full &= type == asked;
                 }
                 for (int c = 0; c < gun.getConfigCount(); c++) full &= GunBaseNTItem.getState(stack, c) == GunBaseNTItem.GunState.IDLE;
                 return full;

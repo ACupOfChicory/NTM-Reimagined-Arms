@@ -12,8 +12,6 @@ import org.jspecify.annotations.Nullable;
  * round its bullet config (equals as the version's object has it), a container a player's inventory or an ammo bag.
  */
 public interface AmmoShelf {
-    /** {@link #ownCount}: the round is not one the version counts its own way. */
-    int NOT_OWN = Integer.MIN_VALUE;
 
     // ---- the gun's own state (its tags)
 
@@ -65,12 +63,6 @@ public interface AmmoShelf {
 
     /** The stack is that round's ammo (26.2: matchesAmmo(stack)). */
     boolean matchesAmmo(Object round, Object stack);
-
-    /**
-     * The round's count on the inventory where the version counts it its own way (26.2: the GL-54's grenades,
-     * GrenadeType.count), else {@link #NOT_OWN}.
-     */
-    int ownCount(Object round, Object inv);
 
     // ---- containers and stacks
 
@@ -157,7 +149,6 @@ public interface AmmoShelf {
         @Override public int capacity(Object mag) { throw none(); }
         @Override public int ammoReloadCount(Object round) { throw none(); }
         @Override public boolean matchesAmmo(Object round, Object stack) { throw none(); }
-        @Override public int ownCount(Object round, Object inv) { throw none(); }
         @Override public int getContainerSize(Object container) { throw none(); }
         @Override public Object getItem(Object container, int i) { throw none(); }
         @Override public void removeItem(Object container, int i, int n) { throw none(); }

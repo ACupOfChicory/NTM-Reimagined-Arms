@@ -59,14 +59,6 @@ public final class RadialMenu {
         chosen = 0;
         if (player == null) return out;
         chosen = AmmoChoices.choices(EntityBody.of(player), CHOICES);
-        // the GL-54: one entry per distinct contents of the magazines in the inventory (only magazines, not kinds)
-        if (chosen == acup.ntmarms.host.NtmGunHud.ROUNDS_GL54) {
-            var inv = player.getInventory();
-            for (var e : acup.ntmarms.gl54.MagLogic.entries(acup.ntmarms.gl54.GrenadeType.magazines(inv), acup.ntmarms.gl54.GrenadeType.counts(inv))) {
-                if (out.size() < MAX) out.add(acup.ntmarms.gl54.GrenadeType.entry(e.contents(), e.magazines()));
-            }
-            return out;
-        }
         for (int i = 0; i < chosen; i++) out.add(RoundNumbers.round(CHOICES[i]));
         return out;
     }
@@ -75,7 +67,7 @@ public final class RadialMenu {
     static boolean open(ItemStack stack) {
         List<BulletConfig> list = choices();
         if (list.isEmpty()) return false;
-        boolean gl = chosen == acup.ntmarms.host.NtmGunHud.ROUNDS_GL54;
+        boolean gl = list.get(0) instanceof acup.ntmarms.gl54.GrenadeType;
         var holder = EntityBody.of(Minecraft.getInstance().player);
         types = list;
         stats = AmmoChoices.stats(holder, CHOICES, list.size(), gl);
@@ -87,16 +79,8 @@ public final class RadialMenu {
                     "damage", a == null ? null : a.damage(), "projectiles", a == null ? null : a.projectiles(), "perShot", a == null ? null : a.perShot(),
                     "head", a == null || a.headshotMult() <= 1F ? null : a.headshot(), "armored", a == null ? null : a.perShotArmored());
         }
-        // the GL-54: the kind of the magazine in the gun (the barrel's grenade can be the old kind)
-        // the entry with the contents the gun is loaded with, else what R would take
-        if (gl) {
-            var grenades = (acup.ntmarms.gl54.GrenadeMagazine) AmmoLock.primary(stack);
-            var gm = acup.ntmarms.gl54.GrenadeMagazine.gun(stack);
-            current = acup.ntmarms.gl54.GrenadeType.entry(gm.mag().isEmpty() ? grenades.wanted(stack, Minecraft.getInstance().player.getInventory()) : gm.mag(), 0);
-        } else {
-            int t = AmmoChoices.current(holder);
-            current = t == 0 ? null : RoundNumbers.round(t);
-        }
+        int t = AmmoChoices.current(holder);
+        current = t == 0 ? null : RoundNumbers.round(t);
         bar = 0;
         RadialDial.open(list.size(), GunClock.nanos());
         FRAME.open();

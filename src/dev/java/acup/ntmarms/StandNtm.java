@@ -57,6 +57,13 @@ final class StandNtm {
         *///?}
     }
 
+    /** The gun's first magazine with so many of that round in it. */
+    static void loaded(ItemStack stack, com.hbm.items.weapon.sedna.BulletConfig round, int rounds) {
+        var mag = (com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase) AmmoLock.primary(stack);
+        mag.setType(stack, round);
+        mag.setAmount(stack, rounds);
+    }
+
     /** A corrupted gun with NTM's mark on it, as its owner has it: without one it hears no key (the older NTM: draws nothing). */
     static ItemStack bound(ItemStack stack) {
         //? if >=26 {

@@ -17,7 +17,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import acup.ntmarms.gl54.Gl54CaseClient;
 import acup.ntmarms.gl54.Gl54Casing;
 import acup.ntmarms.gl54.Gl54Items;
-import acup.ntmarms.gl54.GunMag;
 import acup.ntmarms.gl54.ItemRenderGl54;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -204,7 +203,7 @@ final class Gl54CaseStand {
             p.setDeltaMovement(0, 0, 0);
             p.connection.teleport(O.getX() + 0.5, O.getY(), O.getZ() + 0.5, c.yaw, c.pitch);
             ItemStack stack = new ItemStack(Gl54Items.GUN.get());
-            stack.set(Gl54Items.GUN_MAG.get(), new GunMag(Collections.nCopies(7, "he"), "he", List.of(), true, false));
+            StandNtm.loaded(stack, acup.ntmarms.gl54.Gl54Ammo.he(), 8);
             GunBaseNTItem.setIsDrawn(stack, true);
             GunBaseNTItem.setIsEquipped(stack, true);
             GunBaseNTItem.setState(stack, 0, GunBaseNTItem.GunState.IDLE);
