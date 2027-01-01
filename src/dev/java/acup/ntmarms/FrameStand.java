@@ -1315,6 +1315,16 @@ final class FrameStand {
         ServerLevel level = server.overworld();
         for (String c : List.of("time set noon", "weather clear", "kill @e[type=!player]"))
             server.getCommands().performPrefixedCommand(quiet, c);
+        // the world is a copy of the bullet check's, whose seed is another one in every tree, and with about a third of them
+        // the wind never blows away from the camera (windTime): the seed 1.21.1's stand makes its world with
+        //? if >=26 {
+        try {
+            set(server.getWorldGenSettings().options(), "seed", 0L);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        if (level.getSeed() != 0) throw new IllegalStateException("the stand's world has the seed " + level.getSeed());
+        //?}
         var rules = level.getGameRules();
         //? if >=26 {
         rules.set(net.minecraft.world.level.gamerules.GameRules.ADVANCE_TIME, false, server);
@@ -1345,8 +1355,7 @@ final class FrameStand {
         }
     }
 
-    // the versions' worlds have other seeds, and the wind goes by the seed and the game's time: the time it blows straight
-    // away from the camera at, so that smoke goes the same way in both
+    // the wind goes by the world's seed and the game's time: the time it blows straight away from the camera at
     private static long windTime(long seed) {
         long best = 0;
         double miss = 9;
