@@ -119,9 +119,6 @@ final class HudPainterOld {
     private static final class Overheat {
         static float heat(ItemStack stack, long tick) { return out.heat(); }
     }
-    private static final class I18n {
-        static String get(String key) { return out.translate(key); }
-    }
     private static final class Silhouette {
         static final int W = 192, H = 64;
         static Identifier get(Object item) {
