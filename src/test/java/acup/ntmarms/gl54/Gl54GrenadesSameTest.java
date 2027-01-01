@@ -353,8 +353,8 @@ class Gl54GrenadesSameTest {
         });
 
         static void fill(Vec3 v, double[] out) { out[0] = v.x; out[1] = v.y; out[2] = v.z; }
-        void update(Bullet b) { Gl54Grenades.update(b, p, blocks, l -> view, this::frag, starts, fuses); }
-        void impact(Bullet b, Hit hit) { Gl54Grenades.impact(b, hit, p, blocks, l -> view, this::frag, starts); }
+        void update(Bullet b) { Gl54Grenades.update(b, p, blocks, l -> view, (x, h, ahead) -> frag(x, h), starts, fuses); }
+        void impact(Bullet b, Hit hit) { Gl54Grenades.impact(b, hit, false, p, blocks, l -> view, (x, h, ahead) -> frag(x, h), starts); }
     }
 
     static void same(World old, World now, String where) {
@@ -497,7 +497,7 @@ class Gl54GrenadesSameTest {
             old.starts.put(a, Vec3.ZERO); now.starts.put(b, Vec3.ZERO);
             old.fuses.put(a, 3.0); now.fuses.put(b, 3.0);
             Old.step(a, Vec3.ZERO, old);
-            Gl54Grenades.step(b, Vec3.ZERO, now.p, now.blocks, l -> now.view, now::frag, now.starts, now.fuses);
+            Gl54Grenades.step(b, Vec3.ZERO, now.p, now.blocks, l -> now.view, (x, h, ahead) -> now.frag(x, h), now.starts, now.fuses);
             same(old, now, atStart ? "t=0 rejected" : "t=1 bursts");
             assertEquals(atStart, now.fuses.containsKey(b));
         }

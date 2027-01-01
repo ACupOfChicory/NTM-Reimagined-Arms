@@ -51,8 +51,8 @@ public interface FragWorld {
     /** The burst's bang (26.2: playSound(null, x, y, z, FIREWORK_ROCKET_BLAST, PLAYERS, 1.6, 1.5)). */
     void sound(Object level, double x, double y, double z);
 
-    /** The tracers to the players near (26.2: sendToPlayersNear(level, null, x, y, z, 128, new FragPayload(kind, point, dir, seed))). */
-    void send(Object level, GrenadeKind kind, double x, double y, double z, double dx, double dy, double dz, long seed);
+    /** The tracers to the players near (26.2: sendToPlayersNear(level, null, x, y, z, 128, new FragPayload(kind, point, dir, seed, forward))); forward: FragSpec.forward. */
+    void send(Object level, GrenadeKind kind, double x, double y, double z, double dx, double dy, double dz, long seed, boolean forward);
 
     /**
      * The dev stand told of the burst, when it watches (26.2: FragBurst.watch: kind, the point, System.nanoTime() - t0,
@@ -116,7 +116,7 @@ public interface FragWorld {
         @Override public int blockHit(Object level, int id, @Nullable Object owner, float damage, Object hit) { throw none(); }
         @Override public void ignite(Object entity, float seconds) { throw none(); }
         @Override public void sound(Object level, double x, double y, double z) { throw none(); }
-        @Override public void send(Object level, GrenadeKind kind, double x, double y, double z, double dx, double dy, double dz, long seed) { throw none(); }
+        @Override public void send(Object level, GrenadeKind kind, double x, double y, double z, double dx, double dy, double dz, long seed, boolean forward) { throw none(); }
         @Override public void watch(GrenadeKind kind, double x, double y, double z, long t0, List<?> near, int[] hits, int rays) { throw none(); }
         @Override public void lingering(Object level, double x, double y, double z, float width, float height, int ticks) { throw none(); }
         @Override public boolean serverPlayer(@Nullable Object owner) { throw none(); }

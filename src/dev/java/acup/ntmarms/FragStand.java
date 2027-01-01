@@ -143,7 +143,7 @@ final class FragStand {
     private static void arena(Minecraft mc) {
         var server = mc.getSingleplayerServer();
         server.submit(() -> {
-            for (String c : new String[] {"time set noon", "weather clear", "gamerule advance_time false", "gamerule advance_weather false"}) {
+            for (String c : new String[] {"time set noon", "weather clear", "difficulty normal", "gamerule advance_time false", "gamerule advance_weather false"}) {
                 try {
                     server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), c);
                 } catch (RuntimeException e) {
@@ -396,6 +396,11 @@ final class FragStand {
 
     // 9: a grenade in flight past someone, the player its shooter: does it go off by them, and what they lose
     private static void past(Minecraft mc, String name, GrenadeKind kind, double aside, boolean wall, boolean pet, boolean bursts) {
+        past(mc, name, kind, aside, wall, pet, bursts, 16);
+    }
+
+    // from: how many blocks before them it is fired
+    private static void past(Minecraft mc, String name, GrenadeKind kind, double aside, boolean wall, boolean pet, boolean bursts, double from) {
         Husk[] h = new Husk[1];
         net.minecraft.world.entity.LivingEntity[] who = new net.minecraft.world.entity.LivingEntity[1];
         run(() -> onServer(mc, () -> {
@@ -414,13 +419,15 @@ final class FragStand {
             } else who[0] = h[0] = husk(level, B.x, O.getY(), B.z + 12, false);
             for (int y = 0; y < 4; y++) for (int z = 9; z <= 15; z++) level.setBlock(O.offset(1, y, z), (wall ? Blocks.STONE_BRICKS : Blocks.AIR).defaultBlockState(), 3);
             last = null;
-            var grenade = new com.hbm.entity.projectile.BulletBaseMK4Entity(level, p, acup.ntmarms.gl54.Gl54Ammo.type(kind.key), 45F, 0F, B.x + aside, O.getY() + 1.3, B.z - 4, 0, 0, 1);
+            var grenade = new com.hbm.entity.projectile.BulletBaseMK4Entity(level, p, acup.ntmarms.gl54.Gl54Ammo.type(kind.key), 45F, 0F, B.x + aside, O.getY() + 1.3, B.z + 12 - from, 0, 0, 1);
             level.addFreshEntity(grenade);
             t0 = level.getGameTime();
         }));
         TODO.add(() -> gameTime(mc) - t0 > 12);
         run(() -> {
             Object[] w = last;
+            // a world of an earlier run may be peaceful: no husk, and nothing to go off at
+            ClientSmoke.check(!who[0].isRemoved(), "frag: мимо, " + name + ", " + kind.key + ": цель на месте");
             double lost = 1000 - who[0].getHealth();
             boolean by = w != null && ((Vec3) w[1]).distanceTo(new Vec3(B.x, O.getY() + 1, B.z + 12)) < 3;
             line("9 past", name, "kind", kind.key, "aside", aside, "burst at z", w == null ? "none" : ((Vec3) w[1]).z - B.z, "lost", lost);
@@ -439,6 +446,8 @@ final class FragStand {
         past(mc, "хаск в 4 блоках", GrenadeKind.AIRBURST, 4, false, false, false);
         past(mc, "хаск за стеной", GrenadeKind.AIRBURST, 2.2, true, false, false);
         past(mc, "свой волк", GrenadeKind.AIRBURST, 2, false, true, false);
+        past(mc, "хаск в 5,5 блока от стрелка", GrenadeKind.AIRBURST, 1, false, false, true, 5.5);
+        past(mc, "хаск в 3 блоках от стрелка", GrenadeKind.AIRBURST, 2, false, false, false, 3);
     }
 
     // 7: the burst on frames. The player stands 5 blocks behind it looking at it: a frame before it and four of its life

@@ -574,7 +574,7 @@ final class FrameStand {
         boolean holes = Config.bulletHoles, fx = Config.bulletFx;
         Config.bulletHoles = Config.bulletFx = acup.ntmarms.gl54.frag.FragFx.puffs = false;
         acup.ntmarms.gl54.frag.FragFx.holdAge = 0.05;
-        acup.ntmarms.gl54.frag.FragFx.handle(new acup.ntmarms.gl54.frag.FragPayload(kind, new Vec3(0.5, y, z), new Vec3(1, 0, 0), SEED));
+        acup.ntmarms.gl54.frag.FragFx.handle(new acup.ntmarms.gl54.frag.FragPayload(kind, new Vec3(0.5, y, z), new Vec3(1, 0, 0), SEED, false));
         Config.bulletHoles = holes;
         Config.bulletFx = fx;
         acup.ntmarms.gl54.frag.FragFx.puffs = true;

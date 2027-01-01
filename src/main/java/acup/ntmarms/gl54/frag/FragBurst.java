@@ -125,8 +125,8 @@ public final class FragBurst {
         }
 
         @Override
-        public void send(Object level, GrenadeKind kind, double x, double y, double z, double dx, double dy, double dz, long seed) {
-            PacketDistributor.sendToPlayersNear((ServerLevel) level, null, x, y, z, 128, new FragPayload(kind, new Vec3(x, y, z), new Vec3(dx, dy, dz), seed));
+        public void send(Object level, GrenadeKind kind, double x, double y, double z, double dx, double dy, double dz, long seed, boolean forward) {
+            PacketDistributor.sendToPlayersNear((ServerLevel) level, null, x, y, z, 128, new FragPayload(kind, new Vec3(x, y, z), new Vec3(dx, dy, dz), seed, forward));
         }
 
         @Override

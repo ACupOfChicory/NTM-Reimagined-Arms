@@ -10,6 +10,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import acup.ntmarms.gl54.frag.FragSpec;
 import acup.ntmarms.host.BulletBlocks;
 import acup.ntmarms.host.Gl54World;
 import acup.ntmarms.host.RayHit;
@@ -37,6 +38,7 @@ class Gl54FuseStepTest {
 
     GrenadeKind kind;
     int struck;
+    boolean forward;
     List<double[]> foes = List.of();
     double wallZ = Double.NaN;
     final Map<Object, Object> starts = new HashMap<>();
@@ -110,6 +112,11 @@ class Gl54FuseStepTest {
         throw new AssertionError(name);
     });
 
+    boolean went(Object grenade, Object hit, boolean ahead) {
+        forward = ahead;
+        return false;
+    }
+
     interface Answer {
         Object of(String name, Object[] args);
     }
@@ -126,8 +133,8 @@ class Gl54FuseStepTest {
         if (g.pos.x() <= wall && wall <= end.x()) {
             double t = (wall - g.pos.x()) / Gl54Ballistics.SPEED;
             Hit hit = new Hit(new P(wall, g.pos.y() - drop * t, g.pos.z()), mob);
-            if (!Gl54Grenades.burstBefore(g, hit, world, blocks, l -> air, (b, h) -> false, starts, fuses)) {
-                Gl54Grenades.impact(g, hit, world, blocks, l -> air, (b, h) -> false, starts);
+            if (!Gl54Grenades.burstBefore(g, hit, world, blocks, l -> air, this::went, starts, fuses)) {
+                Gl54Grenades.impact(g, hit, false, world, blocks, l -> air, this::went, starts);
                 if (bursts.isEmpty()) {
                     duds.add(hit);
                     g.removed = true;
@@ -135,7 +142,7 @@ class Gl54FuseStepTest {
             }
         }
         g.pos = end;
-        Gl54Grenades.update(g, world, blocks, l -> air, (b, h) -> false, starts, fuses);
+        Gl54Grenades.update(g, world, blocks, l -> air, this::went, starts, fuses);
     }
 
     void fly(float range, double wall, boolean mob, double drop) {
@@ -222,15 +229,39 @@ class Gl54FuseStepTest {
     }
 
     @Test
-    void notFarOffNorBehindAWallNorTooNearItsShooter() {
+    void nearItsShooterItGoesOffBeforeThemAndAllAhead() {
+        for (double x : new double[] {4.9, 5.2, 5.9}) for (double aside : new double[] {-1, 0.9}) {
+            past(GrenadeKind.AIRBURST, Float.NaN, 45, man(x, 0.5 + aside));
+            assertEquals(1, bursts.size());
+            double at = bursts.get(0).at().x(), before = x - at, side = Math.abs(aside);
+            assertTrue(at >= 3 && at < x, "at " + at);
+            assertTrue(forward);
+            // the middle of them is in the cone
+            assertTrue(side < before * Math.tan(Math.toRadians(FragSpec.AIRBURST.aheadDegrees() / 2)), "aside " + side + " ahead " + before);
+        }
+        // not armed yet by the time it could have them ahead
+        for (double x : new double[] {2, 3, 4}) {
+            past(GrenadeKind.AIRBURST, Float.NaN, 45, man(x, 2.5));
+            assertEquals(45, bursts.get(0).at().x(), 1e-6, "at " + x);
+            assertFalse(forward);
+        }
+        // from six blocks on every way, and a wall close by bursts it as ever
+        past(GrenadeKind.AIRBURST, Float.NaN, 45, man(6.5, 2));
+        assertEquals(6.5, bursts.get(0).at().x(), 0.31);
+        assertFalse(forward);
+        past(GrenadeKind.AIRBURST, Float.NaN, 5);
+        assertEquals(5, bursts.get(0).at().x(), 1e-6);
+        assertFalse(forward);
+    }
+
+    @Test
+    void notFarOffNorBehindAWall() {
         past(GrenadeKind.AIRBURST, Float.NaN, 45, man(15, 3.4));
         assertEquals(45, bursts.get(0).at().x(), 1e-6);
         wallZ = 1.2;
         past(GrenadeKind.AIRBURST, Float.NaN, 45, man(15, 2));
         assertEquals(45, bursts.get(0).at().x(), 1e-6);
         wallZ = Double.NaN;
-        past(GrenadeKind.AIRBURST, Float.NaN, 45, man(5, 2));
-        assertEquals(45, bursts.get(0).at().x(), 1e-6);
     }
 
     @Test

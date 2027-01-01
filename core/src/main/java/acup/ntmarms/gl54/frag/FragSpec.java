@@ -29,6 +29,11 @@ public record FragSpec(GrenadeKind kind, int even, int ahead, double aheadDegree
     // incendiary: as the airburst, weaker on a mob, and every fragment sets what it hits on fire for 4 s
     public static final FragSpec INCENDIARY = new FragSpec(GrenadeKind.INCENDIARY, 600, 200, 90.0, 6.0, 12, 15F, 0F, 0F, 80, 2.5, 1, 0);
 
+    // the same grenade gone off by itself close to its shooter: all of it ahead, in the cone, and nothing back at them
+    public FragSpec forward() {
+        return new FragSpec(kind, 0, 2 * ahead, aheadDegrees, range, full, damage, threshold, piercing, igniteTicks, near, shiftBlock, shiftEntity);
+    }
+
     public int fragments() {
         return even + ahead;
     }

@@ -39,10 +39,15 @@ public final class FragBursts {
 
     /** The armed grenade {@code bullet} hit something: if it is a fragment kind it goes off here (and is gone), true; else false. */
     public static boolean onImpact(Object bullet, Object hit) {
-        return onImpact(bullet, hit, Ports.FRAG, Ports.SHOTS, WORLDS);
+        return onImpact(bullet, hit, false);
     }
 
-    static boolean onImpact(Object bullet, Object hit, FragWorld p, ExplosiveShots s, Function<Object, WorldView> worlds) {
+    /** The same; {@code forward}: it went off by itself close to its shooter, all its fragments go ahead (FragSpec.forward). */
+    public static boolean onImpact(Object bullet, Object hit, boolean forward) {
+        return onImpact(bullet, hit, forward, Ports.FRAG, Ports.SHOTS, WORLDS);
+    }
+
+    static boolean onImpact(Object bullet, Object hit, boolean forward, FragWorld p, ExplosiveShots s, Function<Object, WorldView> worlds) {
         FragSpec spec = FragSpec.of(p.kind(bullet));
         if (spec == null) return false;
         Object level = p.serverLevel(bullet);
@@ -57,7 +62,7 @@ public final class FragBursts {
         double back = p.entityHit(hit) ? 0.0 : 0.05;
         double px = at[0] + -(dir[0] * back), py = at[1] + -(dir[1] * back), pz = at[2] + -(dir[2] * back);
         Object owner = p.owner(bullet);
-        burst(spec, level, owner, bullet, px, py, pz, dir[0], dir[1], dir[2], worlds.apply(level).random().nextLong(), p, s, worlds);
+        burst(forward ? spec.forward() : spec, level, owner, bullet, px, py, pz, dir[0], dir[1], dir[2], worlds.apply(level).random().nextLong(), p, s, worlds);
         p.discard(bullet);
         return true;
     }
@@ -131,7 +136,7 @@ public final class FragBursts {
         }
         if (spec.igniteTicks() > 0) ground(level, owner, px, py, pz, p, worlds);
         p.sound(level, px, py, pz);
-        p.send(level, spec.kind(), px, py, pz, dx, dy, dz, seed);
+        p.send(level, spec.kind(), px, py, pz, dx, dy, dz, seed, spec.even() == 0);
         p.watch(spec.kind(), px, py, pz, t0, near, hits, spec.fragments());
     }
 

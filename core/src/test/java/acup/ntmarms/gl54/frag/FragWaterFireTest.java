@@ -81,7 +81,7 @@ class FragWaterFireTest {
         ExplosiveShots shots = proxy(ExplosiveShots.class, (name, a) -> {
             throw new AssertionError(name);
         });
-        assertTrue(FragBursts.onImpact("grenade", new Hit(0.5, burstY, 0.5), game, shots, l -> view));
+        assertTrue(FragBursts.onImpact("grenade", new Hit(0.5, burstY, 0.5), false, game, shots, l -> view));
         return laid;
     }
 

@@ -45,6 +45,7 @@ public final class FragFx {
         ClientLevel level = Minecraft.getInstance().level;
         FragSpec spec = FragSpec.of(p.kind());
         if (level == null || spec == null) return;
+        if (p.forward()) spec = spec.forward();
         var stops = new net.minecraft.world.phys.BlockHitResult[FragSpec.RAYS];
         var config = com.hbm.items.weapon.sedna.factory.XFactory9mm.p9_sp;
         long born = Tracers.fragmentBurstTime();

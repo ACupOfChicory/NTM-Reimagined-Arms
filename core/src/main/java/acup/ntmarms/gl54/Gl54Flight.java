@@ -22,8 +22,12 @@ public final class Gl54Flight {
     // the burst's shift from the range, blocks: the most either way, and where it starts: past cover (a block hit), at a creature;
     // the fragment kinds have their own (FragSpec)
     public static final int OFFSET_MAX = 3, OFFSET_BLOCK = 1, OFFSET_ENTITY = 0;
-    // flight before the grenade goes off by itself near an enemy, blocks: its shooter is out of its fragments' reach by then
+    // nearer to where it was fired than this, blocks, a grenade that goes off by itself throws all its fragments ahead: its
+    // shooter would be in their reach
     public static final double NEAR_DISTANCE = 6.0;
+    // then it goes off so much before it is beside its enemy, blocks, and as far again as it goes by them: the whole of them is
+    // in the cone. AHEAD_LEAST is the least of it: with less way left it does not go off
+    public static final double AHEAD = 0.8, AHEAD_LEAST = 0.3;
 
     private Gl54Flight() {
     }
@@ -98,14 +102,14 @@ public final class Gl54Flight {
         }
         double t = hi < 1e-5 ? 0 : hi;
         if (t > 1 - 1e-5) return Double.NaN;
-        return off(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t, box) <= within * within ? t : Double.NaN;
+        return off(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t, box) <= within ? t : Double.NaN;
     }
 
-    // the square of the distance from a point to a box
-    private static double off(double x, double y, double z, double[] box) {
+    /** The distance from a point to a box. */
+    static double off(double x, double y, double z, double[] box) {
         double dx = Math.max(Math.max(box[0] - x, 0), x - box[3]), dy = Math.max(Math.max(box[1] - y, 0), y - box[4]),
                 dz = Math.max(Math.max(box[2] - z, 0), z - box[5]);
-        return dx * dx + dy * dy + dz * dz;
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
     // the measure with its noise: the true distance and up to NOISE more or less, never under 0

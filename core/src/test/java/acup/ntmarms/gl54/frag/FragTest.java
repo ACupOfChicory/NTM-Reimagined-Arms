@@ -101,6 +101,22 @@ class FragTest {
         assertTrue(share(FragSpec.AP, 3, 0.8, CLEAR) > 0.8);
     }
 
+    // near its shooter: nothing back or aside, and as good as ever ahead
+    @Test
+    void theForwardBurstSparesWhoIsBehindIt() {
+        for (FragSpec s : List.of(FragSpec.AIRBURST, FragSpec.INCENDIARY)) {
+            FragSpec f = s.forward();
+            for (double[] at : new double[][] {{-1, 0}, {-3, 0}, {-5, 0}, {-2, 1}, {0, 1.5}}) assertEquals(0, share(f, at[0], at[1], CLEAR), at[0] + " " + at[1]);
+            for (double d : new double[] {1, 2, 3, 4}) assertTrue(share(f, d, 0, CLEAR) > 0.95, "ahead " + d);
+            assertTrue(share(f, 2.5, 1.5, CLEAR) > 0.9);
+            double[] out = new double[3];
+            for (int i = 0; i < FragSpec.RAYS; i++) {
+                FragPattern.direction(f, 5, i, FragSpec.RAYS, 0, 0, 1, out);
+                assertTrue(out[2] >= Math.cos(Math.toRadians(45)) - 1e-9);
+            }
+        }
+    }
+
     // the numbers fall with the distance and never jump up
     @Test
     void fartherIsFewer() {

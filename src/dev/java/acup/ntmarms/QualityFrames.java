@@ -54,7 +54,7 @@ final class QualityFrames {
                 FrameStand.fire(l, 6.5, Y, 6.5);
                 FrameStand.cloud(l, SmokeKind.WP, -14.5, Y + 1, 21.5);
             }));
-            acts.add(FrameStand.Act.here(300, () -> FragFx.handle(new FragPayload(GrenadeKind.AIRBURST, new Vec3(-9.5, Y + 3.5, 9.5), new Vec3(0, -1, 0), 71294L))));
+            acts.add(FrameStand.Act.here(300, () -> FragFx.handle(new FragPayload(GrenadeKind.AIRBURST, new Vec3(-9.5, Y + 3.5, 9.5), new Vec3(0, -1, 0), 71294L, false))));
             acts.add(FrameStand.Act.here(380, QualityFrames::casings));
             for (int f = 100; f <= PICTURE + 5; f++) {
                 int k = f - 100;
