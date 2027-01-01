@@ -56,6 +56,9 @@ public final class Gl54Grenade {
     public static final double GRAVITY = Gl54Ballistics.GRAVITY;
     public static final int LIFE = Gl54Ballistics.TICKS;
     public static final String CASING = "gl54";
+    // the case's size, in NTM's: its 40 mm one is as wide and longer; its colour where its own model (Gl54CaseModel) is not drawn
+    public static final float CASE_SCALE = 2F;
+    public static final int CASE_COLOR = 0x4A525E;
 
     // dev (Gl54Stand): told where a grenade went off or fell as a dud (where, blocks flown, went off, where it was fired from)
     public static volatile java.util.function.Consumer<Object[]> watch;
@@ -82,7 +85,7 @@ public final class Gl54Grenade {
 
     // one case for every kind of grenade (registered once under its name)
     private static synchronized Casing casing() {
-        if (casing == null) casing = NtmApi.casing(CASING, CasingShape.STRAIGHT, 1F, NtmApi.CASE_BRASS);
+        if (casing == null) casing = NtmApi.casing(CASING, CasingShape.STRAIGHT, CASE_SCALE, CASE_COLOR);
         return casing;
     }
 

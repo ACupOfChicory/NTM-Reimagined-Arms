@@ -138,11 +138,9 @@ SPDX-FileCopyrightText = [
 ]
 SPDX-License-Identifier = "GPL-3.0-only"
 
-# GL-54 grenade and magazine textures (third-party/gl54-textures.txt).
+# GL-54 magazine texture (third-party/gl54-textures.txt).
 [[annotations]]
 path = [
-    "src/main/resources/assets/ntmarms/textures/item/gl54_grenade_base.png",
-    "src/main/resources/assets/ntmarms/textures/item/gl54_grenade_mask.png",
     "src/main/resources/assets/ntmarms/textures/item/gl54_mag_empty.png",
 ]
 precedence = "override"

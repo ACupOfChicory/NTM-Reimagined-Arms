@@ -709,7 +709,7 @@ The models and textures of the Mandrake, the Self-Charger and the Nauseator are 
 REDEMAX, licensed under GPL-3.0; see
 [third-party/redemax-guns.txt](third-party/redemax-guns.txt).
 
-The GL-54's grenade and magazine textures are by Nuclear GrandFather, who
+The GL-54's magazine texture is by Nuclear GrandFather, who
 allows their use and modification in NTM Reimagined Arms and its forks with
 credit to the author; see [third-party/gl54-textures.txt](third-party/gl54-textures.txt).
 

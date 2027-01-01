@@ -19,6 +19,9 @@
   gun itself is lost, so fire it or take it out before you update. Minecraft 26.2 and 1.21.1.
 - A shot on a gas mask, goggles or another of NTM's own pieces of head gear is a shot in the head: on 1.21.1 it counted as the
   body. The head's box in F3+B is no wider than what is drawn. Minecraft 26.2 and 1.21.1.
+- Each of the GL-54's nine grenades has an item picture of its own.
+- The GL-54's spent case has a model of its own, a short black 20 mm one, twice as big as it was, and is thrown up over the
+  gun: it used to go aside, off the screen.
 - The GL-54 fires a shot every 0.4 seconds in place of 0.7, still one for each click, and kicks the view half as much.
   Minecraft 26.2 and 1.21.1.
 - The GL-54's fragment grenades hit. The airburst and the incendiary throw their fragments every way, thicker ahead,

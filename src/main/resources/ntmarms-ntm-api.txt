@@ -970,6 +970,7 @@ GL54 method com/hbm/render/item/weapon/sedna/WeaponItemRenderer <init> ()V
 GL54 method com/hbm/render/item/weapon/sedna/WeaponItemRenderer register (Ljava/util/function/Supplier;Lcom/hbm/render/item/weapon/sedna/WeaponItemRenderer;)V
 GL54 method com/hbm/render/item/weapon/sedna/WeaponItemRenderer submitRestBody (Lnet/minecraft/world/item/ItemStack;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)V
 GL54 method com/hbm/render/loader/HFRWavefrontObject boundsOfParts ([I)[F
+GL54 method com/hbm/render/loader/HFRWavefrontObject renderPart (Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V
 GL54 method com/hbm/render/util/Vertices emit (Lcom/mojang/blaze3d/vertex/VertexConsumer;Lcom/mojang/blaze3d/vertex/PoseStack$Pose;FFFIFFIFFF)V
 GL54 method com/hbm/sound/EntitySounds play (Lnet/minecraft/world/entity/Entity;DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V
 GPU_FLASHES class com/hbm/client/render/GunItemRenderer$BakedMuzzle

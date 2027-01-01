@@ -177,7 +177,8 @@ class ReuseTomlTest {
             if (!isArt(f) || f.endsWith(".ogg")) continue;
             Rule r = resolve(rules, f);
             boolean owner = r.isDefault();
-            if (f.contains("/textures/item/gl54")) assertFalse(owner, "the GL-54's ammunition art under the default rule: " + f);
+            if (f.contains("/textures/item/gl54_mag")) assertFalse(owner, "the GL-54's magazine art under the default rule: " + f);
+            if (f.contains("/textures/item/gl54_grenade")) assertTrue(owner, "the GL-54's own grenade art under another rule: " + f);
             if (f.contains("/models/weapons/") && f.contains("/gl54")) assertTrue(owner, "the GL-54's own model under another rule: " + f);
             if (!owner && f.contains("/textures/")) {
                 assertTrue(r.paths().contains(f), "texture matched by a glob, not by name: " + f);

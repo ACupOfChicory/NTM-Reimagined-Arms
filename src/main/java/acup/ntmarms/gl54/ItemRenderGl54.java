@@ -58,7 +58,7 @@ public final class ItemRenderGl54 extends WeaponItemRenderer {
     // of the magazine (GRENADE_AT, in the model) from where it lies in its own model (SHELL_AT)
     private static final float[] SHELL_AT = {0F, 1.7459F, 1.365F}, GRENADE_AT = {0F, 0.47F, -1.92F};
     private static final float GRENADE_SCALE = 0.92F;
-    private static final int CASE_COLOR = 0xFF000000 | NtmApi.CASE_BRASS;
+    private static final int CASE_COLOR = 0xFF000000 | Gl54Grenade.CASE_COLOR;
     private final RenderType casings = RenderTypes.entityCutout(ResourceManager.casings_tex);
     private final int shell = group(ResourceManager.congolake, "Shell"), shellFore = group(ResourceManager.congolake, "ShellFore");
     // the muzzle in the model
@@ -66,6 +66,7 @@ public final class ItemRenderGl54 extends WeaponItemRenderer {
 
     public ItemRenderGl54() {
         mesh = Meshes.load(MESH);
+        Gl54CaseModel.reload();
         names = new String[mesh.groups.length];
         int[] all = new int[names.length];
         for (int i = 0; i < names.length; i++) {

@@ -37,5 +37,6 @@ public abstract class MixinCasingDraw {
     @Inject(method = "submit", at = @At("HEAD"))
     private void ntmarms$bodies(SubmitNodeCollector collector, CameraRenderState camera, CallbackInfo ci) {
         meshCount = CasingCull.keep(casings, poses, lights, meshCount, parts, meshType, camera);
+        acup.ntmarms.gl54.Gl54CaseModel.submit(collector);
     }
 }

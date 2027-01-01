@@ -459,7 +459,6 @@ CORE class com/hbm/backport/client/core/SubmitNodeCollector$CustomGeometryRender
 CORE class com/hbm/backport/client/gui/GuiGraphicsExtractor
 CORE class com/hbm/backport/client/gui/render/TextureSetup
 CORE class com/hbm/backport/client/gui/state/GuiElementRenderState
-CORE class com/hbm/backport/client/itemmodel/ItemTintSource
 CORE class com/hbm/backport/client/rendertype/PrimitiveTopology
 CORE class com/hbm/backport/client/rendertype/RenderPipeline
 CORE class com/hbm/blockentity/BlockEntityDoorGeneric
@@ -961,6 +960,7 @@ GL54 field com/hbm/util/DamageClass PHYSICAL Lcom/hbm/util/DamageClass;
 GL54 method com/hbm/backport/client/core/SubmitNodeCollector submitCustomGeometry (Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/RenderType;Lcom/hbm/backport/client/core/SubmitNodeCollector$CustomGeometryRenderer;)V
 GL54 method com/hbm/backport/client/gui/GuiGraphicsExtractor of (Lnet/minecraft/client/gui/GuiGraphics;)Lcom/hbm/backport/client/gui/GuiGraphicsExtractor; own
 GL54 method com/hbm/backport/client/rendertype/RenderTypes entityCutout (Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/RenderType;
+GL54 method com/hbm/backport/client/rendertype/RenderTypes entityCutoutCull (Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/RenderType;
 GL54 method com/hbm/client/Keybinds$GameplayKey getTranslatedKeyMessage ()Lnet/minecraft/network/chat/Component;
 GL54 method com/hbm/client/model/Meshes load (Lnet/minecraft/resources/ResourceLocation;)Lcom/hbm/render/loader/HFRWavefrontObject;
 GL54 method com/hbm/entity/effect/EntityFireLingering <init> (Lnet/minecraft/world/level/Level;)V
@@ -1049,6 +1049,7 @@ GL54 method com/hbm/render/item/weapon/sedna/ItemRenderWeaponBase register (Ljav
 GL54 method com/hbm/render/item/weapon/sedna/ItemRenderWeaponBase submitRestBody (Lnet/minecraft/world/item/ItemStack;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/hbm/backport/client/core/SubmitNodeCollector;I)V
 GL54 method com/hbm/render/item/weapon/sedna/RestBody part (Lorg/joml/Matrix4fc;Lcom/hbm/render/loader/HFRWavefrontObject;ILnet/minecraft/resources/ResourceLocation;)V
 GL54 method com/hbm/render/loader/HFRWavefrontObject boundsOfParts ([I)[F
+GL54 method com/hbm/render/loader/HFRWavefrontObject renderPart (Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V
 GL54 method com/hbm/sound/EntitySounds play (Lnet/minecraft/world/entity/Entity;DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V
 GUN_MECHANISMS class com/hbm/inventory/material/MaterialShapes
 GUN_MECHANISMS class com/hbm/inventory/material/NTMMaterial

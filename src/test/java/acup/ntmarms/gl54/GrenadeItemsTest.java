@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 import javax.imageio.ImageIO;
 
@@ -15,8 +17,7 @@ import org.junit.jupiter.api.Test;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-// The grenade items' files (one per kind): the model with the author's grey body and nose mask, the tint of the kind, and the
-// colours that are the HUD's (and notes/gl54/textures/tint.py's TYPES).
+// The grenade items' files: a model and a picture for each kind, and the kinds' colours on the HUD.
 class GrenadeItemsTest {
     static final Path ASSETS = Path.of("src/main/resources/assets/ntmarms");
     // = tint.py TYPES = the first mock-up's: key -> rgb
@@ -34,39 +35,24 @@ class GrenadeItemsTest {
     }
 
     @Test
-    void everyKindHasItsItemFileWithItsTint() throws IOException {
+    void everyKindHasItsItemFileAndItsOwnPicture() throws IOException {
+        Set<String> pictures = new HashSet<>();
         for (GrenadeKind k : GrenadeKind.values()) {
-            JsonObject root = JsonParser.parseString(Files.readString(ASSETS.resolve("items/gl54_grenade_" + k.key + ".json"))).getAsJsonObject();
-            JsonObject model = root.getAsJsonObject("model");
-            assertEquals("ntmarms:item/gl54_grenade", model.get("model").getAsString());
-            var tints = model.getAsJsonArray("tints");
-            assertEquals(2, tints.size());
-            assertEquals("ntmarms:grenade_tint", tints.get(1).getAsJsonObject().get("type").getAsString());
-            assertEquals(k.key, tints.get(1).getAsJsonObject().get("kind").getAsString());
-        }
-    }
-
-    @Test
-    void theModelIsTwoLayersBodyThenMask() throws IOException {
-        JsonObject m = JsonParser.parseString(Files.readString(ASSETS.resolve("models/item/gl54_grenade.json"))).getAsJsonObject();
-        assertEquals("ntmarms:item/gl54_grenade_base", m.getAsJsonObject("textures").get("layer0").getAsString());
-        assertEquals("ntmarms:item/gl54_grenade_mask", m.getAsJsonObject("textures").get("layer1").getAsString());
-    }
-
-    @Test
-    void theMaskIsGreyAndTheBodyHasNoColour() throws IOException {
-        var mask = ImageIO.read(ASSETS.resolve("textures/item/gl54_grenade_mask.png").toFile());
-        var base = ImageIO.read(ASSETS.resolve("textures/item/gl54_grenade_base.png").toFile());
-        assertEquals(16, mask.getWidth());
-        assertEquals(16, base.getHeight());
-        int coloured = 0;
-        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
-            int p = mask.getRGB(x, y);
-            if ((p >>> 24) != 0) {
-                coloured++;
-                assertEquals((p >> 16) & 255, (p >> 8) & 255, "grey mask");
+            String name = "gl54_grenade_" + k.key, id = "ntmarms:item/" + name;
+            JsonObject model = JsonParser.parseString(Files.readString(ASSETS.resolve("items/" + name + ".json"))).getAsJsonObject().getAsJsonObject("model");
+            assertEquals(id, model.get("model").getAsString());
+            JsonObject m = JsonParser.parseString(Files.readString(ASSETS.resolve("models/item/" + name + ".json"))).getAsJsonObject();
+            assertEquals(id, m.getAsJsonObject("textures").get("layer0").getAsString());
+            var p = ImageIO.read(ASSETS.resolve("textures/item/" + name + ".png").toFile());
+            assertEquals(16, p.getWidth());
+            assertEquals(16, p.getHeight());
+            StringBuilder all = new StringBuilder();
+            for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
+                int a = p.getRGB(x, y) >>> 24;
+                assertTrue(a == 0 || a == 255, name + ": half clear at " + x + " " + y);
+                all.append(Integer.toHexString(a == 0 ? 0 : p.getRGB(x, y))).append(' ');
             }
+            assertTrue(pictures.add(all.toString()), name + ": the same picture as another's");
         }
-        assertTrue(coloured > 0);
     }
 }

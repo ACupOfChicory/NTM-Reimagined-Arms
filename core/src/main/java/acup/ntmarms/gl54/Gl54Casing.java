@@ -17,9 +17,9 @@ import org.joml.Vector3f;
 // it turns (degrees a tick). A new model with another case gives other numbers in the file, not in the code.
 public record Gl54Casing(boolean present, int tick, double front, double height, double side, double originFront, double originHeight,
         double originSide, double portX, double portY, double portZ, double restX, double restY, double restZ, double velFront, double velHeight, double velSide, float pitch, float yaw) {
-    // How fast the case leaves, blocks a tick: Congo Lake's (0.12 sideways, 0.18 up), the one constant for it. The direction is the
-    // model's (its animation); the model's own speed is a tenth of this and is not used.
-    public static final double SPEED = Math.hypot(0.12, 0.18);
+    // How fast the case leaves, blocks a tick: some 0.9 blocks up, to the height of the eye. The direction is the file's: up, a
+    // little ahead and to the right, so that the case goes over the gun as it is held and is seen.
+    public static final double SPEED = 0.3;
 
     // what the GL-54's animation asks for at a tick of it (the server, Gl54Orchestra), in this order: the muzzle's flash, the
     // spent case (when the model has one, at its tick), the reload's sounds (Gl54Reload): the magazine out, in, the handle

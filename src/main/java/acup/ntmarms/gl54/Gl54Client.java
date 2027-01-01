@@ -12,7 +12,6 @@ import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 //?} else {
 /*import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 *///?}
-import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 
 // The GL-54's client side: its renderer and HUD parts are put in after every resource reload, as NTM does it for its own
 // guns (ClientRegistry.setupGunClient), because the model is read again then.
@@ -46,17 +45,12 @@ public final class Gl54Client {
                         *///?}
         //? if >=26 {
         modBus.addListener(net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent.class, e -> e.registerPipeline(ReflexDraw.PIPELINE));
-        modBus.addListener(RegisterColorHandlersEvent.ItemTintSources.class, e -> {
-            e.register(Identifier.fromNamespaceAndPath("ntmarms", "grenade_tint"), GrenadeTint.MAP_CODEC);
-        });
         modBus.addListener(AddClientReloadListenersEvent.class, e -> {
             e.addListener(ID, (ResourceManagerReloadListener) manager -> setup());
             e.addDependency(ClientRegistry.GUN_CLIENT_SETUP_ID, ID);
         });
         //?} else {
-        /*// the items' tints by the table the build makes of items/*.json (Gl54Tints, 1.21.1's own)
-        modBus.addListener(RegisterColorHandlersEvent.Item.class, Gl54Tints::register);
-        // after NTM's gun setup (ClientRegistry.setupGunClient): it is DE's listener, registered first (this mod depends on DE)
+        /*// after NTM's gun setup (ClientRegistry.setupGunClient): it is DE's listener, registered first (this mod depends on DE)
         modBus.addListener(RegisterClientReloadListenersEvent.class,
                 e -> e.registerReloadListener((ResourceManagerReloadListener) manager -> setup()));
         *///?}

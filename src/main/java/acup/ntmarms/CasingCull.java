@@ -47,7 +47,16 @@ public final class CasingCull {
      */
     public static int keep(Casing[] casings, float[] poses, int[] lights, int count, int[][] parts, RenderType type, CameraRenderState camera) {
         CasingInstances.begin();
-        return keep(casings, poses, lights, count, camera, i -> CasingInstances.take(type, casings[i], parts, poses, i * POSE, lights[i]));
+        return keep(casings, poses, lights, count, camera, i -> own(casings[i], poses, i * POSE, lights[i]) || CasingInstances.take(type, casings[i], parts, poses, i * POSE, lights[i]));
+    }
+
+    // a case with a model of its own
+    private static boolean own(Casing casing, float[] poses, int at, int light) {
+        if (!acup.ntmarms.gl54.Gl54CaseModel.mine(casing)) return false;
+        PoseStack stack = new PoseStack();
+        place(stack, casing, poses, at);
+        acup.ntmarms.gl54.Gl54CaseModel.add(stack.last(), light);
+        return true;
     }
 
     static int keep(Casing[] casings, float[] poses, int[] lights, int count, CameraRenderState camera, java.util.function.IntPredicate taken) {

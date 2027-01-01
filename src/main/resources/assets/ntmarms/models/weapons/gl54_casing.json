@@ -27,9 +27,9 @@
   "side": 0.0
  },
  "velocity": {
-  "front": -0.009,
-  "height": 0.021,
-  "side": -0.048
+  "front": 0.04,
+  "height": 0.295,
+  "side": -0.025
  },
  "turn": {
   "roll": 43.545,

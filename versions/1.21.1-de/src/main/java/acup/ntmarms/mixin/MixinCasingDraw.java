@@ -50,7 +50,17 @@ public abstract class MixinCasingDraw {
             target = "Lcom/hbm/backport/client/core/SubmitNodeCollector;submitCustomGeometry(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/RenderType;Lcom/hbm/backport/client/core/SubmitNodeCollector$CustomGeometryRenderer;)V"))
     private void ntmarms$body(SubmitNodeCollector collector, PoseStack stack, RenderType type, SubmitNodeCollector.CustomGeometryRenderer renderer,
             Operation<Void> original) {
-        if (acup.ntmarms.NtmCasings.smokeOnly(this) || !CasingCull.body(stack) || CasingInstances.take(stack, type, ntmarms$current)) return;
+        if (acup.ntmarms.NtmCasings.smokeOnly(this) || !CasingCull.body(stack)) return;
+        // a case with a model of its own
+        if (ntmarms$current instanceof acup.ntmarms.mixin.CasingInstanceAccess casing && acup.ntmarms.gl54.Gl54CaseModel.mine(casing.ntmarms$config())) {
+            int light = casing.ntmarms$light();
+            acup.ntmarms.NtmCasings.body(true);
+            original.call(collector, stack, acup.ntmarms.gl54.Gl54CaseModel.TYPE,
+                    (SubmitNodeCollector.CustomGeometryRenderer) (pose, buffer) -> acup.ntmarms.gl54.Gl54CaseModel.draw(pose, buffer, light));
+            acup.ntmarms.NtmCasings.body(false);
+            return;
+        }
+        if (CasingInstances.take(stack, type, ntmarms$current)) return;
         acup.ntmarms.NtmCasings.body(true);
         original.call(collector, stack, type, renderer);
         acup.ntmarms.NtmCasings.body(false);
