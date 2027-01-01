@@ -256,8 +256,6 @@ neoForge {
                 // the stand sets the balance's keys in its file (BalanceKeys.dev): for players they are fixed in the mod
                 systemProperty("ntmarms.balanceKeys", "true")
             }
-            // -PlowAmmoStand=<dir>: the GL-54's LOW AMMO against the game's bars in every window and GUI scale (LowAmmoStand)
-            providers.gradleProperty("lowAmmoStand").orNull?.let { systemProperty("ntmarms.lowAmmoStand", it) }
             // -PscopeSmoke (with -PgasStand): a scoped gun aimed in and out with and without smoke about (ScopeSmokeStand)
             systemProperty("ntmarms.scopeSmoke",providers.gradleProperty("scopeSmoke").isPresent.toString())
             // -Pframes=<dir>: FrameStand's pictures, the same scenes on every version (tools/frame_diff.py compares them);

@@ -21,6 +21,7 @@
   body. The head's box in F3+B is no wider than what is drawn. Minecraft 26.2 and 1.21.1.
 - Long guns held close to the eye (the carbine, the Fat Man, the G3, the Tesla Cannon, the Folly and others) no longer
   swing off to the left of the screen on the run, and the Stinger and the Fliegerfaust no longer leave it.
+- The GL-54's right hand is as big on the screen as its left. Minecraft 26.2 and 1.21.1.
 - The GL-54 can be looked over: its bolt, the grenade on top of its magazine, the handle. Minecraft 26.2 and 1.21.1.
 - The GL-54's rangefinder can be switched off: the key that measures in the sight does it from the hip (the middle button by
   default), with a click. Off, the sight has only its dot, the screen on the gun's side is dark and a grenade goes off where it
@@ -456,9 +457,8 @@
   the short quick steps they slid over the ground with: `/ntmarms botstrafe turned`
   (the legs run the way they go, the gun stays on the target) or `aside` (the legs
   step aside and back). `old`, as before, is the default.
-- Fixed: the GL-54's LOW AMMO is no longer hidden behind the hotbar in a small
-  window or at a large GUI scale. It moves above the gun's outline there, clear of
-  the hearts, the food and the item's name.
+- The GL-54 has no blinking LOW AMMO any more, and its durability bar stays in a
+  reload, in place of the reload's own.
 - Fixed: in a small window or at a large GUI scale the ammo menu's caption no longer
   lies on the hotbar, the hearts and the food: the menu stands higher there.
 - The GL-54's crosshair is not drawn while its ammo menu is open. It is back as soon as

@@ -12,7 +12,6 @@ import com.hbm.items.weapon.sedna.Receiver;
 import com.hbm.items.weapon.sedna.mags.Magazine;
 import com.hbm.items.weapon.sedna.mags.MagazineSingleTypeBase;
 
-import acup.ntmarms.gl54.LowAmmoPlace;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -49,18 +48,6 @@ public final class Hud {
         DRAW.player = player;
         DRAW.stack = stack;
         HudPainter.render(DRAW, stack, n, right, bottom);
-        DRAW.release();
-    }
-
-    // the GL-54's LOW AMMO, a layer over the game's bars and the item's name (Gl54Client.init): their heights are known then
-    public static void lowAmmo(GuiGraphicsExtractor g) {
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null) return;
-        DRAW.g = g;
-        DRAW.font = Minecraft.getInstance().font;
-        DRAW.player = player;
-        DRAW.stack = player.getMainHandItem();
-        HudPainter.lowAmmo(DRAW, HudPainter.edge(g.guiWidth()), HudPainter.edge(g.guiHeight()));
         DRAW.release();
     }
 
@@ -110,12 +97,12 @@ public final class Hud {
                 int reserve = AmmoLock.count(type, inv);
                 ints[k + H_RESERVE] = reserve;
                 if (type instanceof acup.ntmarms.gl54.GrenadeType grenade) {
-                    // the GL-54: the number in the grenades' colour, a bar for a reload; no red (gl54/Gl54Hud)
+                    // the GL-54: the number in the grenades' colour, faint in a reload; no red (gl54/Gl54Hud)
                     ints[k + H_KIND] = acup.ntmarms.host.NtmGunHud.HUD_GL54;
-                    // the reload's bar from the client's animation; a server's check (AiCheckKit) reads the rest
-                    float frac = !player.level().isClientSide() ? -1F : acup.ntmarms.gl54.Gl54Gun.reloadFrac(NtmClient.lastAnimation(0),
+                    // the reload from the client's animation; a server's check (AiCheckKit) reads the rest
+                    boolean reloading = player.level().isClientSide() && acup.ntmarms.gl54.Gl54Gun.reloading(NtmClient.lastAnimation(0),
                             NtmClient.animationAge(0), GunBaseNTItem.getState(stack, 0), single.getAmountBeforeReload(stack) <= 0);
-                    objects[o + H_GL54] = acup.ntmarms.gl54.Gl54Hud.model(amount, grenade.kind, reserve, frac);
+                    objects[o + H_GL54] = acup.ntmarms.gl54.Gl54Hud.model(amount, grenade.kind, reserve, reloading);
                 }
                 // an empty magazine, not locked, loads what is found first: its icon
                 if (type != null && amount == 0 && type.ammoStack() != null && !type.ammoStack().isEmpty()) icon = type.ammoStack();
@@ -184,33 +171,17 @@ public final class Hud {
         //?} else {
         /*@Override public void nextStratum() { acup.ntmarms.port.GuiStrata.next(g); }
         *///?}
-        @Override public long lowClock() { return Hud.lowClock(); }
-        @Override public String translate(String key) { return net.minecraft.client.resources.language.I18n.get(key); }
-        @Override public LowAmmoPlace.Bars bars() { return Hud.bars(g, stack); }
     }
 
     /** the game's own bars at the screen's bottom as it has drawn them this frame, {@code stack} the held item */
-    static LowAmmoPlace.Bars bars(GuiGraphicsExtractor g, ItemStack stack) {
+    static BottomBars bars(ItemStack stack) {
         Minecraft mc = Minecraft.getInstance();
         //? if >=26 {
         int left = mc.gui.hud.leftHeight, right = mc.gui.hud.rightHeight;
         //?} else {
         /*int left = mc.gui.leftHeight, right = mc.gui.rightHeight;
         *///?}
-        int reach = LowAmmoPlace.HOTBAR;
-        if (mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT) {
-            if (!mc.player.getOffhandItem().isEmpty()) reach = LowAmmoPlace.OFFHAND;
-        } else if (mc.options.attackIndicator().get() == net.minecraft.client.AttackIndicatorStatus.HOTBAR) reach = LowAmmoPlace.INDICATOR;
         boolean hearts = mc.gameMode != null && mc.gameMode.canHurtPlayer();
-        return new LowAmmoPlace.Bars(g.guiWidth(), g.guiHeight(), reach, left, right, mc.font.width(stack.getHoverName()),
-                LowAmmoPlace.nameRise(Math.max(left, right), hearts));
+        return new BottomBars(left, right, mc.font.width(stack.getHoverName()), BottomBars.nameRise(Math.max(left, right), hearts));
     }
-
-    // the clock of the blink; a stand sets it (HudShots) to take a frame in a known half
-    static volatile long lowClockFixed = -1L;
-
-    private static long lowClock() {
-        return lowClockFixed >= 0 ? lowClockFixed : net.minecraft.util.Util.getMillis();
-    }
-
 }

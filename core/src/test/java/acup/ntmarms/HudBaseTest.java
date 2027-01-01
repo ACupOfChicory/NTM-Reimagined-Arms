@@ -78,7 +78,7 @@ class HudBaseTest {
         String text = null;
         if (kind == NtmGunHud.HUD_GL54) {
             gl = new Gl54Hud.Model(String.format("%03d", r.nextInt(12)), String.format("%04d", r.nextInt(40)), r.nextInt(),
-                    r.nextBoolean(), r.nextBoolean() ? -1F : r.nextFloat(), r.nextBoolean());
+                    r.nextBoolean());
         } else if (kind == NtmGunHud.HUD_OTHER) {
             text = switch (r.nextInt(4)) {
                 case 0 -> "0";

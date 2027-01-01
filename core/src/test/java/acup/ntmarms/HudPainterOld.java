@@ -30,7 +30,6 @@ final class HudPainterOld {
         int top = bottom - 30;
         String big = b.big, small = b.small;
         ItemStack icon = item(b.icon);
-        acup.ntmarms.gl54.Gl54Hud.Model gl = b.gl;
         boolean drawGun = b.drawGun;
         float health = b.health;
 
@@ -63,12 +62,8 @@ final class HudPainterOld {
         // durability bar under the numbers
         int barL = bigX, barR = right, barY = top + 28;
         g.fill(barL, barY, barR, barY + 2, 0x80000000);
-        if (gl != null && gl.bar() >= 0F) { // reloading: the bar of the reload instead of the durability
-            g.fill(barL, barY, barL + Math.round((barR - barL) * gl.bar()), barY + 2, acup.ntmarms.gl54.Gl54Hud.BAR_COLOR);
-        } else {
-            int fillR = barL + Math.round((barR - barL) * health);
-            g.fill(barL, barY, fillR, barY + 2, HudColors.durabilityColor(health));
-        }
+        int fillR = barL + Math.round((barR - barL) * health);
+        g.fill(barL, barY, fillR, barY + 2, HudColors.durabilityColor(health));
         // the barrel's heat (acup.ntmarms.heat.Overheat, the M2 and the AM-180) just under it while warm: yellow, to red as
         // its effects come on
         float heat = Overheat.heat(stack, player.level().getGameTime());
@@ -91,7 +86,6 @@ final class HudPainterOld {
                 g.item(stack, sepX - 6 - 16, top + 7);
             }
         }
-        // (LOW AMMO was drawn here: HudPainter.lowAmmo now, once the game's bars are)
     }
 
     // the ammo lock: a small grey padlock (5 x 7), with a shadow

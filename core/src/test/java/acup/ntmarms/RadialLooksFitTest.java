@@ -8,7 +8,6 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import acup.ntmarms.gl54.GrenadeKind;
-import acup.ntmarms.gl54.LowAmmoPlace;
 import acup.ntmarms.host.render.GuiCanvas;
 import acup.ntmarms.host.render.RadialEntries;
 
@@ -62,8 +61,8 @@ class RadialLooksFitTest {
     }
 
     // the game's own bars (Gui, GuiIngameForge): hearts and food, armour over the hearts, the held item's name
-    private static LowAmmoPlace.Bars bars(int height, boolean hearts, boolean armour) {
-        return new LowAmmoPlace.Bars(427, height, LowAmmoPlace.HOTBAR, hearts ? armour ? 59 : 49 : 39, hearts ? 49 : 39, 30, LowAmmoPlace.nameRise(0, hearts));
+    private static BottomBars bars(boolean hearts, boolean armour) {
+        return new BottomBars(hearts ? armour ? 59 : 49 : 39, hearts ? 49 : 39, 30, BottomBars.nameRise(0, hearts));
     }
 
     @Test
@@ -72,10 +71,10 @@ class RadialLooksFitTest {
             for (boolean named : new boolean[] {false, true}) {
                 // 240 has room over the hotbar, the hearts and the food, not over the armour or the name too
                 if (height == 240 && (hearts && armour || named)) continue;
-                int bar = bars(height, hearts, armour).top(named);
+                int bar = bars(hearts, armour).top(named);
                 // 270 has no room between the crosshair and a name over the hearts: the name gives way, the hearts do not
                 float centre = RadialLooks.centreY(height, bar);
-                if (height == 270 && hearts && named) bar = bars(height, true, armour).top(false);
+                if (height == 270 && hearts && named) bar = bars(true, armour).top(false);
                 for (String style : STYLES) for (int kind = 0; kind < 3; kind++) for (int hover = 0; hover < 4; hover++) {
                     Reach r = new Reach();
                     draw(r, style, kind, hover, centre);

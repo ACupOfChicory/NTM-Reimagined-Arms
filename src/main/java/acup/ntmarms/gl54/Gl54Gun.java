@@ -82,11 +82,8 @@ public final class Gl54Gun {
             KICK_UP + (float) ctx.getPlayer().getRandom().nextGaussian() * KICK_UP_SPREAD,
             (float) ctx.getPlayer().getRandom().nextGaussian() * KICK_SIDE_SPREAD);
 
-    // how far a reload is, 0..1, from the animation the server last started (NtmClient: its cue and age in ticks) and the
-    // gun's state; -1 for none. A reload is begin + end (+ post when the gun was empty); the cue RELOAD runs begin, RELOAD_END
-    // the end and the post.
-    public static float reloadFrac(GunAnimation cue, int ticks, GunState state, boolean wasEmpty) {
-        int phase = Gl54Hud.phase(cue == GunAnimation.RELOAD, state == GunState.RELOADING, cue == GunAnimation.RELOAD_END, state == GunState.DRAWING);
-        return Gl54Hud.reloadFrac(phase, ticks, wasEmpty);
+    // whether a reload is on, from the animation the server last started (NtmClient: its cue and age in ticks) and the gun's state
+    public static boolean reloading(GunAnimation cue, int ticks, GunState state, boolean wasEmpty) {
+        return Gl54Hud.reloading(cue == GunAnimation.RELOAD, state == GunState.RELOADING, cue == GunAnimation.RELOAD_END, state == GunState.DRAWING, ticks, wasEmpty);
     }
 }

@@ -6,15 +6,11 @@ import java.util.SplittableRandom;
 
 import org.junit.jupiter.api.Test;
 
-// 26.2's GL-54 decisions as they were (main b297018, word for word on stand-ins of NTM's animation cue and gun state):
-// Gl54Orchestra's flash and case at a tick of the animation and the case's place hip-fired or aimed,
-// Gl54Gun.reloadFrac's phase;
-// against core's Gl54Casing.cues, Gl54Hud.phase.
+// 26.2's GL-54 decisions as they were (main b297018, word for word on stand-ins of NTM's animation cue):
+// Gl54Orchestra's flash and case at a tick of the animation, against core's Gl54Casing.cues.
 // The one sound the reload began with is three now (Gl54Reload): their ticks are written out here.
 class Gl54CuesSameTest {
     enum GunAnimation { RELOAD, RELOAD_END, CYCLE, CYCLE_DRY, EQUIP, INSPECT, JAMMED }
-
-    enum GunState { IDLE, RELOADING, DRAWING, COOLDOWN, JAMMED }
 
     static final class Old {
         // the orchestra's calls in order: F flash, E case; the reload's sounds: O magazine out, I in, H handle
@@ -30,10 +26,6 @@ class Gl54CuesSameTest {
             return log.toString();
         }
 
-        static int phase(GunAnimation cue, GunState state) {
-            return cue == GunAnimation.RELOAD && state == GunState.RELOADING ? Gl54Hud.PHASE_BEGIN
-                    : cue == GunAnimation.RELOAD_END && state == GunState.DRAWING ? Gl54Hud.PHASE_END : Gl54Hud.PHASE_NONE;
-        }
     }
 
     static String now(GunAnimation type, boolean wasEmpty, int timer, Gl54Casing casing) {
@@ -71,13 +63,5 @@ class Gl54CuesSameTest {
                         }
             }
         assertEquals(true, asked > 50, "" + asked);
-    }
-
-    @Test
-    void phaseAsBefore() {
-        for (GunAnimation cue : GunAnimation.values())
-            for (GunState state : GunState.values())
-                assertEquals(Old.phase(cue, state), Gl54Hud.phase(cue == GunAnimation.RELOAD, state == GunState.RELOADING,
-                        cue == GunAnimation.RELOAD_END, state == GunState.DRAWING), cue + " " + state);
     }
 }

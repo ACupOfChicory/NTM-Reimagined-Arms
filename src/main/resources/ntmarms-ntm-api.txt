@@ -865,6 +865,7 @@ GL54 field com/hbm/main/ResourceManager congolake Lcom/hbm/render/loader/HFRWave
 GL54 field com/hbm/particle/casing/CasingShape STRAIGHT Lcom/hbm/particle/casing/CasingShape;
 GL54 field com/hbm/render/anim/AnimationEnums$GunAnimation CYCLE Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
 GL54 field com/hbm/render/anim/AnimationEnums$GunAnimation EQUIP Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
+GL54 field com/hbm/render/anim/AnimationEnums$GunAnimation INSPECT Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
 GL54 field com/hbm/render/anim/AnimationEnums$GunAnimation JAMMED Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
 GL54 field com/hbm/render/anim/AnimationEnums$GunAnimation RELOAD Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
 GL54 field com/hbm/render/anim/AnimationEnums$GunAnimation RELOAD_END Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
@@ -915,6 +916,7 @@ GL54 method com/hbm/items/weapon/sedna/GunConfig$Builder anim (Ljava/util/functi
 GL54 method com/hbm/items/weapon/sedna/GunConfig$Builder crosshair (Lcom/hbm/items/weapon/sedna/Crosshair;)Lcom/hbm/items/weapon/sedna/GunConfig$Builder;
 GL54 method com/hbm/items/weapon/sedna/GunConfig$Builder draw (I)Lcom/hbm/items/weapon/sedna/GunConfig$Builder;
 GL54 method com/hbm/items/weapon/sedna/GunConfig$Builder dura (F)Lcom/hbm/items/weapon/sedna/GunConfig$Builder;
+GL54 method com/hbm/items/weapon/sedna/GunConfig$Builder inspect (I)Lcom/hbm/items/weapon/sedna/GunConfig$Builder;
 GL54 method com/hbm/items/weapon/sedna/GunConfig$Builder orchestra (Ljava/util/function/BiConsumer;)Lcom/hbm/items/weapon/sedna/GunConfig$Builder;
 GL54 method com/hbm/items/weapon/sedna/GunConfig$Builder pr (Ljava/util/function/BiConsumer;)Lcom/hbm/items/weapon/sedna/GunConfig$Builder;
 GL54 method com/hbm/items/weapon/sedna/GunConfig$Builder ps (Ljava/util/function/BiConsumer;)Lcom/hbm/items/weapon/sedna/GunConfig$Builder;

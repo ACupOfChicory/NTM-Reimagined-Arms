@@ -1,8 +1,5 @@
 package acup.ntmarms;
 
-import acup.ntmarms.gl54.Gl54Hud;
-import acup.ntmarms.gl54.LowAmmoPlace;
-
 // The corner HUD's layout and drawing order; game reads stay lazy at their original draw positions.
 public final class HudPainter {
     private static final int GREY = 0xCCFFFFFF;
@@ -20,14 +17,7 @@ public final class HudPainter {
         Object silhouette();
         void blit(Object silhouette, int x, int y, float u, float v, int w, int h, int tw, int th, int sw, int sh);
         void nextStratum();
-        long lowClock();
-        String translate(String key);
-        /** what the game draws at the bottom of the screen, asked for only when LOW AMMO is to be drawn */
-        LowAmmoPlace.Bars bars();
     }
-
-    // the GL-54's block was drawn this frame, its LOW AMMO not yet
-    private static boolean lowLeft;
 
     private HudPainter() {
     }
@@ -41,7 +31,6 @@ public final class HudPainter {
             block(g, stack, HudBase.block(i), right, bottom);
             bottom -= 34;
         }
-        lowLeft = n > 0;
     }
 
     public static void block(Draw g, Object stack, HudBase.Block b,
@@ -50,7 +39,6 @@ public final class HudPainter {
         int top = bottom - 30;
         String big = b.big, small = b.small;
         Object icon = b.icon;
-        Gl54Hud.Model gl = b.gl;
         boolean drawGun = b.drawGun;
         float health = b.health;
 
@@ -80,12 +68,8 @@ public final class HudPainter {
         // durability bar under the numbers
         int barL = bigX, barR = right, barY = top + 28;
         g.fill(barL, barY, barR, barY + 2, 0x80000000);
-        if (gl != null && gl.bar() >= 0F) { // reloading: the bar of the reload instead of the durability
-            g.fill(barL, barY, barL + Math.round((barR - barL) * gl.bar()), barY + 2, Gl54Hud.BAR_COLOR);
-        } else {
-            int fillR = barL + Math.round((barR - barL) * health);
-            g.fill(barL, barY, fillR, barY + 2, HudColors.durabilityColor(health));
-        }
+        int fillR = barL + Math.round((barR - barL) * health);
+        g.fill(barL, barY, fillR, barY + 2, HudColors.durabilityColor(health));
         // the barrel's heat (acup.ntmarms.heat.Overheat, the M2 and the AM-180) just under it while warm: yellow, to red as
         // its effects come on
         float heat = g.heat();
@@ -107,22 +91,6 @@ public final class HudPainter {
                 g.item(stack, sepX - 6 - 16, top + 7);
             }
         }
-    }
-
-    /**
-     * The GL-54's LOW AMMO, blinking under its silhouette instead of a red number, or higher where the game's bars are in
-     * its place ({@link LowAmmoPlace}). Apart from the block: the bars' heights are known only once the game has drawn
-     * them. Once after {@link #render}, which it needs to have drawn the block this frame.
-     */
-    public static void lowAmmo(Draw g, int right, int bottom) {
-        if (!lowLeft) return;
-        lowLeft = false;
-        HudBase.Block b = HudBase.block(0);
-        if (b.gl == null || !b.gl.lowAmmo() || !b.drawGun || g.skip() == 2 || !Gl54Hud.blinkOn(g.lowClock())) return;
-        String text = g.translate("ntmarms.gl54.low_ammo");
-        int top = bottom - 30, w = g.width(text);
-        int x = right - Math.max(16, g.width("0000")) - 4 - g.width(b.big) * 2 - 6 - 6 - 72 + 36 - w / 2;
-        g.text(text, x, LowAmmoPlace.y(x, x + w, top + 28, top - 1 - LowAmmoPlace.LINE, g.bars()), Gl54Hud.LOW_COLOR, true);
     }
 
     // the ammo lock: a small grey padlock (5 x 7), with a shadow

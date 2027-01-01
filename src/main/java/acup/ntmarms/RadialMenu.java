@@ -155,7 +155,7 @@ public final class RadialMenu {
         //?} else {
         /*var hud = (acup.ntmarms.mixin.mc.HudAccess) mc.gui;
         *///?}
-        bar = Math.max(bar, Hud.bars(g, gun).top(hud.ntmarms$nameTicks() > 0));
+        bar = Math.max(bar, Hud.bars(gun).top(hud.ntmarms$nameTicks() > 0));
 
         try {
             RadialLooks.draw(f, style, g.guiWidth() / 2F, RadialLooks.centreY(g.guiHeight(), bar));

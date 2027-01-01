@@ -59,7 +59,7 @@ final class ClientCheckHooks implements ClientChecks {
     @Override public void holeProbe(Runnable reference, Runnable cached) { HoleVisualProbe.capture(reference, cached); }
     @Override public void explosiveHole(Object config, float size) { ExplosiveSmoke.hole((BulletConfig) config, size); }
     @Override public boolean gunHitStand() { return GunHitStand.ENABLED; }
-    @Override public int hudSkip() { return Math.max(HudShots.skip, LowAmmoStand.skip); }
+    @Override public int hudSkip() { return HudShots.skip; }
     @Override public void gl54Drawn(PoseStack pose, Object mesh, String[] names) {
         if (Gl54Probe.ON) Gl54Probe.run(pose, (HFRWavefrontObject) mesh, names);
         Gl54CaseStand.drawn(pose);

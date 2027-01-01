@@ -10,7 +10,7 @@ import acup.ntmarms.gl54.Gl54Reload.Track;
 // the eyes for the grenade on top to be seen, put back, and the handle is worked. Begins and ends as the gun is held. The
 // hands' ways are the gun's settings' (armLeftPath, armRightPath), made with these keys: a change here has to go there too.
 public final class Gl54Inspect {
-    public static final int MS = 4000, TICKS = MS / 50;
+    public static final int MS = 3980, TICKS = (MS + 49) / 50;
     // the magazine is out of the gun between these, and the grenade on top of it is seen
     static final int OUT = 1690, HOME = 2840;
     // the handle is home

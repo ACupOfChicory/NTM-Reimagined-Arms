@@ -124,7 +124,7 @@ class Gl54ModelTest {
     void theReloadPlaysOnNtmsBusesAsCoreHasIt() throws IOException {
         Set<String> parts = new java.util.HashSet<>(Set.of("Gun"));
         for (GroupObject g : mesh()) parts.add(g.name);
-        var all = java.util.Map.of(Gl54Reload.begin(), 1400, Gl54Reload.end(false), 600, Gl54Reload.end(true), 1100, Gl54Inspect.tracks(), 4000);
+        var all = java.util.Map.of(Gl54Reload.begin(), 1400, Gl54Reload.end(false), 600, Gl54Reload.end(true), 1100, Gl54Inspect.tracks(), Gl54Inspect.MS);
         for (var e : all.entrySet()) {
             var anim = Gl54Anim.bus(e.getKey());
             assertEquals(e.getValue(), anim.getDuration());

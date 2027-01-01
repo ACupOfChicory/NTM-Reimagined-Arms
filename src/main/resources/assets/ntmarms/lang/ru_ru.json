@@ -115,7 +115,6 @@
   "item.ntmarms.gl54_kind.mustard": "Иприт",
   "item.ntmarms.gl54_kind.acid": "Кислота",
   "item.ntmarms.gl54_kind.unknown": "неизвестный",
-  "ntmarms.gl54.low_ammo": "LOW AMMO",
   "message.ntmarms.heal_wait": "Следующая аптечка через %s с",
   "item.ntmarms.gl54_grenade": "Граната 20 мм (%s)",
   "biome.ntmarms.poisoned": "Отравленная земля",

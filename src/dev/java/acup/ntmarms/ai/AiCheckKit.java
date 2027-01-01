@@ -556,9 +556,7 @@ final class AiCheckKit {
 
     private static boolean sameGl(acup.ntmarms.gl54.Gl54Hud.Model a, acup.ntmarms.gl54.Gl54Hud.Model b) {
         if (a == null || b == null) return a == b;
-        return a.big().equals(b.big()) && a.small().equals(b.small()) && a.color() == b.color() && a.dim() == b.dim()
-                && Float.floatToRawIntBits(a.bar()) == Float.floatToRawIntBits(b.bar())
-                && a.lowAmmo() == b.lowAmmo();
+        return a.big().equals(b.big()) && a.small().equals(b.small()) && a.color() == b.color() && a.dim() == b.dim();
     }
 
     private static String name(Object round) {
