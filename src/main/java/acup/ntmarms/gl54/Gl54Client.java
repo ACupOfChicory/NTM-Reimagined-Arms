@@ -93,6 +93,7 @@ public final class Gl54Client {
 
     static void setup() {
         Gl54Anim.reset();
+        Gl54ShellModel.setup();
         WeaponItemRenderer.register(Gl54Items.GUN::get, new ItemRenderGl54());
         //? if >=26 {
         com.hbm.client.weapon.GunClientProperties.register(Gl54Items.GUN.get(),

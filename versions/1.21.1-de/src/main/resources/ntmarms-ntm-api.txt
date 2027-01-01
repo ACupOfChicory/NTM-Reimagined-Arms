@@ -896,6 +896,8 @@ FLAMER_ARC method com/hbm/items/weapon/sedna/BulletConfig setLife (I)Lcom/hbm/it
 FLAMER_ARC method com/hbm/items/weapon/sedna/BulletConfig setVel (F)Lcom/hbm/items/weapon/sedna/BulletConfig;
 GL54 class com/hbm/backport/client/core/SubmitNodeCollector
 GL54 class com/hbm/backport/client/core/SubmitNodeCollector$CustomGeometryRenderer
+GL54 class com/hbm/client/render/RenderBulletMK4$State
+GL54 class com/hbm/client/render/RenderBulletMK4$Tracer
 GL54 class com/hbm/entity/effect/EntityFireLingering
 GL54 class com/hbm/entity/projectile/EntityBulletBaseMK4
 GL54 class com/hbm/handler/threading/TargetPoint
@@ -923,6 +925,7 @@ GL54 class com/hbm/render/item/weapon/sedna/RestBody
 GL54 class com/hbm/render/loader/HFRWavefrontObject
 GL54 field com/hbm/client/Keybinds GUN_SECONDARY Lcom/hbm/client/Keybinds$GameplayKey;
 GL54 field com/hbm/client/Keybinds GUN_TERTIARY Lcom/hbm/client/Keybinds$GameplayKey;
+GL54 field com/hbm/client/render/RenderBulletMK4$State light I
 GL54 field com/hbm/entity/projectile/EntityBulletBaseMK4 config Lcom/hbm/items/weapon/sedna/BulletConfig;
 GL54 field com/hbm/entity/projectile/EntityBulletBaseMK4 damage F
 GL54 field com/hbm/items/weapon/sedna/BulletConfig armorPiercingPercent F
@@ -964,6 +967,7 @@ GL54 method com/hbm/backport/client/rendertype/RenderTypes entityCutout (Lnet/mi
 GL54 method com/hbm/backport/client/rendertype/RenderTypes entityCutoutCull (Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/RenderType;
 GL54 method com/hbm/client/Keybinds$GameplayKey getTranslatedKeyMessage ()Lnet/minecraft/network/chat/Component;
 GL54 method com/hbm/client/model/Meshes load (Lnet/minecraft/resources/ResourceLocation;)Lcom/hbm/render/loader/HFRWavefrontObject;
+GL54 method com/hbm/client/render/RenderBulletMK4 setRenderer (Lcom/hbm/items/weapon/sedna/BulletConfig;Lcom/hbm/client/render/RenderBulletMK4$Tracer;)V own
 GL54 method com/hbm/entity/effect/EntityFireLingering <init> (Lnet/minecraft/world/level/Level;)V
 GL54 method com/hbm/entity/effect/EntityFireLingering setArea (FF)Lcom/hbm/entity/effect/EntityFireLingering;
 GL54 method com/hbm/entity/effect/EntityFireLingering setDuration (I)Lcom/hbm/entity/effect/EntityFireLingering;
@@ -1052,6 +1056,7 @@ GL54 method com/hbm/render/item/weapon/sedna/ItemRenderWeaponBase submitRestBody
 GL54 method com/hbm/render/item/weapon/sedna/RestBody part (Lorg/joml/Matrix4fc;Lcom/hbm/render/loader/HFRWavefrontObject;ILnet/minecraft/resources/ResourceLocation;)V
 GL54 method com/hbm/render/item/weapon/sedna/RestBody quad (Lorg/joml/Matrix4fc;Lorg/joml/Matrix4fc;Lcom/hbm/render/loader/UnitQuad;Lnet/minecraft/resources/ResourceLocation;)V
 GL54 method com/hbm/render/loader/HFRWavefrontObject boundsOfParts ([I)[F
+GL54 method com/hbm/render/loader/HFRWavefrontObject partId (Ljava/lang/String;)I
 GL54 method com/hbm/render/loader/HFRWavefrontObject renderPart (Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V
 GL54 method com/hbm/render/loader/UnitQuad matrix (FFFFFFFFFFFFLorg/joml/Matrix4f;)Z
 GL54 method com/hbm/render/loader/UnitQuad of ([FFFF)Lcom/hbm/render/loader/UnitQuad;

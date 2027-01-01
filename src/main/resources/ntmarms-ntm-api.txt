@@ -812,6 +812,8 @@ FLAMER_ARC method com/hbm/entity/projectile/BulletBaseMK4Entity setDeltaMovement
 FLAMER_ARC method com/hbm/items/weapon/sedna/BulletConfig setGrav (D)Lcom/hbm/items/weapon/sedna/BulletConfig;
 FLAMER_ARC method com/hbm/items/weapon/sedna/BulletConfig setLife (I)Lcom/hbm/items/weapon/sedna/BulletConfig;
 FLAMER_ARC method com/hbm/items/weapon/sedna/BulletConfig setVel (F)Lcom/hbm/items/weapon/sedna/BulletConfig;
+GL54 class com/hbm/client/render/BulletMK4Renderer$State
+GL54 class com/hbm/client/render/BulletMK4Renderer$Tracer
 GL54 class com/hbm/entity/effect/FireLingeringEntity
 GL54 class com/hbm/entity/projectile/BulletBaseMK4Entity
 GL54 class com/hbm/handler/resistance/DamageResistanceProfile
@@ -844,6 +846,7 @@ GL54 class com/hbm/render/loader/HFRWavefrontObject
 GL54 field com/hbm/client/ClientRegistry GUN_CLIENT_SETUP_ID Lnet/minecraft/resources/Identifier;
 GL54 field com/hbm/client/Keybinds GUN_SECONDARY Lcom/hbm/client/Keybinds$GameplayKey;
 GL54 field com/hbm/client/Keybinds GUN_TERTIARY Lcom/hbm/client/Keybinds$GameplayKey;
+GL54 field com/hbm/client/render/BulletMK4Renderer$State light I own
 GL54 field com/hbm/client/render/RenderTextures WHITE Lnet/minecraft/resources/Identifier;
 GL54 field com/hbm/entity/projectile/BulletBaseMK4Entity config Lcom/hbm/items/weapon/sedna/BulletConfig;
 GL54 field com/hbm/entity/projectile/BulletBaseMK4Entity damage F
@@ -881,6 +884,7 @@ GL54 field com/hbm/sound/ModSounds WEAPON_SWITCH_MODE_1 Lcom/hbm/registration/Re
 GL54 field com/hbm/sound/ModSounds WEAPON_SWITCH_MODE_2 Lcom/hbm/registration/RegistryHandle;
 GL54 method com/hbm/client/Keybinds$GameplayKey getTranslatedKeyMessage ()Lnet/minecraft/network/chat/Component;
 GL54 method com/hbm/client/model/Meshes load (Lnet/minecraft/resources/Identifier;)Lcom/hbm/render/loader/HFRWavefrontObject;
+GL54 method com/hbm/client/render/BulletMK4Renderer setRenderer (Lcom/hbm/items/weapon/sedna/BulletConfig;Lcom/hbm/client/render/BulletMK4Renderer$Tracer;)V own
 GL54 method com/hbm/client/weapon/GunClientProperties register (Lcom/hbm/items/weapon/sedna/GunBaseNTItem;[Ljava/util/List;)V
 GL54 method com/hbm/entity/effect/FireLingeringEntity <init> (Lnet/minecraft/world/level/Level;)V
 GL54 method com/hbm/entity/effect/FireLingeringEntity setArea (FF)Lcom/hbm/entity/effect/FireLingeringEntity;
@@ -975,6 +979,7 @@ GL54 method com/hbm/render/item/weapon/sedna/WeaponItemRenderer <init> ()V
 GL54 method com/hbm/render/item/weapon/sedna/WeaponItemRenderer register (Ljava/util/function/Supplier;Lcom/hbm/render/item/weapon/sedna/WeaponItemRenderer;)V
 GL54 method com/hbm/render/item/weapon/sedna/WeaponItemRenderer submitRestBody (Lnet/minecraft/world/item/ItemStack;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)V
 GL54 method com/hbm/render/loader/HFRWavefrontObject boundsOfParts ([I)[F
+GL54 method com/hbm/render/loader/HFRWavefrontObject partId (Ljava/lang/String;)I
 GL54 method com/hbm/render/loader/HFRWavefrontObject renderPart (Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V
 GL54 method com/hbm/render/loader/UnitQuad matrix (FFFFFFFFFFFFLorg/joml/Matrix4f;)Z
 GL54 method com/hbm/render/loader/UnitQuad of ([FFFF)Lcom/hbm/render/loader/UnitQuad;

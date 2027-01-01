@@ -51,6 +51,23 @@ class Gl54ModelTest {
         assertEquals(Set.copyOf(names), Set.copyOf(listed));
     }
 
+    // a grenade in flight for every kind: one wide, longer than wide, its middle near the round's place
+    @Test
+    void everyGrenadeHasItsShell() throws IOException {
+        try (InputStream in = Gl54ModelTest.class.getResourceAsStream(DIR + "gl54_shell.hbm_mesh")) {
+            List<String> names = new ArrayList<>();
+            for (GroupObject g : com.hbm.render.loader.ObjMesh.read(in, "gl54_shell")) {
+                names.add(g.name);
+                float[] b = g.bounds();
+                assertEquals(1F, b[3] - b[0], 1e-3, g.name);
+                assertEquals(1F, b[4] - b[1], 1e-3, g.name);
+                assertEquals(-b[2], b[5], 1e-3, g.name);
+                assertTrue(b[5] > 0.9F && b[5] < 1.2F, g.name + " " + b[5]);
+            }
+            assertEquals(java.util.Arrays.stream(GrenadeKind.values()).map(k -> k.key).toList(), names);
+        }
+    }
+
     // the lever lies round its pin, on the right side, and points ahead
     @Test
     void theLeverTurnsAboutItsPin() throws IOException {
