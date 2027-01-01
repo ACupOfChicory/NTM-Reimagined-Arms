@@ -28,6 +28,9 @@
   squares on 26.2. The light it throws is still the pack's. Minecraft 26.2 and 1.21.1.
 - The GL-54's model and texture are calmer: fewer bolts, seams, frames and stripes, the same shape. Minecraft 26.2 and 1.21.1.
 - The GL-54 can be looked over: its bolt, the grenades in its magazine, the handle. Minecraft 26.2 and 1.21.1.
+- On a 1.21.1 server with the guard against cheaters on, a player whom no other client has drawn lately is hit by the shape of
+  the body, as on 26.2, and not by the larger plain box. The shapes a client sends are taken in a few at a time, and a
+  client cannot change its chosen ammo without end. Minecraft 1.21.1.
 - The GL-54's rangefinder can be switched off: the key that measures in the sight does it from the hip (the middle button by
   default), with a click. Off, the sight has only its dot, the screen on the gun's side is dark and a grenade goes off where it
   hits; airburst and incendiary ones still go off by an enemy. Measuring switches it on again. The lever on the gun's right

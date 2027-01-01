@@ -157,6 +157,7 @@ public final class NtmArmsMod {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.tick.ServerTickEvent.Post.class,
                 e -> {
                     if (Feature.BULLETS.on()) BulletServer.tick();
+                    ModelMeshPayload.tick();
                     ServerSettingsPayload.tick(e.getServer());
                     acup.ntmarms.settings.SettingsServer.tick(e.getServer());
                     if (Feature.BALANCE.on()) BalanceGuns.sync();
@@ -167,6 +168,7 @@ public final class NtmArmsMod {
                     ModelHits.tick(e.getLevel());
                     if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel level) {
                         ClientHits.remember(level);
+                        PlayerBodies.tick(level);
                         acup.ntmarms.smoke.SmokeClouds.serverTick(level);
                         acup.ntmarms.ai.TacticalMap.tickLevel(level);
                         acup.ntmarms.ai.AiTerrain.tickLevel(level);
@@ -348,7 +350,8 @@ public final class NtmArmsMod {
                 if (Feature.ROWS.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer player) RowKeeper.key(player);
             }));
             r.playToServer(AmmoSelectPayload.TYPE, AmmoSelectPayload.CODEC, (p, ctx) -> {
-                if (Feature.AMMO_CHOICE.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp && !acup.ntmarms.SpectatorGuns.blocks(sp)) AmmoLock.select(sp, p.config());
+                if (Feature.AMMO_CHOICE.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp && !acup.ntmarms.SpectatorGuns.blocks(sp)
+                        && ClientHits.allow(sp, acup.ntmarms.guard.Floods.What.SELECT)) AmmoLock.select(sp, p.config());
             });
             r.playToServer(acup.ntmarms.gl54.Gl54OffsetPayload.TYPE, acup.ntmarms.gl54.Gl54OffsetPayload.CODEC, (p, ctx) -> {
                 if (Feature.GL54.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp && !acup.ntmarms.SpectatorGuns.blocks(sp))
@@ -361,7 +364,7 @@ public final class NtmArmsMod {
                 if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp) ModelHits.receive(sp, p);
             });
             r.playToServer(ModelMeshPayload.TYPE, ModelMeshPayload.CODEC, (p, ctx) -> {
-                if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp) p.receive(sp.getUUID());
+                if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp) p.take(sp.getUUID());
             });
             r.playToServer(acup.ntmarms.settings.SettingChangePayload.TYPE, acup.ntmarms.settings.SettingChangePayload.CODEC, (p, ctx) -> {
                 if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp) ctx.enqueueWork(() -> acup.ntmarms.settings.SettingChangePayload.handle(sp, p));
@@ -373,7 +376,8 @@ public final class NtmArmsMod {
                 if (Feature.PRONE.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp) ctx.enqueueWork(() -> Prone.receive(sp, p.crawl()));
             });
             r.playToServer(AmmoLockPayload.TYPE, AmmoLockPayload.CODEC, (p, ctx) -> {
-                if (Feature.AMMO_CHOICE.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp && !acup.ntmarms.SpectatorGuns.blocks(sp)) AmmoLock.toggle(sp);
+                if (Feature.AMMO_CHOICE.on() && ctx.player() instanceof net.minecraft.server.level.ServerPlayer sp && !acup.ntmarms.SpectatorGuns.blocks(sp)
+                        && ClientHits.allow(sp, acup.ntmarms.guard.Floods.What.SELECT)) AmmoLock.toggle(sp);
             });
         });
     }

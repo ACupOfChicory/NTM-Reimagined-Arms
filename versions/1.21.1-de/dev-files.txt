@@ -36,3 +36,4 @@ WearCheck.java
 HealCheck.java
 MeleeCheck.java
 TurretCheck.java
+GuardShotsCheck.java

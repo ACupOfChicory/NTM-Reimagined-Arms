@@ -216,12 +216,16 @@ final class GuardShotsCheck {
         other = player("guardOther");
         put(target, AT);
         put(other, AT.add(-30, 0, 5));
+        //? if >=26 {
         var block = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("hbm", "turret_sentry"));
+        //?} else {
+        /*var block = BuiltInRegistries.BLOCK.get(Identifier.fromNamespaceAndPath("hbm", "turret_sentry"));
+        *///?}
         for (int i = 0; i < 3; i++) {
             turrets[i] = new TurretSentryBlockEntity(BlockPos.containing(place(TURRETS[i], TURRET_WAYS[i])), block.defaultBlockState());
             turrets[i].setLevel(level);
         }
-        var gun = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("hbm", "gun_carbine"));
+        var gun = HurtStandGame.item("hbm:gun_carbine");
         for (int i = 0; i < 3; i++) {
             Vec3 at = place(BOTS[i], BOT_WAYS[i]);
             var made = AiSpawn.spawn(level, at, AiSpawn.Kind.DUMMY, 1, gun);
@@ -242,15 +246,10 @@ final class GuardShotsCheck {
 
     // a player whom others may hurt, in the world, who does not die of it
     private static FakePlayer player(String name) {
-        FakePlayer p = new FakePlayer(level, new GameProfile(UUID.randomUUID(), name)) {
-            @Override
-            public boolean canHarmPlayer(net.minecraft.world.entity.player.Player by) {
-                return true;
-            }
-        };
+        FakePlayer p = HurtStandGame.target(level, new GameProfile(UUID.randomUUID(), name));
         p.setGameMode(GameType.SURVIVAL);
         level.addNewPlayer(p);
-        p.connection.markClientLoaded();
+        HurtStandGame.loaded(p);
         p.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
         return p;
     }
@@ -292,7 +291,7 @@ final class GuardShotsCheck {
     }
 
     private static void put(LivingEntity e, Vec3 at) {
-        e.snapTo(at.x, at.y, at.z, 0, 0);
+        HurtStandGame.move(e, at.x, at.y, at.z, 0, 0);
         e.setYHeadRot(0);
         e.setYBodyRot(0);
         e.setDeltaMovement(Vec3.ZERO);

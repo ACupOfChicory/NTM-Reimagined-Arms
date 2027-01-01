@@ -398,6 +398,8 @@ tasks.test {
     systemProperty("ntmarms.de", root.resolve(project.property("deps.ntm") as String).path)
     inputs.file(root.resolve("src/main/java/acup/ntmarms/NtmArms.java"))
     inputs.file(projectDir.resolve("src/main/java/acup/ntmarms/NtmArms.java"))
+    inputs.file(root.resolve("src/main/java/acup/ntmarms/NtmArmsMod.java"))
+    inputs.file(projectDir.resolve("src/main/java/acup/ntmarms/NtmArmsMod.java"))
     inputs.files(fileTree(projectDir) { include("pending-*.txt", "not-ported.txt", "renames.txt") })
 }
 
@@ -580,6 +582,17 @@ neoForge {
             jvmArgument("-Xmx1600M")
             systemProperty("ntmarms.checkMobBalance", layout.buildDirectory.file("mobbalance/result.tsv").get().asFile.absolutePath)
         }
+        // turrets' and bots' hits on a player with the guard and without it (GuardShotsCheck), as 26.2's:
+        // ./gradlew :1.21.1-de:runCheckGuard
+        register("checkGuard") {
+            server()
+            gameDirectory = root.resolve("run-guard-1.21.1-de")
+            programArgument("--nogui")
+            jvmArgument("-Xmx1600M")
+            systemProperty("ntmarms.checkGuard", layout.buildDirectory.file("guardcheck/result.txt").get().asFile.absolutePath)
+            // -PguardDrawn=<file>: as 26.2's
+            providers.gradleProperty("guardDrawn").orNull?.let { systemProperty("ntmarms.guardDrawn", it) }
+        }
         // healing in a fight and out of it (HealCheck), as 26.2's: ./gradlew :1.21.1-de:runCheckHeals
         register("checkHeals") {
             server()
@@ -607,10 +620,11 @@ tasks.matching { it.name == "runCheckPack" }.configureEach {
     }
 }
 
-tasks.matching { it.name == "runCheckHurts" || it.name == "runCheckHeals" || it.name == "runCheckMobBalance" }.configureEach {
+tasks.matching { it.name == "runCheckHurts" || it.name == "runCheckHeals" || it.name == "runCheckMobBalance" || it.name == "runCheckGuard" }.configureEach {
     val (folder, own) = when (name) {
         "runCheckHeals" -> "run-heals-1.21.1-de" to "25672"
         "runCheckMobBalance" -> "run-mobbalance-1.21.1-de" to "25682"
+        "runCheckGuard" -> "run-guard-1.21.1-de" to "25692"
         else -> "run-hurts-1.21.1-de" to "25653"
     }
     val dir = root.resolve(folder)
