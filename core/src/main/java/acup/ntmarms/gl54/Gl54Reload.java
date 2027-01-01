@@ -3,9 +3,8 @@ package acup.ntmarms.gl54;
 import java.util.List;
 
 // How the GL-54 is reloaded, as the hands and the parts go: the keys of each moving part (the version hands them to NTM's
-// animation buses), when a magazine and a grenade in it are seen and when each sound comes (Gl54Casing.cues). The gun is raised with its left
-// side to the eye, so that the magazine is seen to go out and in below it and the closed bottom of the body (the model has no
-// well) is not. How long a reload takes is Gl54Hud's: the keys fill those times and do not set them.
+// animation buses), when a magazine and a grenade in it are seen and when each sound comes (Gl54Casing.cues). The gun stays as low as it is
+// held and is laid on its right side, its muzzle where it was: so the magazine, behind the grip, comes up into the picture. How long a reload takes is Gl54Hud's: the keys fill those times and do not set them.
 public final class Gl54Reload {
     /** How a value comes to a key; the names are those of NTM's {@code BusAnimationKeyframe.IType}. */
     public enum Ease { LINEAR, SIN_UP, SIN_DOWN, SIN_FULL }
@@ -64,33 +63,34 @@ public final class Gl54Reload {
         return new Key(at, ease, v[0], v[1], v[2], v.length > 3 ? v[3] : 0, v.length > 3 ? v[4] : 0, v.length > 3 ? v[5] : 0);
     }
 
-    // the gun raised, more so the magazine is seen, less so the handle is
-    private static Key raised(int at, Ease ease, double dy, double drx, double drz) {
-        return key(at, ease, -0.65, 3.1 + dy, -0.2, -4 + drx, 0, -12 + drz);
+    // the gun laid on its side a little ahead, for the magazine to be seen
+    private static Key laid(int at, Ease ease, double dy, double drx, double drz) {
+        return key(at, ease, 0.3, 1.4 + dy, 1.7, -6 + drx, -4, 52 + drz);
     }
 
+    // half back from there: its left side with the handle is to the eye
     private static Key cocking(int at, Ease ease, double dz, double drx) {
-        return key(at, ease, -0.95, 1.7, 0.1 + dz, -9 + drx, -4, -7);
+        return key(at, ease, 0.1, 0.55, 0.5 + dz, -7 + drx, -5, 18);
     }
 
-    // up; a tug as the magazine comes out; the gun sinks in the one hand left on it and comes back; a knock as the new one is home
-    private static final Track RAISE = new Track("Gun", List.of(key(0, Ease.LINEAR, 0, 0, 0), raised(430, Ease.SIN_FULL, 0, 0, 0),
-            raised(OUT, Ease.SIN_FULL, -0.1, 1, 0), raised(830, Ease.SIN_FULL, -0.28, 3, -2), raised(UNDER, Ease.SIN_FULL, -0.02, 0, 0),
-            raised(1270, Ease.SIN_FULL, 0, 0, 0), raised(1330, Ease.SIN_DOWN, 0.1, -1, 0), raised(BEGIN_MS, Ease.SIN_FULL, 0, 0, 0)));
+    // over; a tug as the magazine comes out; the gun sinks in the one hand left on it and comes back; a knock as the new one is home
+    private static final Track TURN = new Track("Gun", List.of(key(0, Ease.LINEAR, 0, 0, 0), laid(390, Ease.SIN_FULL, 0, 0, 0),
+            laid(OUT, Ease.SIN_FULL, -0.08, 1, 4), laid(830, Ease.SIN_FULL, -0.2, 3, -5), laid(UNDER, Ease.SIN_FULL, -0.02, 0, 0),
+            laid(1270, Ease.SIN_FULL, 0, 0, 0), laid(1330, Ease.SIN_DOWN, 0.08, -1, -4), laid(BEGIN_MS, Ease.SIN_FULL, 0, 0, 0)));
 
     private static final List<Key> BROUGHT = List.of(key(UNDER, Ease.SIN_DOWN, 0, -1.2, 0), key(HOME, Ease.SIN_UP, 0, 0, 0),
             key(BEGIN_MS, Ease.LINEAR, 0, 0, 0));
     private static final Track SWAPPED = new Track("Magazine", with(List.of(key(0, Ease.LINEAR, 0, 0, 0), key(GRAB, Ease.LINEAR, 0, 0, 0),
-            key(OUT, Ease.SIN_UP, 0, -1.2, 0), key(AWAY, Ease.LINEAR, 0.4, -4, -0.3), key(AWAY_TO, Ease.LINEAR, 0.4, -4, -0.3)), BROUGHT));
+            key(OUT, Ease.SIN_UP, 0, -1.2, 0), key(AWAY, Ease.LINEAR, 0.2, -3.4, -2), key(AWAY_TO, Ease.LINEAR, 0.2, -3.4, -2)), BROUGHT));
     // a gun with no magazine in it yet: the hand goes for the new one at once
-    private static final Track FIRST = new Track("Magazine", with(List.of(key(0, Ease.LINEAR, 0.4, -4, -0.3),
-            key(AWAY_TO, Ease.LINEAR, 0.4, -4, -0.3)), BROUGHT));
+    private static final Track FIRST = new Track("Magazine", with(List.of(key(0, Ease.LINEAR, 0.2, -3.4, -2),
+            key(AWAY_TO, Ease.LINEAR, 0.2, -3.4, -2)), BROUGHT));
 
-    private static final List<Track> BEGIN = List.of(RAISE, SWAPPED), BEGIN_FIRST = List.of(RAISE, FIRST);
-    private static final List<Track> END = List.of(new Track("Gun", List.of(raised(0, Ease.LINEAR, 0, 0, 0), key(END_MS, Ease.SIN_FULL, 0, 0, 0))));
+    private static final List<Track> BEGIN = List.of(TURN, SWAPPED), BEGIN_FIRST = List.of(TURN, FIRST);
+    private static final List<Track> END = List.of(new Track("Gun", List.of(laid(0, Ease.LINEAR, 0, 0, 0), key(END_MS, Ease.SIN_FULL, 0, 0, 0))));
     private static final List<Key> HANDLE = List.of(key(0, Ease.LINEAR, 0, 0, 0), key(PULL, Ease.LINEAR, 0, 0, 0),
             key(PULLED, Ease.SIN_FULL, 0, 0, STROKE), key(LET_GO, Ease.LINEAR, 0, 0, STROKE), key(SHUT, Ease.SIN_UP, 0, 0, 0));
-    private static final List<Track> END_EMPTY = List.of(new Track("Gun", List.of(raised(0, Ease.LINEAR, 0, 0, 0),
+    private static final List<Track> END_EMPTY = List.of(new Track("Gun", List.of(laid(0, Ease.LINEAR, 0, 0, 0),
             cocking(300, Ease.SIN_FULL, 0, 0), cocking(PULL, Ease.LINEAR, 0, 0), cocking(PULLED, Ease.SIN_FULL, -0.12, -1),
             cocking(600, Ease.LINEAR, -0.12, -1), cocking(680, Ease.SIN_UP, 0, 0), cocking(760, Ease.LINEAR, 0, 0),
             key(END_EMPTY_MS, Ease.SIN_FULL, 0, 0, 0))), new Track("ChargingHandle", HANDLE), new Track("BoltCarrier", HANDLE));

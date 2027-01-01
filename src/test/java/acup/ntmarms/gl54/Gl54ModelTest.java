@@ -18,7 +18,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.hbm.render.loader.GroupObject;
 
-// The files tools/gl54_export.py made from the .blend, read the way NTM reads them (ObjMesh, AnimationLoader's format).
+// The GL-54's model files, read the way NTM reads them (ObjMesh, AnimationLoader's format).
 class Gl54ModelTest {
     static final String DIR = "/assets/ntmarms/models/weapons/";
 
@@ -56,7 +56,7 @@ class Gl54ModelTest {
         // the .blend has the barrel along +X, 0.7 m, up on +Z; NTM's models point along +Z, up on +Y, 12 units a metre
         float[] b = part("TitaniumBarrel").bounds();
         assertTrue(b[5] > 3.5F && b[5] < 4.5F, "the muzzle is ahead on +Z: " + b[5]);
-        assertTrue(b[2] < 0F, "the barrel reaches back over the middle");
+        assertTrue(b[2] < 2F && b[2] < part("Body").bounds()[5], "the barrel goes into the body");
         float[] stock = part("StockButtpad").bounds();
         assertTrue(stock[5] < -3.5F, "the butt is behind, on -Z: " + stock[5]);
         float[] mag = part("Magazine").bounds();
@@ -200,27 +200,19 @@ class Gl54ModelTest {
     }
 
     @Test
-    void textureIsAPaletteOfEightByEightCells() throws IOException {
+    void theTextureIsPaintedAndEveryCornerIsOnIt() throws IOException {
         try (InputStream in = Gl54ModelTest.class.getResourceAsStream("/assets/ntmarms/textures/models/weapons/gl54.png")) {
             byte[] png = in.readAllBytes();
-            // IHDR: width and height, 8 cells of 8 pixels
+            // IHDR: width and height
             int w = ((png[16] & 255) << 24) | ((png[17] & 255) << 16) | ((png[18] & 255) << 8) | (png[19] & 255);
             int h = ((png[20] & 255) << 24) | ((png[21] & 255) << 16) | ((png[22] & 255) << 8) | (png[23] & 255);
-            assertEquals(64, w);
-            assertEquals(64, h);
+            assertEquals(512, w);
+            assertEquals(256, h);
         }
-    }
-
-    @Test
-    void everyCornerSitsOnItsMaterialsCell() throws IOException {
-        // all uv of the model are the middle of a cell of the 8 x 8 palette
         for (GroupObject g : mesh()) {
             float[] q = g.quads(false);
-            for (int v = 0; v + 8 <= q.length; v += 8) {
-                float u = q[v + 3] * 8F, w = q[v + 4] * 8F;
-                assertEquals(0.5F, u - (float) Math.floor(u), 1e-3, g.name);
-                assertEquals(0.5F, w - (float) Math.floor(w), 1e-3, g.name);
-            }
+            for (int v = 0; v + 8 <= q.length; v += 8)
+                assertTrue(q[v + 3] >= 0F && q[v + 3] <= 1F && q[v + 4] >= 0F && q[v + 4] <= 1F, g.name);
         }
     }
 }

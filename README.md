@@ -700,11 +700,9 @@ TACZ Refabricated by Sh1roCu and The Unnamed, itself after TaCZ: Labs by
 Txt-Text (GPL-3.0). It is written for this mod from how that crosshair looks
 and moves; no code is taken from either.
 
-The GL-54 grenade launcher's placeholder model is a modified derivative of
-"Low-Poly XM-29 OICW" by TastyTony, licensed under CC BY 4.0. The source link,
-license link and list of changes are in
-[third-party/gl54-model.txt](third-party/gl54-model.txt), also packaged under
-`META-INF/licenses/`. The model is not endorsed by its original author.
+The GL-54's model and texture are this mod's own. Its name and idea follow the
+TX-54 of the TerraGov Marine Corps (TGMC) Space Station 13 server, as a
+reference only; none of TGMC's artwork is included.
 
 The models and textures of the Mandrake, the Self-Charger and the Nauseator are by
 REDEMAX, licensed under GPL-3.0; see

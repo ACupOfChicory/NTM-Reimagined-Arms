@@ -112,23 +112,6 @@ SPDX-FileCopyrightText = [
 ]
 SPDX-License-Identifier = "LGPL-3.0-only"
 
-# GL-54 model: a modified derivative of "Low-Poly XM-29 OICW" by TastyTony (third-party/gl54-model.txt).
-[[annotations]]
-path = [
-    "src/main/resources/assets/ntmarms/models/weapons/gl54.obj",
-    "src/main/resources/assets/ntmarms/models/weapons/gl54.hbm_mesh",
-    "src/main/resources/assets/ntmarms/models/weapons/gl54_casing.json",
-    "src/main/resources/assets/ntmarms/models/weapons/gl54_reflex.json",
-    "src/main/resources/assets/ntmarms/models/weapons/animations/gl54.json",
-    "src/main/resources/assets/ntmarms/textures/models/weapons/gl54.png",
-]
-precedence = "override"
-SPDX-FileCopyrightText = [
-    "TastyTony <https://sketchfab.com/TastyTony>",
-    "2026 ACupOfChicory",
-]
-SPDX-License-Identifier = "CC-BY-4.0"
-
 # The Mandrake, the Self-Charger and the Nauseator: models and textures by REDEMAX (third-party/redemax-guns.txt).
 [[annotations]]
 path = [

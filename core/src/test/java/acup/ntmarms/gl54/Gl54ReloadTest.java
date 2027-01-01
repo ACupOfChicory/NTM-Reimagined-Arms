@@ -89,7 +89,7 @@ class Gl54ReloadTest {
         assertNull(Gl54Reload.grenadeShown(false, 1100, left, next));
         // the change is while the magazine is away below
         for (Key k : track(Gl54Reload.begin(true), "Magazine").keys())
-            if (k.at() == Gl54Reload.AWAY || k.at() == Gl54Reload.AWAY_TO) assertEquals(-4, k.y());
+            if (k.at() == Gl54Reload.AWAY || k.at() == Gl54Reload.AWAY_TO) assertEquals(-3.4, k.y());
         assertTrue(Gl54Reload.CHANGED > Gl54Reload.AWAY && Gl54Reload.CHANGED < Gl54Reload.AWAY_TO);
     }
 
