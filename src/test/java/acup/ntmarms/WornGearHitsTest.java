@@ -161,4 +161,23 @@ class WornGearHitsTest {
         assertEquals(ModelHitZones.Zone.BODY, ModelHitZones.armourPartZone("mesh/root/armor/slots/1/draws/0/tree/body"));
         assertFalse(ModelHitZones.armourPiece("root/head/hat"));
     }
+
+    // NTM's gas mask on a zombie, as its own model draws it (LayerParts.HEAD_GEAR): its parts are the head by the names they
+    // are given, a shot on any is in the head, and the head's zone keeps its size
+    @Test
+    void aGasMaskIsTheHeadAndGrowsNothing() {
+        var boxes = new java.util.ArrayList<>(zombie(1));
+        boxes.add(part("root/mask_head" + LayerParts.HEAD_GEAR, -4.55, 23.45, -4.55, 9.1, 9.1, 9.1, 1));
+        boxes.add(part("root/nose" + LayerParts.HEAD_GEAR, -1.7, 25, -5.7, 3.4, 3.4, 1.1, 1));
+        assertEquals(ModelHitZones.Zone.HEAD, ModelHits.armourZone(boxes, new Vec3(3 * PX, 30 * PX, -4.55 * PX)));
+        assertEquals(ModelHitZones.Zone.HEAD, ModelHits.armourZone(boxes, new Vec3(0, 26 * PX, -5.7 * PX)));
+        assertEquals(WornGear.Head.NONE, ModelHitZones.unarmoured(HELMET, boxes).head());
+        for (String part : List.of("root/mask_head", "mesh/Cube", "mesh/Helmet")) {
+            assertTrue(ModelHitZones.helmet(true, part + LayerParts.HEAD_GEAR), part);
+            assertEquals(ModelHitZones.Zone.HEAD, ModelHitZones.armourPartZone(part + LayerParts.HEAD_GEAR), part);
+        }
+        // the chestplate under it is the body's still
+        boxes.add(part("root/body/armor/draws/0", -5, 11, -3, 10, 14, 6, 1));
+        assertEquals(ModelHitZones.Zone.BODY, ModelHits.armourZone(boxes, new Vec3(0, 15 * PX, -3 * PX)));
+    }
 }

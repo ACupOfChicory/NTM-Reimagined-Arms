@@ -46,6 +46,7 @@
     "MixinCasingDraw",
     "MixinCasingSleep",
     "MixinNtmMeshHits",
+    "MixinHeadGearHits",
     "MixinRenderBulletMK4",
     "mc.MixinBotRest1211"
   ],

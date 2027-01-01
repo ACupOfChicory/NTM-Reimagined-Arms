@@ -7,6 +7,11 @@ package acup.ntmarms;
 public final class LayerParts {
     /** a slime's outer shell (ModelBodyGeometry), the armor a layer draws over the mob (WornGear: its drawn size) */
     public static final String SHELL = "/shell", ARMOR = "/armor/draws/0";
+    /**
+     * what NTM draws on the head by models of its own (ArmorHeadRenderer: the gas masks, the goggles, the hats): their parts
+     * are called "nose", "strap", "Cube", so the part of the body they cover is named after them
+     */
+    public static final String HEAD_GEAR = "/head" + ARMOR;
 
     private LayerParts() {
     }

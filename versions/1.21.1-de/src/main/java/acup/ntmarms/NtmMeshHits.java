@@ -151,6 +151,13 @@ public final class NtmMeshHits {
         if (on) SCOPES.push(texture == null ? OVER_ARMOR : new Scope(false, texture, ARMOR_SUFFIX, false)); else if (!SCOPES.isEmpty()) SCOPES.pop();
     }
 
+    // around NTM's own head gear (MixinHeadGearHits), inside the armor's layer: drawn by custom geometry, textures of its own
+    private static final Scope ON_HEAD = new Scope(false, null, LayerParts.HEAD_GEAR, false);
+    public static void headGear(boolean on) {
+        if (frame == null || !own()) return;
+        if (on) SCOPES.push(ON_HEAD); else if (!SCOPES.isEmpty()) SCOPES.pop();
+    }
+
     // around an item drawn inside the frame (held, on the head): not the mob's body
     public static void suspend(boolean on) {
         if (frame != null && own()) suspended = Math.max(0, suspended + (on ? 1 : -1));
@@ -169,7 +176,7 @@ public final class NtmMeshHits {
         ResourceLocation texture = LayerParts.texture(type != null ? ModelTextureMask.texture(type) : null, scope.primary(), scope.texture(),
                 DRAW_TEXTURE.peek());
         // 26.2: the armor's glint and trims are drawn over the armor, on its opaque pixels; neither adds to it
-        if (scope.suffix().equals(ARMOR_SUFFIX) && texture != null && LayerParts.overArmor(texture.getPath())) return;
+        if (scope.suffix().endsWith(ARMOR_SUFFIX) && texture != null && LayerParts.overArmor(texture.getPath())) return;
         boolean blended = type != null && DrawTypes.blending(type);
         if (scope.primary()) f.primaryParts.add(part);
         // 26.2: a layer over the main model with an opaque type adds what is transparent in the model's texture
@@ -267,8 +274,11 @@ public final class NtmMeshHits {
         var boxes = new ArrayList<ModelBox>();
         ResourceLocation texture = DRAW_TEXTURE.peek();
         if (texture == MISSING) texture = null;
+        boolean onHead = SCOPES.peek() == ON_HEAD;
+        // its glint, over its opaque pixels
+        if (onHead && texture != null && LayerParts.overArmor(texture.getPath())) return;
         try {
-            ModelMeshCapture.geometry(group, texture, us, vs, uo, vo).append(boxes, group.name, pose.pose(), offset.x, offset.y, offset.z);
+            ModelMeshCapture.geometry(group, texture, us, vs, uo, vo).append(boxes, onHead ? group.name + LayerParts.HEAD_GEAR : group.name, pose.pose(), offset.x, offset.y, offset.z);
             f.boxes.addAll(boxes);
         } catch (RuntimeException ex) {
             f.incomplete = true;

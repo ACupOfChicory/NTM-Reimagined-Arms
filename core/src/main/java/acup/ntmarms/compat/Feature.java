@@ -9,7 +9,7 @@ import java.util.List;
 // ntmarms.feature.<id> in ru_ru and en_us.
 public enum Feature {
     CORE("core", List.of(), List.of("NtmArms", "NtmArmsMod", "Config", "GunDump", "BlockDump")),
-    MODEL_HITBOXES("model_hitboxes", List.of("MixinNtmMeshHits", "MixinGlyphidInstance", "MixinGlyphidModelHits", "MixinMobObjModelHits", "MixinMobModelHits", "MixinGpuEntityGeometry", "MixinHeadDamage"),
+    MODEL_HITBOXES("model_hitboxes", List.of("MixinNtmMeshHits", "MixinHeadGearHits", "MixinGlyphidInstance", "MixinGlyphidModelHits", "MixinMobObjModelHits", "MixinMobModelHits", "MixinGpuEntityGeometry", "MixinHeadDamage"),
             List.of("NtmMeshHits", "MobObjPose", "ModelMeshCapture", "SubmittedModelGeometry", "MobStageCleanup", "HeadDamage")),
     HOLD_AIM("hold_aim", List.of("MixinHoldAim", "MixinAimButton", "MixinHeldGunKeys", "MixinAimKeyPacket", "MixinAimReturn"), List.of("ReaimTimes", "AimButton", "HeldGunKeys", "AimReturns", "HeldKeysStand")),
     BULLETS("bullets", List.of("MixinBulletServer", "MixinThrowableHit", "MixinBulletRest", "MixinLegacyBullet", "MixinMassHit", "MixinWaterBullet", "MixinWaterMuffle", "MixinBeamModelQuery", "MixinBeamBlocks", "MixinBeamTurretSight", "MixinBeamTauon", "MixinBeamMaxwell", "MixinBeamTesla", "TurretMaxwellAccess", "MixinExplosiveBullet", "MixinExplosionContext", "MixinExplosiveProcessor", "MixinWaterBlast", "MixinWaterBlastProcessor", "MixinBlastPartsStandard", "MixinWaterImpact", "MixinWaterFire", "MixinWaterFireRocket", "MixinWaterFireFlamer"),

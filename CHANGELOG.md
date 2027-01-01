@@ -17,6 +17,8 @@
   rounds. Its magazines, their window and their layouts in the ammo press are gone. Grenades go into NTM's ammo bags too, and the
   ammo menu lists them by kind. A magazine left in a world turns into its grenades in your inventory; what was loaded in the
   gun itself is lost, so fire it or take it out before you update. Minecraft 26.2 and 1.21.1.
+- A shot on a gas mask, goggles or another of NTM's own pieces of head gear is a shot in the head: on 1.21.1 it counted as the
+  body. The head's box in F3+B is no wider than what is drawn. Minecraft 26.2 and 1.21.1.
 - The GL-54 fires a shot every 0.4 seconds in place of 0.7, still one for each click, and kicks the view half as much. Its
   damage is what it was. Minecraft 26.2 and 1.21.1.
 - Scopes are to be looked through. The gun stays before the eye, the world is seen in the glass,

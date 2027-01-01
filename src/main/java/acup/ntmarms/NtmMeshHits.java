@@ -21,6 +21,7 @@ public final class NtmMeshHits {
             LinkedHashSet<ModelBox> boxes,boolean[] incomplete) {}
     private static final ThreadLocal<Frame> SUBMIT = new ThreadLocal<>(), DRAW = new ThreadLocal<>();
     private static final ThreadLocal<net.minecraft.resources.Identifier> DRAW_TEXTURE=new ThreadLocal<>();
+    private static boolean drawnOnHead;
     private static final java.util.Map<Frame, Boolean> PENDING = new java.util.IdentityHashMap<>();
     private record ModelKey(Object model,Object state,org.joml.Matrix4f pose) {
         public boolean equals(Object other) { return other instanceof ModelKey k && model==k.model && state==k.state && pose.equals(k.pose); }
@@ -30,9 +31,12 @@ public final class NtmMeshHits {
     // Models a layer draws over the mob's own: the armor (MixinEquipmentLayerModel). Their parts take a
     // layer's name, ".../armor/draws/0", so WornGear leaves them at their drawn size.
     public static final String ARMOR_SUFFIX=LayerParts.ARMOR;
-    private static final java.util.Set<Object> LAYER_MODELS=java.util.Collections.synchronizedSet(
-            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>()));
-    public static void layerModel(Object model) { LAYER_MODELS.add(model); }
+    private static final java.util.Map<Object,String> LAYER_MODELS=java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    public static void layerModel(Object model) { LAYER_MODELS.put(model,ARMOR_SUFFIX); }
+    // NTM's own head gear is submitted now (MixinHeadGearHits): its parts as models of a part alone (Model.Simple), its meshes
+    // as custom geometry; both are drawn later, when this is over
+    private static boolean headGear;
+    public static void headGear(boolean on) { headGear=on; }
     private static final java.util.Map<Object,ModelSurfaceGeometry> BLOCKS=new java.util.WeakHashMap<>();
     private record Prepared(LivingEntity entity, float yaw, List<ModelBox> boxes,Vec3 origin) {}
     private static final java.util.Map<UUID, Prepared> PREPARED = new java.util.concurrent.ConcurrentHashMap<>();
@@ -51,13 +55,14 @@ public final class NtmMeshHits {
         SUBMIT.set(frame);
     }
 
-    public static void end() { SUBMIT.remove(); }
+    public static void end() { SUBMIT.remove(); headGear=false; }
     /** whether the hits on the model are being taken from the mob now being submitted (ArmorInstances: its pieces measured) */
     public static boolean measuring() { return SUBMIT.get() != null; }
 
     public static void model(Object state, Object model,PoseStack stack) {
         Frame frame = SUBMIT.get();
-        if(frame!=null && model instanceof EntityModel<?>) {
+        if(frame!=null && headGear) LAYER_MODELS.put(model,LayerParts.HEAD_GEAR);
+        if(frame!=null && (headGear || model instanceof EntityModel<?>)) {
             MODELS.put(new ModelKey(model,state,new org.joml.Matrix4f(stack.last().pose())),frame); PENDING.put(frame,Boolean.TRUE);
         }
         if (frame != null && frame.state() == state && !(state instanceof LivingEntityRenderState)
@@ -76,13 +81,15 @@ public final class NtmMeshHits {
     }
     private static boolean preparedTimed(net.minecraft.client.renderer.feature.ModelFeatureRenderer.Submit<?> submit) {
         var frame=MODELS.get(new ModelKey(submit.model(),submit.state(),new org.joml.Matrix4f(submit.pose().pose())));
-        if(frame==null || !(submit.model() instanceof EntityModel<?> model)) return false;
+        var model=submit.model();
+        String layer=LAYER_MODELS.get(model);
+        if(frame==null || layer==null && !(model instanceof EntityModel<?>)) return false;
         var stack=new PoseStack(); stack.last().set(submit.pose());
         var texture=ModelTextureMask.texture(submit.renderType());
         // The armor's glint and trim are drawn over the armor, on its opaque pixels: its model again with the glint
         // (blended, so taken without a mask: whole cubes, the helmet's 1.5-pixel hat with them) or the trims' atlas
         // (its UVs are the armor's, not the atlas sprite's). Neither adds to the armor.
-        if(LAYER_MODELS.contains(model) && texture!=null
+        if(layer!=null && texture!=null
                 && LayerParts.overArmor(texture.getPath())) return true;
         // Слой поверх основной модели (трещины голема) добавляет лишь то,
         // что прозрачно в её собственной текстуре.
@@ -110,7 +117,7 @@ public final class NtmMeshHits {
             boolean wool=texture!=null && LayerParts.wool(texture.getPath());
             boolean shell=model instanceof net.minecraft.client.model.monster.slime.SlimeModel && model.root().hasChild("cube")
                     && ModelPoseCapture.ACCESS.cubes(model.root().getChild("cube")).stream().anyMatch(c -> Math.abs(c.maxX-c.minX-8)<1e-5);
-            String suffix=LayerParts.suffix(wool,shell,LAYER_MODELS.contains(model));
+            String suffix=layer!=null?layer:LayerParts.suffix(wool,shell,false);
             for(var box:result.boxes()) frame.boxes().add(!suffix.isEmpty()?new ModelBox(box.part()+suffix,
                     box.x(),box.y(),box.z(),box.ux(),box.uy(),box.uz(),box.vx(),box.vy(),box.vz(),box.wx(),box.wy(),box.wz(),box.mesh()):box);
         } else {
@@ -154,11 +161,14 @@ public final class NtmMeshHits {
         PENDING.put(frame, Boolean.TRUE);
         // every mob's custom geometry comes here, NTM's (its suits: com.hbm.client.render) and any other mod's; only
         // NTM's pieces are outlined on their own in F3+B (ModelMesh.grouped)
-        boolean ntm=renderer.getClass().getName().startsWith("com.hbm.");
+        boolean ntm=renderer.getClass().getName().startsWith("com.hbm."),onHead=headGear;
+        // its glint, over its opaque pixels
+        if(onHead && ModelTextureMask.texture(type) instanceof net.minecraft.resources.Identifier t && LayerParts.overArmor(t.getPath())) return renderer;
         return (pose, buffer) -> {
             Frame previous = DRAW.get();
             var previousTexture=DRAW_TEXTURE.get();
             DRAW.set(frame);
+            boolean wasOnHead=drawnOnHead;drawnOnHead=onHead;
             DRAW_TEXTURE.set(ModelTextureMask.texture(type));
             int before=frame.boxes().size();
             var captured=SubmittedModelGeometry.of(buffer);
@@ -178,6 +188,7 @@ public final class NtmMeshHits {
                 }
             }
             finally {
+                drawnOnHead=wasOnHead;
                 if (previous == null) DRAW.remove(); else DRAW.set(previous);
                 if(previousTexture==null) DRAW_TEXTURE.remove(); else DRAW_TEXTURE.set(previousTexture);
             }
@@ -192,7 +203,7 @@ public final class NtmMeshHits {
         var offset = frame.offset();
         var boxes=new java.util.ArrayList<ModelBox>();
         try {
-            ModelMeshCapture.geometry(group,DRAW_TEXTURE.get(),us,vs,uo,vo).append(boxes,group.name,pose.pose(),offset.x,offset.y,offset.z);
+            ModelMeshCapture.geometry(group,DRAW_TEXTURE.get(),us,vs,uo,vo).append(boxes,drawnOnHead?group.name+LayerParts.HEAD_GEAR:group.name,pose.pose(),offset.x,offset.y,offset.z);
             frame.boxes().addAll(boxes);
         } catch(RuntimeException ex) {
             frame.incomplete()[0]=true;
