@@ -466,8 +466,6 @@ CORE class com/hbm/blockentity/machine/BlockEntityCargoElevator
 CORE class com/hbm/blocks/generic/BlockWoodBarrier
 CORE class com/hbm/blocks/generic/BlockWoodStructure
 CORE class com/hbm/client/Keybinds
-CORE class com/hbm/client/render/RenderBulletMK4$State
-CORE class com/hbm/client/render/RenderBulletMK4$Tracer
 CORE class com/hbm/entity/effect/EntityFireLingering
 CORE class com/hbm/entity/grenade/EntityGrenadeBouncyGeneric
 CORE class com/hbm/entity/grenade/EntityGrenadeUniversal
@@ -513,7 +511,6 @@ CORE class com/hbm/render/anim/AnimationEnums$GunAnimation
 CORE class com/hbm/render/anim/BusAnimation
 CORE class com/hbm/render/anim/BusAnimationSequence
 CORE class com/hbm/render/item/weapon/sedna/ItemRenderWeaponBase
-CORE class com/hbm/render/loader/HFRWavefrontObject
 CORE field com/hbm/backport/client/gui/GuiGraphicsExtractor guiRenderState Lcom/hbm/backport/client/gui/state/GuiRenderState; own
 CORE field com/hbm/backport/client/rendertype/RenderPipelines GUI Lcom/hbm/backport/client/rendertype/RenderPipeline;
 CORE field com/hbm/blockentity/BlockEntityDoorGeneric state B
@@ -523,7 +520,6 @@ CORE field com/hbm/blocks/generic/BlockDoorGeneric SKIN Lnet/minecraft/world/lev
 CORE field com/hbm/blocks/generic/BlockWoodStructure kind Lcom/hbm/blocks/generic/BlockWoodStructure$Kind;
 CORE field com/hbm/blocks/generic/BlockWoodStructure$Kind ROOF Lcom/hbm/blocks/generic/BlockWoodStructure$Kind;
 CORE field com/hbm/blocks/generic/BlockWoodStructure$Kind SCAFFOLD Lcom/hbm/blocks/generic/BlockWoodStructure$Kind;
-CORE field com/hbm/client/render/RenderBulletMK4$State light I
 CORE field com/hbm/client/render/RenderTextures WHITE Lnet/minecraft/resources/ResourceLocation;
 CORE field com/hbm/entity/grenade/EntityGrenadeBouncyGeneric tickCount I
 CORE field com/hbm/entity/projectile/EntityBulletBaseMK4 accel D
@@ -670,15 +666,12 @@ CORE method com/hbm/backport/client/rendertype/RenderTypeFactory create (Ljava/l
 CORE method com/hbm/backport/client/rendertype/RenderTypeInfo pipeline (Lnet/minecraft/client/renderer/RenderType;)Lcom/hbm/backport/client/rendertype/RenderPipeline;
 CORE method com/hbm/backport/client/rendertype/RenderTypeInfo texture (Lnet/minecraft/client/renderer/RenderType;)Lnet/minecraft/resources/ResourceLocation;
 CORE method com/hbm/backport/client/rendertype/RenderTypes debugQuads ()Lnet/minecraft/client/renderer/RenderType;
-CORE method com/hbm/backport/client/rendertype/RenderTypes entityCutoutCull (Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/RenderType;
 CORE method com/hbm/backport/client/rendertype/ShaderDefines has (Ljava/lang/String;)Z
 CORE method com/hbm/blocks/generic/BlockWoodBarrier panel (Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/Direction;)Z
 CORE method com/hbm/blocks/generic/BlockWoodStructure$Kind ordinal ()I
 CORE method com/hbm/blocks/generic/BlockWoodStructure$Kind values ()[Lcom/hbm/blocks/generic/BlockWoodStructure$Kind;
 CORE method com/hbm/client/Keybinds isGunHeld ()Z
 CORE method com/hbm/client/Keybinds isGunKey (Lnet/minecraft/client/KeyMapping;)Z
-CORE method com/hbm/client/model/Meshes load (Lnet/minecraft/resources/ResourceLocation;)Lcom/hbm/render/loader/HFRWavefrontObject;
-CORE method com/hbm/client/render/RenderBulletMK4 setRenderer (Lcom/hbm/items/weapon/sedna/BulletConfig;Lcom/hbm/client/render/RenderBulletMK4$Tracer;)V own
 CORE method com/hbm/config/VersatileConfig getSchrabOreChance ()I
 CORE method com/hbm/entity/effect/EntityFireLingering getEntityData ()Lnet/minecraft/network/syncher/SynchedEntityData;
 CORE method com/hbm/entity/effect/EntityFireLingering getFireType ()I
@@ -804,8 +797,6 @@ CORE method com/hbm/render/anim/HbmAnimations getGunAnimationTimer (I)I
 CORE method com/hbm/render/anim/HbmAnimations getRelevantAnim (I)Lcom/hbm/render/anim/HbmAnimations$Animation;
 CORE method com/hbm/render/anim/HbmAnimations getRelevantTransformation (Ljava/lang/String;)[D
 CORE method com/hbm/render/item/weapon/sedna/ItemRenderWeaponBase get (Lnet/minecraft/world/item/ItemStack;)Lcom/hbm/render/item/weapon/sedna/ItemRenderWeaponBase;
-CORE method com/hbm/render/loader/HFRWavefrontObject partId (Ljava/lang/String;)I
-CORE method com/hbm/render/loader/HFRWavefrontObject renderPart (Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V
 CORE method com/hbm/util/ArmorRegistry hasProtection (Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/EquipmentSlot;Lcom/hbm/hazard/HazardClass;)Z
 CORE method com/hbm/util/ContaminationUtil getRads (Lnet/minecraft/world/entity/Entity;)D
 CORE method com/hbm/util/DamageResistanceHandler getSetResistanceContaining (Lnet/minecraft/world/item/Item;)Lcom/hbm/util/DamageResistanceHandler$ResistanceStats;
@@ -905,6 +896,8 @@ FLAMER_ARC method com/hbm/items/weapon/sedna/BulletConfig setLife (I)Lcom/hbm/it
 FLAMER_ARC method com/hbm/items/weapon/sedna/BulletConfig setVel (F)Lcom/hbm/items/weapon/sedna/BulletConfig;
 GL54 class com/hbm/backport/client/core/SubmitNodeCollector
 GL54 class com/hbm/backport/client/core/SubmitNodeCollector$CustomGeometryRenderer
+GL54 class com/hbm/client/render/RenderBulletMK4$State
+GL54 class com/hbm/client/render/RenderBulletMK4$Tracer
 GL54 class com/hbm/entity/effect/EntityFireLingering
 GL54 class com/hbm/entity/projectile/EntityBulletBaseMK4
 GL54 class com/hbm/handler/threading/TargetPoint
@@ -932,6 +925,7 @@ GL54 class com/hbm/render/item/weapon/sedna/RestBody
 GL54 class com/hbm/render/loader/HFRWavefrontObject
 GL54 field com/hbm/client/Keybinds GUN_SECONDARY Lcom/hbm/client/Keybinds$GameplayKey;
 GL54 field com/hbm/client/Keybinds GUN_TERTIARY Lcom/hbm/client/Keybinds$GameplayKey;
+GL54 field com/hbm/client/render/RenderBulletMK4$State light I
 GL54 field com/hbm/entity/projectile/EntityBulletBaseMK4 config Lcom/hbm/items/weapon/sedna/BulletConfig;
 GL54 field com/hbm/entity/projectile/EntityBulletBaseMK4 damage F
 GL54 field com/hbm/items/weapon/sedna/BulletConfig armorPiercingPercent F
@@ -973,6 +967,7 @@ GL54 method com/hbm/backport/client/rendertype/RenderTypes entityCutout (Lnet/mi
 GL54 method com/hbm/backport/client/rendertype/RenderTypes entityCutoutCull (Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/RenderType;
 GL54 method com/hbm/client/Keybinds$GameplayKey getTranslatedKeyMessage ()Lnet/minecraft/network/chat/Component;
 GL54 method com/hbm/client/model/Meshes load (Lnet/minecraft/resources/ResourceLocation;)Lcom/hbm/render/loader/HFRWavefrontObject;
+GL54 method com/hbm/client/render/RenderBulletMK4 setRenderer (Lcom/hbm/items/weapon/sedna/BulletConfig;Lcom/hbm/client/render/RenderBulletMK4$Tracer;)V own
 GL54 method com/hbm/entity/effect/EntityFireLingering <init> (Lnet/minecraft/world/level/Level;)V
 GL54 method com/hbm/entity/effect/EntityFireLingering setArea (FF)Lcom/hbm/entity/effect/EntityFireLingering;
 GL54 method com/hbm/entity/effect/EntityFireLingering setDuration (I)Lcom/hbm/entity/effect/EntityFireLingering;
@@ -1061,6 +1056,7 @@ GL54 method com/hbm/render/item/weapon/sedna/ItemRenderWeaponBase submitRestBody
 GL54 method com/hbm/render/item/weapon/sedna/RestBody part (Lorg/joml/Matrix4fc;Lcom/hbm/render/loader/HFRWavefrontObject;ILnet/minecraft/resources/ResourceLocation;)V
 GL54 method com/hbm/render/item/weapon/sedna/RestBody quad (Lorg/joml/Matrix4fc;Lorg/joml/Matrix4fc;Lcom/hbm/render/loader/UnitQuad;Lnet/minecraft/resources/ResourceLocation;)V
 GL54 method com/hbm/render/loader/HFRWavefrontObject boundsOfParts ([I)[F
+GL54 method com/hbm/render/loader/HFRWavefrontObject partId (Ljava/lang/String;)I
 GL54 method com/hbm/render/loader/HFRWavefrontObject renderPart (Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V
 GL54 method com/hbm/render/loader/UnitQuad matrix (FFFFFFFFFFFFLorg/joml/Matrix4f;)Z
 GL54 method com/hbm/render/loader/UnitQuad of ([FFFF)Lcom/hbm/render/loader/UnitQuad;
