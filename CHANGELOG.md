@@ -33,6 +33,8 @@
   two rules more for it, `most_hp_of_a_strong_hit` and `overkill_hp`. Minecraft 26.2 and 1.21.1.
 - Fixed: with a shader pack the smoke of a black powder shot was a solid grey blob (26.2: Photon, BSL), black or not
   there at all (1.21.1); it can be seen through again, as without a pack.
+- Fixed: smoke behind glass covered the small bullet holes in it, and the edge of smoke lay over a tracer or a splinter in
+  front of it. Minecraft 26.2 and 1.21.1.
 - Fixed: a pistol with a scope on (the Heavy Revolver, called Scoped .44 Magnum then) was held far to the right and too
   close; it is held as without the scope. A pistol no longer shows in another place for a second when it is drawn:
   each kind has one place in the hand, whatever is put on the gun. Minecraft 26.2 and 1.21.1.
