@@ -513,8 +513,10 @@ public final class MobCheck {
 
     // ---------------------------------------------------------------- a mob is hurt
 
-    /** a round at an iron golem and at the floor a block before it: the share of what struck it that its blast alone takes off it */
-    private static void beside(String name, HurtTableCheck.Gun gun, double least, double most) {
+    /** a round at an iron golem and at the floor a block before it: the share of what struck it that its blast alone takes off it;
+     *  far: a launcher's, from where it is armed */
+    private static void beside(String name, HurtTableCheck.Gun gun, boolean far, double least, double most) {
+        double z = far ? 8.5 : 4.5;
         float[] lost = {0, 0};
         LivingEntity[] m = {null};
         for (int i = 0; i < 2; i++) {
@@ -523,18 +525,18 @@ public final class MobCheck {
                 clear();
                 HurtTableCheck.begin(HurtTableCheck.kit("bare"));
                 aside(target);
-                m[0] = mob("minecraft:iron_golem", 0.5, 4.5, true);
-                HurtStandGame.move(gunner, O.getX() + 0.5, O.getY(), O.getZ() - 1.5, 0F, 0F);
+                m[0] = mob("minecraft:iron_golem", 0.5, z, true);
+                HurtStandGame.move(gunner, O.getX() + 0.5, O.getY(), O.getZ() - (far ? 3.5 : 1.5), 0F, 0F);
             });
             rest(25);
             STEPS.add(() -> {
                 m[0].getAttribute(Attributes.MAX_HEALTH).setBaseValue(500);
                 m[0].setHealth(500F);
                 m[0].invulnerableTime = 0;
-                aim(floor ? new Vec3(O.getX() + 0.5, O.getY(), O.getZ() + 2.8) : m[0].getBoundingBox().getCenter());
+                aim(floor ? new Vec3(O.getX() + 0.5, O.getY(), O.getZ() + z - 1.7) : m[0].getBoundingBox().getCenter());
                 HurtTableCheck.shoot(gun);
             });
-            rest(8);
+            rest(far ? 30 : 8);
             STEPS.add(() -> lost[floor ? 1 : 0] = 500F - m[0].getHealth());
         }
         STEPS.add(() -> check(name + " a block from an iron golem", lost[1] >= least * lost[0] && lost[1] <= most * lost[0] && lost[0] > 0,
@@ -1061,10 +1063,10 @@ public final class MobCheck {
         keys("arms");
         hurts("arms");
         // the blast is whole for a mob the round did not strike
-        beside("an explosive shell", gun(ModItems.GUN_MARESLEG::get, () -> XFactory12ga.g12_explosive), 0.45, 0.9);
-        beside("a 40 mm shell", SHELL, 0.45, 0.95);
-        beside("a rocket", gun(ModItems.GUN_PANZERSCHRECK::get, () -> XFactoryRocket.rocket_rpzb[0]), 0.45, 0.95);
-        beside("the GL-54's grenade", gun(acup.ntmarms.gl54.Gl54Items.GUN::get, acup.ntmarms.gl54.Gl54Ammo::he), 0.45, 0.95);
+        beside("an explosive shell", gun(ModItems.GUN_MARESLEG::get, () -> XFactory12ga.g12_explosive), false, 0.45, 0.9);
+        beside("a 40 mm shell", SHELL, true, 0.45, 0.95);
+        beside("a rocket", gun(ModItems.GUN_PANZERSCHRECK::get, () -> XFactoryRocket.rocket_rpzb[0]), true, 0.45, 0.95);
+        beside("the GL-54's grenade", gun(acup.ntmarms.gl54.Gl54Items.GUN::get, acup.ntmarms.gl54.Gl54Ammo::he), true, 0.45, 0.95);
         boost("arms", "dns", HurtNumbers.get().set("dns", null).apex().hit());
         ufo("laserAttack");
         ufo("rocketAttack");
