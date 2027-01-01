@@ -32,8 +32,8 @@
   kills to 8 blocks ahead: aim it at the target, it bursts two blocks short of the point you measured. The most one
   grenade takes off a player without armour is what it was. The high-explosive one does a quarter more to the one it
   strikes. Against power armour the airburst and the incendiary are weaker than the high-explosive one now, and the
-  armour-piercing one is the strongest. A burst has a flash, dark smoke, fragments that slow down, fall and cool, and
-  sparks where they strike. Minecraft 26.2 and 1.21.1.
+  armour-piercing one is the strongest. A burst has a flash, dark smoke, steel splinters that fly fast and straight,
+  turning over, and sparks where they strike. Minecraft 26.2 and 1.21.1.
 - Scopes are to be looked through. The gun stays before the eye, the world is seen in the glass,
   enlarged, in place of a picture over the whole screen. The gun comes up, the view is enlarged and the mouse slows down
   smoothly, by TaCZ's code. The glass bends and darkens at its edge; a shot only pushes the scope back a little, and what

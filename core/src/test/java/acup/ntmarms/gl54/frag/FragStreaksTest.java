@@ -54,7 +54,7 @@ class FragStreaksTest {
             double[] d = new double[3];
             for (int i = 0; i < N; i++) {
                 FragPattern.direction(spec, 7, i, N, 0, 0, 1, d);
-                want.add(i + " " + d[0] * spec.range() + " " + d[1] * spec.range() + " " + d[2] * spec.range());
+                want.add(i + " " + d[0] * FragStreaks.REACH + " " + d[1] * FragStreaks.REACH + " " + d[2] * FragStreaks.REACH);
             }
             assertEquals(want, w.asked);
         }
@@ -67,7 +67,7 @@ class FragStreaksTest {
             FragStreaks s = new FragStreaks();
             burst(s, spec, 24, 300, 0, new World(N, 3));
             double most = 0;
-            for (double age = 0.01; age < 1.4; age += 0.01) for (float[] k : s.frame(0, age, 0, 0, 0, 0.001F)) for (int o = 0; o < 6; o += 3) {
+            for (double age = 0.001; age < 0.3; age += 0.001) for (float[] k : trails(s, age)) for (int o = 0; o < 6; o += 3) {
                 double far = Math.sqrt(k[o] * k[o] + k[o + 1] * k[o + 1] + k[o + 2] * k[o + 2]);
                 assertTrue(far <= 3 + 1e-4, spec.kind() + " " + far);
                 most = Math.max(most, far);
@@ -76,33 +76,71 @@ class FragStreaksTest {
         }
     }
 
-    // they slow down, fall, cool and go out
+    // the trails and sparks of a frame, without the splinters; and the splinters
+    private static List<float[]> trails(FragStreaks s, double age) {
+        return s.frame(0, age, 0, 0, 0, 0.001F).stream().filter(k -> k.length == 12).toList();
+    }
+
+    private static List<float[]> splinters(FragStreaks s, double age) {
+        return s.frame(0, age, 0, 0, 0, 0.001F).stream().filter(k -> k.length == 14).toList();
+    }
+
+    private static double far(float[] k) {
+        return Math.sqrt(k[0] * k[0] + k[1] * k[1] + k[2] * k[2]);
+    }
+
+    // they fly fast and straight to the end of their way, hardly slower there, and go out
     @Test
-    void theyFlyAndGoOut() {
+    void theyFlyStraightAndHardlySlow() {
         for (FragSpec spec : ALL) {
             FragStreaks s = new FragStreaks();
             burst(s, spec, 24, 200, 3, new World(0, 0));
-            List<float[]> a = s.frame(0, 0.1, 0, 0, 0, 0.001F), b = s.frame(0, 0.22, 0, 0, 0, 0.001F);
+            List<float[]> a = trails(s, 0.02), b = trails(s, 0.04), c = trails(s, 0.07);
             assertEquals(200, a.size());
-            assertEquals(200, b.size());
-            double early = 0, late = 0, down = 0;
+            assertEquals(200, c.size());
+            assertEquals(200, splinters(s, 0.04).size());
             for (int i = 0; i < 200; i++) {
-                early += length(a.get(i));
-                late += length(b.get(i));
-                down += b.get(i)[1] - a.get(i)[1];
-                assertTrue(b.get(i)[10] <= 1 && b.get(i)[10] > 0 && b.get(i)[11] < b.get(i)[10]);
+                double early = far(b.get(i)) - far(a.get(i)), late = (far(c.get(i)) - far(b.get(i))) / 1.5;
+                assertTrue(early > 0.9, "a block in a fiftieth of a second: " + early);
+                assertTrue(late < early && late > 0.95 * early, early + " then " + late);
+                for (int o = 0; o < 3; o++) assertEquals(a.get(i)[o] / far(a.get(i)), c.get(i)[o] / far(c.get(i)), 1e-4, "straight");
+                assertTrue(a.get(i)[10] > 0 && a.get(i)[10] < 1 && a.get(i)[11] == 0);
                 // the head is a colour and no more: with the strength in it, it could be no number
-                assertFalse(Float.isNaN(b.get(i)[6]) || Float.isNaN(b.get(i)[7]));
+                assertFalse(Float.isNaN(a.get(i)[6]) || Float.isNaN(a.get(i)[7]));
             }
-            assertTrue(late < early * (spec == FragSpec.INCENDIARY ? 1.1 : 0.9), "slower: " + early + " then " + late);
-            assertTrue(down < 0, "they fall");
-            assertTrue(s.frame(0, 1.35, 0, 0, 0, 0.001F).isEmpty(), "out");
+            double most = 0;
+            for (double age = 0.05; age < 0.3; age += 0.001) for (float[] k : trails(s, age)) most = Math.max(most, far(k));
+            assertEquals(FragStreaks.REACH, most, 0.2);
+            assertTrue(s.frame(0, 0.3, 0, 0, 0, 0.001F).isEmpty(), "out");
             assertTrue(s.frame(0, 0.05, 0, 0, 0, 0.001F).isEmpty(), "and gone");
         }
     }
 
-    private static double length(float[] k) {
-        return Math.sqrt(Math.pow(k[0] - k[3], 2) + Math.pow(k[1] - k[4], 2) + Math.pow(k[2] - k[5], 2));
+    // a splinter is a small flat piece about the head of its trail, and it turns
+    @Test
+    void theSplintersTurn() {
+        FragStreaks s = new FragStreaks();
+        burst(s, FragSpec.AIRBURST, 24, 200, 0, new World(0, 0));
+        List<float[]> heads = trails(s, 0.05), a = splinters(s, 0.05), b = splinters(s, 0.06);
+        int turned = 0;
+        for (int i = 0; i < 200; i++) {
+            float[] k = a.get(i), h = heads.get(i), n = b.get(i);
+            for (int c = 0; c < 4; c++) for (int o = 0; o < 3; o++) assertEquals(h[o], k[c * 3 + o], 0.13);
+            double dot = 0, la = 0, lb = 0;
+            for (int o = 0; o < 3; o++) {
+                double x = k[o] - k[6 + o], y = n[o] - n[6 + o];
+                dot += x * y;
+                la += x * x;
+                lb += y * y;
+            }
+            assertTrue(la > 0.0009 && Math.abs(Math.sqrt(la) - Math.sqrt(lb)) < 1e-3, "its own size");
+            if (dot < 0.98 * Math.sqrt(la * lb)) turned++;
+            List<Integer> at = new ArrayList<>();
+            FragStreaks.streak(k, (x, y, z, argb) -> at.add(argb));
+            assertEquals(8, at.size());
+            assertEquals(255, at.getFirst() >>> 24);
+        }
+        assertTrue(turned > 150, turned + " turned");
     }
 
     @Test

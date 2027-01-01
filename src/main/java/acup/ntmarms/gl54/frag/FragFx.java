@@ -22,9 +22,9 @@ import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 *///?}
 
 // The client's side of a fragment burst: from the packet's point, direction and seed it makes the same rays as the server
-// (FragPattern), clips each against its own blocks for where it stops, and draws a bright streak flying out along each. No
-// creature is looked for: a streak that crossed one goes on to the block or the end of the range. The rays, the choice of
-// holes and the streaks are core's (FragStreaks).
+// (FragPattern), clips each against its own blocks for where it stops, and draws splinters flying out along them. No
+// creature is looked for: a splinter that crossed one goes on to the block or the end of its way. The rays, the choice of
+// holes and the splinters are core's (FragStreaks).
 public final class FragFx {
     private FragFx() {
     }
