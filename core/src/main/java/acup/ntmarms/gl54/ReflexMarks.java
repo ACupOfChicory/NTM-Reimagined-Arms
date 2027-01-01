@@ -120,19 +120,23 @@ public final class ReflexMarks {
         if (hints != null) hints(m, world, hud, hints, probe, window, px, aD, bD);
     }
 
-    /** what the sight's digits say: the distance now, as the grenade will fly it, and the burst's shift; the screen on the gun's
-     * side says the same */
-    public static String text(Hints h) {
-        return text(h, aim(h));
+    // what the sight's digits say: the distance now, as the grenade will fly it, and the burst's shift
+    private static String text(Hints h, Gl54AimMath.@Nullable Aim aim) {
+        return ReflexMath.rangeText(distance(h, aim), h.offset());
     }
 
-    private static String text(Hints h, Gl54AimMath.@Nullable Aim aim) {
-        return ReflexMath.rangeText(aim != null ? (float) aim.horizontal() : h.range(), h.offset());
+    private static float distance(Hints h, Gl54AimMath.@Nullable Aim aim) {
+        return aim != null ? (float) aim.horizontal() : h.range();
+    }
+
+    /** the same distance without the shift, for the screen on the gun's side */
+    public static String number(Hints h) {
+        return number(distance(h, aim(h)));
     }
 
     /** the same for a gun in nobody's sight (on the ground, in another's hands): the range as it was measured */
-    public static String text(float range, int offset) {
-        return ReflexMath.rangeText(range, offset);
+    public static String number(float range) {
+        return ReflexMath.rangeText(range, 0);
     }
 
     private static Gl54AimMath.@Nullable Aim aim(Hints h) {

@@ -131,12 +131,12 @@ public final class ReflexDraw {
                 net.minecraft.util.Util.getMillis());
     }
 
-    /** the number the sight shows now, or would if the gun in the hands were aimed */
+    /** the distance the sight shows now, or would if the gun in the hands were aimed, without the burst's shift */
     public static String number(ItemStack stack) {
         //? if >=26 {
-        return ReflexMarks.text(hints(stack, Minecraft.getInstance().gameRenderer.mainCamera()));
+        return ReflexMarks.number(hints(stack, Minecraft.getInstance().gameRenderer.mainCamera()));
         //?} else {
-        /*return ReflexMarks.text(hints(stack, Minecraft.getInstance().gameRenderer.getMainCamera()));
+        /*return ReflexMarks.number(hints(stack, Minecraft.getInstance().gameRenderer.getMainCamera()));
         *///?}
     }
 

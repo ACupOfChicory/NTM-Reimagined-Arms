@@ -276,7 +276,7 @@ public final class ItemRenderGl54 extends WeaponItemRenderer {
         }
         pose.pushPose();
         pose.mulPose(rest());
-        screen(ReflexMarks.text(Gl54Range.get(stack), Gl54Range.offset(stack)), pose, collector, light);
+        screen(ReflexMarks.number(Gl54Range.get(stack)), pose, collector, light);
         if (GunBaseNTItem.getIsAiming(stack)) Gl54Laser.render(collector, pose);
         pose.popPose();
     }
@@ -287,7 +287,7 @@ public final class ItemRenderGl54 extends WeaponItemRenderer {
         for (int i = 0; i < names.length; i++) body.part(m, mesh, i, TEXTURE);
         if (submitting) return;
         float x = Gl54Screen.X;
-        for (Gl54Screen.Strip s : Gl54Screen.strips(ReflexMarks.text(Gl54Range.get(stack), Gl54Range.offset(stack)))) {
+        for (Gl54Screen.Strip s : Gl54Screen.strips(ReflexMarks.number(Gl54Range.get(stack)))) {
             Matrix4f corners = new Matrix4f();
             if (UnitQuad.matrix(x, s.top(), s.z0(), x, s.bottom(), s.z0(), x, s.bottom(), s.z1(), x, s.top(), s.z1(), corners))
                 body.quad(m, corners, UnitQuad.of(INK, 0F, 0F, 1F), TEXTURE);

@@ -3,7 +3,8 @@ package acup.ntmarms.gl54;
 import java.util.ArrayList;
 import java.util.List;
 
-// The little screen on the GL-54's left side: the same number the reflex sight shows (ReflexMarks.text), in the sight's font.
+// The little screen on the GL-54's left side: the distance the reflex sight shows, without the burst's shift
+// (ReflexMarks.number), in the sight's font.
 // Its figures are flat rectangles laid on the screen's face of the model, in the colour of one pixel of the gun's own texture,
 // so they are lit as the gun is. Three figures have the size of the texture's pixels; a longer text is narrowed to fit.
 public final class Gl54Screen {

@@ -38,15 +38,15 @@ class Gl54ScreenTest {
     }
 
     @Test
-    void itSaysWhatTheSightSaysAndChangesAsOneWalks() {
-        assertEquals("---", ReflexMarks.text(Float.NaN, 0));
-        assertEquals("40+1", ReflexMarks.text(40.2F, 1));
+    void itSaysTheDistanceAloneAndChangesAsOneWalks() {
+        assertEquals("---", ReflexMarks.number(Float.NaN));
+        assertEquals("40", ReflexMarks.number(40.2F));
         // the point found 40 blocks ahead (to -z): the number is from where the shooter stands now, not from where it was measured
         Vec3d target = new Vec3d(0, 64, -40);
-        String there = ReflexMarks.text(hints(target, new Vec3d(0, 64, 0))), nearer = ReflexMarks.text(hints(target, new Vec3d(0, 64, -20)));
-        assertEquals("39+1", there);
-        assertEquals("19+1", nearer);
-        assertEquals("40+1", ReflexMarks.text(hints(null, new Vec3d(0, 64, -20))));
+        String there = ReflexMarks.number(hints(target, new Vec3d(0, 64, 0))), nearer = ReflexMarks.number(hints(target, new Vec3d(0, 64, -20)));
+        assertEquals("39", there);
+        assertEquals("19", nearer);
+        assertEquals("40", ReflexMarks.number(hints(null, new Vec3d(0, 64, -20))));
     }
 
     private static ReflexMarks.Hints hints(Vec3d target, Vec3d eye) {
