@@ -294,7 +294,7 @@ public final class FragStreaks {
 
     /**
      * One of {@link #frame}'s, eight vertices (two quads, both windings): a splinter as it lies, a trail or a spark as a
-     * flat strip facing the camera, never thinner than about a pixel.
+     * flat strip facing the camera, of its own width; where that is less than a pixel, a pixel wide and as much fainter.
      */
     public static void streak(float[] k, Out out) {
         if (k.length == 14) {
@@ -315,8 +315,9 @@ public final class FragStreaks {
         sy /= sl;
         sz /= sl;
         float hd = (float) Math.sqrt(k[0] * k[0] + k[1] * k[1] + k[2] * k[2]), td = (float) Math.sqrt(k[3] * k[3] + k[4] * k[4] + k[5] * k[5]);
-        float wh = Math.max(k[9], 1.5F * k[8] * hd), wt = Math.max(k[9] / 2, 1.5F * k[8] * td);
-        int light = Float.floatToRawIntBits(k[6]) | Math.round(255 * k[10]) << 24, dark = Float.floatToRawIntBits(k[7]) | Math.round(255 * k[11]) << 24;
+        // far off it is thinner than a pixel: drawn a pixel wide it would grow with the distance, so it fades by as much
+        float ph = k[8] * hd / 2, pt = k[8] * td / 2, wh = Math.max(k[9], ph), wt = Math.max(k[9] / 2, pt);
+        int light = Float.floatToRawIntBits(k[6]) | Math.round(255 * k[10] * k[9] / wh) << 24, dark = Float.floatToRawIntBits(k[7]) | Math.round(255 * k[11] * k[9] / 2 / wt) << 24;
         for (int j = 0; j < 8; j++) {
             int i = j < 4 ? j : 7 - j;
             boolean head = i < 2;

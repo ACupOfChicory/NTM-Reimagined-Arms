@@ -230,4 +230,20 @@ class FragStreaksTest {
         assertEquals(8, colours.size());
         assertEquals(List.of(0xFFFFF8E0, 0xFFFFF8E0, 0x26C83408, 0x26C83408), colours.subList(0, 4));
     }
+
+    // the same trail twice as far is half as wide on the screen, until a pixel; from there it fades instead
+    @Test
+    void aTrailDoesNotGrowWithTheDistance() {
+        float pixel = 0.001F, width = 0.01F;
+        for (float z : new float[] {2, 5, 10, 20, 40, 80}) {
+            float[] y = {0}, seen = {0};
+            FragStreaks.streak(new float[] {0, 0, z, 1, 0, z, Float.intBitsToFloat(0xFFF8E0), Float.intBitsToFloat(0xC83408), pixel, width, 1F, 0F}, (px, py, pz, argb) -> {
+                if (px != 0) return;
+                y[0] = Math.max(y[0], Math.abs(py));
+                seen[0] = (argb >>> 24) / 255F;
+            });
+            assertTrue(y[0] <= Math.max(width, pixel * z / 2) + 1e-6, z + " blocks away: " + y[0]);
+            assertEquals(width, y[0] * seen[0], 2e-4, "as much light as its own width gives");
+        }
+    }
 }
