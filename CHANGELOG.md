@@ -69,9 +69,9 @@
   the gun out instead, with a plasma bayonet. The Nauseator: throws lumps of compressed biomass in an arc, which burst,
   hurt and sicken all near, break no blocks and eat armor away (see corrosion below). The blow is on the middle mouse button. Attachments: a 2x scope, a laser,
   a gravity unit and a shocker for the Mandrake, a 4x scope and a compressor for the Self-Charger.
-- Explosive cartridges (12 and 10 gauge explosive, .50 HE, 7.62 HE, .75 bolts) hurt mobs near the blast by its whole
-  damage, less with the distance. Before, only a direct hit had it all, and a blast beside a mob had 40% of it. Players
-  are hurt as before; so is whoever a rocket or a 40 mm shell lands near.
+- Explosive cartridges (12 and 10 gauge explosive, .50 HE, 7.62 HE, .75 bolts), 40 mm shells, rockets and the GL-54's
+  high-explosive grenade hurt mobs near the blast by its whole damage, less with the distance. Before, only a direct hit
+  had it all, and a blast beside a mob had 40% of it. Players are hurt as before.
 - Fixed: the descriptions of the Shredder's 12 gauge explosive round, the gun's and the ammo menu's, promised 2.5 times the
   damage a drop does to a player in armor. Minecraft 26.2 and 1.21.1.
 - A gun's description tells its own damage first, then what it does to a player's body: before, every strong gun said

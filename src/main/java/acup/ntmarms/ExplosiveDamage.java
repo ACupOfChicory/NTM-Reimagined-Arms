@@ -45,7 +45,7 @@ public final class ExplosiveDamage extends ExplosiveDamageBase {
         @Override public Object struck(Object impact){return impact instanceof EntityHitResult hit?hit.getEntity():null;}
         @Override public boolean heavy(Object config){return ExplosiveAmmo.heavy((BulletConfig)config);}
         @Override public boolean rocket(Object config){return ExplosiveAmmo.rocket((BulletConfig)config);}
-        @Override public boolean cartridge(Object config){return ExplosiveAmmo.cartridge((BulletConfig)config);}
+        @Override public boolean wholeBlast(Object config){return ExplosiveAmmo.wholeBlast((BulletConfig)config);}
         @Override public boolean person(Object target){return target instanceof LivingEntity living && HurtDoor.person(living);}
         @Override public boolean hole(Object raw,Object hit){
             var bullet=(BulletBaseMK4Entity)raw;

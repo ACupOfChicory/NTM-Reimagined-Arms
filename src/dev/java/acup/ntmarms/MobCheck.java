@@ -1060,9 +1060,11 @@ public final class MobCheck {
         boost("ntm", "dns", 1);
         keys("arms");
         hurts("arms");
-        // an explosive cartridge's blast is whole for whoever it did not strike, a launcher's shell keeps its hit's share
+        // the blast is whole for a mob the round did not strike
         beside("an explosive shell", gun(ModItems.GUN_MARESLEG::get, () -> XFactory12ga.g12_explosive), 0.45, 0.9);
-        beside("a 40 mm shell", SHELL, 0.1, 0.4);
+        beside("a 40 mm shell", SHELL, 0.45, 0.95);
+        beside("a rocket", gun(ModItems.GUN_PANZERSCHRECK::get, () -> XFactoryRocket.rocket_rpzb[0]), 0.45, 0.95);
+        beside("the GL-54's grenade", gun(acup.ntmarms.gl54.Gl54Items.GUN::get, acup.ntmarms.gl54.Gl54Ammo::he), 0.45, 0.95);
         boost("arms", "dns", HurtNumbers.get().set("dns", null).apex().hit());
         ufo("laserAttack");
         ufo("rocketAttack");

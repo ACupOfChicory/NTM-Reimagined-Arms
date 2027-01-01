@@ -38,7 +38,7 @@ public abstract class MixinExplosiveProcessor implements ExplosiveDamage.Process
         boolean rocketDirect=ExplosiveDamage.rocketDirect(ntmarms$blast,target);
         // the scheme's ladder (BalanceFinal.blastAt): the round struck the target, known before damage() pays its contact
         boolean struck=ExplosiveDamage.struck(ntmarms$blast,target);
-        // an explosive cartridge that struck something else: its whole blast
+        // a mob the round did not strike: the whole blast
         boolean near=ExplosiveDamage.near(ntmarms$blast,target,struck,explosive);
         float total=near?amount:ExplosiveDamage.damage(ntmarms$blast,target,amount);
         // the blast's parts' multiplier (BlastParts, armed by the hurt around this call) on the blast's share alone, not

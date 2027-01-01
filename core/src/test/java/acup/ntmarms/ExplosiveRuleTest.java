@@ -18,8 +18,12 @@ class ExplosiveRuleTest {
         assertTrue(ExplosiveRule.heavyPath("ammo_standard_rocket_phosphorus"));
         assertFalse(ExplosiveRule.heavyPath("ammo_standard_g26_flare_supply"));
         assertFalse(ExplosiveRule.heavyPath("ammo_standard_bmg50_he"));
-        for(String path:new String[]{"g12_explosive","g10_explosive","bmg50_he","r762_he","b75","b75_exp"})assertTrue(ExplosiveRule.cartridgePath("ammo_standard_"+path),path);
-        for(String path:new String[]{"g40_he","rocket_he","g12_shredder","b75_inc","g12"})assertFalse(ExplosiveRule.cartridgePath("ammo_standard_"+path),path);
+        for(String path:new String[]{"g12_explosive","g10_explosive","bmg50_he","r762_he","b75","b75_exp","g40_he","g40_demo","rocket_he","rocket_heat"})
+            assertTrue(ExplosiveRule.wholeBlast("hbm","ammo_standard_"+path),path);
+        for(String path:new String[]{"g12_shredder","b75_inc","g12"})assertFalse(ExplosiveRule.wholeBlast("hbm","ammo_standard_"+path),path);
+        assertTrue(ExplosiveRule.wholeBlast("ntmarms","gl54_grenade_he"));
+        assertFalse(ExplosiveRule.wholeBlast("hbm","gl54_grenade_he"));
+        assertFalse(ExplosiveRule.wholeBlast("ntmarms","ammo_standard_g40_he"));
         assertTrue(ExplosiveRule.rocketPath("ammo_standard_rocket_he"));
         assertFalse(ExplosiveRule.rocketPath("ammo_standard_g40_he"));
         assertTrue(ExplosiveRule.shellPath("ammo_shell"));

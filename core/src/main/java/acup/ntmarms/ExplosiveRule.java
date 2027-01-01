@@ -20,9 +20,13 @@ public final class ExplosiveRule {
     static boolean heavyPath(String path) {
         return path.startsWith("ammo_standard_g40_") || path.startsWith("ammo_standard_rocket_");
     }
-    /** an explosive cartridge of a shotgun or a rifle by its ammo item's path: its blast is whole for whoever it did not strike */
-    static boolean cartridgePath(String path) {
-        return CARTRIDGES.contains(path);
+    /**
+     * a round whose blast is whole for a mob it did not strike, by its ammo item: an explosive cartridge of a shotgun or
+     * a rifle, a launcher's round, the GL-54's grenade
+     */
+    static boolean wholeBlast(String namespace, String path) {
+        return namespace.equals("hbm") ? CARTRIDGES.contains(path) || heavyPath(path)
+                : namespace.equals("ntmarms") && path.startsWith("gl54_grenade_");
     }
     private static final java.util.Set<String> CARTRIDGES = java.util.Set.of("ammo_standard_g12_explosive", "ammo_standard_g10_explosive",
             "ammo_standard_bmg50_he", "ammo_standard_r762_he", "ammo_standard_b75", "ammo_standard_b75_exp");

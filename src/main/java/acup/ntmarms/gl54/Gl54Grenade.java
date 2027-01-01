@@ -36,18 +36,15 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 // The GL-54's 20 mm high-explosive grenade (design.md, 2026-11-06): a blast of 3 blocks that takes NTM's straight fall-off
-// and does not break blocks, but hits the glass in its radius by the mod's glass rules. The owner's numbers are the damage by
-// area to a creature near the blast: 18 in the middle, 12 at a block, 6 at two. The mod counts a bullet's explosion at 0.4 of
-// the bullet's damage for the area (and 0.6 for a direct hit, ExplosiveDamage), so the bullet's damage is 45; the glass takes
-// the fall-off of the whole 45, so it breaks out to 2.3 blocks (hp 10); armed after 3 blocks of flight: nearer it is a dud that hits for 4 and goes out. Leaves are no business of
+// and does not break blocks, but hits the glass in its radius by the mod's glass rules. A mob beside it takes the whole
+// blast: 45 in the middle, 30 at a block, 15 at two (ExplosiveRule.wholeBlast); a player what the balance's table says. The glass
+// takes the same fall-off, so it breaks out to 2.3 blocks (hp 10); armed after 3 blocks of flight: nearer it is a dud that hits for 4 and goes out. Leaves are no business of
 // its own: the bullet rules (ntmarms-bullets.txt) fly every bullet through them. The speed is the owner's (4.7 blocks a tick), the drop Earth's.
 public final class Gl54Grenade {
     // the blast's reach in blocks; NTM's ComposableExplosion size is half of it (the entity processor doubles it)
     public static final float RADIUS = Gl54Flight.RADIUS;
     // the bullet's damage; a direct armed hit does about 31
     public static final float BASE_DAMAGE = Gl54Flight.BASE_DAMAGE;
-    // the mod's share of it that the blast does by area (ExplosiveDamage.BLAST)
-    public static final float AREA_SHARE = Gl54Flight.AREA_SHARE;
     // flight before the fuze is armed, blocks
     public static final double ARM_DISTANCE = Gl54Flight.ARM_DISTANCE;
     public static final float DUD_DAMAGE = Gl54Flight.DUD_DAMAGE;
@@ -67,14 +64,9 @@ public final class Gl54Grenade {
     }
 
     // NTM's blast: the straight fall-off from the middle to the edge (WeaponExplosionEntityProcessor.calculateDamage) of the bullet's
-    // damage: what the glass takes
+    // damage: what the glass and a mob beside it take
     public static float damageAt(double distance) {
         return Gl54Flight.damageAt(distance);
-    }
-
-    // the damage by area to a creature at this distance from the blast: 18 in the middle, 12 at a block, 6 at two
-    public static float areaDamageAt(double distance) {
-        return Gl54Flight.areaDamageAt(distance);
     }
 
     public static boolean armed(double flown) {

@@ -17,17 +17,13 @@ class Gl54FlightSameTest {
 
     // ---- the old code (26.2 at e9f4c44)
     static final class Old {
-        static final float RADIUS = 3F, BASE_DAMAGE = 45F, AREA_SHARE = 0.4F, DUD_DAMAGE = 4F;
+        static final float RADIUS = 3F, BASE_DAMAGE = 45F, DUD_DAMAGE = 4F;
         static final double ARM_DISTANCE = 3.0, REACH = 200.0, NOISE = 0.5;
         static final int OFFSET_MAX = 3, OFFSET_BLOCK = 1, OFFSET_ENTITY = 0;
         static final double FORWARD = 0.75, DOWN = 0.0625;
 
         static float damageAt(double distance) {
             return distance >= RADIUS ? 0F : (float) (BASE_DAMAGE * (1.0 - distance / RADIUS));
-        }
-
-        static float areaDamageAt(double distance) {
-            return damageAt(distance) * AREA_SHARE;
         }
 
         static boolean armed(double flown) {
@@ -133,8 +129,6 @@ class Gl54FlightSameTest {
             double d = i / 100.0;
             same(Old.damageAt(d), Gl54Flight.damageAt(d), "damage " + d);
             same(Old.damageAt(d), Gl54Grenade.damageAt(d), "facade damage " + d);
-            same(Old.areaDamageAt(d), Gl54Flight.areaDamageAt(d), "area " + d);
-            same(Old.areaDamageAt(d), Gl54Grenade.areaDamageAt(d), "facade area " + d);
             assertEquals(Old.armed(d), Gl54Flight.armed(d), "armed " + d);
             assertEquals(Old.armed(d), Gl54Grenade.armed(d), "facade armed " + d);
         }
@@ -142,7 +136,6 @@ class Gl54FlightSameTest {
         for (int n = 0; n < N; n++) {
             double d = any(r, 4);
             same(Old.damageAt(d), Gl54Flight.damageAt(d), "damage " + d);
-            same(Old.areaDamageAt(d), Gl54Flight.areaDamageAt(d), "area " + d);
             Vec3 p = new Vec3(any(r, 300), any(r, 300), any(r, 300));
             BlockPos pos = new BlockPos((int) Math.floor(p.x) + r.nextInt(9) - 4, (int) Math.floor(p.y) + r.nextInt(9) - 4, (int) Math.floor(p.z) + r.nextInt(9) - 4);
             same(Old.distanceToBlock(p, pos), Gl54Flight.distanceToBlock(p.x, p.y, p.z, pos.getX(), pos.getY(), pos.getZ()), "block " + p + " " + pos);
@@ -312,7 +305,6 @@ class Gl54FlightSameTest {
     void theConstantsAreTheOld() {
         same(Old.RADIUS, Gl54Grenade.RADIUS, "radius");
         same(Old.BASE_DAMAGE, Gl54Grenade.BASE_DAMAGE, "damage");
-        same(Old.AREA_SHARE, Gl54Grenade.AREA_SHARE, "share");
         same(Old.DUD_DAMAGE, Gl54Grenade.DUD_DAMAGE, "dud");
         same(Old.ARM_DISTANCE, Gl54Grenade.ARM_DISTANCE, "arm");
         same(Old.REACH, Gl54Range.REACH, "reach");

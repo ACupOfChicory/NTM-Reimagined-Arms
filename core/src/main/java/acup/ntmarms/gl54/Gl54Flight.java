@@ -8,8 +8,6 @@ public final class Gl54Flight {
     public static final float RADIUS = 3F;
     // the bullet's damage; a direct armed hit does about 31
     public static final float BASE_DAMAGE = 45F;
-    // the mod's share of it that the blast does by area (ExplosiveDamage.BLAST)
-    public static final float AREA_SHARE = 0.4F;
     // flight before the fuze is armed, blocks
     public static final double ARM_DISTANCE = 3.0;
     public static final float DUD_DAMAGE = 4F;
@@ -33,14 +31,9 @@ public final class Gl54Flight {
     }
 
     // NTM's blast: the straight fall-off from the middle to the edge (EntityProcessorCrossSmooth.calculateDamage) of the bullet's
-    // damage: what the glass takes
+    // damage: what the glass and a mob beside it take
     public static float damageAt(double distance) {
         return distance >= RADIUS ? 0F : (float) (BASE_DAMAGE * (1.0 - distance / RADIUS));
-    }
-
-    // the damage by area to a creature at this distance from the blast: 18 in the middle, 12 at a block, 6 at two
-    public static float areaDamageAt(double distance) {
-        return damageAt(distance) * AREA_SHARE;
     }
 
     public static boolean armed(double flown) {

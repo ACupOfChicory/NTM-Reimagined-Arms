@@ -11,11 +11,11 @@ public final class ExplosiveAmmo {
         var key=BuiltInRegistries.ITEM.getKey(config.ammoItem.get());
         return key.getNamespace().equals("hbm") && ExplosiveRule.heavyPath(key.getPath());
     }
-    /** an explosive cartridge of a shotgun or a rifle, no launcher's round */
-    static boolean cartridge(BulletConfig config) {
+    /** a round whose blast is whole for a mob it did not strike (ExplosiveRule.wholeBlast) */
+    static boolean wholeBlast(BulletConfig config) {
         if(config==null || config.ammoItem==null || config.onImpact==null)return false;
         var key=BuiltInRegistries.ITEM.getKey(config.ammoItem.get());
-        return key.getNamespace().equals("hbm") && ExplosiveRule.cartridgePath(key.getPath());
+        return ExplosiveRule.wholeBlast(key.getNamespace(),key.getPath());
     }
     /** a rocket (Panzerschreck, Stinger, Quadro, the missile launcher), not a 40 mm shell */
     public static boolean rocket(BulletConfig config) {

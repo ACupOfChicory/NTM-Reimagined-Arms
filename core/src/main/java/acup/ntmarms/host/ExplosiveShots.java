@@ -16,8 +16,8 @@ public interface ExplosiveShots {
     boolean heavy(Object config);
     /** A rocket (26.2: ExplosiveAmmo.rocket). */
     boolean rocket(Object config);
-    /** An explosive cartridge of a shotgun or a rifle (26.2: ExplosiveAmmo.cartridge). */
-    default boolean cartridge(Object config){return false;}
+    /** A round whose blast is whole for a mob it did not strike (26.2: ExplosiveAmmo.wholeBlast). */
+    default boolean wholeBlast(Object config){return false;}
     /** One hurt as a player is, the players themselves aside (26.2: HurtDoor.person). */
     default boolean person(Object target){return false;}
     /** Send a block impact hole if eligible (26.2: WaterTick.surfaceHit, ImpactHolePayload, PacketDistributor). */
@@ -39,7 +39,7 @@ public interface ExplosiveShots {
         @Override public Object struck(Object impact){throw new UnsupportedOperationException("no ExplosiveShots here");}
         @Override public boolean heavy(Object config){throw new UnsupportedOperationException("no ExplosiveShots here");}
         @Override public boolean rocket(Object config){throw new UnsupportedOperationException("no ExplosiveShots here");}
-        @Override public boolean cartridge(Object config){throw new UnsupportedOperationException("no ExplosiveShots here");}
+        @Override public boolean wholeBlast(Object config){throw new UnsupportedOperationException("no ExplosiveShots here");}
         @Override public boolean person(Object target){throw new UnsupportedOperationException("no ExplosiveShots here");}
         @Override public boolean hole(Object bullet,Object hit){throw new UnsupportedOperationException("no ExplosiveShots here");}
         @Override public boolean living(Object target){throw new UnsupportedOperationException("no ExplosiveShots here");}

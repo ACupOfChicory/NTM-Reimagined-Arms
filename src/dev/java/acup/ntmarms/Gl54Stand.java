@@ -648,7 +648,7 @@ final class Gl54Stand {
                         double dz = box.minZ <= b.z && box.maxZ >= b.z ? 0 : Math.min(Math.abs(box.minZ - b.z), Math.abs(box.maxZ - b.z));
                         double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
                         float got = husk.getMaxHealth() - husk.getHealth();
-                        float want = Gl54Grenade.areaDamageAt(d);
+                        float want = Gl54Grenade.damageAt(d);
                         line("husk", byParts ? "by its parts" : "whole", "gap", d, "damage", got, "by the area", want);
                         if (!byParts) ClientSmoke.check(Math.abs(got - want) <= 0.1F * want + 0.5F,
                                 "gl54: зомби на " + String.format(Locale.ROOT, "%.2f", d) + " бл. получил " + got + " (по площади " + want + ")");

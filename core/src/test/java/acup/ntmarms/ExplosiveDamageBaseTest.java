@@ -126,7 +126,7 @@ class ExplosiveDamageBaseTest {
         @Override public Object struck(Object h){return read("struck",h instanceof Hit hit?hit.target:null);}
         @Override public boolean heavy(Object c){return read("heavy",c!=null && ((Config)c).heavy);}
         @Override public boolean rocket(Object c){return read("rocket",c!=null && ((Config)c).rocket);}
-        @Override public boolean cartridge(Object c){return c!=null && ((Config)c).cartridge;}
+        @Override public boolean wholeBlast(Object c){return c!=null && ((Config)c).cartridge;}
         @Override public boolean removed(Object b){return read("removed:"+b,((Bullet)b).removed);}
         @Override public boolean hole(Object b,Object h){
             engine.record("hole:"+b);onHole.run();return h instanceof Hit hit && hit.hole;
