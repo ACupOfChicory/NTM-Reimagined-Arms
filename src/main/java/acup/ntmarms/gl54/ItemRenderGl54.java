@@ -18,6 +18,7 @@ import com.hbm.render.item.weapon.sedna.GunRenderState;
 import com.hbm.render.item.weapon.sedna.WeaponItemRenderer;
 import com.hbm.render.item.weapon.sedna.RestBody;
 import com.hbm.render.loader.HFRWavefrontObject;
+import com.hbm.render.loader.UnitQuad;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
@@ -173,6 +174,7 @@ public final class ItemRenderGl54 extends WeaponItemRenderer {
             *///?}
             submitPart(collector, pose, body, mesh, i, light);
             if (names[i].equals(MAGAZINE)) grenade(stack, pose, collector, light);
+            if (names[i].equals(Gl54Screen.PART)) screen(ReflexDraw.number(stack), pose, collector, light);
             pose.popPose();
         }
         ReflexDraw.render(collector, pose, stack);
@@ -228,20 +230,54 @@ public final class ItemRenderGl54 extends WeaponItemRenderer {
         return round instanceof GrenadeType g ? g.kind : null;
     }
 
-    // the gun in the world (carried, on the ground, in a frame): the same, with the laser of an aimed gun added
     // the gun's place at the hip, the model's scale in it
     private static Matrix4f rest() {
         float offset = 0.8F;
         return new Matrix4f().translate(0F, 0F, 0.875F).translate(hipX * offset, hipY * offset, hipZ * offset).scale(0.5F);
     }
 
+    // the number on the little screen of the gun's side, in the gun's own render type: lit as the gun, with shader packs too
+    private void screen(String text, PoseStack pose, SubmitNodeCollector collector, int light) {
+        var strips = Gl54Screen.strips(text);
+        collector.submitCustomGeometry(pose, body, (p, buffer) -> {
+            for (Gl54Screen.Strip s : strips) {
+                ink(p, buffer, s.top(), s.z0(), 0, light);
+                ink(p, buffer, s.bottom(), s.z0(), 1, light);
+                ink(p, buffer, s.bottom(), s.z1(), 2, light);
+                ink(p, buffer, s.top(), s.z1(), 3, light);
+            }
+        });
+    }
+
+    private static void ink(PoseStack.Pose pose, com.mojang.blaze3d.vertex.VertexConsumer buffer, float y, float z, int corner, int light) {
+        buffer.addVertex(pose, Gl54Screen.X, y, z).setColor(-1).setUv(INK[corner * 2], INK[corner * 2 + 1])
+                .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, 1F, 0F, 0F);
+    }
+
+    // the middle of the pixel of ink, corner by corner (not one point: a shader pack works out the surface's axes from them)
+    private static final float[] INK = ink();
+
+    private static float[] ink() {
+        float u0 = (Gl54Screen.INK_U + 0.25F) / Gl54Screen.TEXTURE_W, u1 = (Gl54Screen.INK_U + 0.75F) / Gl54Screen.TEXTURE_W;
+        float v0 = (Gl54Screen.INK_V + 0.25F) / Gl54Screen.TEXTURE_H, v1 = (Gl54Screen.INK_V + 0.75F) / Gl54Screen.TEXTURE_H;
+        return new float[] {u0, v0, u0, v1, u1, v1, u1, v0};
+    }
+
+    // the gun is being submitted here, and the screen's number with it in one piece; otherwise restBody gives it
+    private boolean submitting;
+
     @Override
     public void submitRestBody(ItemStack stack, PoseStack pose, SubmitNodeCollector collector, int light) {
-        super.submitRestBody(stack, pose, collector, light);
-        if (!GunBaseNTItem.getIsAiming(stack)) return;
+        submitting = true;
+        try {
+            super.submitRestBody(stack, pose, collector, light);
+        } finally {
+            submitting = false;
+        }
         pose.pushPose();
         pose.mulPose(rest());
-        Gl54Laser.render(collector, pose);
+        screen(ReflexMarks.text(Gl54Range.get(stack), Gl54Range.offset(stack)), pose, collector, light);
+        if (GunBaseNTItem.getIsAiming(stack)) Gl54Laser.render(collector, pose);
         pose.popPose();
     }
 
@@ -249,5 +285,12 @@ public final class ItemRenderGl54 extends WeaponItemRenderer {
     public void restBody(ItemStack stack, RestBody body) {
         Matrix4f m = rest();
         for (int i = 0; i < names.length; i++) body.part(m, mesh, i, TEXTURE);
+        if (submitting) return;
+        float x = Gl54Screen.X;
+        for (Gl54Screen.Strip s : Gl54Screen.strips(ReflexMarks.text(Gl54Range.get(stack), Gl54Range.offset(stack)))) {
+            Matrix4f corners = new Matrix4f();
+            if (UnitQuad.matrix(x, s.top(), s.z0(), x, s.bottom(), s.z0(), x, s.bottom(), s.z1(), x, s.top(), s.z1(), corners))
+                body.quad(m, corners, UnitQuad.of(INK, 0F, 0F, 1F), TEXTURE);
+        }
     }
 }

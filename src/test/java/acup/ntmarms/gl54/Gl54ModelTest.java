@@ -215,4 +215,51 @@ class Gl54ModelTest {
                 assertTrue(q[v + 3] >= 0F && q[v + 3] <= 1F && q[v + 4] >= 0F && q[v + 4] <= 1F, g.name);
         }
     }
+
+    // the little screen's number is drawn by the mod (Gl54Screen): its place on the model's face, no figures in the texture, and
+    // the pixel it takes its colour from
+    @Test
+    void theScreensNumberIsNotInTheTextureAndLiesOnItsFace() throws IOException {
+        java.awt.image.BufferedImage texture;
+        try (InputStream in = Gl54ModelTest.class.getResourceAsStream("/assets/ntmarms/textures/models/weapons/gl54.png")) {
+            texture = javax.imageio.ImageIO.read(in);
+        }
+        assertEquals(Gl54Screen.TEXTURE_W, texture.getWidth());
+        assertEquals(Gl54Screen.TEXTURE_H, texture.getHeight());
+        assertEquals(0xFFE7BA48, texture.getRGB(Gl54Screen.INK_U, Gl54Screen.INK_V));
+        for (int x = 0; x < Gl54Screen.WIDTH; x++)
+            for (int y = 0; y < Gl54Screen.HEIGHT; y++) assertEquals(0xFF101315, texture.getRGB(Gl54Screen.U + x, Gl54Screen.V + y), x + "," + y);
+        // the corners of "888" are the texture's pixels' on the model
+        float z0 = -9F, z1 = 9F, top = -9F, bottom = 9F;
+        for (Gl54Screen.Strip s : Gl54Screen.strips("888")) {
+            z0 = Math.max(z0, s.z0());
+            z1 = Math.min(z1, s.z1());
+            top = Math.max(top, s.top());
+            bottom = Math.min(bottom, s.bottom());
+        }
+        for (float[] c : new float[][] {{z0, top, Gl54Screen.U, Gl54Screen.V}, {z1, bottom, Gl54Screen.U + Gl54Screen.WIDTH, Gl54Screen.V + Gl54Screen.HEIGHT}}) {
+            float[] uv = uvAt(part(Gl54Screen.PART), Gl54Screen.X, c[1], c[0]);
+            assertEquals(c[2], uv[0] * Gl54Screen.TEXTURE_W, 0.25F, "u");
+            assertEquals(c[3], uv[1] * Gl54Screen.TEXTURE_H, 0.25F, "v");
+        }
+    }
+
+    // the texture's point on the face to the gun's left that is a hair behind (x, y, z)
+    private static float[] uvAt(GroupObject g, float x, float y, float z) {
+        float[] q = g.quads(false);
+        int n = GroupObject.STRIDE;
+        for (int at = 0; at < q.length; at += 4 * n) {
+            for (int[] t : new int[][] {{0, 1, 2}, {0, 2, 3}}) {
+                int a = at + t[0] * n, b = at + t[1] * n, c = at + t[2] * n;
+                if (Math.abs(q[a] - x) > 0.006F || Math.abs(q[b] - x) > 0.006F || Math.abs(q[c] - x) > 0.006F) continue;
+                float d = (q[b + 1] - q[a + 1]) * (q[c + 2] - q[a + 2]) - (q[c + 1] - q[a + 1]) * (q[b + 2] - q[a + 2]);
+                if (Math.abs(d) < 1e-9F) continue;
+                float u = ((y - q[a + 1]) * (q[c + 2] - q[a + 2]) - (q[c + 1] - q[a + 1]) * (z - q[a + 2])) / d;
+                float v = ((q[b + 1] - q[a + 1]) * (z - q[a + 2]) - (y - q[a + 1]) * (q[b + 2] - q[a + 2])) / d;
+                if (u < -1e-3F || v < -1e-3F || u + v > 1.001F) continue;
+                return new float[] {q[a + 3] + u * (q[b + 3] - q[a + 3]) + v * (q[c + 3] - q[a + 3]), q[a + 4] + u * (q[b + 4] - q[a + 4]) + v * (q[c + 4] - q[a + 4])};
+            }
+        }
+        throw new AssertionError("no face there");
+    }
 }

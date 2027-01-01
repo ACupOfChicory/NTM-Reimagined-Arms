@@ -90,17 +90,7 @@ public final class ReflexDraw {
         //?} else {
         /*Matrix4f m = new Matrix4f(com.mojang.blaze3d.systems.RenderSystem.getModelViewMatrix()).mul(pose.last().pose());
         *///?}
-        ReflexMarks.Hints hints = null;
-        if (GunBaseNTItem.getIsAiming(stack) && acup.ntmarms.NtmClient.aim() >= ReflexMarks.SETTLED) {
-            //? if >=26 {
-            net.minecraft.world.phys.Vec3 eye = camera.position();
-            //?} else {
-            /*net.minecraft.world.phys.Vec3 eye = camera.getPosition();
-            *///?}
-            net.minecraft.world.phys.Vec3 target = Gl54Range.target(stack);
-            hints = new ReflexMarks.Hints(Gl54Range.get(stack), Gl54Range.offset(stack), target == null ? null : Vecs.of(target), Vecs.of(eye), camera.rotation(),
-                    net.minecraft.util.Util.getMillis());
-        }
+        ReflexMarks.Hints hints = GunBaseNTItem.getIsAiming(stack) && acup.ntmarms.NtmClient.aim() >= ReflexMarks.SETTLED ? hints(stack, camera) : null;
         float projection = (height / 2F) / (float) Math.tan(Math.toRadians(hud * 0.5));
         Map<String, float[]> probe = PROBE ? new LinkedHashMap<>() : null;
         ReflexMarks marks = new ReflexMarks(r, m, world, hud, hints, probe == null ? null : new ReflexMarks.Probe() {
@@ -128,6 +118,26 @@ public final class ReflexDraw {
         }
         //?}
         collector.submitCustomGeometry(pose, type(), (p, vc) -> marks.write((x, y, z, argb) -> vc.addVertex(p, x, y, z).setColor(argb)));
+    }
+
+    private static ReflexMarks.Hints hints(ItemStack stack, Camera camera) {
+        //? if >=26 {
+        net.minecraft.world.phys.Vec3 eye = camera.position();
+        //?} else {
+        /*net.minecraft.world.phys.Vec3 eye = camera.getPosition();
+        *///?}
+        net.minecraft.world.phys.Vec3 target = Gl54Range.target(stack);
+        return new ReflexMarks.Hints(Gl54Range.get(stack), Gl54Range.offset(stack), target == null ? null : Vecs.of(target), Vecs.of(eye), camera.rotation(),
+                net.minecraft.util.Util.getMillis());
+    }
+
+    /** the number the sight shows now, or would if the gun in the hands were aimed */
+    public static String number(ItemStack stack) {
+        //? if >=26 {
+        return ReflexMarks.text(hints(stack, Minecraft.getInstance().gameRenderer.mainCamera()));
+        //?} else {
+        /*return ReflexMarks.text(hints(stack, Minecraft.getInstance().gameRenderer.getMainCamera()));
+        *///?}
     }
 
     //? if >=26 {

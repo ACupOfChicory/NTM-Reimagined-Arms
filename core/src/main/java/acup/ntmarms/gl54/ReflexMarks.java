@@ -120,14 +120,33 @@ public final class ReflexMarks {
         if (hints != null) hints(m, world, hud, hints, probe, window, px, aD, bD);
     }
 
+    /** what the sight's digits say: the distance now, as the grenade will fly it, and the burst's shift; the screen on the gun's
+     * side says the same */
+    public static String text(Hints h) {
+        return text(h, aim(h));
+    }
+
+    private static String text(Hints h, Gl54AimMath.@Nullable Aim aim) {
+        return ReflexMath.rangeText(aim != null ? (float) aim.horizontal() : h.range(), h.offset());
+    }
+
+    /** the same for a gun in nobody's sight (on the ground, in another's hands): the range as it was measured */
+    public static String text(float range, int offset) {
+        return ReflexMath.rangeText(range, offset);
+    }
+
+    private static Gl54AimMath.@Nullable Aim aim(Hints h) {
+        Vec3d eye = h.eye(), target = h.target();
+        if (target == null) return null;
+        Vector3f look = h.camera().transform(new Vector3f(0F, 0F, -1F));
+        return Gl54AimMath.solve(eye.x(), eye.y(), eye.z(), look.x, look.y, look.z, target.x(), target.y(), target.z());
+    }
+
     private void hints(Matrix4fc m, float world, float hud, Hints h, @Nullable Probe probe, double[][] window, double px, double aD, double bD) {
         double uL = r.uLength();
-        Vec3d eye = h.eye(), target = h.target();
-        Vector3f look = h.camera().transform(new Vector3f(0F, 0F, -1F));
-        Gl54AimMath.Aim aim = target == null ? null
-                : Gl54AimMath.solve(eye.x(), eye.y(), eye.z(), look.x, look.y, look.z, target.x(), target.y(), target.z());
-        // the digits, right aligned in the lower right corner: the distance now, as the grenade will fly it, and the shift
-        String text = ReflexMath.rangeText(aim != null ? (float) aim.horizontal() : h.range(), h.offset());
+        Gl54AimMath.Aim aim = aim(h);
+        // the digits, right aligned in the lower right corner
+        String text = text(h, aim);
         if (!text.equals(digitsText) || digitsFor != r) {
             digits = digits(r, window, text, px);
             digitsText = text;
