@@ -93,12 +93,12 @@ class RadialLooksFitTest {
 
     @Test
     void theHighestBarShown() {
-        assertEquals(29, bars(240, false, false).top(false));
-        assertEquals(39, bars(240, true, false).top(false));
-        assertEquals(49, bars(240, true, true).top(false));
-        assertEquals(47, bars(240, false, false).top(true));
-        assertEquals(61, bars(240, true, true).top(true));
-        assertEquals(180, RadialLooks.centreY(360, bars(360, true, true).top(false)), "room enough: the middle of the screen");
+        assertEquals(29, bars(false, false).top(false));
+        assertEquals(39, bars(true, false).top(false));
+        assertEquals(49, bars(true, true).top(false));
+        assertEquals(47, bars(false, false).top(true));
+        assertEquals(61, bars(true, true).top(true));
+        assertEquals(180, RadialLooks.centreY(360, bars(true, true).top(false)), "room enough: the middle of the screen");
     }
 
     @Test
