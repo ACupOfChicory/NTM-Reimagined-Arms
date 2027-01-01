@@ -70,13 +70,12 @@ public final class FragFx {
         });
         lastHandleNanos = System.nanoTime() - t0;
         if (!puffs) return;
-        // the flash, and the dark smoke it leaves
+        // the flash, and the dark smoke it leaves; NTM's and the game's puff of a blast would hide the fragments
         //? if >=26 {
         level.addParticle(net.minecraft.core.particles.ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFE8B8), from.x, from.y, from.z, 0, 0, 0);
         //?} else {
         /*level.addParticle(ParticleTypes.FLASH, from.x, from.y, from.z, 0, 0, 0);
         *///?}
-        level.addParticle(ParticleTypes.EXPLOSION, from.x, from.y, from.z, 0, 0, 0);
         double[] v = new double[3];
         for (int i = 0; i < FragStreaks.PUFFS; i++) {
             FragStreaks.puff(p.seed(), i, v);

@@ -15,6 +15,7 @@ StandNtm.java
 TraceScenario.java
 TurretBlastCheck.java
 UniversalBagStand.java
+FragStand.java
 ai/AiPackCheck.java
 SlowWire.java
 SettingsStand.java

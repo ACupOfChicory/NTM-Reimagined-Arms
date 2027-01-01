@@ -108,7 +108,7 @@ public final class FragStreaks {
         Look look = look(spec.kind());
         List<Bit> bits = new ArrayList<>();
         for (int i = 0; i < n; i++) {
-            Bit b = bit(look, seed, i, px, py, pz, dir, i * 3, stop[i], 0.030F);
+            Bit b = bit(look, seed, i, px, py, pz, dir, i * 3, stop[i], 0.016F);
             bits.add(b);
             if (b.stop == Double.POSITIVE_INFINITY) continue;
             // when it strikes: its way turned round
@@ -118,7 +118,7 @@ public final class FragStreaks {
         int eye = Math.max(0, streaks - n);
         for (int i = 0; i < eye; i++) {
             FragPattern.direction(spec, seed ^ EYE, i, eye, dx, dy, dz, d);
-            bits.add(bit(look, seed ^ EYE, i, px, py, pz, d, 0, stop[nearest(dir, d)], 0.020F));
+            bits.add(bit(look, seed ^ EYE, i, px, py, pz, d, 0, stop[nearest(dir, d)], 0.010F));
         }
         double ends = 0;
         for (Bit b : bits) ends = Math.max(ends, b.born + b.life);
@@ -157,7 +157,7 @@ public final class FragStreaks {
         double x = s * Math.cos(a) - 0.7 * from.dx, y = c - 0.7 * from.dy, z = s * Math.sin(a) - 0.7 * from.dz, l = Math.max(1e-6, Math.sqrt(x * x + y * y + z * z));
         double at = Math.max(0, from.stop - 0.03);
         return new Bit(from.x + from.dx * at, from.y + from.dy * at, from.z + from.dz * at, (float) (x / l), (float) (y / l), (float) (z / l),
-                Double.POSITIVE_INFINITY, 3 + 5 * FragPattern.unit(seed ^ SPARK, i, 2), 3, SPARK_FALL, born, 0.14 + 0.22 * FragPattern.unit(seed ^ SPARK, i, 3), 0.035, 0.011F);
+                Double.POSITIVE_INFINITY, 3 + 5 * FragPattern.unit(seed ^ SPARK, i, 2), 3, SPARK_FALL, born, 0.14 + 0.22 * FragPattern.unit(seed ^ SPARK, i, 3), 0.035, 0.007F);
     }
 
     /**

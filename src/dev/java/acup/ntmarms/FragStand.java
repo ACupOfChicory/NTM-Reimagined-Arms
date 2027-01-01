@@ -9,7 +9,6 @@ import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 import com.hbm.items.ModItems;
@@ -23,7 +22,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -171,20 +169,45 @@ final class FragStand {
             ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
             p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
             p.getAbilities().invulnerable = true;
-            p.teleportTo(server.overworld(), O.getX() - 40.0, O.getY(), O.getZ() + 0.5, Set.of(), 0F, 0F, false);
+            put(p, server.overworld(), O.getX() - 40.0, O.getY(), O.getZ() + 0.5);
             p.getInventory().clearContent();
         }).join();
     }
 
+    private static void put(ServerPlayer p, ServerLevel level, double x, double y, double z) {
+        //? if >=26 {
+        p.teleportTo(level, x, y, z, java.util.Set.of(), 0F, 0F, false);
+        //?} else {
+        /*p.teleportTo(level, x, y, z, java.util.Set.of(), 0F, 0F);
+        *///?}
+    }
+
+    private static <T extends net.minecraft.world.entity.Entity> T made(net.minecraft.world.entity.EntityType<T> type, ServerLevel level) {
+        //? if >=26 {
+        return type.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        //?} else {
+        /*return type.create(level);
+        *///?}
+    }
+
+    // where it stands, looking ahead
+    private static void place(LivingEntity e, double x, double y, double z) {
+        //? if >=26 {
+        e.snapTo(x, y, z, 0F, 0F);
+        //?} else {
+        /*e.moveTo(x, y, z, 0F, 0F);
+        *///?}
+    }
+
     private static Husk husk(ServerLevel level, double x, double y, double z, boolean baby) {
-        Husk h = EntityTypes.HUSK.create(level, EntitySpawnReason.COMMAND);
+        Husk h = made(EntityTypes.HUSK, level);
         h.setNoAi(true);
         h.setPersistenceRequired();
         h.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
         h.getAttribute(Attributes.ARMOR).setBaseValue(0);
         h.setHealth(1000);
         h.setBaby(baby);
-        h.snapTo(x, y, z, 0F, 0F);
+        place(h, x, y, z);
         level.addFreshEntity(h);
         return h;
     }
@@ -280,12 +303,14 @@ final class FragStand {
             ServerLevel level = mc.getSingleplayerServer().overworld();
             Husk h = husk(level, B.x, O.getY(), B.z + 1.5, false);
             titanium(h);
+            //? if >=26 {
             DamageSource src = new DamageSource(level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
                     .getOrThrow(com.hbm.lib.ModDamageTypes.PHYSICAL));
             for (float[] pierce : new float[][] {{0, 0}, {4, 0.1F}}) {
                 float[] v = StandHurts.resistance(h, src, 1.25F, pierce[0], pierce[1]);
                 line("5 armour", "titanium set", "threshold", v[0], "resistance", v[1], "pierceDT", pierce[0], "pierce", pierce[1]);
             }
+            //?}
             clearHusks(level);
         }));
         for (FragSpec s : new FragSpec[] {ab, ap, inc}) {
@@ -378,12 +403,12 @@ final class FragStand {
             clearHusks(level);
             ServerPlayer p = mc.getSingleplayerServer().getPlayerList().getPlayers().getFirst();
             if (pet) {
-                var wolf = EntityTypes.WOLF.create(level, EntitySpawnReason.COMMAND);
+                var wolf = made(EntityTypes.WOLF, level);
                 wolf.setNoAi(true);
                 wolf.tame(p);
                 wolf.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
                 wolf.setHealth(1000);
-                wolf.snapTo(B.x, O.getY(), B.z + 12, 0F, 0F);
+                place(wolf, B.x, O.getY(), B.z + 12);
                 level.addFreshEntity(wolf);
                 who[0] = wolf;
             } else who[0] = h[0] = husk(level, B.x, O.getY(), B.z + 12, false);
@@ -429,7 +454,7 @@ final class FragStand {
                 view = new float[] {0F, 0F};
                 server.submit(() -> {
                     ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
-                    p.teleportTo(server.overworld(), B.x, O.getY(), B.z - 5.0, Set.of(), 0F, 0F, false);
+                    put(p, server.overworld(), B.x, O.getY(), B.z - 5.0);
                 }).join();
             });
             sleep(60);
@@ -477,7 +502,7 @@ final class FragStand {
             view = new float[] {0F, 0F};
             server.submit(() -> {
                 ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
-                p.teleportTo(server.overworld(), B.x, O.getY(), O.getZ() + 17.0, Set.of(), 0F, 0F, false);
+                put(p, server.overworld(), B.x, O.getY(), O.getZ() + 17.0);
             }).join();
         });
         sleep(120);
@@ -538,15 +563,21 @@ final class FragStand {
     private static void shot(String name) {
         var mc = Minecraft.getInstance();
         pending++;
-        net.minecraft.client.Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), image -> {
-            try (image) {
-                image.writeToFile(DIR.resolve(name));
-                OUT.add("#file\t" + name + "\t" + image.getWidth() + "x" + image.getHeight());
-            } catch (java.io.IOException e) {
-                NtmArms.LOGGER.warn("[frag] кадр не записан", e);
-            } finally {
-                pending--;
-            }
-        });
+        //? if >=26 {
+        net.minecraft.client.Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), image -> write(image, name));
+        //?} else {
+        /*write(net.minecraft.client.Screenshot.takeScreenshot(mc.getMainRenderTarget()), name);
+        *///?}
+    }
+
+    private static void write(com.mojang.blaze3d.platform.NativeImage image, String name) {
+        try (image) {
+            image.writeToFile(DIR.resolve(name));
+            OUT.add("#file\t" + name + "\t" + image.getWidth() + "x" + image.getHeight());
+        } catch (java.io.IOException e) {
+            NtmArms.LOGGER.warn("[frag] кадр не записан", e);
+        } finally {
+            pending--;
+        }
     }
 }
