@@ -863,8 +863,6 @@ GL54 field com/hbm/items/weapon/sedna/factory/LegoClient HUD_COMPONENT_DURABILIT
 GL54 field com/hbm/items/weapon/sedna/factory/XFactory40mm LAMBDA_SMOKE Ljava/util/function/BiConsumer;
 GL54 field com/hbm/items/weapon/sedna/factory/XFactory9mm p9_sp Lcom/hbm/items/weapon/sedna/BulletConfig;
 GL54 field com/hbm/lib/ModDamageTypes PHYSICAL Lnet/minecraft/resources/ResourceKey;
-GL54 field com/hbm/main/ResourceManager casings_tex Lnet/minecraft/resources/Identifier;
-GL54 field com/hbm/main/ResourceManager congolake Lcom/hbm/render/loader/HFRWavefrontObject;
 GL54 field com/hbm/particle/casing/CasingShape STRAIGHT Lcom/hbm/particle/casing/CasingShape;
 GL54 field com/hbm/render/anim/AnimationEnums$GunAnimation CYCLE Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
 GL54 field com/hbm/render/anim/AnimationEnums$GunAnimation EQUIP Lcom/hbm/render/anim/AnimationEnums$GunAnimation;
