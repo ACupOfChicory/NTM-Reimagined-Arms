@@ -199,8 +199,10 @@ class Gl54FuseStepTest {
         smart = false;
         fly(10F, 12, false, 0);
         assertEquals(List.of(new Hit(new P(12, 70, 0.5), false)), bursts);
+        // the first step: a dud, as with no measurement
         fly(3.5F, 4.2, false, 0);
-        assertEquals(List.of(new Hit(new P(4.2, 70, 0.5), false)), bursts);
+        assertEquals(List.of(), bursts);
+        assertEquals(1, duds.size());
         past(GrenadeKind.AIRBURST, 10F, 45, man(20, 2));
         assertEquals(20, bursts.get(0).at().x(), 0.31);
         past(GrenadeKind.AIRBURST, 10F, 45);
