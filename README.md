@@ -710,7 +710,7 @@ REDEMAX, licensed under GPL-3.0; see
 [third-party/redemax-guns.txt](third-party/redemax-guns.txt).
 
 The GL-54's magazine texture is by Nuclear GrandFather, who
-allows their use and modification in NTM Reimagined Arms and its forks with
+allows its use and modification in NTM Reimagined Arms and its forks with
 credit to the author; see [third-party/gl54-textures.txt](third-party/gl54-textures.txt).
 
 AI mobs' idle, flinch and wave clips are carried over from Quaternius'
