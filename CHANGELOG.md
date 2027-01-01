@@ -24,6 +24,8 @@
 - The GL-54's right hand is as big on the screen as its left. Minecraft 26.2 and 1.21.1.
 - The GL-54's magazine is a new one, longer and slimmer, and its twelve grenades really lie in it: when it is out of the gun, as
   many are seen as there are left. Minecraft 26.2 and 1.21.1.
+- NTM's fire burns as cubes under an Iris shader pack too, in place of NTM's own flames, which BSL drew as solid yellow
+  squares on 26.2. The light it throws is still the pack's. Minecraft 26.2 and 1.21.1.
 - The GL-54's model and texture are calmer: fewer bolts, seams, frames and stripes, the same shape. Minecraft 26.2 and 1.21.1.
 - The GL-54 can be looked over: its bolt, the grenades in its magazine, the handle. Minecraft 26.2 and 1.21.1.
 - The GL-54's rangefinder can be switched off: the key that measures in the sight does it from the hip (the middle button by

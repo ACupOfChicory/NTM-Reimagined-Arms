@@ -12,6 +12,7 @@ import com.mojang.blaze3d.GpuFormat;
 import com.mojang.blaze3d.IndexType;
 import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.pipeline.BindGroupLayout;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.DepthStencilState;
@@ -20,6 +21,9 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.CompareOp;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import net.minecraft.client.Minecraft;
@@ -36,6 +40,9 @@ import net.minecraft.resources.Identifier;
  * CrankShaft a slime's outer layer, drawn late in its OIT, was seen through the fire however far behind it); no
  * colour, all cubes but those nearly out (left out whole in fire_cubes_depth.vsh, which keeps the early depth test): a
  * bright pixel of the fire at night is many faint cubes.
+ * <p>With an Iris shader pack the cubes go over its finished picture ({@link #overPack}), as the smoke does, by a depth of
+ * their own: the world's where they are drawn without a pack ({@link #keepDepth}), and the hand's, which Iris draws with the
+ * level. What is translucent (water, glass) does not hide them.
  */
 final class FireDraw {
     static final VertexFormat FORMAT = VertexFormat.builder(1).addAttribute("Center", GpuFormat.RGB32_FLOAT).addAttribute("Color", GpuFormat.RGBA8_UNORM)
@@ -53,6 +60,12 @@ final class FireDraw {
             .withFragmentShader(id("core/fire_cubes_depth"))
             .withColorTargetState(new ColorTargetState(Optional.empty(), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_NONE))
             .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, true)).build();
+
+    private static final BindGroupLayout ONE_DEPTH = BindGroupLayout.builder().withSampler("Depth").build();
+    static final RenderPipeline HAND = RenderPipeline.builder().withLocation(id("pipeline/fire_over_pack_hand")).withVertexShader("core/screenquad")
+            .withFragmentShader(id("core/fire_over_pack")).withShaderDefine("HAND_ONLY").withBindGroupLayout(ONE_DEPTH)
+            .withColorTargetState(new ColorTargetState(Optional.empty(), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_NONE))
+            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, true)).withPrimitiveTopology(PrimitiveTopology.TRIANGLES).build();
 
     /**
      * A cube's 36 corners (fire_cubes.vsh's FACES, as gl_VertexID) as indices into its first eight: each the first of its
@@ -95,15 +108,58 @@ final class FireDraw {
         return Identifier.fromNamespaceAndPath("ntmarms", path);
     }
 
-    static void draw(FireCubeSim.Batch b, Matrix4f view) {
-        if (b.total() == 0) return;
+    // with a shader pack: the depth the cubes are drawn by
+    private static GpuTexture packDepth;
+    private static GpuTextureView packDepthView;
+
+    /** With a shader pack, where the cubes are drawn without one: the world's depth as it is, before the translucent terrain. */
+    static boolean keepDepth() {
+        GpuTexture now = Minecraft.getInstance().gameRenderer.mainRenderTarget().getDepthTexture();
+        if (now == null) return false;
+        int w = now.getWidth(0), h = now.getHeight(0);
+        if (packDepth == null || packDepth.getWidth(0) != w || packDepth.getHeight(0) != h || packDepth.getFormat() != now.getFormat()) {
+            release();
+            packDepth = RenderSystem.getDevice().createTexture(() -> "NTM fire's depth", GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING | GpuTexture.USAGE_RENDER_ATTACHMENT,
+                    now.getFormat(), w, h, 1, 1);
+            packDepthView = RenderSystem.getDevice().createTextureView(packDepth);
+        }
+        RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(now, packDepth, 0, 0, 0, 0, 0, w, h);
+        return true;
+    }
+
+    /** The cubes over the pack's picture. Returns the depth they were drawn by, theirs and the hand's in it. */
+    static GpuTextureView overPack(FireCubeSim.Batch b, Matrix4f view) {
         RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
-        if (main.getDepthTextureView() == null) return;
+        try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "NTM fire: the hand", main.getColorTextureView(),
+                Optional.empty(), packDepthView, OptionalDouble.empty())) {
+            pass.setPipeline(HAND);
+            pass.bindTexture("Depth", main.getDepthTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+            pass.draw(3, 1, 0, 0);
+        }
+        draw(b, view, packDepthView);
+        return packDepthView;
+    }
+
+    /** Leaving a world, or a screen of another size. */
+    static void release() {
+        if (packDepthView != null) packDepthView.close();
+        if (packDepth != null) packDepth.close();
+        packDepthView = null;
+        packDepth = null;
+    }
+
+    static void draw(FireCubeSim.Batch b, Matrix4f view) {
+        draw(b, view, Minecraft.getInstance().gameRenderer.mainRenderTarget().getDepthTextureView());
+    }
+
+    private static void draw(FireCubeSim.Batch b, Matrix4f view, GpuTextureView depth) {
+        if (b.total() == 0 || depth == null) return;
+        RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
         var transforms = RenderSystem.getDynamicUniforms().writeTransform(view);
         // made before the pass: its upload is a copy, which may not be recorded inside a render pass
         GpuBuffer index = indexBuffer();
         try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "NTM fire cubes", main.getColorTextureView(),
-                Optional.empty(), main.getDepthTextureView(), OptionalDouble.empty())) {
+                Optional.empty(), depth, OptionalDouble.empty())) {
             if (b.glow() > 0) {
                 pass.setPipeline(GLOW);
                 RenderSystem.bindDefaultUniforms(pass);

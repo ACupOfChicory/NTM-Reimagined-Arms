@@ -31,7 +31,7 @@ public abstract class MixinFireStage {
     @Inject(method = "renderLevel", at = @At("HEAD"))
     private void ntmarms$begin(CallbackInfo ci) {
         // (the cubes of the frame before: this one's are not known until they are drawn)
-        NtmClouds.begin(VoxelFire.cubesLast > 0);
+        NtmClouds.begin(VoxelFire.amid());
         CoverDepths.begin();
         // (a frame broken off half way)
         FrameCover.end();
@@ -44,7 +44,7 @@ public abstract class MixinFireStage {
             Matrix4f projection, CallbackInfo ci) {
         RenderPort1211.beforeFire();
         VoxelFire.afterFeatures(camera.getPosition(), view);
-        NtmClouds.beforeWater(VoxelFire.cubesLast > 0);
+        NtmClouds.beforeWater(VoxelFire.amid());
         SmokeSlices.beforeWater(camera.getPosition());
     }
 

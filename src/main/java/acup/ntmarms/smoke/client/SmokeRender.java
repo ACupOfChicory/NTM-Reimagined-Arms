@@ -197,6 +197,18 @@ public final class SmokeRender {
             .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .build();
 
+    // the same with NTM's fire laid over the picture first (beforeFire, fireLaid)
+    public static final RenderPipeline COMPOSITE_PACK_FIRE = RenderPipeline.builder()
+            .withLocation(id("pipeline/smoke_composite_pack_fire"))
+            .withVertexShader("core/screenquad")
+            .withFragmentShader(id("core/smoke_composite"))
+            .withShaderDefine("PACK_FIRE")
+            .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+            .withBindGroupLayout(BLEND_LAYOUT)
+            .withColorTargetState(new ColorTargetState(Optional.empty(), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_COLOR))
+            .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+            .build();
+
     // the vanilla transparency chain's layers laid over the main target by the smoke itself (see fold): the frame and
     // the cover (smoke_fold.fsh), and the nearest layer's depth (FOLD_DEPTH)
     static final String[] LAYERS = {"Translucent", "ItemEntity", "Particles", "Weather", "Clouds"};
@@ -341,6 +353,7 @@ public final class SmokeRender {
             e.registerPipeline(COMPOSITE_CHAIN_MAIN);
             e.registerPipeline(COMPOSITE_CHAIN_GLASS);
             e.registerPipeline(COMPOSITE_PACK);
+            e.registerPipeline(COMPOSITE_PACK_FIRE);
             e.registerPipeline(FOLD);
             e.registerPipeline(FOLD_DEPTH);
             e.registerPipeline(COMPOSITE);
@@ -674,6 +687,23 @@ public final class SmokeRender {
     public static void afterLevel(RenderLevelStageEvent.AfterLevel e) {
         if (overPack) lay(e);
         overPack = false;
+        fireDepth = null;
+    }
+
+    // with a shader pack: the depth NTM's fire was laid over the picture by, before the smoke; null: no fire
+    private static GpuTextureView fireDepth;
+
+    /** With a shader pack, NTM's fire about to be laid over its picture: the picture without it kept for the smoke behind the fire. */
+    public static void beforeFire() {
+        if (!overPack || !copied || !wanted()) return;
+        RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+        OPAQUE_COLOR.ensure(main.getColorTexture().getFormat(), main.width, main.height);
+        copyPart(main.getColorTexture(), OPAQUE_COLOR.tex, main.width, main.height);
+    }
+
+    /** The fire is laid: the depth it was drawn by, with it and the hand in it. */
+    public static void fireLaid(GpuTextureView depth) {
+        if (overPack && copied) fireDepth = depth;
     }
 
     private static void lay(RenderLevelStageEvent e) {
@@ -728,7 +758,7 @@ public final class SmokeRender {
             // The steps are the plan's (SmokePlan.lay), each done here
             RenderTarget chain = alphaCleared || overPack ? null : chainTarget();
             RenderTarget[] layers = chain != null ? foldLayers(main) : null;
-            int mode = overPack ? PLAN.layOverPack() : PLAN.lay(alphaCleared, chain != null, layers != null, standOld);
+            int mode = overPack ? PLAN.layOverPack(fireDepth != null) : PLAN.lay(alphaCleared, chain != null, layers != null, standOld);
             mark(2);
             postDepthView = null;
             // the target with glass: the chain's, or the main one (after the fold too)
@@ -744,6 +774,9 @@ public final class SmokeRender {
                         postDepthView = POST_DEPTH.view;
                     }
                     case SmokePlan.DEPTH_TARGET -> postDepthView = with.getDepthTextureView();
+                    // where it is too: nothing draws into it any more
+                    case SmokePlan.DEPTH_FIRE -> {
+                    }
                     case SmokePlan.COPY_POST -> {
                         if (postCopied) continue;
                         POST_COLOR.ensure(with.getColorTexture().getFormat(), with.width, with.height);
@@ -788,7 +821,7 @@ public final class SmokeRender {
                             RenderSystem.bindDefaultUniforms(pass);
                             pass.setUniform("SmokeInfo", acup.ntmarms.RenderPort26.INSTANCE.mapped(params));
                             pass.bindTexture("SmokeAtlas", SmokeAtlas.view(), sampler);
-                            pass.bindTexture("SceneDepth", postDepthView, nearest);
+                            pass.bindTexture("SceneDepth", mode == SmokePlan.PACK ? fireDepth : postDepthView, nearest);
                             pass.bindTexture("OpaqueDepth", depthView, nearest);
                             pass.draw(36 * groups, 1, 0, 0);
                         }
@@ -858,6 +891,21 @@ public final class SmokeRender {
                             pass.bindTexture("SmokeFull", targetView, sampler);
                             pass.bindTexture("Depth0", depthView, nearest);
                             pass.bindTexture("Depth1", postDepthView, nearest);
+                            pass.draw(3, 1, 0, 0);
+                        }
+                    }
+                    case SmokePlan.COMPOSITE_PACK_FIRE -> {
+                        try (RenderPass pass = device.createCommandEncoder().createRenderPass(() -> "Smoke over the shader pack and the fire", main.getColorTextureView(), Optional.empty())) {
+                            scissor(pass);
+                            RenderSystem.bindDefaultUniforms(pass);
+                            pass.setPipeline(COMPOSITE_PACK_FIRE);
+                            pass.bindTexture("FramePost", POST_COLOR.view, nearest);
+                            pass.bindTexture("FrameOpaque", OPAQUE_COLOR.view, nearest);
+                            pass.setUniform("SmokeInfo", acup.ntmarms.RenderPort26.INSTANCE.mapped(params));
+                            pass.bindTexture("SmokeFront", FRONT.view, sampler);
+                            pass.bindTexture("SmokeFull", targetView, sampler);
+                            pass.bindTexture("Depth0", depthView, nearest);
+                            pass.bindTexture("Depth1", fireDepth, nearest);
                             pass.draw(3, 1, 0, 0);
                         }
                     }

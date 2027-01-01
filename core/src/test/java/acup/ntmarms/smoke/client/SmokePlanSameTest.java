@@ -205,7 +205,7 @@ class SmokePlanSameTest {
     // over a pack's picture: the depth with the hand in it, one march to the opaque world, one lay
     @Test void theStepsOverAShaderPack() {
         SmokePlan plan = new SmokePlan();
-        assertEquals(SmokePlan.PACK, plan.layOverPack());
+        assertEquals(SmokePlan.PACK, plan.layOverPack(false));
         assertEquals("pack", plan.modeName());
         assertEquals(1, plan.befores);
         assertEquals(SmokePlan.DEPTH_TARGET, plan.before[0]);
@@ -214,6 +214,16 @@ class SmokePlanSameTest {
         assertEquals(SmokePlan.COMPOSITE_PACK, plan.after[1]);
         plan.none();
         assertEquals("none", plan.modeName());
+    }
+
+    // the fire laid over the picture first: the smoke before it is marched by itself, and the frame with the fire is read
+    @Test void theStepsOverAShaderPackWithFire() {
+        SmokePlan plan = new SmokePlan();
+        assertEquals(SmokePlan.PACK, plan.layOverPack(true));
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new int[] {SmokePlan.DEPTH_TARGET, SmokePlan.DEPTH_FIRE, SmokePlan.COPY_POST, SmokePlan.FRONT_TARGET},
+                java.util.Arrays.copyOf(plan.before, plan.befores));
+        org.junit.jupiter.api.Assertions.assertArrayEquals(new int[] {SmokePlan.MARCH_FRONT, SmokePlan.MARCH, SmokePlan.COMPOSITE_PACK_FIRE},
+                java.util.Arrays.copyOf(plan.after, plan.afters));
     }
 
     @Test void theQualityAsBefore() {

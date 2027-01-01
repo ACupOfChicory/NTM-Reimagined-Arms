@@ -200,11 +200,12 @@ public final class SmokePlan {
      * After them: MARCH_FRONT (to the nearest translucent surface), MARCH (to the world), and the lay: COMPOSITE (the smoke
      * over the frame), COMPOSITE_GLASS (into a frame with glass), COMPOSITE_CHAIN_MAIN and COMPOSITE_CHAIN_GLASS (behind the
      * glass into the main target, in front of it into the chain's), COMPOSITE_PACK (over the shader pack's finished picture,
-     * the hand and the gun left out of it).
+     * the hand and the gun left out of it); DEPTH_FIRE and COMPOSITE_PACK_FIRE: the same with NTM's fire in the picture, by
+     * the depth the fire's cubes were drawn by.
      */
     public static final int FOLD_LAYERS = 1, DEPTH_NEAR = 2, DEPTH_COPY = 3, DEPTH_TARGET = 4, COPY_POST = 5, COPY_OPAQUE = 6,
             FRONT_TARGET = 7, MARCH_FRONT = 8, MARCH = 9, COMPOSITE = 10, COMPOSITE_GLASS = 11, COMPOSITE_CHAIN_MAIN = 12,
-            COMPOSITE_CHAIN_GLASS = 13, COMPOSITE_PACK = 14;
+            COMPOSITE_CHAIN_GLASS = 13, COMPOSITE_PACK = 14, DEPTH_FIRE = 15, COMPOSITE_PACK_FIRE = 16;
 
     /** this frame's steps before the parameters, and their count; the steps after them, and their count */
     public final int[] before = new int[4], after = new int[4];
@@ -240,14 +241,21 @@ public final class SmokePlan {
     /**
      * The frame's steps with a shader pack, after the pack has made its picture. What is seen through glass cannot be told
      * from the glass in it, so all the smoke up to the opaque world goes over both: a pane between must not make a cloud
-     * thinner. The depth with everything in it tells the hand, which the pack has drawn by then.
+     * thinner. The depth with everything in it tells the hand, which the pack has drawn by then. {@code fire}: NTM's fire was
+     * laid over the picture before the smoke: it is what glass is without a pack, the smoke behind it goes under it.
      */
-    public int layOverPack() {
+    public int layOverPack(boolean fire) {
         mode = PACK;
         befores = afters = 0;
         before[befores++] = DEPTH_TARGET;
+        if (fire) {
+            before[befores++] = DEPTH_FIRE;
+            before[befores++] = COPY_POST;
+            before[befores++] = FRONT_TARGET;
+            after[afters++] = MARCH_FRONT;
+        }
         after[afters++] = MARCH;
-        after[afters++] = COMPOSITE_PACK;
+        after[afters++] = fire ? COMPOSITE_PACK_FIRE : COMPOSITE_PACK;
         return mode;
     }
 

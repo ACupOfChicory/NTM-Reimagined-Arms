@@ -12,6 +12,8 @@
 //   The chain then lays the glass over the main target as before.
 // With a shader pack (PACK): blended over the pack's finished picture, premultiplied; Depth1 is the depth with
 //   everything in it, the hand too.
+// With NTM's fire laid over that picture (PACK_FIRE): FrameOpaque is the picture, FramePost the picture with the fire, Depth1
+//   the depth with the fire and the hand in it. The fire is light, it covers nothing: T is 1.
 #moj_import <minecraft:projection.glsl>
 #moj_import <ntmarms:smoke_info.glsl>
 #moj_import <ntmarms:smoke_ray.glsl>
@@ -37,7 +39,7 @@ out vec4 fragColor;
 
 #moj_import <ntmarms:smoke_laid.glsl>
 
-#ifdef PACK
+#if defined(PACK) || defined(PACK_FIRE)
 // Iris draws the hand and the gun with the level, their depth pressed into an eighth of the range round its middle: from
 // here on. The world comes that near only within a tenth of a block of the eye.
 const float HAND = 0.43;
@@ -53,7 +55,11 @@ void main() {
     if (texelFetch(Depth1, px, 0).r > HAND) discard;
     fragColor = full;
 #else
-    bool glass = nearer(texelFetch(Depth1, px, 0).r, texelFetch(Depth0, px, 0).r);
+    float d1 = texelFetch(Depth1, px, 0).r;
+#ifdef PACK_FIRE
+    if (d1 > HAND) discard;
+#endif
+    bool glass = nearer(d1, texelFetch(Depth0, px, 0).r);
 #if defined(CHAIN_MAIN)
     vec3 world = texelFetch(FrameOpaque, px, 0).rgb;
     vec3 rgb = full.rgb + (1.0 - full.a) * world;
@@ -83,7 +89,11 @@ void main() {
         vec4 front = frontAt(texCoord);
         full = fullBehind(texCoord, texelFetch(Depth0, px, 0).r, texelFetch(Depth1, px, 0).r, front);
         vec3 world = texelFetch(FrameOpaque, px, 0).rgb;
+#ifdef PACK_FIRE
+        float t = 1.0;
+#else
         float t = 1.0 - p.a;
+#endif
         rgb = front.rgb + (1.0 - front.a) * p.rgb + t * ((full.rgb - front.rgb) - (full.a - front.a) * world);
     }
     fragColor = vec4(clamp(rgb, 0.0, 1.0), 1.0);

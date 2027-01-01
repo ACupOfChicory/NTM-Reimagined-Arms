@@ -119,6 +119,8 @@ public final class SmokeRender {
     private static final Tex DEPTH = depthTex(), TARGET = rgba(), FRONT = rgba();
     // glass and water in the frame: the frame before them, the frame after them, the depth with them turned round
     private static final Tex OPAQUE_COLOR = rgba(), POST_COLOR = rgba(), POST_DEPTH = depthTex();
+    // with a shader pack: the depth NTM's fire was laid over the picture by, turned round
+    private static final Tex FIRE_DEPTH = depthTex();
     private static int depthW, depthH, targetW, targetH;
     // the frame's alpha was cleared in afterOpaque and not yet put back
     private static boolean alphaCleared;
@@ -292,6 +294,32 @@ public final class SmokeRender {
     public static void afterLevel(RenderLevelStageEvent e) {
         if (overPack) lay(e);
         overPack = false;
+        fireDepth = 0;
+    }
+
+    // with a shader pack: the depth texture NTM's fire was laid over the picture by, before the smoke; 0: no fire
+    private static int fireDepth;
+
+    /** With a shader pack, NTM's fire about to be laid over its picture: the picture without it kept for the smoke behind the fire. */
+    public static void beforeFire() {
+        if (!overPack || !copied || !wanted()) return;
+        RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+        State saved = State.save();
+        try {
+            blit(main.frameBufferId, OPAQUE_COLOR.ensure(main.width, main.height, false), main.width, main.height);
+        } finally {
+            saved.restore();
+        }
+    }
+
+    /** The fire is laid: the depth texture it was drawn by, with it and the hand in it. */
+    public static void fireLaid(int depth) {
+        if (overPack && copied) fireDepth = depth;
+    }
+
+    /** A linked program of a pass over the whole screen: the root's core/[fsh] with these defines (by a space). */
+    public static int screenProgram(String fsh, String defines) throws IOException {
+        return link(fsh, SCREEN_VSH, source("core/" + fsh + ".fsh", defines));
     }
 
     private static void lay(RenderLevelStageEvent e) {
@@ -335,7 +363,7 @@ public final class SmokeRender {
             // the copy: the flat dropped items (the game lays that batch after the block entities). They stop the smoke as
             // the world does; no cover of theirs would tell them otherwise
             if (chain != null) flipDepth(main.getDepthTextureId(), DEPTH.ensure(depthW, depthH, false));
-            int mode = overPack ? PLAN.layOverPack() : PLAN.lay(alphaCleared, chain != null, layers != null, standOld);
+            int mode = overPack ? PLAN.layOverPack(fireDepth != 0) : PLAN.lay(alphaCleared, chain != null, layers != null, standOld);
             mark(2);
             RenderTarget with = mode == SmokePlan.CHAIN ? chain : main;
             Tex postDepth = null;
@@ -349,6 +377,7 @@ public final class SmokeRender {
                         postDepth = POST_DEPTH.ensure(depthW, depthH, false);
                         flipDepth(with.getDepthTextureId(), postDepth);
                     }
+                    case SmokePlan.DEPTH_FIRE -> flipDepth(fireDepth, FIRE_DEPTH.ensure(depthW, depthH, false));
                     case SmokePlan.COPY_POST -> blit(with.frameBufferId, POST_COLOR.ensure(with.width, with.height, false), with.width, with.height);
                     case SmokePlan.COPY_OPAQUE -> blit(main.frameBufferId, OPAQUE_COLOR.ensure(main.width, main.height, false), main.width, main.height);
                     case SmokePlan.FRONT_TARGET -> FRONT.ensure(w, h, true);
@@ -382,7 +411,7 @@ public final class SmokeRender {
             for (int i = 0; i < PLAN.afters; i++) {
                 switch (PLAN.after[i]) {
                     case SmokePlan.MARCH_FRONT -> {
-                        march(MARCH_FRONT, FRONT, postDepth.tex, groups);
+                        march(MARCH_FRONT, FRONT, mode == SmokePlan.PACK ? FIRE_DEPTH.tex : postDepth.tex, groups);
                     }
                     case SmokePlan.MARCH -> {
                         mark(4);
@@ -419,6 +448,16 @@ public final class SmokeRender {
                     case SmokePlan.COMPOSITE_PACK -> {
                         Program p = into(main, COMPOSITE_PACK, true);
                         smoke(p, postDepth);
+                        GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
+                    }
+                    case SmokePlan.COMPOSITE_PACK_FIRE -> {
+                        Program p = into(main, COMPOSITE_PACK_FIRE, false);
+                        bind(p, "FramePost", 0, POST_COLOR.tex);
+                        bind(p, "FrameOpaque", 1, OPAQUE_COLOR.tex);
+                        bind(p, "SmokeFront", 2, FRONT.tex);
+                        bind(p, "SmokeFull", 3, TARGET.tex);
+                        bind(p, "Depth0", 4, DEPTH.tex);
+                        bind(p, "Depth1", 5, FIRE_DEPTH.tex);
                         GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
                     }
                     default -> throw new IllegalStateException("smoke step " + PLAN.after[i]);
@@ -652,11 +691,12 @@ public final class SmokeRender {
             COMPOSITE_CHAIN_MAIN = new Program("smoke_composite_chain_main", SCREEN, "core/smoke_composite.fsh", "CHAIN_MAIN"),
             COMPOSITE_CHAIN_GLASS = new Program("smoke_composite_chain_glass", SCREEN, "core/smoke_composite.fsh", "CHAIN_GLASS"),
             COMPOSITE_PACK = new Program("smoke_composite_pack", SCREEN, "core/smoke_composite.fsh", "PACK"),
+            COMPOSITE_PACK_FIRE = new Program("smoke_composite_pack_fire", SCREEN, "core/smoke_composite.fsh", "PACK_FIRE"),
             COMPOSITE = new Program("smoke_composite", SCREEN, BLIT, null),
             FOLD = new Program("smoke_fold", SCREEN, "core/smoke_fold.fsh", "DEPTH_FORWARD"),
             FOLD_DEPTH = new Program("smoke_fold_depth", SCREEN, "core/smoke_fold.fsh", "FOLD_DEPTH DEPTH_FORWARD"),
             DEPTH_FLIP = new Program("smoke_depth_flip", SCREEN, FLIP_FSH, null);
-    private static final Program[] PROGRAMS = {MARCH, MARCH_FRONT, COMPOSITE_GLASS, COMPOSITE_CHAIN_MAIN, COMPOSITE_CHAIN_GLASS, COMPOSITE_PACK, COMPOSITE, FOLD, FOLD_DEPTH, DEPTH_FLIP};
+    private static final Program[] PROGRAMS = {MARCH, MARCH_FRONT, COMPOSITE_GLASS, COMPOSITE_CHAIN_MAIN, COMPOSITE_CHAIN_GLASS, COMPOSITE_PACK, COMPOSITE_PACK_FIRE, COMPOSITE, FOLD, FOLD_DEPTH, DEPTH_FLIP};
     private static int vao;
 
     // all of them, or none (a failure throws: the slices stand in, see fail)
@@ -946,6 +986,7 @@ public final class SmokeRender {
         OPAQUE_COLOR.close();
         POST_COLOR.close();
         POST_DEPTH.close();
+        FIRE_DEPTH.close();
         depthW = depthH = targetW = targetH = 0;
         closePrograms();
         SmokeLights.release();

@@ -6,9 +6,8 @@ import org.joml.Vector3f;
 import acup.ntmarms.Config;
 import acup.ntmarms.NtmArms;
 import acup.ntmarms.compat.Feature;
-//? if >=26 {
 import acup.ntmarms.smoke.client.SmokeRender;
-//?} else {
+//? if <26 {
 /*import acup.ntmarms.RenderPort1211;
 *///?}
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -51,7 +50,8 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
  * over the frame later is laid over the fire behind it too (glass, water, a cloud), as "Fabulous!"'s vanilla
  * transparency chain lays it.
  * The fires light the world ({@link FireLight}): through LambDynamicLights when it is there, else our own block light
- * ({@link FireBlockLight}). With an Iris shader pack on, NTM's own look (our cubes are not the pack's).
+ * ({@link FireBlockLight}). With an Iris shader pack on, the cubes are laid over its finished picture ({@link #overPack}),
+ * before the smoke, which is told their depth; the light is left to the pack.
  */
 public final class VoxelFire {
     /** {@code new} this, {@code ntm} NTM's own, {@code off} none at all (the stand's frame with no fire). */
@@ -64,14 +64,28 @@ public final class VoxelFire {
     /** The stand's hidden frames: nothing drawn, everything still moving. */
     public static volatile boolean skip;
 
-    /** NTM's look taken away: ours drawn, or none (the stand's X); never with a shader pack, nor with the player's voxelFire off. */
+    /** NTM's look taken away: ours drawn, or none (the stand's X); never with the player's voxelFire off. */
     public static boolean replacing() {
-        // 1.21.1: the render port's look at Iris (the smoke's is the same)
+        return Feature.NTM_FIRE.on() && Config.voxelFire && !"ntm".equals(look);
+    }
+
+    // 1.21.1: the render port's look at Iris (the smoke's is the same)
+    private static boolean irisPack() {
         //? if >=26 {
-        return Feature.NTM_FIRE.on() && Config.voxelFire && !"ntm".equals(look) && !SmokeRender.irisPack();
+        return SmokeRender.irisPack();
         //?} else {
-        /*return Feature.NTM_FIRE.on() && Config.voxelFire && !"ntm".equals(look) && !RenderPort1211.irisPack();
+        /*return RenderPort1211.irisPack();
         *///?}
+    }
+
+    /** The cubes lie in the frame among the world's things: some drawn, and not over a shader pack's picture. */
+    public static boolean amid() {
+        return cubesLast > 0 && !irisPack();
+    }
+
+    // the fires light the world: never with a shader pack, whose light is its own
+    private static boolean lit() {
+        return drawing() && !irisPack();
     }
 
     static boolean drawing() {
@@ -105,16 +119,16 @@ public final class VoxelFire {
 
     /** The fires' light on the GPU (FireGpuLight): the world's shaders took it. */
     static boolean gpuLight() {
-        return drawing() && ("gpu".equals(light) || "auto".equals(light)) && FireGpuLight.on();
+        return lit() && ("gpu".equals(light) || "auto".equals(light)) && FireGpuLight.on();
     }
 
     static boolean ldlLight() {
-        return drawing() && ("ldl".equals(light) || "auto".equals(light) && !FireGpuLight.on() && FireLdl.available());
+        return lit() && ("ldl".equals(light) || "auto".equals(light) && !FireGpuLight.on() && FireLdl.available());
     }
 
     /** Without LambDynamicLights: our own block light (FireBlockLight). */
     static boolean ownLight() {
-        return drawing() && ("own".equals(light) || "auto".equals(light) && !FireGpuLight.on() && !FireLdl.available());
+        return lit() && ("own".equals(light) || "auto".equals(light) && !FireGpuLight.on() && !FireLdl.available());
     }
 
     /** The stand: sections our light marked to be built again; rebuilds Sodium was asked for (everyone's). */
@@ -379,12 +393,6 @@ public final class VoxelFire {
 
     /** The server told the lumps on a body now (StickyFuelPayload); none: it has none left. */
     public static void stuck(StickyFuelPayload p) {
-        // with a shader pack no lumps are drawn and lumps() never drops the bodies gone: none kept
-        //? if >=26 {
-        if (SmokeRender.irisPack()) return;
-        //?} else {
-        /*if (RenderPort1211.irisPack()) return;
-        *///?}
         int w = StickyFuelPayload.BYTES, n = p.lumps().length / w;
         if (n == 0) {
             STUCK.remove(p.entity());
@@ -1729,6 +1737,7 @@ public final class VoxelFire {
             e.registerPipeline(FireDraw.GLOW);
             e.registerPipeline(FireDraw.DARK);
             e.registerPipeline(FireDraw.DEPTH);
+            e.registerPipeline(FireDraw.HAND);
         });
         //?} else {
         /*FireDraw.register(modBus);
@@ -1760,13 +1769,22 @@ public final class VoxelFire {
             FireGpuLight.frame(e.getLevelRenderState().cameraRenderState.pos, gpuLight() && !failed);
         });
         bus.addListener(EventPriority.HIGH, false, RenderLevelStageEvent.AfterTranslucentFeatures.class, VoxelFire::afterFeatures);
+        // (before the smoke's: it goes over the fire)
+        bus.addListener(EventPriority.HIGH, false, RenderLevelStageEvent.AfterLevel.class, e -> overPack(e.getModelViewMatrix()));
         //?} else {
         /*bus.addListener(RenderLevelStageEvent.class, e -> {
             if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) FireGpuLight.frame(e.getCamera().getPosition(), gpuLight() && !failed);
         });
+        // (before the smoke's: it goes over the fire)
+        bus.addListener(EventPriority.HIGH, false, RenderLevelStageEvent.class, e -> {
+            if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) overPack(e.getModelViewMatrix(), e.getProjectionMatrix());
+        });
         // (the cubes: MixinFireStage, no stage event is where 26.2's AfterTranslucentFeatures is)
         *///?}
-        bus.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class, e -> clear());
+        bus.addListener(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut.class, e -> {
+            clear();
+            FireDraw.release();
+        });
         FireBlockWatch.onClient = at -> {
             // (no frame drawn for long: those since forgotten)
             if (CHANGED.size() < 65536) CHANGED.add(at);
@@ -1880,6 +1898,7 @@ public final class VoxelFire {
         streamBegun = begun = false;
         float dt = frameDt;
         cubesLast = cellsLast = lightsLast = 0;
+        waiting = null;
         buildNs = 0;
         if (failed || mc.level == null || !replacing()) {
             if (SIM.count() > 0 || FUEL.count > 0) clearView();
@@ -1926,7 +1945,9 @@ public final class VoxelFire {
             lightsLast = FireLight.count();
             FireCubeSim.Batch b = SIM.frame(dt, clock, cam.x, cam.y, cam.z, look.x, look.y, look.z, drawing() && !skip);
             cubesLast = b.total();
-            if (b.total() > 0) {
+            if (b.total() > 0 && irisPack()) {
+                if (FireDraw.keepDepth()) waiting = b;
+            } else if (b.total() > 0) {
                 cubesBegin.run();
                 FireDraw.draw(b, view);
                 cubesEnd.run();
@@ -1938,6 +1959,32 @@ public final class VoxelFire {
         FireBlockWatch.client = LUMPS.isEmpty() && FUEL.count == 0 && SIM.count() == 0 ? 0 : 1;
         buildNs = System.nanoTime() - nowNs;
         buildMsAvg += (buildNs / 1e6F - buildMsAvg) * 0.1F;
+    }
+
+    // with a shader pack: this frame's cubes, laid over its picture when that is finished; null: none
+    private static FireCubeSim.Batch waiting;
+
+    /** After the level: with a shader pack the cubes over its finished picture, by the depth kept where they are drawn without one. */
+    //? if >=26 {
+    private static void overPack(org.joml.Matrix4fc view) {
+    //?} else {
+    /*private static void overPack(Matrix4f view, Matrix4f projection) {
+    *///?}
+        FireCubeSim.Batch b = waiting;
+        waiting = null;
+        if (b == null || failed) return;
+        try {
+            cubesBegin.run();
+            SmokeRender.beforeFire();
+            //? if >=26 {
+            SmokeRender.fireLaid(FireDraw.overPack(b, new Matrix4f(view)));
+            //?} else {
+            /*SmokeRender.fireLaid(FireDraw.overPack(b, view, projection));
+            *///?}
+            cubesEnd.run();
+        } catch (RuntimeException ex) {
+            fail(ex);
+        }
     }
 
     private static void fail(RuntimeException ex) {
