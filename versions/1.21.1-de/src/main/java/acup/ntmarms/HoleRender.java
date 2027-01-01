@@ -24,6 +24,8 @@ public final class HoleRender {
     private static final Map<String, RenderType> TYPES = new HashMap<>();
     // the late ones, each with the type that draws its depth alone (HoleDepths)
     private static final Map<RenderType, RenderType> LATE_TYPES = new java.util.IdentityHashMap<>();
+    // and every one with the type that draws it only behind water and glass (GlassAhead)
+    private static final Map<RenderType, RenderType> UNDER_TYPES = new java.util.IdentityHashMap<>();
     private static final java.util.Set<RenderType> HOLES = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
     private static RenderType waterRing, ribbons, ribbonsOver, ribbonsDepth, smokeCover, slicesOver;
 
@@ -37,6 +39,13 @@ public final class HoleRender {
                         DefaultVertexFormat.NEW_ENTITY), s -> shader = s);
             } catch (IOException x) {
                 throw new UncheckedIOException(x);
+            }
+            try {
+                e.registerShader(new ShaderInstance(e.getResourceProvider(), ResourceLocation.fromNamespaceAndPath("ntmarms", "bullet_hole_under"),
+                        DefaultVertexFormat.NEW_ENTITY), GlassAhead::loaded);
+            } catch (Exception x) {
+                GlassAhead.loaded(null);
+                NtmArms.LOGGER.warn("[holes] the program of those under water did not load, water before glass hides the holes behind it: {}", x.toString());
             }
         });
     }
@@ -62,20 +71,32 @@ public final class HoleRender {
             RenderType type = Shards.hole(late ? "ntmarms_bullet_hole_late" : "ntmarms_bullet_hole", texture, cull);
             HOLES.add(type);
             if (late) LATE_TYPES.put(type, Shards.holeDepth(texture, cull));
+            UNDER_TYPES.put(type, Shards.under("ntmarms_bullet_hole_under", texture, cull, false));
             return type;
         });
+    }
+
+    // of a hole's type: the same only behind water and glass; the depth's (stop) is so already
+    static RenderType under(RenderType type) {
+        return UNDER_TYPES.getOrDefault(type, type);
+    }
+
+    private static RenderType stop(ResourceLocation texture, boolean cull) {
+        return TYPES.computeIfAbsent(texture + "|stop" + (cull ? "|cull" : ""), k -> Shards.under("ntmarms_bullet_hole_stop", texture, cull, true));
     }
 
     // a material of the render port (RenderPort1211) as the render type the holes have on 26.2: only what this
     // shader draws (the spec says how; a spec it does not draw is the caller's mistake)
     static RenderType of(acup.ntmarms.host.render.MaterialSpec spec) {
-        boolean late = spec.name().equals("ntmarms_bullet_hole_late");
-        if (!spec.program().equals("ntmarms:core/bullet_hole") || !late && !spec.name().equals("ntmarms_bullet_hole")
-                || spec.layout() != acup.ntmarms.host.render.Layouts.DECAL || spec.blend() != acup.ntmarms.host.render.Blend.TRANSLUCENT
-                || spec.alphaCutout() != 0.1F || !spec.depthTest() || spec.depthWrite() || spec.biasScale() != 1.0F || spec.biasConstant() != 10.0F
+        boolean late = spec.name().equals("ntmarms_bullet_hole_late"), stop = spec.name().equals("ntmarms_bullet_hole_stop");
+        if (!spec.program().equals("ntmarms:core/bullet_hole") || !late && !stop && !spec.name().equals("ntmarms_bullet_hole")
+                || spec.layout() != acup.ntmarms.host.render.Layouts.DECAL
+                || spec.blend() != (stop ? acup.ntmarms.host.render.Blend.DEPTH : acup.ntmarms.host.render.Blend.TRANSLUCENT)
+                || spec.alphaCutout() != (stop ? HolePasses.STOPS : 0.1F) || !spec.depthTest() || spec.depthWrite() != stop || spec.biasScale() != 1.0F || spec.biasConstant() != 10.0F
                 || !spec.lightmap() || !spec.overlay() || spec.texture() == null)
             throw new IllegalArgumentException("no render type here draws " + spec);
-        return type(ResourceLocation.parse(spec.texture()), late, spec.cull());
+        ResourceLocation texture = ResourceLocation.parse(spec.texture());
+        return stop ? stop(texture, spec.cull()) : type(texture, late, spec.cull());
     }
 
     // the rings on water: 26.2's TRANSLUCENT_PARTICLE (the particle shader: colour times the world's light, no
@@ -198,6 +219,21 @@ public final class HoleRender {
                     .setOutputState(new OutputStateShard("ntmarms_depth_only", CoverDepths::bindDepthAlone, RibbonPasses::bindMain))
                     .createCompositeState(false);
             return RenderType.create("ntmarms_bullet_hole_depth", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, false, false, state);
+        }
+
+        // hole's only behind water and glass: its colour, or ({@code stop}) its depth alone
+        static RenderType under(String name, ResourceLocation texture, boolean cull, boolean stop) {
+            CompositeState state = CompositeState.builder()
+                    .setShaderState(new ShaderStateShard(() -> GlassAhead.program(stop ? HolePasses.STOPS : 0F)))
+                    .setTextureState(new TextureStateShard(texture, false, false))
+                    .setTransparencyState(stop ? NO_TRANSPARENCY : TRANSLUCENT_TRANSPARENCY)
+                    .setCullState(cull ? CULL : NO_CULL)
+                    .setLightmapState(LIGHTMAP)
+                    .setOverlayState(OVERLAY)
+                    .setWriteMaskState(stop ? DEPTH_WRITE : COLOR_WRITE)
+                    .setLayeringState(POLYGON_OFFSET_LAYERING)
+                    .createCompositeState(false);
+            return RenderType.create(name, DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, false, false, state);
         }
 
         static RenderType hole(String name, ResourceLocation texture, boolean cull) {
