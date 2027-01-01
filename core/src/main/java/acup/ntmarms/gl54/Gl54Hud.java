@@ -4,14 +4,14 @@ package acup.ntmarms.gl54;
 // from the gun's data, without drawing: the numbers, the colour of the number, LOW AMMO, the reload bar
 // (how far the reload is: reloadFrac, from the game's animation and gun state).
 // The number is the grenades in the gun (008), in the colour of their tip; the reserve is the grenades R would load (0021);
-// reloading shows as a bar instead of the durability; at 2 or fewer the number does not go red but LOW AMMO blinks under the
+// reloading shows as a bar instead of the durability; at 3 or fewer the number does not go red but LOW AMMO blinks under the
 // silhouette (this gun only).
 public final class Gl54Hud {
     public static final int BAR_COLOR = 0xFFFFB03E, LOW_COLOR = 0xFFFF5555;
     // LOW AMMO blinks: shown for 400 ms, hidden for 400 ms
     public static final int BLINK_MS = 400;
     // the grenades the gun holds; LOW AMMO from a quarter of them on, as the other guns' red number
-    public static final int CAPACITY = 8, LOW = Math.max(1, CAPACITY / 4);
+    public static final int CAPACITY = 12, LOW = Math.max(1, CAPACITY / 4);
 
     // reloading takes RELOAD_BEGIN + RELOAD_END ticks; the magazine is swapped where begin ends. An empty gun is cocked at
     // the end: RELOAD_EMPTY_POST more (Gl54Gun's receiver has these)

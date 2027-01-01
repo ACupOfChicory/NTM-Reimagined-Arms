@@ -210,14 +210,16 @@ public final class ItemRenderGl54 extends WeaponItemRenderer {
         pose.popPose();
     }
 
-    // in the magazine's place: the grenade on top of it, while it is out of the gun (core: Gl54Reload.grenadeShown)
+    // in the magazine's place: the grenade on top of it, while it is out of the gun (core: Gl54Reload, Gl54Inspect)
     private void grenade(ItemStack stack, PoseStack pose, SubmitNodeCollector collector, int light) {
-        if (!NtmClient.playing() || NtmClient.lastAnimation(0) != GunAnimation.RELOAD || shell < 0) return;
+        if (!NtmClient.playing() || shell < 0) return;
+        boolean inspect = NtmClient.lastAnimation(0) == GunAnimation.INSPECT;
+        if (!inspect && NtmClient.lastAnimation(0) != GunAnimation.RELOAD) return;
         if (!(AmmoLock.primary(stack) instanceof MagazineSingleTypeBase mag)) return;
         var inv = Minecraft.getInstance().player.getInventory();
         // a magazine not fired out goes on with what is in it
         String left = mag.getAmount(stack, inv) > 0 ? kind(mag.getType(stack, inv)) : null;
-        String kind = Gl54Reload.grenadeShown(true, NtmClient.writtenMillis(), left, left != null ? left : kind(mag.getFirstConfig(stack, inv)));
+        String kind = inspect ? Gl54Inspect.grenadeShown(NtmClient.writtenMillis()) ? left : null : Gl54Reload.grenadeShown(true, NtmClient.writtenMillis(), left, left != null ? left : kind(mag.getFirstConfig(stack, inv)));
         if (kind == null) return;
         pose.translate(GRENADE_AT[0], GRENADE_AT[1], GRENADE_AT[2]);
         pose.scale(GRENADE_SCALE, GRENADE_SCALE, GRENADE_SCALE);

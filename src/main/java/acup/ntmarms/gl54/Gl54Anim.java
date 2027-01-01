@@ -83,6 +83,8 @@ public final class Gl54Anim {
             case RELOAD_END:
             case JAMMED:
                 return bus(Gl54Reload.end(Gl54Gun.wasEmpty(stack)));
+            case INSPECT:
+                return bus(Gl54Inspect.tracks());
             default:
                 return null;
         }

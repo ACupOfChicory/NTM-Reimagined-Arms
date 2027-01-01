@@ -45,6 +45,7 @@ public final class Gl54Gun {
     *///?}
                 .dura(DURABILITY)
                 .draw(DRAW)
+                .inspect(Gl54Inspect.TICKS)
                 .crosshair(Crosshair.L_CIRCUMFLEX)
                 .smoke(XFactory40mm.LAMBDA_SMOKE)
                 //? if >=26 {

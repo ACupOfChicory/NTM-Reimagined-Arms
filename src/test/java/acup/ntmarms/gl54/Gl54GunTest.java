@@ -86,11 +86,11 @@ class Gl54GunTest {
     }
 
     @Test
-    void magazineOfEightTakingTheGrenade() {
+    void magazineOfTwelveTakingTheGrenade() {
         Receiver r = NtmApi.receivers(config(), GUN)[0];
         Magazine<?> mag = r.getMagazine(GUN);
-        assertEquals(8, mag.getCapacity(GUN));
-        assertEquals(8, Gl54Ammo.CAPACITY);
+        assertEquals(12, mag.getCapacity(GUN));
+        assertEquals(12, Gl54Ammo.CAPACITY);
         // NTM's own magazine, as its rifles have: every kind of grenade goes into it
         assertEquals(com.hbm.items.weapon.sedna.mags.MagazineFullReload.class, mag.getClass());
         assertEquals(java.util.Arrays.stream(GrenadeKind.values()).map(k -> k.key).toList(),

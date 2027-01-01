@@ -13,7 +13,7 @@
   polygons. It is reloaded low: the gun is laid on its side and the magazine behind the grip comes into view, in place of the
   whole gun being lifted to the middle of the screen. It is held higher and farther from the eye, as NTM holds its rifles,
   with the right hand at the trigger. Minecraft 26.2 and 1.21.1.
-- ⚠ Breaks compatibility: the GL-54 is loaded with the grenades themselves, eight at a time, as the other guns with their
+- ⚠ Breaks compatibility: the GL-54 is loaded with the grenades themselves, twelve at a time, as the other guns with their
   rounds. Its magazines, their window and their layouts in the ammo press are gone. Grenades go into NTM's ammo bags too, and the
   ammo menu lists them by kind. A magazine left in a world turns into its grenades in your inventory; what was loaded in the
   gun itself is lost, so fire it or take it out before you update. Minecraft 26.2 and 1.21.1.
@@ -21,6 +21,7 @@
   body. The head's box in F3+B is no wider than what is drawn. Minecraft 26.2 and 1.21.1.
 - Long guns held close to the eye (the carbine, the Fat Man, the G3, the Tesla Cannon, the Folly and others) no longer
   swing off to the left of the screen on the run, and the Stinger and the Fliegerfaust no longer leave it.
+- The GL-54 can be looked over: its bolt, the grenade on top of its magazine, the handle. Minecraft 26.2 and 1.21.1.
 - The GL-54's rangefinder can be switched off: the key that measures in the sight does it from the hip (the middle button by
   default), with a click. Off, the sight has only its dot, the screen on the gun's side is dark and a grenade goes off where it
   hits; airburst and incendiary ones still go off by an enemy. Measuring switches it on again. Minecraft 26.2 and 1.21.1.

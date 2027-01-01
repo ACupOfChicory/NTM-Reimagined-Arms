@@ -41,7 +41,7 @@ public final class Gl54Orchestra {
         Gl54Casing casing = Gl54Casing.get();
         boolean end = type == GunAnimation.RELOAD_END || type == GunAnimation.JAMMED;
         // what this tick asks for: core's (Gl54Casing.cues)
-        int cues = Gl54Casing.cues(type == GunAnimation.CYCLE, type == GunAnimation.RELOAD, end && Gl54Gun.wasEmpty(stack), timer,
+        int cues = type == GunAnimation.INSPECT ? Gl54Inspect.cues(timer) : Gl54Casing.cues(type == GunAnimation.CYCLE, type == GunAnimation.RELOAD, end && Gl54Gun.wasEmpty(stack), timer,
                 casing.present(), casing.tick());
         if ((cues & Gl54Casing.CUE_FLASH) != 0) muzzleFlash(entity);
         if ((cues & Gl54Casing.CUE_EJECT) != 0) eject(stack, ctx, casing);

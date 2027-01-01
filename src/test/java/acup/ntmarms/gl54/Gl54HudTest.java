@@ -23,13 +23,13 @@ class Gl54HudTest {
     }
 
     @Test
-    void lowAmmoAtTwoNotRed() {
-        for (int n = 0; n <= 2; n++) {
+    void lowAmmoAtThreeNotRed() {
+        for (int n = 0; n <= 3; n++) {
             Gl54Hud.Model m = Gl54Hud.model(n, "he", 5, -1F);
             assertTrue(m.lowAmmo(), "count " + n);
             assertTrue(m.color() != Gl54Hud.LOW_COLOR);
         }
-        assertFalse(Gl54Hud.model(3, "he", 5, -1F).lowAmmo());
+        assertFalse(Gl54Hud.model(4, "he", 5, -1F).lowAmmo());
         assertEquals(0xFFFFFFFF, Gl54Hud.model(0, "he", 5, -1F).color(), "nothing to fire: white");
         assertFalse(Gl54Hud.model(0, "he", 5, 0.5F).lowAmmo(), "not while reloading");
     }

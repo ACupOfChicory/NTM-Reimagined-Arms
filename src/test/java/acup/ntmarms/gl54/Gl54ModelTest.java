@@ -108,7 +108,7 @@ class Gl54ModelTest {
         var fire = new com.hbm.render.anim.BusAnimation();
         for (String bus : json(DIR + "animations/gl54.json").getAsJsonObject("anim").getAsJsonObject(Gl54Anim.FIRE).keySet())
             fire.addBus(bus, new com.hbm.render.anim.AnimationSequence());
-        for (var clip : List.of(fire, Gl54Anim.equip(), Gl54Anim.bus(Gl54Reload.begin()),
+        for (var clip : List.of(fire, Gl54Anim.equip(), Gl54Anim.bus(Gl54Reload.begin()), Gl54Anim.bus(Gl54Inspect.tracks()),
                 Gl54Anim.bus(Gl54Reload.end(true)), Gl54Anim.bus(Gl54Reload.end(false)))) {
             int[] buses = {0};
             clip.forEachBus((bus, sequence) -> buses[0]++);
@@ -124,7 +124,7 @@ class Gl54ModelTest {
     void theReloadPlaysOnNtmsBusesAsCoreHasIt() throws IOException {
         Set<String> parts = new java.util.HashSet<>(Set.of("Gun"));
         for (GroupObject g : mesh()) parts.add(g.name);
-        var all = java.util.Map.of(Gl54Reload.begin(), 1400, Gl54Reload.end(false), 600, Gl54Reload.end(true), 1100);
+        var all = java.util.Map.of(Gl54Reload.begin(), 1400, Gl54Reload.end(false), 600, Gl54Reload.end(true), 1100, Gl54Inspect.tracks(), 4000);
         for (var e : all.entrySet()) {
             var anim = Gl54Anim.bus(e.getKey());
             assertEquals(e.getValue(), anim.getDuration());
