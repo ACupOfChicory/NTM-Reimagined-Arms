@@ -1048,8 +1048,11 @@ GL54 method com/hbm/render/item/weapon/sedna/ItemRenderWeaponBase <init> ()V
 GL54 method com/hbm/render/item/weapon/sedna/ItemRenderWeaponBase register (Ljava/util/function/Supplier;Lcom/hbm/render/item/weapon/sedna/ItemRenderWeaponBase;)V
 GL54 method com/hbm/render/item/weapon/sedna/ItemRenderWeaponBase submitRestBody (Lnet/minecraft/world/item/ItemStack;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/hbm/backport/client/core/SubmitNodeCollector;I)V
 GL54 method com/hbm/render/item/weapon/sedna/RestBody part (Lorg/joml/Matrix4fc;Lcom/hbm/render/loader/HFRWavefrontObject;ILnet/minecraft/resources/ResourceLocation;)V
+GL54 method com/hbm/render/item/weapon/sedna/RestBody quad (Lorg/joml/Matrix4fc;Lorg/joml/Matrix4fc;Lcom/hbm/render/loader/UnitQuad;Lnet/minecraft/resources/ResourceLocation;)V
 GL54 method com/hbm/render/loader/HFRWavefrontObject boundsOfParts ([I)[F
 GL54 method com/hbm/render/loader/HFRWavefrontObject renderPart (Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V
+GL54 method com/hbm/render/loader/UnitQuad matrix (FFFFFFFFFFFFLorg/joml/Matrix4f;)Z
+GL54 method com/hbm/render/loader/UnitQuad of ([FFFF)Lcom/hbm/render/loader/UnitQuad;
 GL54 method com/hbm/sound/EntitySounds play (Lnet/minecraft/world/entity/Entity;DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V
 GUN_MECHANISMS class com/hbm/inventory/material/MaterialShapes
 GUN_MECHANISMS class com/hbm/inventory/material/NTMMaterial
