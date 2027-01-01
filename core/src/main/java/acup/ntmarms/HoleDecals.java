@@ -608,7 +608,7 @@ final class HoleDecals {
     private static void copies(RenderSink sink, boolean depth) {
         for (Batch b : BATCHES) {
             if (!b.late || !b.under || b.backCount == 0) continue;
-            sink.drawAt(depth ? STOPS[b.kind + KINDS] : MATERIALS[b.kind + 2 * KINDS], b.back, 0, b.backCount, b.ox, b.oy, b.oz, pull(b));
+            sink.drawAt(depth ? STOPS[b.kind + KINDS] : MATERIALS[b.kind + 3 * KINDS], b.back, 0, b.backCount, b.ox, b.oy, b.oz, pull(b));
             if (!depth) host.batchDrawn();
         }
         for (int g = 0; g < 2 * KINDS; g++)

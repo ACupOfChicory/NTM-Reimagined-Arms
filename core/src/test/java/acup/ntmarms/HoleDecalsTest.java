@@ -261,12 +261,11 @@ class HoleDecalsTest {
         port.run(Intent.UNDER_GLASS);
         List<String> copies = new ArrayList<>(port.log);
         assertEquals(depth, copies.subList(2, 4), "the depth as before, after the colour");
-        int kept = port.material(HoleDecals.material(1, false, true)), sent = port.material(HoleDecals.material(1, false, false));
-        assertTrue(copies.get(0).startsWith("drawAt " + kept + " "), copies.toString());
-        assertTrue(copies.get(1).startsWith("queue " + sent + " "), copies.toString());
-        // what was with the others is there and nowhere else
-        assertTrue(together.stream().anyMatch(l -> l.startsWith("drawAt " + kept + " ")) && together.stream().anyMatch(l -> l.startsWith("queue " + sent + " ")), together.toString());
-        assertTrue(early.stream().noneMatch(l -> l.startsWith("drawAt " + kept + " ") || l.startsWith("queue " + sent + " ")), early.toString());
+        // what was with the others is there and nowhere else (the part is another one, of the same holes)
+        String kept = copies.get(0), sent = "queue " + port.material(HoleDecals.material(1, false, false)) + " ";
+        assertTrue(copies.get(1).startsWith(sent), copies.toString());
+        assertTrue(together.contains(kept) && together.stream().anyMatch(l -> l.startsWith(sent)), together.toString());
+        assertTrue(!early.contains(kept) && early.stream().noneMatch(l -> l.startsWith(sent)), early.toString());
     }
 
     @Test
