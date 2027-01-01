@@ -896,7 +896,6 @@ FLAMER_ARC method com/hbm/items/weapon/sedna/BulletConfig setLife (I)Lcom/hbm/it
 FLAMER_ARC method com/hbm/items/weapon/sedna/BulletConfig setVel (F)Lcom/hbm/items/weapon/sedna/BulletConfig;
 GL54 class com/hbm/backport/client/core/SubmitNodeCollector
 GL54 class com/hbm/backport/client/core/SubmitNodeCollector$CustomGeometryRenderer
-GL54 class com/hbm/backport/client/gui/GuiGraphicsExtractor
 GL54 class com/hbm/entity/effect/EntityFireLingering
 GL54 class com/hbm/entity/projectile/EntityBulletBaseMK4
 GL54 class com/hbm/handler/threading/TargetPoint
@@ -961,7 +960,6 @@ GL54 field com/hbm/sound/ModSounds WEAPON_SWITCH_MODE_1 Lcom/hbm/registration/Re
 GL54 field com/hbm/sound/ModSounds WEAPON_SWITCH_MODE_2 Lcom/hbm/registration/RegistryHandle;
 GL54 field com/hbm/util/DamageClass PHYSICAL Lcom/hbm/util/DamageClass;
 GL54 method com/hbm/backport/client/core/SubmitNodeCollector submitCustomGeometry (Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/RenderType;Lcom/hbm/backport/client/core/SubmitNodeCollector$CustomGeometryRenderer;)V
-GL54 method com/hbm/backport/client/gui/GuiGraphicsExtractor of (Lnet/minecraft/client/gui/GuiGraphics;)Lcom/hbm/backport/client/gui/GuiGraphicsExtractor; own
 GL54 method com/hbm/backport/client/rendertype/RenderTypes entityCutout (Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/RenderType;
 GL54 method com/hbm/backport/client/rendertype/RenderTypes entityCutoutCull (Lnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/client/renderer/RenderType;
 GL54 method com/hbm/client/Keybinds$GameplayKey getTranslatedKeyMessage ()Lnet/minecraft/network/chat/Component;
